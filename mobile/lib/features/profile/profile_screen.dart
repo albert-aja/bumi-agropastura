@@ -602,7 +602,9 @@ class ProfileScreen extends ConsumerWidget {
         const SizedBox(height: 8),
         Builder(
           builder: (context) {
-            final drills = getFieldDrills(l10n);
+            final drills = getFieldDrills(l10n)
+                .where((d) => d.pack == DrillPack.core)
+                .toList();
             final progress = ref.watch(drillProgressProvider);
             final earned = countEarnedBadges(
               progress,

@@ -15,11 +15,13 @@ class FieldCoachChip extends StatelessWidget {
     required this.topic,
     this.species,
     this.purpose,
+    this.label,
   });
 
   final FieldCoachTopic topic;
   final String? species;
   final String? purpose;
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +45,7 @@ class FieldCoachChip extends StatelessWidget {
       ),
       icon: const Icon(Icons.menu_book_outlined, size: 18),
       label: Text(
-        l10n.fcCaraBenarChip,
+        label ?? l10n.fcCaraBenarChip,
         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
       ),
     );

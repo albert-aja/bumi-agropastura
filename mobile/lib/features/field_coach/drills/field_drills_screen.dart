@@ -18,10 +18,21 @@ class FieldDrillsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
-    final drills = getFieldDrills(l10n);
+    final allDrills = getFieldDrills(l10n);
+    final coreDrills = allDrills
+        .where((d) => d.pack == DrillPack.core)
+        .toList();
+    final postHarvestDrills = allDrills
+        .where((d) => d.pack == DrillPack.postHarvest)
+        .toList();
     final progress = ref.watch(drillProgressProvider);
-    final earned = countEarnedBadges(progress, drills.map((d) => d.id));
-    final total = drills.length;
+    final earned = countEarnedBadges(progress, coreDrills.map((d) => d.id));
+    final total = coreDrills.length;
+    final postEarned = countEarnedBadges(
+      progress,
+      postHarvestDrills.map((d) => d.id),
+    );
+    final postTotal = postHarvestDrills.length;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.fdHubTitle)),
@@ -72,7 +83,7 @@ class FieldDrillsScreen extends ConsumerWidget {
                     spacing: 8,
                     runSpacing: 6,
                     children: [
-                      for (final d in drills)
+                      for (final d in coreDrills)
                         if (progress[d.id]?.passed == true)
                           BumiStatusBadge(
                             label: d.badgeLabel,
@@ -85,7 +96,7 @@ class FieldDrillsScreen extends ConsumerWidget {
               ],
             ),
           ),
-          for (final drill in drills)
+          for (final drill in coreDrills)
             _DrillCard(
               drill: drill,
               progress: progress[drill.id],
@@ -95,6 +106,43 @@ class FieldDrillsScreen extends ConsumerWidget {
                 ),
               ),
             ),
+          if (postHarvestDrills.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.fdPostHarvestSection,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                  Text(
+                    l10n.fdProfileBadgeCount(postEarned, postTotal),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: postEarned == postTotal
+                          ? context.colors.okDark
+                          : context.colors.brand,
+                      fontFeatures: BumiTheme.tabularFigures,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            for (final drill in postHarvestDrills)
+              _DrillCard(
+                drill: drill,
+                progress: progress[drill.id],
+                onStart: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => DrillRunnerScreen(drill: drill),
+                  ),
+                ),
+              ),
+          ],
         ],
       ),
     );

@@ -10,6 +10,7 @@ import 'package:bumi_mobile/features/field_coach/drills/drill_progress_store.dar
 import 'package:bumi_mobile/features/field_coach/drills/drill_runner_screen.dart';
 import 'package:bumi_mobile/features/field_coach/drills/field_drills_screen.dart';
 import 'package:bumi_mobile/features/field_coach/mixing_ration_sheet.dart';
+import 'package:bumi_mobile/features/field_coach/post_harvest_guides.dart';
 import 'package:bumi_mobile/features/field_coach/sop_data.dart';
 import 'package:bumi_mobile/features/field_coach/visual_guides_sheet.dart';
 import 'package:bumi_mobile/features/field_coach/why_flag_expander.dart';
@@ -290,12 +291,14 @@ void main() {
         testWidgets('visual guides, calculators and why expander', (
           tester,
         ) async {
-          for (final sheet in const <Widget>[
-            BcsGuideSheet(),
-            PalmFraksiGuideSheet(),
-            PondWaterGuideSheet(),
-            SprayerDilutionSheet(),
-            RationSplitSheet(initialHeadCount: 9999),
+          for (final sheet in <Widget>[
+            const BcsGuideSheet(),
+            const PalmFraksiGuideSheet(),
+            const PondWaterGuideSheet(),
+            for (final guide in PostHarvestGuide.values)
+              PostHarvestGuideSheet(guide: guide),
+            const SprayerDilutionSheet(),
+            const RationSplitSheet(initialHeadCount: 9999),
           ]) {
             await _pump(
               tester,

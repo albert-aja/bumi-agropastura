@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** slice A (tasks 1 and 2) is built. Slices B and C are not started.
+**Status:** slices A (tasks 1 and 2) and B (tasks 3 and 4) are built. Slice C is not started.
 
 **Goal:** Add common-mistake hints to work-order checklist items, offline Field Coach packs for post-harvest work, and opt-in sharing of drill badges with supervisors.
 
@@ -156,18 +156,18 @@ The code is small; writing and reviewing about 150 strings in two languages is t
 | `carcassCondition` | Dry surface, normal smell → continue and record. Wet or dripping surface → check spacing and airflow. Dirt or hair visible → hold, tell the supervisor. Sticky surface, green colour or bad smell → hold, do not sell, call the authorised inspector. |
 | `compostSqueeze` | Crumbles, no moisture → too dry. Holds shape with a few drops → suitable. Water runs out → too wet, add dry material and turn. Rotten or ammonia smell → turn and tell the supervisor. |
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - Each new topic has four non-empty steps and a watch-out in EN and ID.
   - `postHarvestTopicForCrop` returns the mapped topics, and null for `OIL_PALM` and null.
   - `post-harvest text contains no digits`: no step, watch-out or guide row matches `[0-9]` in EN or ID.
   - The harvest form shows a second chip for a `PADI` zone and only the existing chip for a zone without a crop code.
   - The Care Guide lists all five SOPs and four guides, and a tap opens the sheet.
   - The four guides join the existing 1.3, 1.4 and 1.5 text-scale loop.
-- [ ] **Step 2: Run them.** Expected: they fail.
-- [ ] **Step 3: Add the SOPs and guides.** `FieldCoachChip` gains an optional `label`, so the second harvest chip can name its topic. Every guide row has text, so colour is never the only signal. The carcass sheet states that it does not replace meat inspection.
-- [ ] **Step 4: Add a "Post-harvest guides" (*Panduan pascapanen*) section** to `CareGuideScreen`, visible in the `all` domain. This is the only entry point for carcass and compost.
-- [ ] **Step 5: Run the three test files and `l10n_parity_test.dart`.** Expected: all pass.
-- [ ] **Step 6: Commit** `feat(mobile): post-harvest Cara Benar guides`.
+- [x] **Step 2: Run them.** Expected: they fail.
+- [x] **Step 3: Add the SOPs and guides.** `FieldCoachChip` gains an optional `label`, so the second harvest chip can name its topic. Every guide row has text, so colour is never the only signal. The carcass sheet states that it does not replace meat inspection.
+- [x] **Step 4: Add a "Post-harvest guides" (*Panduan pascapanen*) section** to `CareGuideScreen`, visible in the `all` domain. This is the only entry point for carcass and compost.
+- [x] **Step 5: Run the three test files and `l10n_parity_test.dart`.** Expected: all pass.
+- [x] **Step 6: Commit** `feat(mobile): post-harvest Cara Benar guides`.
 
 ### Task 4: Four post-harvest drills
 
@@ -186,11 +186,11 @@ The code is small; writing and reviewing about 150 strings in two languages is t
 | `carcass_chilling` | Where does a warm carcass go? → In the chiller with space around it. / The temperature is above the farm's limit? → Record it and tell the supervisor now. / A carcass smells bad? → Hold it and call the authorised inspector. |
 | `compost_turning` | Where do you measure temperature? → Deep, in several places. / Water runs out when squeezed? → Add dry material and turn. / The pile looks dark? → Still wait for the quality check. |
 
-- [ ] **Step 1: Write the failing tests.** The catalog has 10 drills with unique ids, 6 core and 4 post-harvest; each has 3 questions with 3 options in EN and ID. The hub shows `6 / 6` for core and `0 / 4` for post-harvest when only the core badges are earned. The profile tile shows `6 / 6`. Correct answers within one new drill are not all at the same position.
-- [ ] **Step 2: Run them.** Expected: they fail. Also update the existing tests that expect exactly six drills.
-- [ ] **Step 3: Add the drills and a second hub section** titled "Post-harvest" (*Pascapanen*). The summary card and the profile tile count `DrillPack.core` only.
-- [ ] **Step 4: Run** `flutter test test/field_drills_test.dart test/typography_contrast_test.dart test/l10n_parity_test.dart`. Expected: all pass.
-- [ ] **Step 5: Commit** `feat(mobile): post-harvest field drills`.
+- [x] **Step 1: Write the failing tests.** The catalog has 10 drills with unique ids, 6 core and 4 post-harvest; each has 3 questions with 3 options in EN and ID. The hub shows `6 / 6` for core and `0 / 4` for post-harvest when only the core badges are earned. The profile tile shows `6 / 6`. Correct answers within one new drill are not all at the same position.
+- [x] **Step 2: Run them.** Expected: they fail. Also update the existing tests that expect exactly six drills.
+- [x] **Step 3: Add the drills and a second hub section** titled "Post-harvest" (*Pascapanen*). The summary card and the profile tile count `DrillPack.core` only.
+- [x] **Step 4: Run** `flutter test test/field_drills_test.dart test/typography_contrast_test.dart test/l10n_parity_test.dart`. Expected: all pass.
+- [x] **Step 5: Commit** `feat(mobile): post-harvest field drills`.
 
 ---
 

@@ -7,7 +7,21 @@ enum FieldCoachTopic {
   waterReading,
   harvest,
   palmHarvest,
+  cocoaFermentation,
+  coffeeFermentation,
+  paddyDrying,
+  carcassChilling,
+  compostTurning,
 }
+
+/// Maps a crop code to its matching post-harvest SOP topic, or null if none.
+FieldCoachTopic? postHarvestTopicForCrop(String? cropCode) =>
+    switch (cropCode?.trim().toUpperCase()) {
+      'COCOA' => FieldCoachTopic.cocoaFermentation,
+      'COFFEE' => FieldCoachTopic.coffeeFermentation,
+      'PADI' => FieldCoachTopic.paddyDrying,
+      _ => null,
+    };
 
 /// Offline, non-diagnostic SOP guide for a field form.
 class SopGuide {
@@ -105,6 +119,61 @@ SopGuide getSopGuide(
           l10n.fcSopPalmStep4,
         ],
         watchOut: l10n.fcSopPalmWatchOut,
+      );
+    case FieldCoachTopic.cocoaFermentation:
+      return SopGuide(
+        title: l10n.fcSopCocoaTitle,
+        steps: [
+          l10n.fcSopCocoaStep1,
+          l10n.fcSopCocoaStep2,
+          l10n.fcSopCocoaStep3,
+          l10n.fcSopCocoaStep4,
+        ],
+        watchOut: l10n.fcSopCocoaWatchOut,
+      );
+    case FieldCoachTopic.coffeeFermentation:
+      return SopGuide(
+        title: l10n.fcSopCoffeeTitle,
+        steps: [
+          l10n.fcSopCoffeeStep1,
+          l10n.fcSopCoffeeStep2,
+          l10n.fcSopCoffeeStep3,
+          l10n.fcSopCoffeeStep4,
+        ],
+        watchOut: l10n.fcSopCoffeeWatchOut,
+      );
+    case FieldCoachTopic.paddyDrying:
+      return SopGuide(
+        title: l10n.fcSopPaddyTitle,
+        steps: [
+          l10n.fcSopPaddyStep1,
+          l10n.fcSopPaddyStep2,
+          l10n.fcSopPaddyStep3,
+          l10n.fcSopPaddyStep4,
+        ],
+        watchOut: l10n.fcSopPaddyWatchOut,
+      );
+    case FieldCoachTopic.carcassChilling:
+      return SopGuide(
+        title: l10n.fcSopCarcassTitle,
+        steps: [
+          l10n.fcSopCarcassStep1,
+          l10n.fcSopCarcassStep2,
+          l10n.fcSopCarcassStep3,
+          l10n.fcSopCarcassStep4,
+        ],
+        watchOut: l10n.fcSopCarcassWatchOut,
+      );
+    case FieldCoachTopic.compostTurning:
+      return SopGuide(
+        title: l10n.fcSopCompostTitle,
+        steps: [
+          l10n.fcSopCompostStep1,
+          l10n.fcSopCompostStep2,
+          l10n.fcSopCompostStep3,
+          l10n.fcSopCompostStep4,
+        ],
+        watchOut: l10n.fcSopCompostWatchOut,
       );
   }
 }
