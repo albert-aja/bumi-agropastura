@@ -784,8 +784,8 @@ Farms register sensors, meters, and probes across 19 standardized device types, 
   - Out-of-range channel payloads are stored with `quality = 'missing'` and `reject_reason` rather than dropped silently; blank values never coerce to `0`.
   - `AggregationService` (every `5 min`) computes `min`, `max`, `mean`, `sum`, and `time_above` features; late packets trigger bumped feature revisions and downstream `late_data` calculation jobs.
   - `TelemetryRetentionWorker` runs nightly to purge raw `telemetry_readings` and `device_positions` older than `bumi.telemetry.retention-days` (default `180`, disabled when `<= 0`) in small `REQUIRES_NEW` batches using a session-local trigger gate (`bumi.telemetry_retention_purge = 'on'`), while keeping `UPDATE` and ad-hoc `DELETE` strictly forbidden (`097`).
-- **API routes:** `POST /api/v1/ingest/telemetry` (`IngestController`, device-key authenticated); `/api/v1/farms/{farmId}/devices/*` (`DeviceController`), `/api/v1/farms/{farmId}/places/*` (`PlaceController`), `/api/v1/farms/{farmId}/sensors/*` (`SensorController`).
-- **Web & mobile surfaces:** Web **Sensors** (`SensorsPage.tsx`, `SensorDrawer.tsx`) and **Devices** (`DevicesPanel.tsx`, `DeviceAdmin.tsx`); mobile `SensorsScreen` and `SensorDetailScreen`.
+- **API routes:** `POST /api/v1/ingest/telemetry` (`IngestController`, device-key authenticated); `/api/v1/farms/{farmId}/devices/*` (`DeviceController`, including `GET /api/v1/farms/{farmId}/devices/{id}/attachments` for full attachment history covering `active`, `ended`, and `cancelled` empty-range moves), `/api/v1/farms/{farmId}/places/*` (`PlaceController`), `/api/v1/farms/{farmId}/sensors/*` (`SensorController`).
+- **Web & mobile surfaces:** Web **Sensors** (`SensorsPage.tsx`, `SensorDrawer.tsx`) and **Devices** (`DevicesPanel.tsx`, `DeviceAdmin.tsx`, `DeviceDetailDrawer.tsx`) with direct `ANIMAL_COLLAR` (active animals) and `TRACTOR_TRACKER` (active non-retired tractor/vehicle equipment, respecting `409 EQUIPMENT_RETIRED`) attachment and a full attachment-history timeline/table preserving active, ended, and cancelled moves; mobile `SensorsScreen` and `SensorDetailScreen`.
 
 </details>
 
@@ -802,8 +802,8 @@ Every 15 minutes, telemetry analytics evaluate device staleness and battery disc
   - `telemetry.health@1` flags `DEVICE_STALE` when elapsed minutes exceed `stale_after_min` and estimates remaining battery days via ordinary least squares when voltage slope $< 0$ over $\ge 24$ samples.
   - `telemetry.dewpoint@1` applies the Magnus formula ([§1.6.3](#s-1-6)) and raises condensation warnings when $T_{\text{min}} - T_d \le 1.0$ °C.
   - `telemetry.residual@1` flags `SENSOR_BIAS_SUSPECT` when mean probe-minus-model residual exceeds both $15\text{ mm}$ and $3 s / \sqrt{n}$.
-- **API routes:** Exposed via `DeviceController` health summaries and `SensorController` / `ApiController` zone diagnostics.
-- **Web surfaces:** Battery runway and staleness badges on **Devices** and **Sensors**, plus diagnostic cards on **Zones**.
+- **API routes:** Exposed via `GET /api/v1/farms/{farmId}/devices/health` (`DeviceController`, including `batterySeries` and `batteryVMin` cutoff from `device_type_versions.battery`), `GET /api/v1/farms/{farmId}/zones/{zoneId}/telemetry-diagnostics` (`SensorController`, returning the latest `telemetry.dewpoint` and `telemetry.residual` series), and `ApiController` zone diagnostics.
+- **Web surfaces:** Battery runway, staleness badges, and an expandable **Battery Discharge Chart** (`DiagnosticCharts.tsx`, plotting hourly voltage against `V_min` and showing `—` when `< 24` samples or non-negative slope) in `DeviceDetailDrawer.tsx`; **Condensation Risk Chart** (`T_min` vs. dew point `T_d`, highlighting hours where $T_{\text{min}} - T_d \le 1.0$ °C) and **Soil Probe Bias / Residual Chart** (measured vs. modeled water-balance closing storage plus daily residual with $\pm 15\text{ mm}$ threshold lines) inside `ZoneDiagnosticsCard.tsx`, linked directly from `CONDENSATION_RISK` and `SENSOR_BIAS_SUSPECT` alerts in `AlertsPanel.tsx`.
 
 </details>
 
@@ -912,8 +912,8 @@ GPS trackers attached to individual livestock (`ANIMAL_COLLAR`) or machinery (`T
 - **Tables:** `device_positions` (`device_id`, `farm_id`, `ts`, `lat`, `lon`, `accuracy_m`, `source`, `forbid_mutation()`), `device_attachments` (`target_type` in `'animal' | 'equipment'`), `lvs_grazing`, `spatial_feature_versions` (`030`, `085`).
 - **Rules & invariants:**
   - `PaddockAlarmService` runs every `5 min`, intersecting latest non-stale collar fixes against the active grazing paddock polygon (with accuracy/buffer tolerance from `iot.paddock_alarm@1`), opening a farm-level alert on exit and resolving it upon confirmed return.
-- **API routes:** `POST /api/v1/ingest/positions` (`IngestController`), `GET /api/v1/farms/{farmId}/positions` and trail queries (`PositionController`).
-- **Web surfaces:** Live collar and tractor trail overlays on **Map** (`FarmMapView.tsx`) and tracker status on **Devices**.
+- **API routes:** `POST /api/v1/ingest/positions` (`IngestController`), `GET /api/v1/farms/{farmId}/positions`, trail queries, and `GET /api/v1/farms/{farmId}/positions/{deviceId}/paddock-alerts` (`PositionController`, returning active and historical resolved `PADDOCK_EXIT` alerts with `openedAt`, `resolvedAt`, `resolutionReason`, and `autoResolved`).
+- **Web surfaces:** Live collar and tractor trail overlays on **Map** (`FarmMapView.tsx`), tracker status and direct collar/tracker attachment on **Devices**, and a **Paddock-exit history** table inside `DeviceDetailDrawer.tsx` for `ANIMAL_COLLAR` devices showing active and resolved alerts (auto-resolved vs. manual reason).
 
 </details>
 
@@ -1706,7 +1706,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 
 #### Web Application
 - [ ] **Modularize `FarmMapView.tsx` (`W6`)** `M`: split the 1,473-line map component into focused layer, inspector, trail, and drawing submodules.
-- [ ] **Devices, trackers & sensor diagnostics polish** `M`: attach GPS collars/tractor trackers directly from **Devices**, show full device attachment history (including cancelled moves), expand battery discharge charts, add condensation/probe-bias charts linked from alerts, and show historical resolved paddock-exit alerts.
 - [ ] **Unified Compliance view & Commerce form builders** `M`: consolidated held-harvest and veterinary-withdrawal conflict page with CSV export; inline contract/quote creation forms, multi-line order builder, and dropdown weighbridge/lot pickers in `CommercePanel.tsx`.
 - [ ] **Map history, multi-farm trend CSV & asset photo replacements** `M`: expose stored terrain/satellite timeline layers on **Map**, add weekly/seasonal **Compare farms** trends with CSV export and single-query aggregation (>25 farms), and replace remaining placeholder header photos with estate imagery.
 
