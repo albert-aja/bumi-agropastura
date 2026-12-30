@@ -1,0 +1,13 @@
+# Copy this file to mobile/android/key.properties (ignored by git) and fill in real values.
+# NEVER commit key.properties or any .jks / .keystore file to version control.
+#
+# In CI/CD, you can omit key.properties and provide these environment variables instead:
+#   BUMI_KEYSTORE_FILE
+#   BUMI_KEYSTORE_PASSWORD
+#   BUMI_KEY_ALIAS
+#   BUMI_KEY_PASSWORD
+
+storeFile=/absolute/or/relative/path/to/bumi-upload.jks
+storePassword=REPLACE_WITH_STORE_PASSWORD
+keyAlias=bumi-upload
+keyPassword=REPLACE_WITH_KEY_PASSWORD

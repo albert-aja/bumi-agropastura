@@ -12,3 +12,8 @@ backend/data/
 
 # MQTT bridge device keys
 mqtt-keys.properties
+
+# Android release signing secrets (never commit keystores or credentials)
+key.properties
+*.jks
+*.keystore

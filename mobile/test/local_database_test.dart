@@ -49,4 +49,28 @@ void main() {
     await db.clearAll();
     expect(await db.unsyncedCount(), 0);
   });
+
+  test('LocalDatabase.open invokes backup exclusion hook with db path', () async {
+    String? excludedPath;
+    final db = await LocalDatabase.open(
+      factory: databaseFactoryFfi,
+      pathOverride: inMemoryDatabasePath,
+      excludeFromBackup: (path) async {
+        excludedPath = path;
+      },
+    );
+    addTearDown(db.close);
+
+    expect(excludedPath, inMemoryDatabasePath);
+  });
+
+  test('LocalDatabase.open default backup exclusion hook no-ops safely in tests', () async {
+    final db = await LocalDatabase.open(
+      factory: databaseFactoryFfi,
+      pathOverride: inMemoryDatabasePath,
+    );
+    addTearDown(db.close);
+
+    expect(await db.unsyncedCount(), 0);
+  });
 }

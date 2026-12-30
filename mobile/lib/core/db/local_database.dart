@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_sqlcipher/sqflite.dart' as cipher;
@@ -170,17 +171,25 @@ class LocalDatabase {
   /// The person signed in. Queue reads and counts only ever see this person's rows.
   String owner = '';
 
+  static const MethodChannel _backupChannel =
+      MethodChannel('com.bumi.agropastura/backup_exclusion');
+
   /// Opens the phone database.
   ///
   /// With no [factory] (the real app) the file is encrypted with SQLCipher.
   /// The random key lives in [keyStore] (Android Keystore / iOS Keychain). An
   /// older unencrypted file is encrypted in place on first start. A [factory]
   /// (tests, desktop) opens a plain file as before.
+  ///
+  /// On iOS, [excludeFromBackup] defaults to calling the native AppDelegate
+  /// channel so `bumi_agropastura.db` (plus `-wal` / `-shm`) are excluded from
+  /// iCloud/iTunes backups. Tests can pass a custom callback to verify wiring.
   static Future<LocalDatabase> open({
     DatabaseFactory? factory,
     String? pathOverride,
     SecureKeyValueStore? keyStore,
     String? legacyOwner,
+    Future<void> Function(String dbPath)? excludeFromBackup,
   }) async {
     final encrypted = factory == null;
     assert(!encrypted || keyStore != null, 'keyStore is needed to encrypt');
@@ -283,13 +292,31 @@ class LocalDatabase {
           await _upgradeToV5(db, '');
         },
     );
+    final backupHook = excludeFromBackup ?? _excludeFromIosBackup;
     if (!encrypted) {
-      return LocalDatabase._(await factory.openDatabase(dbPath, options: options))
-        ..owner = legacyOwner ?? '';
+      final db = await factory.openDatabase(dbPath, options: options);
+      await backupHook(dbPath);
+      return LocalDatabase._(db)..owner = legacyOwner ?? '';
     }
     final key = await _databaseKey(keyStore!);
-    return LocalDatabase._(await _openEncrypted(dbPath, key, options))
-      ..owner = legacyOwner ?? '';
+    final db = await _openEncrypted(dbPath, key, options);
+    await backupHook(dbPath);
+    return LocalDatabase._(db)..owner = legacyOwner ?? '';
+  }
+
+  /// No-op off iOS and in headless unit tests where the platform channel is absent.
+  static Future<void> _excludeFromIosBackup(String dbPath) async {
+    if (!Platform.isIOS || dbPath == inMemoryDatabasePath) return;
+    try {
+      await _backupChannel.invokeMethod<bool>(
+        'excludeFromBackup',
+        <String, Object>{'path': dbPath},
+      );
+    } on MissingPluginException {
+      // Safe fallback if plugin registration has not run yet (e.g. unit tests).
+    } on PlatformException {
+      // Do not block opening the local database if the OS rejects the flag.
+    }
   }
 
   static Future<String> _databaseKey(SecureKeyValueStore store) async {
