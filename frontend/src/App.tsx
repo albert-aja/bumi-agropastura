@@ -39,6 +39,7 @@ const TeamPanel = lazy(() => import('./components/TeamPanel'))
 const SettingsPanel = lazy(() => import('./components/SettingsPanel'))
 const ProfilesPanel = lazy(() => import('./components/ProfilesPanel'))
 const AuditLogPanel = lazy(() => import('./components/AuditLogPanel'))
+const CompliancePanel = lazy(() => import('./components/CompliancePanel'))
 const FertilizerPanel = lazy(() => import('./components/FertilizerPanel'))
 const LivestockPanel = lazy(() => import('./components/LivestockPanel'))
 const HarvestPanel = lazy(() => import('./components/HarvestPanel'))
@@ -541,6 +542,10 @@ function Workspace({ email }: { email: string }) {
       ) : view === 'AuditLog' ? (
         active && canAccessMenuItem('AuditLog', accessCtx)
           ? <AuditLogPanel key={active.id} farm={active} locale={locale} />
+          : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
+      ) : view === 'Compliance' ? (
+        active && canAccessMenuItem('Compliance', accessCtx)
+          ? <CompliancePanel key={active.id} farm={active} locale={locale} />
           : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Settings' ? (
         activeOrg && canAccessMenuItem('Settings', accessCtx)

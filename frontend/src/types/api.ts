@@ -4948,6 +4948,32 @@ export interface AuditLogPage {
   offset: number
 }
 
+export interface ComplianceConflictItem {
+  id: string
+  conflictType: string
+  sourceTable: string
+  domain: string
+  status: 'active' | 'resolved'
+  targetType: string
+  targetId: string
+  targetCode: string
+  reasonCode: string
+  reasonDetail: string | null
+  detectedOn: string | null
+  holdUntilDate: string | null
+  resolvedAt: string | null
+  linkedTraceLotCode: string | null
+  linkedInvLotCode: string | null
+  recordedAt: string
+}
+
+export interface ComplianceConflictsResponse {
+  items: ComplianceConflictItem[]
+  total: number
+  limit: number
+  offset: number
+}
+
 export interface OutboxEvent {
   id: string
   eventType: string

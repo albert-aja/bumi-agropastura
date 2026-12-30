@@ -1,7 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { CommerceView } from './CommercePanel'
-import type { CommerceSummary, ExportBatch, Order } from '../types/api'
+import {
+  CommerceView,
+  computeOrderLineTotal,
+  computeOrderSubtotal,
+  formatLotOption,
+  isLotHeldForDispatch,
+} from './CommercePanel'
+import type { CommerceSummary, ExportBatch, Order, ProductionLot } from '../types/api'
 
 const summary: CommerceSummary = {
   counterpartyCount: 4,
@@ -149,5 +155,75 @@ describe('CommerceView', () => {
     expect(html).toContain('EXP-2026-01')
     expect(html).toContain('plain_csv')
     expect(html).toContain('Download CSV')
+  })
+
+  it('computes multi-line order subtotals while preserving unpriced nulls', () => {
+    expect(computeOrderLineTotal({ quantity: '10', unitPriceIdr: '' })).toBeNull()
+    expect(computeOrderLineTotal({ quantity: '0', unitPriceIdr: '5000' })).toBeNull()
+    expect(computeOrderLineTotal({ quantity: '12.5', unitPriceIdr: '4000' })).toBe(50000)
+
+    expect(computeOrderSubtotal([
+      { quantity: '10', unitPriceIdr: '' },
+      { quantity: '5', unitPriceIdr: '' },
+    ])).toEqual({ total: null, allPriced: false })
+
+    expect(computeOrderSubtotal([
+      { quantity: '10', unitPriceIdr: '2000' },
+      { quantity: '5', unitPriceIdr: '' },
+    ])).toEqual({ total: 20000, allPriced: false })
+
+    expect(computeOrderSubtotal([
+      { quantity: '10', unitPriceIdr: '2000' },
+      { quantity: '5', unitPriceIdr: '3000' },
+    ])).toEqual({ total: 35000, allPriced: true })
+  })
+
+  it('flags quarantined, voided, and unreleased held trace lots for dispatch pickers', () => {
+    const base: ProductionLot = {
+      id: 'lot-1',
+      lotCode: 'LOT-001',
+      lotKind: 'crop_harvest',
+      originDomain: 'crop',
+      originEntityId: null,
+      productCode: 'FFB',
+      quantity: 100,
+      uomCode: 'kg',
+      rejectedQuantity: 0,
+      weightKg: 100,
+      grade: 'A',
+      status: 'active',
+      quarantineReason: null,
+      quarantineReleasedAt: null,
+      quarantineReleaseReason: null,
+      harvestedOn: '2026-12-20',
+      sourceBlockId: null,
+      sourceBlockCode: null,
+      sourceZoneId: null,
+      sourceZoneCode: null,
+      sourceBatchId: null,
+      sourceGroupId: null,
+      sourceGroupCode: null,
+      correctsLotId: null,
+      voidedAt: null,
+      createdAt: '2026-12-20T00:00:00Z',
+    }
+
+    expect(isLotHeldForDispatch(base)).toBe(false)
+    expect(formatLotOption(base, 'en')).toContain('LOT-001')
+    expect(formatLotOption(base, 'en')).not.toContain('HELD')
+
+    const quarantined = { ...base, status: 'quarantined', quarantineReason: 'RETRO_PHI_HOLD' }
+    expect(isLotHeldForDispatch(quarantined)).toBe(true)
+    expect(formatLotOption(quarantined, 'en')).toContain('[HELD]')
+    expect(formatLotOption(quarantined, 'id')).toContain('[DITAHAN]')
+
+    const released = {
+      ...base,
+      status: 'active',
+      quarantineReason: 'PHI_HOLD',
+      quarantineReleasedAt: '2026-12-25T00:00:00Z',
+    }
+    expect(isLotHeldForDispatch(released)).toBe(false)
+    expect(isLotHeldForDispatch({ ...base, status: 'voided' })).toBe(true)
   })
 })
