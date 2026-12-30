@@ -1917,5 +1917,8 @@
   "reportWaiting": "Waiting to send",
   "reportByYou": "You",
   "reportByOther": "Another member",
-  "reportUnknownForm": "Unknown form"
+  "reportUnknownForm": "Unknown form",
+  "mapPinsLayer": "Tasks & alerts",
+  "mapPinsWithoutPlace": "{count} item(s) have no place on the map",
+  "@mapPinsWithoutPlace": {"placeholders": {"count": {"type": "int"}}}
 }

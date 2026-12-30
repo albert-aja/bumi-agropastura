@@ -28,6 +28,8 @@ import '../work/sync_sheet.dart';
 import 'farm_geo.dart';
 import 'tracker_panel.dart';
 import 'trackers.dart';
+import 'work_pin_sheet.dart';
+import 'work_pins.dart';
 
 enum MapBasemap { satellite, street, topo, offline }
 
@@ -116,6 +118,10 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
   Map<String, Object?>? _selectedFeature;
 
   bool _showTrackers = true;
+  bool _showPins = true;
+  bool _pinLayerAdded = false;
+  final _pinImages = <String>{};
+  Future<void> _pinQueue = Future.value(); // one redraw at a time
   bool _farmDrawn = false; // trackers go on top, so they wait for the farm
   bool _trackerLayersAdded = false;
   bool _addingTrackers = false;
@@ -272,6 +278,91 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
     }
   }
 
+  ({List<WorkPin> pins, int withoutPlace}) _workPins(Map<String, Object?> features) {
+    final session = ref.read(sessionControllerProvider);
+    return buildWorkPins(
+      features: features,
+      alerts: session.alerts,
+      orders: ref.read(fieldWorkProvider).orders,
+      userId: session.userId,
+      seesAll: session.activeFarm?.isSupervisorOrAbove ?? false,
+    );
+  }
+
+  Future<void> _drawPins() => _pinQueue = _pinQueue.then((_) => _paintPins()).catchError(
+    // a style swapped mid-draw: the new style draws the pins again
+    (Object e) => debugPrint('work pins: $e'),
+  );
+
+  Future<void> _paintPins() async {
+    final map = _map;
+    if (map == null || !_styleLoaded || !mounted) return;
+    final features = ref.read(fieldWorkProvider).mapFeatures;
+    if (features == null) return;
+    final colors = context.colors;
+    final pins = _showPins ? _workPins(features).pins : const <WorkPin>[];
+    for (final pin in pins) {
+      final name = pinIcon(pin);
+      if (_pinImages.contains(name)) continue;
+      final color = switch (pin.tone) {
+        'critical' => colors.critical,
+        'warning' => colors.warning,
+        _ => colors.brand,
+      };
+      await map.addImage(
+        name,
+        await _pinPng(pin.count > 9 ? '9+' : '${pin.count}', color, colors.onDark),
+      );
+      _pinImages.add(name);
+    }
+    final geo = workPinGeoJson(pins);
+    if (_pinLayerAdded) {
+      await map.setGeoJsonSource('work-pins', geo);
+      return;
+    }
+    await map.addGeoJsonSource('work-pins', geo);
+    await map.addSymbolLayer(
+      'work-pins',
+      'work-pin-icon',
+      const SymbolLayerProperties(
+        iconImage: ['get', 'icon'],
+        iconAnchor: 'bottom',
+        iconAllowOverlap: true,
+      ),
+    );
+    _pinLayerAdded = true;
+  }
+
+  /// A pin with its count. Drawn here because the online map styles carry no fonts for labels.
+  static Future<Uint8List> _pinPng(String label, Color fill, Color ink) async {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    final paint = Paint()..color = fill;
+    final rim = Paint()
+      ..color = ink
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4;
+    final tip = Path()
+      ..moveTo(20, 48)
+      ..lineTo(36, 78)
+      ..lineTo(52, 48)
+      ..close();
+    canvas.drawPath(tip, paint);
+    canvas.drawCircle(const Offset(36, 34), 30, paint);
+    canvas.drawCircle(const Offset(36, 34), 30, rim);
+    final text = TextPainter(
+      text: TextSpan(
+        text: label,
+        style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: ink),
+      ),
+      textDirection: ui.TextDirection.ltr,
+    )..layout();
+    text.paint(canvas, Offset(36 - text.width / 2, 34 - text.height / 2));
+    final image = await recorder.endRecording().toImage(72, 80);
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    return bytes!.buffer.asUint8List();
+  }
+
   /// Cows and tractors, and today's trail of the picked one, on top of the farm shapes.
   Future<void> _drawTrackers() async {
     final map = _map;
@@ -405,6 +496,18 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
         return;
       }
     }
+    if (_pinLayerAdded && _showPins) {
+      final marks = await map.queryRenderedFeatures(point, const ['work-pin-icon'], null);
+      final features = ref.read(fieldWorkProvider).mapFeatures;
+      if (marks.isNotEmpty && features != null && mounted) {
+        final zoneId = ((marks.first as Map)['properties'] as Map?)?['zoneId'];
+        final pin = _workPins(features).pins.where((p) => p.zoneId == zoneId).firstOrNull;
+        if (pin != null) {
+          await showBumiSheet<void>(context, builder: (_) => WorkPinSheet(pin: pin));
+          return;
+        }
+      }
+    }
     final hits = await map.queryRenderedFeatures(point, _layers, null);
     if (hits.isEmpty || !mounted) return;
     await _selectFeature(Map<String, Object?>.from(hits.first as Map));
@@ -525,6 +628,15 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
                   _drawTrackers();
                 },
               ),
+              SwitchListTile(
+                title: Text(l10n.mapPinsLayer),
+                value: _showPins,
+                onChanged: (v) {
+                  setSheetState(() {});
+                  setState(() => _showPins = v);
+                  _drawPins();
+                },
+              ),
             ],
           ),
         ),
@@ -547,6 +659,14 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
         body: EmptyState(icon: Icons.map_outlined, message: l10n.mapEmpty),
       );
     }
+
+    // keep the pins current while the map is open
+    ref.listen(sessionControllerProvider.select((s) => s.alerts), (_, _) => _drawPins());
+    ref.listen(sessionControllerProvider.select((s) => s.activeFarm?.role), (_, _) => _drawPins());
+    ref.listen(fieldWorkProvider.select((s) => s.orders), (_, _) => _drawPins());
+    ref.listen(fieldWorkProvider.select((s) => s.mapFeatures), (_, _) => _drawPins());
+    ref.watch(fieldWorkProvider.select((s) => s.orders));
+    final withoutPlace = _showPins ? _workPins(features).withoutPlace : 0;
 
     final rawList = (features['features'] as List<dynamic>? ?? const [])
         .map((e) => Map<String, Object?>.from(e as Map))
@@ -583,7 +703,10 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
             onStyleLoadedCallback: () async {
               _styleLoaded = true;
               _farmDrawn = _trackerLayersAdded = _addingTrackers = false;
+              _pinLayerAdded = false;
+              _pinImages.clear();
               await _draw(features);
+              await _drawPins(); // below the trackers, which are added next
               _farmDrawn = true;
               await _drawTrackers();
               await _fitBounds(features);
@@ -781,6 +904,13 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
                       onChanged: (v) => setState(() => _query = v),
                     ),
                     const SizedBox(height: 10),
+                    if (withoutPlace > 0) ...[
+                      Text(
+                        l10n.mapPinsWithoutPlace(withoutPlace),
+                        style: TextStyle(color: context.colors.secondary, fontSize: 12),
+                      ),
+                      const SizedBox(height: 6),
+                    ],
                     Text(
                       l10n.mapZonesCount(filtered.length),
                       style: TextStyle(

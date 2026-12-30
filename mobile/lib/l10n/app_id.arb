@@ -1767,5 +1767,7 @@
   "reportWaiting": "Menunggu dikirim",
   "reportByYou": "Anda",
   "reportByOther": "Anggota lain",
-  "reportUnknownForm": "Formulir tidak dikenal"
+  "reportUnknownForm": "Formulir tidak dikenal",
+  "mapPinsLayer": "Tugas & peringatan",
+  "mapPinsWithoutPlace": "{count} item tidak punya lokasi di peta"
 }

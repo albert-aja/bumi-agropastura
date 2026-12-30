@@ -5299,4 +5299,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportUnknownForm => 'Unknown form';
+
+  @override
+  String get mapPinsLayer => 'Tasks & alerts';
+
+  @override
+  String mapPinsWithoutPlace(int count) {
+    return '$count item(s) have no place on the map';
+  }
 }
