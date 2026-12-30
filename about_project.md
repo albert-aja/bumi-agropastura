@@ -1685,9 +1685,9 @@ Provides a read-only single-page Asset Passport across backend, web, and mobile 
 
 ---
 
-<a id="s-2-53"></a>
+<a id="s-2-54"></a>
 
-### §2.53 90-Day Pre-Season Input & Demand Forecaster (Agri-MRP Lite)
+### §2.54 90-Day Pre-Season Input & Demand Forecaster (Agri-MRP Lite)
 
 Projects 30, 90, or 180 days of upcoming fertilizer, feed, vaccine dose, and seedling/fingerling demand against available unheld, non-expired inventory stock so managers can spot procurement shortfalls before local supply tightens. Strictly read-only and advisory: zero purchase orders, zero stock mutations, zero actuator controls, and zero payment execution.
 
