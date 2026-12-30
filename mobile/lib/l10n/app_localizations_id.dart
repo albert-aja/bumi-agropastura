@@ -4115,6 +4115,11 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String vaccinationDemandBadge(String count) {
+    return '30 hari ke depan: butuh $count dosis';
+  }
+
+  @override
   String get uiLoading => 'Memuat...';
 
   @override

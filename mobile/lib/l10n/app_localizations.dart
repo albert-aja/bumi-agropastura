@@ -7349,6 +7349,12 @@ abstract class AppLocalizations {
   /// **'Stock shortfall: {count} doses'**
   String vaccinationShortfallBadge(String count);
 
+  /// No description provided for @vaccinationDemandBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Next 30 days: {count} doses needed'**
+  String vaccinationDemandBadge(String count);
+
   /// No description provided for @uiLoading.
   ///
   /// In en, this message translates to:

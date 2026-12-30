@@ -1512,6 +1512,12 @@
       "count": { "type": "String" }
     }
   },
+  "vaccinationDemandBadge": "Next 30 days: {count} doses needed",
+  "@vaccinationDemandBadge": {
+    "placeholders": {
+      "count": { "type": "String" }
+    }
+  },
   "uiLoading": "Loading...",
   "alertDetailTitle": "Alert Detail",
   "alertDetailFirstSeen": "First seen: {date}",

@@ -155,6 +155,15 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
     return Map<String, Object?>.from(res.data! as Map);
   }
 
+  /// 30-day PMK/LSD dose demand against unheld stock, as the server worked it out.
+  Future<Map<String, Object?>> vaccinationDemandForecast(String farmId) async {
+    final res = await _dio.get<Object?>(
+      '/farms/$farmId/livestock/vaccinations/demand-forecast',
+      queryParameters: {'days': 30},
+    );
+    return Map<String, Object?>.from(res.data! as Map);
+  }
+
   /// Movement trips summary list for the farm.
   Future<List<Map<String, Object?>>> trips(String farmId) =>
       _list('/farms/$farmId/livestock/trips');

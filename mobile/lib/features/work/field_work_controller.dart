@@ -474,9 +474,28 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
             // the checklist then relies on what this phone queued
           }
           try {
+            final dueList = await api.vaccinationDue(farm.id);
+            num? requiredDoses;
+            num? shortfallDoses;
+            try {
+              final forecast = await api.vaccinationDemandForecast(farm.id);
+              // Missing stock links stay null, never 0.
+              for (final item in (forecast['items'] as List? ?? const [])) {
+                if (item is! Map) continue;
+                requiredDoses =
+                    (requiredDoses ?? 0) + ((item['requiredDoses'] as num?) ?? 0);
+                if (item['shortfallDoses'] case final num short) {
+                  shortfallDoses = (shortfallDoses ?? 0) + short;
+                }
+              }
+            } catch (_) {
+              // an older server has no forecast: the due list still caches
+            }
             await db.cacheDocs(farm.id, 'vaccination_due', [
               {
-                ...await api.vaccinationDue(farm.id),
+                ...dueList,
+                'requiredDoses': requiredDoses,
+                'shortfallDoses': shortfallDoses,
                 'id': 'due',
                 'syncedAt': _now(),
               },

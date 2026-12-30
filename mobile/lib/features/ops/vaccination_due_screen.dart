@@ -126,6 +126,7 @@ class _VaccinationDueScreenState extends ConsumerState<VaccinationDueScreen> {
             context,
           ).formatTimeOfDay(TimeOfDay.fromDateTime(synced), alwaysUse24HourFormat: true);
     final shortfall = due['shortfallDoses'] as num?;
+    final required = due['requiredDoses'] as num?;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.gap),
       child: Column(
@@ -142,7 +143,9 @@ class _VaccinationDueScreenState extends ConsumerState<VaccinationDueScreen> {
                 : l10n.syncLastSynced('${formatDay(l10n.localeName, synced.toIso8601String())} $time'),
             style: TextStyle(color: context.colors.secondary),
           ),
-          if (selectedCount > 0 || (shortfall != null && shortfall > 0)) ...[
+          if (selectedCount > 0 ||
+              (required != null && required > 0) ||
+              (shortfall != null && shortfall > 0)) ...[
             const SizedBox(height: 6),
             Wrap(
               spacing: 8,
@@ -151,6 +154,13 @@ class _VaccinationDueScreenState extends ConsumerState<VaccinationDueScreen> {
                 if (selectedCount > 0)
                   StatusChip(
                     label: l10n.vaccinationSelectedCount(selectedCount),
+                    tone: Tone.info,
+                  ),
+                if (required != null && required > 0)
+                  StatusChip(
+                    label: l10n.vaccinationDemandBadge(
+                      formatNumber(l10n.localeName, required),
+                    ),
                     tone: Tone.info,
                   ),
                 if (shortfall != null && shortfall > 0)
