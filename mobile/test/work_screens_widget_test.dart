@@ -92,13 +92,17 @@ const _template = ReportTemplate(
 
 late _Work _work;
 
-Widget _wrap(Widget screen, FieldWorkState work) => ProviderScope(
+Widget _wrap(
+  Widget screen,
+  FieldWorkState work, {
+  Locale locale = const Locale('en'),
+}) => ProviderScope(
   overrides: [
     sessionControllerProvider.overrideWith(_Session.new),
     fieldWorkProvider.overrideWith((ref) => _work = _Work(ref, work)),
   ],
   child: MaterialApp(
-    locale: const Locale('en'),
+    locale: locale,
     localizationsDelegates: bumiLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: screen,
@@ -241,5 +245,37 @@ void main() {
     await tester.tap(find.text('Save report'));
     await tester.pumpAndSettle();
     expect(_work.submitted.single, {'running': false});
+  });
+
+  testWidgets('work order shows a hint only where one exists', (tester) async {
+    _tallScreen(tester);
+    await tester.pumpWidget(
+      _wrap(
+        const WorkOrderScreen(orderId: 'wo1'),
+        const FieldWorkState(
+          orders: [
+            WorkOrder(
+              id: 'wo1',
+              title: 'Flush lines',
+              status: 'in_progress',
+              checklist: [
+                ChecklistItem(
+                  id: 'i1',
+                  label: 'Close valve',
+                  required: true,
+                  done: false,
+                  watchOut: 'Jangan ditebak',
+                ),
+                ChecklistItem(id: 'i2', label: 'Flush', required: true, done: false),
+              ],
+            ),
+          ],
+        ),
+        locale: const Locale('id'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Hindari: Jangan ditebak'), findsOneWidget);
+    expect(find.textContaining('Hindari:'), findsOneWidget);
   });
 }

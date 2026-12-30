@@ -1433,6 +1433,8 @@
   "woCreateChecklistTitle": "Daftar periksa",
   "woCreateChecklistAdd": "Tambah item",
   "woCreateChecklistHint": "Langkah daftar periksa",
+  "workWatchOut": "Hindari: {hint}",
+  "woCreateChecklistWatchOut": "Kesalahan yang perlu dihindari (opsional)",
   "woCreateChecklistRequired": "Wajib",
   "woCreateSubmit": "Simpan perintah kerja",
   "woCreateDraftRestored": "Draf yang belum disimpan dipulihkan.",

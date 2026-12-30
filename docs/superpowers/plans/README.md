@@ -24,7 +24,7 @@ Checkboxes inside the plans are not reliable: finished plans were never ticked. 
 | [Feeding, feed holds and species profiles](2026-12-26-feeding-and-species-profiles.md) | PR 0 test run done | feature PRs | planned | owner's go |
 | [Aquaculture, phases 2 to 4](2026-12-27-aquaculture-next-phases.md) | Phase 1 on `main` (`071`); 0 of 8 in phases 2–4 | all in phases 2–4 (Task 2 absorbed into Slice 2 below) | `076` to `080` | owner's go; task 4 waits for the feeding plan, task 8 for expert figures |
 | [F4–F7 calculations and irrigation planner](2026-12-28-f4-f7-and-irrigation-planner.md) | **approved 28 Dec 2026**; 0 of 8 slices | Slices 1, 2, 3A, 3B, 4A, 4B, 5A, 5B (1 worktree/PR per slice) | `086`+ (next free on `main`) | ready to start Slice 1 on owner trigger |
-| [Field Coach extensions](2026-12-30-field-coach-extensions.md) | 0 of 7 tasks | slices A (checklist hints), B (post-harvest packs), C (badge sharing) | next two free numbers | owner's review; expert review of slice B text |
+| [Field Coach extensions](2026-12-30-field-coach-extensions.md) | slice A (tasks 1 and 2 of 7) | slices B (post-harvest packs) and C (badge sharing) | `115` used; slice C takes the next free one | owner's go; expert review of slice B text |
 
 ## 2. Plans already built
 

@@ -5,6 +5,8 @@ export interface AlertPlaybook {
   profileCode?: string
   title: Record<Locale, string>
   steps: Record<Locale, readonly string[]>
+  /** Common-mistake hint per step, matched to `steps` by index. */
+  watchOut?: Record<Locale, readonly (string | null)[]>
 }
 
 /**
@@ -30,6 +32,10 @@ export const ALERT_PLAYBOOKS: Readonly<Record<string, AlertPlaybook>> = {
         'Laporkan ke supervisor dan hubungi dokter hewan bila kondisi berat.',
       ],
     },
+    watchOut: {
+      en: [null, 'A full trough can still be too hot or dirty. Touch and look.', null, null],
+      id: [null, 'Bak penuh bisa saja panas atau kotor. Sentuh dan lihat airnya.', null, null],
+    },
   },
   FAUNA_HEAT_WARNING: {
     alertCode: 'FAUNA_HEAT_WARNING',
@@ -46,6 +52,10 @@ export const ALERT_PLAYBOOKS: Readonly<Record<string, AlertPlaybook>> = {
         'Hindari pemindahan ternak yang tidak perlu saat siang terik.',
         'Catat pengamatan visual saat patroli sore.',
       ],
+    },
+    watchOut: {
+      en: [null, null, 'Write down what you saw, not what you think the illness is.'],
+      id: [null, null, 'Catat yang terlihat, bukan dugaan penyakitnya.'],
     },
   },
   CRITICAL_DEFICIT: {
@@ -64,6 +74,10 @@ export const ALERT_PLAYBOOKS: Readonly<Record<string, AlertPlaybook>> = {
         'Tinjau rencana irigasi yang diusulkan bersama manajer.',
       ],
     },
+    watchOut: {
+      en: ['No reading is not the same as zero rain.', null, null],
+      id: ['Tidak ada data bukan berarti hujan nol.', null, null],
+    },
   },
   LOW_MOISTURE_WARN: {
     alertCode: 'LOW_MOISTURE_WARN',
@@ -81,6 +95,10 @@ export const ALERT_PLAYBOOKS: Readonly<Record<string, AlertPlaybook>> = {
         'Catat pengamatan di Input harian untuk perhitungan berikutnya.',
       ],
     },
+    watchOut: {
+      en: ['Do not check only the edge of the plot.', null, null],
+      id: ['Jangan hanya memeriksa pinggir petak.', null, null],
+    },
   },
   FEED_RUNWAY_LOW: {
     alertCode: 'FEED_RUNWAY_LOW',
@@ -96,6 +114,10 @@ export const ALERT_PLAYBOOKS: Readonly<Record<string, AlertPlaybook>> = {
         'Tinjau kebutuhan pakan harian untuk 14 hari ke depan.',
         'Beritahu manajer untuk pemesanan ulang sebelum habis.',
       ],
+    },
+    watchOut: {
+      en: ['Count opened sacks by weight, not as full sacks.', null, null],
+      id: ['Timbang karung yang sudah dibuka, jangan dihitung penuh.', null, null],
     },
   },
   VACCINATION_DUE: {
@@ -113,7 +135,20 @@ export const ALERT_PLAYBOOKS: Readonly<Record<string, AlertPlaybook>> = {
         'Koordinasikan dengan dokter hewan berwenang sebelum penjadwalan.',
       ],
     },
+    watchOut: {
+      en: [null, 'Do not leave the vaccine box open while you check labels.', null],
+      id: [null, 'Jangan biarkan kotak vaksin terbuka saat memeriksa label.', null],
+    },
   },
+}
+
+/** Checklist items for a work order raised from a playbook. */
+export function playbookChecklist(pb: AlertPlaybook, locale: Locale) {
+  return pb.steps[locale].map((label, i) => ({
+    label: label.slice(0, 200),
+    required: false,
+    watchOut: pb.watchOut?.[locale][i] ?? null,
+  }))
 }
 
 export function getPlaybook(alertCode: string | null | undefined): AlertPlaybook | null {

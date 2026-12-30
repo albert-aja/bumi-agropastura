@@ -358,3 +358,22 @@ begin
         ) on conflict (id) do nothing;
     end if;
 end $$;
+
+-- ---------------------------------------------------------------------
+-- Checklist hints (115): one work order with two hinted items
+-- ---------------------------------------------------------------------
+insert into work_orders (id, farm_id, title, created_by) values
+    ('99000000-0000-0000-0000-000000000901', 'c0000000-0000-0000-0000-000000000001',
+     'DEV DEMO Feed stock count', 'b0000000-0000-0000-0000-000000000003')
+on conflict (id) do nothing;
+
+insert into work_order_checklist_items (id, work_order_id, farm_id, position, label, required, watch_out) values
+    ('99000000-0000-0000-0000-000000000911', '99000000-0000-0000-0000-000000000901',
+     'c0000000-0000-0000-0000-000000000001', 1, 'Count feed stock in the store', true,
+     'Count opened sacks by weight, not as full sacks.'),
+    ('99000000-0000-0000-0000-000000000912', '99000000-0000-0000-0000-000000000901',
+     'c0000000-0000-0000-0000-000000000001', 2, 'Check the storage for damp', true,
+     'Look under the bottom sacks too.'),
+    ('99000000-0000-0000-0000-000000000913', '99000000-0000-0000-0000-000000000901',
+     'c0000000-0000-0000-0000-000000000001', 3, 'Report the totals', false, null)
+on conflict (id) do nothing;

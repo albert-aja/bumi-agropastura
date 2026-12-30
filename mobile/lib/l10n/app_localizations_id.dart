@@ -4254,6 +4254,15 @@ class AppLocalizationsId extends AppLocalizations {
   String get woCreateChecklistHint => 'Langkah daftar periksa';
 
   @override
+  String workWatchOut(String hint) {
+    return 'Hindari: $hint';
+  }
+
+  @override
+  String get woCreateChecklistWatchOut =>
+      'Kesalahan yang perlu dihindari (opsional)';
+
+  @override
   String get woCreateChecklistRequired => 'Wajib';
 
   @override

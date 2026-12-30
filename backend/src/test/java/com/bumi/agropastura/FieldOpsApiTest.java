@@ -182,6 +182,21 @@ class FieldOpsApiTest {
     }
 
     @Test
+    void create_checklistHint_isTrimmed_andBlankBecomesNull() throws Exception {
+        String url = ALPHA + "/work-orders";
+        String items = "[{\"label\":\"A\",\"watchOut\":\"  Do not guess  \"},"
+                + "{\"label\":\"B\",\"watchOut\":\"   \"},{\"label\":\"C\"}]";
+        String id = createOrder(",\"checklist\":" + items);
+        String row = "$[?(@.id=='" + id + "')]";
+        orders(OPERATOR)
+                .andExpect(jsonPath(row + ".checklist[0].watchOut").value("Do not guess"))
+                .andExpect(jsonPath(row + ".checklist[1].watchOut").value((Object) null))
+                .andExpect(jsonPath(row + ".checklist[2].watchOut").value((Object) null));
+        send(SUPERVISOR, url, "{\"title\":\"T\",\"checklist\":[{\"label\":\"A\",\"watchOut\":\""
+                + "x".repeat(201) + "\"}]}").andExpect(status().isBadRequest());
+    }
+
+    @Test
     void cancel_onlyFromOpenStates() throws Exception {
         String order = ALPHA + "/work-orders/00000000-0000-0000-0010-000000000102";
         send(OPERATOR, order + "/cancel", "").andExpect(status().isForbidden());

@@ -1,8 +1,11 @@
+import 'package:bumi_mobile/l10n/app_localizations.dart';
+import 'package:flutter/rendering.dart';
 import 'package:bumi_mobile/core/db/form_draft_store.dart';
 import 'package:bumi_mobile/core/db/local_database.dart';
 import 'package:bumi_mobile/features/farm_context/farm_context_provider.dart';
 import 'package:bumi_mobile/features/ops/ops_forms.dart';
 import 'package:bumi_mobile/features/ops/ops_screen.dart';
+import 'package:bumi_mobile/features/tasks/create_work_order_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -102,5 +105,103 @@ void main() {
     await tester.pumpWidget(screen());
     await settle();
     expect(find.text('45'), findsNothing);
+  });
+
+  Widget createScreen(LocalDatabase db) => wrapRoutes(
+    [
+      GoRoute(path: '/home', builder: (_, _) => const CreateWorkOrderScreen()),
+    ],
+    state: session(),
+    overrides: [localDatabaseProvider.overrideWith((ref) => db)],
+  );
+
+  Future<void> settleDb(WidgetTester tester) async {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('create order sends trimmed hint and omits blank', (tester) async {
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final db = (await tester.runAsync(() => _open(databaseFactoryFfiNoIsolate)))!;
+    await tester.pumpWidget(createScreen(db));
+    await settleDb(tester);
+
+    await tester.enterText(find.byType(TextField).first, 'Flush lines');
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.text('Add item'));
+      await tester.pumpAndSettle();
+    }
+    final steps = find.widgetWithText(TextFormField, 'Checklist step');
+    final hints = find.widgetWithText(
+      TextFormField,
+      'Common mistake to avoid (optional)',
+    );
+    await tester.enterText(steps.at(0), 'A');
+    await tester.enterText(hints.at(0), '  Do not guess  ');
+    await tester.enterText(steps.at(1), 'B');
+    await tester.enterText(hints.at(1), '   ');
+    await tester.tap(find.text('Save work order'));
+    await settleDb(tester);
+
+    final queued = (await tester.runAsync(
+      () => db.unsyncedRecords(userId: db.owner),
+    ))!;
+    final body = queued.single.payload['body']! as Map;
+    final items = (body['checklist'] as List).cast<Map>();
+    expect(items[0]['watchOut'], 'Do not guess');
+    expect(items[1].containsKey('watchOut'), isFalse);
+  });
+
+  testWidgets('draft saved without watchOut still opens', (tester) async {
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final db = (await tester.runAsync(() => _open(databaseFactoryFfiNoIsolate)))!;
+    await tester.runAsync(
+      () => FormDraftStore(db, 'me').save('work_order_create', {
+        'title': 'Old draft',
+        'checklist': [
+          {'label': 'Old step', 'required': true},
+        ],
+      }),
+    );
+    await tester.pumpWidget(createScreen(db));
+    await settleDb(tester);
+
+    expect(find.text('Old step'), findsOneWidget);
+    final hint = tester.widget<TextFormField>(
+      find.widgetWithText(TextFormField, 'Common mistake to avoid (optional)'),
+    );
+    expect(hint.initialValue, '');
+  });
+
+  testWidgets('hint field prompt is not cut off on a small phone, large text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final l10n = lookupAppLocalizations(const Locale('id'));
+    final db = (await tester.runAsync(() => _open(databaseFactoryFfiNoIsolate)))!;
+    await tester.pumpWidget(
+      wrapRoutes(
+        [
+          GoRoute(path: '/home', builder: (_, _) => const CreateWorkOrderScreen()),
+        ],
+        state: session(),
+        locale: const Locale('id'),
+        textScale: 1.5,
+        overrides: [localDatabaseProvider.overrideWith((ref) => db)],
+      ),
+    );
+    await settleDb(tester);
+    await tester.tap(find.text(l10n.woCreateChecklistAdd));
+    await tester.pumpAndSettle();
+    final prompt = find.text(l10n.woCreateChecklistWatchOut);
+    expect(tester.renderObject<RenderParagraph>(prompt).didExceedMaxLines, isFalse);
   });
 }

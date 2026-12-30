@@ -118,9 +118,10 @@ public class WorkOrderService {
         List<ChecklistItemRequest> checklist = r.checklist() == null ? List.of() : r.checklist();
         for (int i = 0; i < checklist.size(); i++) {
             ChecklistItemRequest c = checklist.get(i);
-            jdbc.update("insert into work_order_checklist_items (work_order_id, farm_id, position, label, required)"
-                            + " values (?,?,?,?,?)",
-                    id, farmId, i + 1, c.label().trim(), c.required() == null || c.required());
+            String watchOut = c.watchOut() == null || c.watchOut().isBlank() ? null : c.watchOut().trim();
+            jdbc.update("insert into work_order_checklist_items"
+                            + " (work_order_id, farm_id, position, label, required, watch_out) values (?,?,?,?,?,?)",
+                    id, farmId, i + 1, c.label().trim(), c.required() == null || c.required(), watchOut);
         }
         for (UUID attachmentId : attachmentIds) {
             int linked = jdbc.update(
@@ -231,7 +232,8 @@ public class WorkOrderService {
 
     private static ChecklistItemDto item(ResultSet rs) throws SQLException {
         return new ChecklistItemDto(rs.getObject("id", UUID.class), rs.getInt("position"), rs.getString("label"),
-                rs.getBoolean("required"), rs.getBoolean("done"), time(rs, "done_at"));
+                rs.getBoolean("required"), rs.getBoolean("done"), time(rs, "done_at"),
+                rs.getString("watch_out"));
     }
 
     private static WorkOrderDto order(ResultSet rs, List<ChecklistItemDto> items, List<AttachmentRefDto> photos)

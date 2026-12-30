@@ -191,16 +191,42 @@ class _WorkOrderScreenState extends ConsumerState<WorkOrderScreen> {
                     CheckboxListTile(
                       value: item.done,
                       title: Text(item.label),
-                      subtitle: Text(
-                        item.required
-                            ? l10n.workRequiredTag
-                            : l10n.workOptional,
-                        style: TextStyle(
-                          color: item.required
-                              ? context.colors.brand
-                              : context.colors.muted,
-                          fontSize: 12,
-                        ),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.required
+                                ? l10n.workRequiredTag
+                                : l10n.workOptional,
+                            style: TextStyle(
+                              color: item.required
+                                  ? context.colors.brand
+                                  : context.colors.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                          if (item.watchOut case final hint?)
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  Icons.warning_amber_outlined,
+                                  size: 14,
+                                  color: context.colors.warningDark,
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    l10n.workWatchOut(hint),
+                                    style: TextStyle(
+                                      color: context.colors.warningDark,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                        ],
                       ),
                       controlAffinity: ListTileControlAffinity.leading,
                       onChanged: editable && !_busy

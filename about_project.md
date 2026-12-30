@@ -541,6 +541,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `112` | `112_livestock_feeding_phase2.sql` | Adds append-only `feed_nutrient_specs`, `feed_mill_mix_runs` and `feed_mill_mix_inputs` with RLS; seeds the `fauna.ration@2` configuration with `PLACEHOLDER` deficit thresholds; allows `feed_nutrient_spec` as a calculation input reference; runs `call public.apply_api_policies();`. |
 | `113` | `113_bioconversion_substrate_catalog.sql` | Adds `bioconversion_substrate_profiles`, immutable `bioconversion_substrate_profile_versions` (3 global v1 `PLACEHOLDER` seeds: `BSF_MAGGOT`, `JAMUR_TIRAM`, `JAMUR_MERANG`), `bioconversion_lots`, and append-only `bioconversion_lot_outputs`; runs `call public.apply_api_policies();`. |
 | `114` | `114_bioconversion_substrate.sql` | Adds opt-in module `bioconversion_substrate` (default `false`), farm/invite scope token `bioconversion` (13 scopes), `inv_ledger` reference type `bioconversion_batch`, `bioconversion_profiles`, immutable `bioconversion_profile_versions` (3 global v1 `PLACEHOLDER` seeds: `BSF_MAGGOT`, `JAMUR_TIRAM`, `JAMUR_MERANG`), `substrate_units`, `bioconversion_batches`, append-only `bioconversion_events`, and append-only `substrate_climate_readings` (SELECT-only RLS on append-only tables, direct writes revoked); runs `call public.apply_api_policies();`. |
+| `115` | `115_checklist_item_hints.sql` | Optional `watch_out` common-mistake hint (1–200 characters) on `work_order_checklist_items`. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -1302,12 +1303,13 @@ Opt-in B2B commerce records counterparties, supply contracts, price quotes, mult
 
 #### §2.34 Work Orders, Field Reports, Chunked Photo Attachments & QR/NFC Asset Labels
 
-Supervisors assign checklist-backed work orders and customizable bilingual report templates to field crews, attach photos uploaded via resumable magic-byte-verified chunks, and print or scan QR and NFC asset tags (`bumi://v1/{type}/{id}`) to jump straight to zones, pens, ponds, equipment, or lots.
+Supervisors assign checklist-backed work orders and customizable bilingual report templates to field crews, attach photos uploaded via resumable magic-byte-verified chunks, and print or scan QR and NFC asset tags (`bumi://v1/{type}/{id}`) to jump straight to zones, pens, ponds, equipment, or lots. A checklist item can carry a one-line *Watch out* hint about a common mistake.
 
 <details><summary>Technical detail</summary>
 
-- **Tables:** `work_orders`, `work_order_checklist_items`, `field_report_templates`, `field_reports`, `attachments` (`010`).
+- **Tables:** `work_orders`, `work_order_checklist_items`, `field_report_templates`, `field_reports`, `attachments` (`010`); `work_order_checklist_items.watch_out` (`115`).
 - **Rules & invariants:**
+  - A checklist hint (`watchOut`) is optional plain text in one language, like the item label. The server trims it and stores a blank one as `NULL`. Supervisors type it in the mobile create form; work orders raised from a web alert playbook (`playbookChecklist`) copy the hint of the matching step in the creator's language. The web **New order** form has no checklist editor.
   - `AttachmentService` verifies JPEG/PNG/WebP magic bytes (rejecting disguised executables or HTML), enforces SHA-256 content hashes and per-user 24-hour upload quotas (`300` files / `1 GiB` default), stores finalized objects through pluggable `AttachmentStorage` (`local` default, `supabase` private REST bucket keyed as `{organizationId}/{farmId}/{attachmentId}`, or `s3`), streams all downloads server-side without exposing public bucket URLs, and runs daily `AttachmentCleanup` at `03:30` to purge abandoned multi-day partial uploads across both local staging and remote stores.
   - Printable label sheets generate deterministic QR payloads (`bumi://v1/{zone|pen|equipment|lot|water_unit}/{uuid}`) recognized by the mobile camera scanner and NDEF NFC reader.
 - **API routes:** 14 endpoints under `/api/v1/farms/{farmId}/ops/*` and `/api/v1/farms/{farmId}/attachments/*` (`FieldOpsController`).
@@ -1805,7 +1807,6 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 
 #### Worker Mastery & Offline Mobile Field Coach Extensions
 *(Core Mobile Field Coach — `Cara Benar` SOP drawers, offline vector visual guides for BCS 1–5 / FFB Fraksi 00–5 / pond water color, `"Why did this flag?"` micro-explainers, sprayer & ration split helpers, and 60-second offline field drills with local badges — is live in [§2.43](#s-2-43).)*
-- [ ] 💡 **"Watch out for..." micro-tips on work-order checklist items** `S`: optional one-line common-mistake hints on individual `work_order_checklist_items`, typed by supervisors or filled from alert playbooks, so daily tasks reinforce standard operating habits ([plan](docs/superpowers/plans/2026-12-30-field-coach-extensions.md), slice A).
 - [ ] 💡 **Optional supervisor sync for Field Drill skill badges** `M`: opt-in sync of local `field_drills` completion badges to the backend so supervisors can view crew readiness and coaching coverage on Web ([plan](docs/superpowers/plans/2026-12-30-field-coach-extensions.md), slice C).
 - [ ] 💡 **Tier 2 commodity & cold-chain Field Coach packs** `M`: extend offline `Cara Benar` SOPs, visual grading guides, and 60-second drills to cocoa/coffee fermentation, paddy moisture, carcass chilling hygiene, and compost thermophilic turning ([plan](docs/superpowers/plans/2026-12-30-field-coach-extensions.md), slice B).
 

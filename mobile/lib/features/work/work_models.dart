@@ -6,6 +6,7 @@ class ChecklistItem {
     required this.label,
     required this.required,
     required this.done,
+    this.watchOut,
   });
 
   final String id;
@@ -13,11 +14,15 @@ class ChecklistItem {
   final bool required;
   final bool done;
 
+  /// Common mistake to avoid on this step, if the order has one.
+  final String? watchOut;
+
   ChecklistItem copyWith({bool? done}) => ChecklistItem(
     id: id,
     label: label,
     required: required,
     done: done ?? this.done,
+    watchOut: watchOut,
   );
 
   Map<String, Object?> toJson() => {
@@ -25,6 +30,7 @@ class ChecklistItem {
     'label': label,
     'required': required,
     'done': done,
+    'watchOut': watchOut,
   };
 
   factory ChecklistItem.fromJson(Map<String, dynamic> j) => ChecklistItem(
@@ -32,6 +38,7 @@ class ChecklistItem {
     label: j['label'] as String,
     required: j['required'] == true,
     done: j['done'] == true,
+    watchOut: j['watchOut'] as String?,
   );
 }
 
