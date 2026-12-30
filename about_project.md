@@ -1789,7 +1789,7 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 ### 4.2 Active Engineering Backlog
 
 #### Mobile Application
-- [ ] **Offline map packs & remaining mobile polish** `L`: downloadable per-farm offline vector/tile packs, compact device-health and farm-comparison screens, and bundled Plus Jakarta Sans / Fraunces fonts.
+- [ ] **Offline map packs & remaining mobile polish** `L`: downloadable per-farm offline vector/tile packs and compact device-health and farm-comparison screens.
 - [ ] **End-to-end web & mobile flow suite** `L`: automated end-to-end daily-operations regression tests across web and Flutter 3.47+.
 
 #### Server, Data & IoT
