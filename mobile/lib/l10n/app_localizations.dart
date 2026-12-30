@@ -7607,6 +7607,18 @@ abstract class AppLocalizations {
   /// **'Checklist step'**
   String get woCreateChecklistHint;
 
+  /// No description provided for @workWatchOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch out: {hint}'**
+  String workWatchOut(String hint);
+
+  /// No description provided for @woCreateChecklistWatchOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Common mistake to avoid (optional)'**
+  String get woCreateChecklistWatchOut;
+
   /// No description provided for @woCreateChecklistRequired.
   ///
   /// In en, this message translates to:

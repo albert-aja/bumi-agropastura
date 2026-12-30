@@ -4226,6 +4226,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get woCreateChecklistHint => 'Checklist step';
 
   @override
+  String workWatchOut(String hint) {
+    return 'Watch out: $hint';
+  }
+
+  @override
+  String get woCreateChecklistWatchOut => 'Common mistake to avoid (optional)';
+
+  @override
   String get woCreateChecklistRequired => 'Required';
 
   @override

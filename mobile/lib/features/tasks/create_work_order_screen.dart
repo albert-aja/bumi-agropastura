@@ -10,9 +10,10 @@ import '../farm_context/farm_context_provider.dart';
 import '../work/field_work_controller.dart';
 
 class _ChecklistDraft {
-  _ChecklistDraft(this.label, this.required);
+  _ChecklistDraft(this.label, this.required, [this.watchOut = '']);
   String label;
   bool required;
+  String watchOut;
 }
 
 /// Supervisor+ screen to create and optionally assign a work order (online or offline).
@@ -108,6 +109,7 @@ class _CreateWorkOrderScreenState extends ConsumerState<CreateWorkOrderScreen> {
               (m) => _ChecklistDraft(
                 '${m['label'] ?? ''}',
                 m['required'] == true,
+                '${m['watchOut'] ?? ''}',
               ),
             ),
           );
@@ -129,7 +131,8 @@ class _CreateWorkOrderScreenState extends ConsumerState<CreateWorkOrderScreen> {
       'targetType': _targetType,
       'targetId': _targetId,
       'checklist': [
-        for (final c in _checklist) {'label': c.label, 'required': c.required},
+        for (final c in _checklist)
+          {'label': c.label, 'required': c.required, 'watchOut': c.watchOut},
       ],
     });
   }
@@ -200,7 +203,12 @@ class _CreateWorkOrderScreenState extends ConsumerState<CreateWorkOrderScreen> {
         'checklist': [
           for (final c in _checklist)
             if (c.label.trim().isNotEmpty)
-              {'label': c.label.trim(), 'required': c.required},
+              {
+                'label': c.label.trim(),
+                'required': c.required,
+                if (c.watchOut.trim().isNotEmpty)
+                  'watchOut': c.watchOut.trim(),
+              },
         ],
     };
 
@@ -442,8 +450,11 @@ class _CreateWorkOrderScreenState extends ConsumerState<CreateWorkOrderScreen> {
                 ),
                 for (var i = 0; i < _checklist.length; i++)
                   Padding(
+                    key: ObjectKey(_checklist[i]),
                     padding: const EdgeInsets.only(bottom: 8),
-                    child: Row(
+                    child: Column(
+                      children: [
+                        Row(
                       children: [
                         Expanded(
                           child: TextFormField(
@@ -470,6 +481,20 @@ class _CreateWorkOrderScreenState extends ConsumerState<CreateWorkOrderScreen> {
                           icon: const Icon(Icons.delete_outline),
                           onPressed: () {
                             setState(() => _checklist.removeAt(i));
+                            _saveDraft();
+                          },
+                        ),
+                      ],
+                    ),
+                        TextFormField(
+                          initialValue: _checklist[i].watchOut,
+                          maxLength: 200,
+                          decoration: InputDecoration(
+                            hintText: l10n.woCreateChecklistWatchOut,
+                            counterText: '',
+                          ),
+                          onChanged: (v) {
+                            _checklist[i].watchOut = v;
                             _saveDraft();
                           },
                         ),

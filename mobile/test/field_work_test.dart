@@ -338,4 +338,20 @@ void main() {
     expect(await db.readDocs('f', 'work_order'), hasLength(1));
     await db.close();
   });
+
+  test('checklist item keeps watchOut through json and copyWith', () {
+    final item = ChecklistItem.fromJson(const {
+      'id': 'i1',
+      'label': 'A',
+      'required': true,
+      'done': false,
+      'watchOut': 'Do not guess',
+    });
+    expect(item.watchOut, 'Do not guess');
+    expect(item.copyWith(done: true).watchOut, 'Do not guess');
+    expect(ChecklistItem.fromJson(item.toJson()).watchOut, 'Do not guess');
+
+    final old = ChecklistItem.fromJson(const {'id': 'i2', 'label': 'B'});
+    expect(old.watchOut, isNull);
+  });
 }
