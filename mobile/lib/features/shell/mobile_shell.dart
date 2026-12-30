@@ -32,7 +32,7 @@ Future<void> confirmAndSignOut(BuildContext context, WidgetRef ref) async {
         TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(l10n.logoutCancel)),
         if (unsynced > 0)
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: context.colors.critical),
+            style: TextButton.styleFrom(foregroundColor: context.colors.criticalDark),
             onPressed: () => Navigator.of(ctx).pop('delete'),
             child: Text(l10n.logoutDelete),
           ),

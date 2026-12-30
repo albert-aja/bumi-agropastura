@@ -97,7 +97,7 @@ class BumiSyncBanner extends StatelessWidget {
           customBorder: const StadiumBorder(),
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 40),
+            constraints: const BoxConstraints(minHeight: 48),
             child: Center(widthFactor: 1, child: pill),
           ),
         ),

@@ -263,7 +263,7 @@ class _InternalTransferFormScreenState
                   Text(
                     _error!,
                     style: TextStyle(
-                      color: context.colors.critical,
+                      color: context.colors.criticalDark,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

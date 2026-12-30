@@ -48,7 +48,7 @@ class SecondaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = danger
-        ? OutlinedButton.styleFrom(foregroundColor: context.colors.critical)
+        ? OutlinedButton.styleFrom(foregroundColor: context.colors.criticalDark)
         : null;
     final text = Text(label, textAlign: TextAlign.center);
     return icon == null

@@ -273,7 +273,7 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
               field.key == 'untaggedHeads' && shotNeedsHeads(_values)
                   ? l10n.opsVaccinationNeedsHeads
                   : l10n.opsInvalid,
-              style: TextStyle(color: context.colors.critical, fontSize: 13),
+              style: TextStyle(color: context.colors.criticalDark, fontSize: 13),
             ),
           ),
         if (field.key == 'withdrawalDays' &&

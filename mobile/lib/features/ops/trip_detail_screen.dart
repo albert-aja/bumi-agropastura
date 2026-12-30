@@ -130,7 +130,7 @@ class TripDetailScreen extends ConsumerWidget {
                         padding: const EdgeInsets.only(top: 4),
                         child: Text(
                           '${l10n.tripPhotoWaiting} ($count)',
-                          style: TextStyle(color: context.colors.warning),
+                          style: TextStyle(color: context.colors.warningDark),
                         ),
                       ),
                     Wrap(
