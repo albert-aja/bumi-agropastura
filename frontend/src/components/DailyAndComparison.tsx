@@ -7,6 +7,7 @@ import { fmtDate } from '../lib/locale'
 import { t, type Locale } from '../i18n'
 import type { CropStageTimeline, Farm, IrrigationPlan, MachineRiskItem, ReadingRequest, Snapshot, WorkOrder, ZoneSummary } from '../types/api'
 import { MorningPmPrompts } from './MorningPmPrompts'
+import BriefingActions, { type BriefingSource } from './BriefingActions'
 import { Button, Card, EmptyState, Notice, PageHeader, TableCard, CardTable } from './ui'
 import CareEncyclopediaPanel from './CareEncyclopediaPanel'
 import { loadErrorText, loadPerFarm } from '../lib/loads'
@@ -28,8 +29,9 @@ function numberOrNull(value: string, invalidMessage: string) {
 const colors = ['var(--c-brand)', 'var(--c-water)', 'var(--c-warn)', 'var(--c-info)']
 const errorMessage = (e: unknown) => e instanceof Error ? e.message : String(e)
 
-export function MorningRound({ farm, zones, locale, canRun, onChanged }: {
+export function MorningRound({ farm, zones, locale, canRun, onChanged, briefing }: {
   farm: Farm; zones: ZoneSummary[]; locale: Locale; canRun: boolean; onChanged: () => void
+  briefing?: Omit<BriefingSource, 'farms' | 'zones' | 'locale'>
 }) {
   const [date, setDate] = useState(() => farmLocalDate(farm.timezone))
   const [values, setValues] = useState<Record<string, ReadingValues>>({})
@@ -102,11 +104,13 @@ export function MorningRound({ farm, zones, locale, canRun, onChanged }: {
     }
   }
 
+  const briefingFarms = useMemo(() => [farm], [farm])
   const printable = zones.find((zone) => zone.id === sheetZone)
   return (
     <section className="page morning-page">
       <PageHeader title={t(locale, 'morning.heading')} description={t(locale, 'morning.help')}
         actions={<>
+          {briefing && <BriefingActions farms={briefingFarms} zones={zones} locale={locale} {...briefing} />}
           <label>{t(locale, 'morning.date')}<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
           <label>{t(locale, 'morning.print')}<select value={sheetZone} onChange={(e) => setSheetZone(e.target.value)}>
             {zones.map((zone) => <option key={zone.id} value={zone.id}>{zone.code} · {zone.name}</option>)}

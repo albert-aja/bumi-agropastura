@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { QueueItem } from '../components/ActionQueue'
 import type { DeviceHealth, ZoneSummary } from '../types/api'
+import { t } from '../i18n'
 import { formatMorningBriefing } from './morningBriefing'
 
 const makeZone = (overrides: Partial<ZoneSummary> = {}): ZoneSummary => ({
@@ -63,6 +64,66 @@ const makeDevice = (overrides: Partial<DeviceHealth> = {}): DeviceHealth => ({
   batterySeries: [],
   batteryVMin: null,
   ...overrides,
+})
+
+const handover = {
+  farmName: 'Kebun Harapan', id: 'h1', farmId: 'f-1', shiftLabel: 'morning', domain: 'livestock',
+  note: 'Pen B2 trough leaking', recordedBy: 'u1', recordedByName: 'Budi', createdAt: '2026-12-28T06:00:00Z',
+  openCriticalAlerts: 0, unsettledFeedings: 0, pendingIrrigationPlans: 0,
+}
+const shortfall = { name: 'Cattle pen', code: 'H1', requestedKg: null, issuedKg: 4 }
+const workOrder = { title: 'Fix pump', zoneCode: 'A1', dueDate: '2026-12-27', priority: 'high' as const }
+const plan = { zoneCode: 'A1', planDate: '2026-12-29', plannedDepthMm: 12.5, status: 'pending_approval' }
+
+const base = {
+  farmName: 'Kebun Harapan', date: '2026-12-29', zones: [makeZone()], queue: [], devices: [makeDevice()],
+}
+
+describe('formatMorningBriefing extra sections', () => {
+  const full = { ...base, shiftHandovers: [handover], unsettledFeedShortfalls: [shortfall],
+    overdueWorkOrders: [workOrder], pendingIrrigationPlans: [plan] }
+
+  it('formats all four sections in EN with no raw codes', () => {
+    const out = formatMorningBriefing({ ...full, locale: 'en' })
+    expect(out).toContain('*Pending Irrigation Approvals*')
+    expect(out).toContain('- A1: 29 Dec 2026, 12.5 mm, Pending approval')
+    expect(out).toContain('*Overdue Work Orders*')
+    expect(out).toContain('- Fix pump (A1): due 27 Dec 2026, priority High')
+    expect(out).toContain('*Unsettled Feed Shortfalls*')
+    expect(out).toContain('- Cattle pen (H1): requested —, issued 4 kg')
+    expect(out).toContain('*Latest Shift Handover*')
+    expect(out).toContain('- Morning, Livestock, Budi, 28 Dec 2026')
+    expect(out).toContain('Pen B2 trough leaking')
+    expect(out).not.toContain(t('en', 'briefing.allClear'))
+    expect(out).not.toMatch(/pending_approval|\bhigh\b|\blivestock\b/)
+  })
+
+  it('formats all four sections in ID', () => {
+    const out = formatMorningBriefing({ ...full, locale: 'id' })
+    expect(out).toContain('*Persetujuan Irigasi Tertunda*')
+    expect(out).toContain('12,5 mm')
+    expect(out).toContain('*Perintah Kerja Terlambat*')
+    expect(out).toContain('prioritas Tinggi')
+    expect(out).toContain('*Kekurangan Pakan Belum Diselesaikan*')
+    expect(out).toContain('diminta —, dikeluarkan 4 kg')
+    expect(out).toContain('*Serah Terima Shift Terakhir*')
+  })
+
+  it.each(['en', 'id'] as const)('marks null sections unavailable, never 0 or all clear (%s)', (locale) => {
+    const out = formatMorningBriefing({ ...base, locale, shiftHandovers: null, unsettledFeedShortfalls: null,
+      overdueWorkOrders: null, pendingIrrigationPlans: null })
+    const unavailable = locale === 'en' ? '- Unavailable' : '- Tidak tersedia'
+    expect(out.split('\n').filter((l) => l === unavailable)).toHaveLength(4)
+    expect(out).not.toContain(t(locale, 'briefing.allClear'))
+  })
+
+  it('omits sections that were not passed or are empty, and keeps the all-clear', () => {
+    const out = formatMorningBriefing({ ...base, locale: 'en', shiftHandovers: [], unsettledFeedShortfalls: [],
+      overdueWorkOrders: [], pendingIrrigationPlans: [] })
+    expect(out).toContain('All clear')
+    expect(out).not.toContain('Overdue Work Orders')
+    expect(out).not.toContain('Unavailable')
+  })
 })
 
 describe('formatMorningBriefing', () => {

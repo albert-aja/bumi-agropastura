@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -26,6 +27,7 @@ import '../fire/fire_screen.dart';
 import '../work/field_work_controller.dart';
 import '../work/work_list.dart';
 import '../work/work_models.dart';
+import 'morning_briefing_formatter.dart';
 import 'today_logic.dart';
 import 'today_sections.dart';
 import 'weather_strip.dart';
@@ -170,6 +172,21 @@ class HomeScreen extends ConsumerWidget {
             onTap: () => context.push('/field-ops'),
           ),
         ];
+
+    Future<void> copyBriefing() async {
+      final text = formatMorningBriefing(
+        l10n,
+        briefingInput(farm: farm, session: state, work: work, now: DateTime.now()),
+      );
+      final messenger = ScaffoldMessenger.of(context);
+      var message = l10n.briefingCopied;
+      try {
+        await Clipboard.setData(ClipboardData(text: text));
+      } on PlatformException {
+        message = l10n.briefingCopyFailed;
+      }
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
 
     final quickPerRow = MediaQuery.textScalerOf(context).scale(1) > 1.35
         ? 1
@@ -367,6 +384,12 @@ class HomeScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
+              const SizedBox(height: AppSpace.gap),
+              SecondaryButton(
+                label: l10n.briefingCopy,
+                icon: Icons.copy_outlined,
+                onPressed: copyBriefing,
+              ),
               if (work.zones.isNotEmpty) ...[
                 SectionHeader(
                   l10n.homeAssignedZones,

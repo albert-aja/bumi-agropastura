@@ -103,7 +103,7 @@ export function ShiftHandoverView({
   )
 }
 
-export default function ShiftHandoverPanel({ farmId, locale }: { farmId: string; locale: Locale }) {
+export default function ShiftHandoverPanel({ farmId, locale, onLogged }: { farmId: string; locale: Locale; onLogged?: () => void }) {
   const [rows, setRows] = useState<ShiftHandover[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -130,7 +130,7 @@ export default function ShiftHandoverPanel({ farmId, locale }: { farmId: string;
         setBusy(true)
         setError('')
         api.createShiftHandover(farmId, body, makeIdempotencyKey())
-          .then(() => load())
+          .then(() => { onLogged?.(); return load() })
           .catch((e) => setError((e instanceof Error ? e.message : String(e)) || t(locale, 'ui.offline')))
           .finally(() => setBusy(false))
       }}

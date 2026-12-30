@@ -4525,4 +4525,108 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fieldClear => 'Clear';
+
+  @override
+  String get briefingCopy => 'Copy Briefing';
+
+  @override
+  String get briefingCopied => 'Briefing copied.';
+
+  @override
+  String get briefingCopyFailed => 'Could not copy briefing';
+
+  @override
+  String get briefingTitle => 'Morning Briefing';
+
+  @override
+  String briefingZones(String count) {
+    return 'Zones: $count';
+  }
+
+  @override
+  String briefingWater(String count) {
+    return 'Zones needing water/attention: $count';
+  }
+
+  @override
+  String briefingOpenAlerts(String count) {
+    return 'Open alerts: $count';
+  }
+
+  @override
+  String get briefingAlertsHeading => 'Open Alerts';
+
+  @override
+  String get briefingAlertsUnavailable => 'Alert list unavailable.';
+
+  @override
+  String get briefingNoAlerts => 'All clear — no open alerts.';
+
+  @override
+  String get briefingAllClear =>
+      'All clear — no open alerts or stressed zones.';
+
+  @override
+  String get briefingZonesHeading => 'Zones Needing Attention / Irrigation';
+
+  @override
+  String briefingZoneLine(String zone, String recommended, String moisture) {
+    return '$zone: recommended $recommended, moisture $moisture';
+  }
+
+  @override
+  String get briefingPlansHeading => 'Pending Irrigation Approvals';
+
+  @override
+  String get briefingOverdueHeading => 'Overdue Work Orders';
+
+  @override
+  String briefingOverdueLine(String title, String date, String priority) {
+    String _temp0 = intl.Intl.selectLogic(priority, {
+      'high': 'High',
+      'low': 'Low',
+      'other': 'Normal',
+    });
+    return '$title: due $date, priority $_temp0';
+  }
+
+  @override
+  String get briefingFeedHeading => 'Unsettled Feed Shortfalls';
+
+  @override
+  String get briefingHandoverHeading => 'Latest Shift Handover';
+
+  @override
+  String get briefingUnavailable => 'Unavailable';
+
+  @override
+  String get briefingMissingHeading => 'Missing Data';
+
+  @override
+  String briefingMissingMoisture(String count, String zones) {
+    return 'Zones missing soil-water reading ($count): $zones';
+  }
+
+  @override
+  String briefingMissingReading(String count, String zones) {
+    return 'No reading yet today ($count): $zones';
+  }
+
+  @override
+  String briefingMissingFeeding(String count, String herds) {
+    return 'No feeding recorded today ($count): $herds';
+  }
+
+  @override
+  String get briefingFooter =>
+      'Advisory summary from Bumi Agropastura — verify in field before acting.';
+
+  @override
+  String get briefingSeverityCritical => 'Critical';
+
+  @override
+  String get briefingSeverityWarning => 'Warning';
+
+  @override
+  String get briefingSeverityInfo => 'Info';
 }
