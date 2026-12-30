@@ -1499,6 +1499,7 @@ Built for plantations, pens, and ponds without cellular coverage, the Flutter ap
   - *Biosecurity / compliance gate (`ConflictPolicy.biosecurityGate`):* `animal_movement`, `harvest_release` (surfaces side-by-side conflict details if a retroactive PHI or withdrawal hold landed while offline).
   - *Stock ledger (`ConflictPolicy.stockLedger`):* `consumption_intent` and `inventory_reservation` send their persisted `Idempotency-Key` header and retry automatically with exponential backoff on transient network drops, timeouts, or `5xx` responses, while stopping immediately on genuine `409` conflicts or `400`/`403`/`404`/`422` server refusals without infinite retry loops.
 - **UI & localization:** Reusable primitives in `mobile/lib/widgets/ui/` using light/dark tokens from `app_colors.dart` (zero raw hex) and `1,360` matching EN/ID keys in `mobile/lib/l10n/app_{en,id}.arb`.
+- **Typefaces:** the phone app bundles Plus Jakarta Sans for all text and Fraunces for the sign-in headline, the same families as the web, so it looks the same without a connection.
 - **Outdoor legibility guardrails (`mobile/test/typography_contrast_test.dart`):** no text is smaller than `12px`, including theme label styles. Tested text token pairs meet `4.5:1` and icon or accent colors meet `3:1` in both themes; status colors used as text take their dark variants, and the light `muted`, `ok`, and `warning` tokens are tuned separately from the web palette. The tappable sync pill is `48dp` high.
 
 </details>
