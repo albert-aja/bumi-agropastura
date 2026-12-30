@@ -44,6 +44,11 @@ describe('trace button on any alert with a run', () => {
     expect(button('Lihat perhitungan')).toBeDefined()
   })
 
+  it('is hidden from someone who may not open traces on that farm', () => {
+    expect(buildQueue([alert('a1', 'z1', 'r7')], zones, farms, () => false)[0].runId).toBeNull()
+    expect(buildQueue([alert('a1', null, 'r7')], zones, farms, () => false)[0].runId).toBeNull()
+  })
+
   it('is hidden without a run, even when the zone has one', async () => {
     await render(alert('a1', 'z1', null))
     expect(button('View trace')).toBeUndefined()

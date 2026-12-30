@@ -59,9 +59,11 @@ export function AlertPlaybookBlock({
   )
 }
 
-export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChanged, onOpenDiagnostic, locale = 'en' }: {
+export default function AlertsPanel({ farmId, zoneId, canTrace = true, canAct, refreshKey, onChanged, onOpenDiagnostic, locale = 'en' }: {
   farmId: string
   zoneId: string
+  /** false hides the trace button: opening a trace needs the water scope */
+  canTrace?: boolean
   canAct: boolean
   refreshKey: number
   onChanged: () => void
@@ -262,7 +264,7 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
                 <td>{fmtDate(a.firstSeenDate, locale)} → {fmtDate(a.lastSeenDate, locale)} ({a.occurrenceCount}×)</td>
                 <td>
                   <div className="table-actions">
-                    <TraceButton farmId={farmId} runId={a.lastRunId} locale={locale} />
+                    <TraceButton farmId={farmId} runId={canTrace ? a.lastRunId : null} locale={locale} />
                     {onOpenDiagnostic && a.code === 'CONDENSATION_RISK' && (
                       <Button onClick={() => onOpenDiagnostic('dewpoint')}>
                         {t(locale, 'alerts.openDiagnosticChart')}
