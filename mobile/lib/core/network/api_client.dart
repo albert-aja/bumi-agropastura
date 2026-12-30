@@ -92,6 +92,14 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
   Future<List<Map<String, Object?>>> reportTemplates(String farmId) =>
       _list('/farms/$farmId/report-templates');
 
+  /// Every form version, so an old report can show the labels it was filled in with.
+  Future<List<Map<String, Object?>>> allReportTemplates(String farmId) =>
+      _list('/farms/$farmId/report-templates?all=true');
+
+  /// Newest first.
+  Future<List<Map<String, Object?>>> fieldReports(String farmId, {int limit = 50}) =>
+      _list('/farms/$farmId/field-reports?limit=$limit');
+
   Future<List<Map<String, Object?>>> irrigationLines(String farmId) =>
       _list('/farms/$farmId/irrigation-lines');
 

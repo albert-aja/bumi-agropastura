@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** not started; waits for the owner's review.
+**Status:** slice 1 (tasks 1 and 2) is built on `feat/mobile-photos-reports`. Slices 2 to 5 are not started.
 
 **Goal:** Let field crews see the map, photos and past reports without a connection, and add the missing small phone screens.
 

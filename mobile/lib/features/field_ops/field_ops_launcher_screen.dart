@@ -179,6 +179,8 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
                 ? () => context.push('/report?kind=report')
                 : notifyComingSoon,
           ),
+          if (fieldOps)
+            open(Icons.history_outlined, l10n.reportsTitle, '/reports'),
         ], tone: Tone.info),
         if (farm != null && farm.isSupervisorOrAbove) ...[
           _section(context, l10n.supervisorToolsTitle, Photos.fields),

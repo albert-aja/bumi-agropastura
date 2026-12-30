@@ -4806,4 +4806,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get photoUnavailable => 'This photo could not be loaded.';
+
+  @override
+  String get reportsTitle => 'Past reports';
+
+  @override
+  String get reportsEmpty => 'No reports yet.';
+
+  @override
+  String get reportsNothingSaved => 'Connect once to load reports.';
+
+  @override
+  String get reportsLoadFailed => 'Could not load reports.';
+
+  @override
+  String get reportWaiting => 'Waiting to send';
+
+  @override
+  String get reportByYou => 'You';
+
+  @override
+  String get reportByOther => 'Another member';
+
+  @override
+  String get reportUnknownForm => 'Unknown form';
 }

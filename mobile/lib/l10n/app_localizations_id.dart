@@ -4834,4 +4834,28 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get photoUnavailable => 'Foto ini tidak dapat dimuat.';
+
+  @override
+  String get reportsTitle => 'Laporan sebelumnya';
+
+  @override
+  String get reportsEmpty => 'Belum ada laporan.';
+
+  @override
+  String get reportsNothingSaved => 'Sambungkan sekali untuk memuat laporan.';
+
+  @override
+  String get reportsLoadFailed => 'Tidak dapat memuat laporan.';
+
+  @override
+  String get reportWaiting => 'Menunggu dikirim';
+
+  @override
+  String get reportByYou => 'Anda';
+
+  @override
+  String get reportByOther => 'Anggota lain';
+
+  @override
+  String get reportUnknownForm => 'Formulir tidak dikenal';
 }

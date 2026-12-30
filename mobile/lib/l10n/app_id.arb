@@ -1613,5 +1613,13 @@
   "photoConnectOnce": "Sambungkan sekali untuk melihat foto ini.",
   "photoOpen": "Buka foto {number}",
   "photoSent": "Foto",
-  "photoUnavailable": "Foto ini tidak dapat dimuat."
+  "photoUnavailable": "Foto ini tidak dapat dimuat.",
+  "reportsTitle": "Laporan sebelumnya",
+  "reportsEmpty": "Belum ada laporan.",
+  "reportsNothingSaved": "Sambungkan sekali untuk memuat laporan.",
+  "reportsLoadFailed": "Tidak dapat memuat laporan.",
+  "reportWaiting": "Menunggu dikirim",
+  "reportByYou": "Anda",
+  "reportByOther": "Anggota lain",
+  "reportUnknownForm": "Formulir tidak dikenal"
 }

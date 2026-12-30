@@ -8692,6 +8692,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This photo could not be loaded.'**
   String get photoUnavailable;
+
+  /// No description provided for @reportsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Past reports'**
+  String get reportsTitle;
+
+  /// No description provided for @reportsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No reports yet.'**
+  String get reportsEmpty;
+
+  /// No description provided for @reportsNothingSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect once to load reports.'**
+  String get reportsNothingSaved;
+
+  /// No description provided for @reportsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load reports.'**
+  String get reportsLoadFailed;
+
+  /// No description provided for @reportWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to send'**
+  String get reportWaiting;
+
+  /// No description provided for @reportByYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get reportByYou;
+
+  /// No description provided for @reportByOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Another member'**
+  String get reportByOther;
+
+  /// No description provided for @reportUnknownForm.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown form'**
+  String get reportUnknownForm;
 }
 
 class _AppLocalizationsDelegate
