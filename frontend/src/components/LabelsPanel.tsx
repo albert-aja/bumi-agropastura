@@ -3,8 +3,9 @@ import qrcode from 'qrcode-generator'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import { LABEL_TYPES, labelPayload, toLabels, type Label, type LabelType, type ListedLabelType } from '../lib/labels'
-import type { Farm, ZoneSummary } from '../types/api'
+import type { Farm, PassportAssetType, ZoneSummary } from '../types/api'
 import { Printer, Tag } from 'lucide-react'
+import { PassportButton } from './AssetPassportDrawer'
 import { Button, Card, EmptyState, Notice, PageHeader } from './ui'
 
 function qrImage(text: string): string {
@@ -14,7 +15,14 @@ function qrImage(text: string): string {
   return qr.createDataURL(6, 24)
 }
 
-export function LabelSheet({ type, labels, locale }: { type: LabelType; labels: Label[]; locale: Locale }) {
+function passportTypeForLabel(type: LabelType): PassportAssetType | null {
+  if (type === 'zone') return 'zone'
+  if (type === 'group') return 'herd'
+  return null
+}
+
+export function LabelSheet({ type, labels, locale, farmId }: { type: LabelType; labels: Label[]; locale: Locale; farmId?: string }) {
+  const passportType = passportTypeForLabel(type)
   return (
     <div className="label-sheet">
       {labels.map((l) => (
@@ -24,6 +32,11 @@ export function LabelSheet({ type, labels, locale }: { type: LabelType; labels: 
             <strong>{l.title}</strong>
             {l.code && <span>{l.code}</span>}
             <small>{t(locale, `labels.type.${type}`)}</small>
+            {passportType && farmId && (
+              <div className="no-print mt-1">
+                <PassportButton farmId={farmId} assetType={passportType} assetId={l.id} locale={locale} />
+              </div>
+            )}
           </figcaption>
         </figure>
       ))}
@@ -102,7 +115,7 @@ export default function LabelsPanel({ farms, zones, locale }: { farms: Farm[]; z
         </div>
         </Card>
       </div>
-      <LabelSheet type={type} labels={chosen} locale={locale} />
+      <LabelSheet type={type} labels={chosen} locale={locale} farmId={farm} />
     </section>
   )
 }

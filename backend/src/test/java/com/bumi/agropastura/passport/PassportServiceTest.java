@@ -1,0 +1,133 @@
+package com.bumi.agropastura.passport;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+import com.bumi.agropastura.entity.Farm;
+import com.bumi.agropastura.mapper.FarmMapper;
+import com.bumi.agropastura.passport.PassportDtos.AssetPassportDto;
+import com.bumi.agropastura.security.Role;
+import com.bumi.agropastura.service.ModuleConfigService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.math.BigDecimal;
+import java.sql.Date;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.security.access.AccessDeniedException;
+
+class PassportServiceTest {
+
+    private FarmMapper farms;
+    private ModuleConfigService modules;
+    private JdbcTemplate jdbc;
+    private PassportService service;
+    private UUID farmId;
+    private UUID orgId;
+
+    @BeforeEach
+    void setUp() {
+        farms = mock(FarmMapper.class);
+        modules = mock(ModuleConfigService.class);
+        jdbc = mock(JdbcTemplate.class);
+        Clock clock = Clock.fixed(Instant.parse("2026-12-30T03:00:00Z"), ZoneOffset.UTC);
+        service = new PassportService(farms, modules, jdbc, new ObjectMapper(), clock);
+        farmId = UUID.randomUUID();
+        orgId = UUID.randomUUID();
+        Farm farm = new Farm();
+        farm.setId(farmId);
+        farm.setOrganizationId(orgId);
+        farm.setName("Estate Alpha");
+        farm.setTimezone("UTC");
+        when(farms.selectById(farmId)).thenReturn(farm);
+    }
+
+    @Test
+    void rejectsUnsupportedType() {
+        assertThrows(IllegalArgumentException.class, () -> PassportService.normalizeType("tractor"));
+        assertThrows(IllegalArgumentException.class, () -> PassportService.normalizeType(""));
+    }
+
+    @Test
+    void crossFarmOrMissingZoneThrowsAccessDenied() {
+        UUID missingZone = UUID.randomUUID();
+        when(jdbc.queryForList(contains("from zones z"), eq(missingZone), eq(farmId))).thenReturn(List.of());
+        assertThrows(AccessDeniedException.class,
+                () -> service.getPassport(farmId, "zone", missingZone, Role.OWNER));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void masksCostRollupForSupervisorAndDisabledAgBusiness() {
+        UUID herdId = UUID.randomUUID();
+        UUID runId = UUID.randomUUID();
+        when(jdbc.queryForList(contains("from animal_groups g"), eq(herdId), eq(farmId)))
+                .thenReturn(List.of(Map.of(
+                        "id", herdId, "code", "H-01", "name", "Cattle Lot 1",
+                        "species", "cattle", "pen_id", UUID.randomUUID(),
+                        "pen_code", "P1", "pen_name", "Pen 1")));
+        when(jdbc.queryForList(contains("from lvs_animals"), eq(farmId), eq(herdId))).thenReturn(List.of());
+        when(jdbc.queryForList(contains("from livestock_events"), any(Object[].class))).thenReturn(List.of());
+        when(jdbc.queryForList(contains("from quarantine_holds"), eq(farmId), eq(herdId))).thenReturn(List.of());
+        when(jdbc.queryForList(contains("from trace_lots"), any(Object[].class))).thenReturn(List.of());
+        when(jdbc.queryForList(contains("from calculation_results"), any(Object[].class)))
+                .thenReturn(List.of(Map.of(
+                        "run_id", runId,
+                        "outputs", "{\"unit_cost_per_kg\":12500,\"total_cost\":2500000,\"breakeven_price_per_kg\":14000,\"currency\":\"IDR\"}",
+                        "period_end", Date.valueOf(LocalDate.of(2026, 12, 29)))));
+
+        // Supervisor with ag_business enabled -> costRollup MUST be null
+        when(modules.isEnabled(orgId, "ag_business")).thenReturn(true);
+        AssetPassportDto sup = service.getPassport(farmId, "herd", herdId, Role.SUPERVISOR);
+        assertNull(sup.costRollup());
+
+        // Manager with ag_business disabled -> costRollup MUST be null
+        when(modules.isEnabled(orgId, "ag_business")).thenReturn(false);
+        AssetPassportDto mgrOff = service.getPassport(farmId, "herd", herdId, Role.MANAGER);
+        assertNull(mgrOff.costRollup());
+
+        // Manager with ag_business enabled -> costRollup populated
+        when(modules.isEnabled(orgId, "ag_business")).thenReturn(true);
+        AssetPassportDto mgrOn = service.getPassport(farmId, "herd", herdId, Role.MANAGER);
+        assertNotNull(mgrOn.costRollup());
+        assertEquals(runId, mgrOn.costRollup().runId());
+        assertEquals(0, new BigDecimal("12500").compareTo(mgrOn.costRollup().unitCostPerKg()));
+        assertEquals(0, new BigDecimal("2500000").compareTo(mgrOn.costRollup().totalCost()));
+    }
+
+    @Test
+    void waterUnitAssemblesCohortAndWithdrawalHold() {
+        UUID unitId = UUID.randomUUID();
+        UUID cohortId = UUID.randomUUID();
+        when(jdbc.queryForList(contains("from water_units"), eq(unitId), eq(farmId)))
+                .thenReturn(List.of(Map.of(
+                        "id", unitId, "code", "P-01", "name", "Pond 1",
+                        "unit_type", "earthen_pond", "water_type", "freshwater", "is_active", true)));
+        when(jdbc.queryForList(contains("from aqua_cohorts"), eq(farmId), eq(unitId)))
+                .thenReturn(List.of(Map.of(
+                        "id", cohortId, "code", "COH-1", "status", "active",
+                        "withdrawal_until_date", Date.valueOf(LocalDate.of(2027, 1, 5)),
+                        "species_name", "Vannamei")));
+        when(jdbc.queryForList(contains("from aqua_cohort_events"), any(Object[].class))).thenReturn(List.of());
+        when(jdbc.queryForList(contains("from trace_lots"), any(Object[].class))).thenReturn(List.of());
+        when(modules.isEnabled(orgId, "ag_business")).thenReturn(false);
+
+        AssetPassportDto dto = service.getPassport(farmId, "water_unit", unitId, Role.FIELD_OPERATOR);
+        assertEquals("water_unit", dto.assetType());
+        assertEquals("P-01", dto.code());
+        assertEquals("Vannamei", dto.activeProfileName());
+        assertEquals(1, dto.activeHolds().size());
+        assertEquals("WITHDRAWAL_HOLD_ACTIVE", dto.activeHolds().get(0).reasonCode());
+        assertNull(dto.costRollup());
+        assertTrue(dto.growthCurve().isEmpty());
+    }
+}

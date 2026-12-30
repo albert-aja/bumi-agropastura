@@ -4525,4 +4525,94 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fieldClear => 'Clear';
+
+  @override
+  String get passportTitle => 'Asset Passport';
+
+  @override
+  String get passportViewAction => 'View Asset Passport';
+
+  @override
+  String get passportClear => 'Clear';
+
+  @override
+  String passportHoldsActive(int count) {
+    return '$count active hold(s)';
+  }
+
+  @override
+  String get passportHoldsTitle => 'Active Holds & Compliance';
+
+  @override
+  String get passportHoldsNone => 'No active holds or compliance conflicts.';
+
+  @override
+  String get passportHoldPhi => 'Pre-harvest interval (PHI)';
+
+  @override
+  String get passportHoldPhiConflict => 'PHI harvest conflict';
+
+  @override
+  String get passportHoldRetroPhi => 'Retroactive PHI hold';
+
+  @override
+  String get passportHoldWithdrawal => 'Withdrawal hold active';
+
+  @override
+  String get passportHoldQuarantine => 'Quarantine hold';
+
+  @override
+  String get passportHoldQa => 'Quality assurance hold';
+
+  @override
+  String get passportCurveTitle => 'Yield & Growth Curve';
+
+  @override
+  String get passportCurveEmpty => 'Not enough data points yet (—).';
+
+  @override
+  String get passportCostTitle => 'Accumulated Cost Rollup';
+
+  @override
+  String get passportUnitCost => 'Unit cost';
+
+  @override
+  String get passportTotalCost => 'Total accumulated cost';
+
+  @override
+  String get passportBreakeven => 'Break-even price';
+
+  @override
+  String get passportLotsTitle => 'Linked Traceability Lots';
+
+  @override
+  String get passportLotsEmpty => 'No linked traceability lots.';
+
+  @override
+  String get passportLineageTitle => 'Lineage & Hierarchy';
+
+  @override
+  String get passportEventsTitle => 'Recent Lifecycle Events';
+
+  @override
+  String get passportOfflineNotice =>
+      'Offline mode: showing cached local details only.';
+
+  @override
+  String get passportUnavailable => 'Asset passport unavailable offline.';
+
+  @override
+  String get passportTypeBlock => 'Block';
+
+  @override
+  String get passportTypeZone => 'Zone';
+
+  @override
+  String get passportTypeAnimal => 'Animal';
+
+  @override
+  String get passportTypeHerd => 'Herd';
+
+  @override
+  String get passportTypeWaterUnit => 'Water Unit';
 }

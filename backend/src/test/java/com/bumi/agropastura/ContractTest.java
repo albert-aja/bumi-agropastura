@@ -73,6 +73,13 @@ class ContractTest {
     void dtoFieldNames_matchTypescriptInterfaces() throws IOException {
         String ts = read(TS_TYPES);
         Map<String, Class<?>> pairs = new LinkedHashMap<>();
+        pairs.put("AssetPassport", com.bumi.agropastura.passport.PassportDtos.AssetPassportDto.class);
+        pairs.put("PassportLineageNode", com.bumi.agropastura.passport.PassportDtos.PassportLineageNodeDto.class);
+        pairs.put("PassportEvent", com.bumi.agropastura.passport.PassportDtos.PassportEventDto.class);
+        pairs.put("PassportCurvePoint", com.bumi.agropastura.passport.PassportDtos.PassportCurvePointDto.class);
+        pairs.put("PassportHold", com.bumi.agropastura.passport.PassportDtos.PassportHoldDto.class);
+        pairs.put("PassportCostRollup", com.bumi.agropastura.passport.PassportDtos.PassportCostRollupDto.class);
+        pairs.put("PassportLot", com.bumi.agropastura.passport.PassportDtos.PassportLotDto.class);
         pairs.put("Farm", ApiDtos.FarmDto.class);
         pairs.put("FarmBenchmarkRow", com.bumi.agropastura.dto.FarmBenchmarkDtos.FarmBenchmarkRowDto.class);
         pairs.put("FarmBenchmark", com.bumi.agropastura.dto.FarmBenchmarkDtos.FarmBenchmarkDto.class);

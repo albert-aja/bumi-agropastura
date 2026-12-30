@@ -1663,5 +1663,41 @@
   "syncItemInternalTransfer": "Internal transfer",
   "fieldMissingDash": "—",
   "fieldPickDate": "Select date",
-  "fieldClear": "Clear"
+  "fieldClear": "Clear",
+  "passportTitle": "Asset Passport",
+  "passportViewAction": "View Asset Passport",
+  "passportClear": "Clear",
+  "passportHoldsActive": "{count} active hold(s)",
+  "@passportHoldsActive": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "passportHoldsTitle": "Active Holds & Compliance",
+  "passportHoldsNone": "No active holds or compliance conflicts.",
+  "passportHoldPhi": "Pre-harvest interval (PHI)",
+  "passportHoldPhiConflict": "PHI harvest conflict",
+  "passportHoldRetroPhi": "Retroactive PHI hold",
+  "passportHoldWithdrawal": "Withdrawal hold active",
+  "passportHoldQuarantine": "Quarantine hold",
+  "passportHoldQa": "Quality assurance hold",
+  "passportCurveTitle": "Yield & Growth Curve",
+  "passportCurveEmpty": "Not enough data points yet (—).",
+  "passportCostTitle": "Accumulated Cost Rollup",
+  "passportUnitCost": "Unit cost",
+  "passportTotalCost": "Total accumulated cost",
+  "passportBreakeven": "Break-even price",
+  "passportLotsTitle": "Linked Traceability Lots",
+  "passportLotsEmpty": "No linked traceability lots.",
+  "passportLineageTitle": "Lineage & Hierarchy",
+  "passportEventsTitle": "Recent Lifecycle Events",
+  "passportOfflineNotice": "Offline mode: showing cached local details only.",
+  "passportUnavailable": "Asset passport unavailable offline.",
+  "passportTypeBlock": "Block",
+  "passportTypeZone": "Zone",
+  "passportTypeAnimal": "Animal",
+  "passportTypeHerd": "Herd",
+  "passportTypeWaterUnit": "Water Unit"
 }
