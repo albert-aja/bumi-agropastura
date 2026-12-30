@@ -43,7 +43,9 @@ class _FarmCompareScreenState extends ConsumerState<FarmCompareScreen> with Save
     final allowed = ref.watch(sessionControllerProvider.select(canCompareFarms));
     final children = <Widget>[];
     if (allowed && listStatus(l10n, children, empty: l10n.farmNoAccess)) {
-      final farms = [...list!.items]
+      // the saved copy spans farms, so one this person has since lost is left out here
+      final mine = {for (final f in ref.read(sessionControllerProvider).farms) f.id};
+      final farms = list!.items.where((f) => mine.contains(f['farmId'])).toList()
         ..sort((a, b) => '${a['farmName']}'.toLowerCase().compareTo('${b['farmName']}'.toLowerCase()));
       children.addAll([for (final f in farms) _card(l10n, f)]);
     }
@@ -61,7 +63,7 @@ class _FarmCompareScreenState extends ConsumerState<FarmCompareScreen> with Save
   }
 
   Widget _card(AppLocalizations l10n, Map<String, Object?> f) {
-    final number = NumberFormat('0.#', l10n.localeName);
+    final number = NumberFormat('0.##', l10n.localeName);
     String figure(String key, [String unit = '']) {
       final value = f[key] as num?;
       return value == null ? '—' : '${number.format(value)}$unit';

@@ -54,6 +54,21 @@ void main() {
     expect(find.text('0'), findsOneWidget);
   });
 
+  testWidgets('a small rate is not rounded to zero', (tester) async {
+    await tester.pumpWidget(_app([{..._row('f', 'Utara'), 'alertsPer100Ha': 0.04}]));
+    await tester.pumpAndSettle();
+
+    expect(find.text('0.04'), findsOneWidget);
+  });
+
+  testWidgets('a farm this person no longer has is not shown', (tester) async {
+    await tester.pumpWidget(_app([_row('f', 'Utara'), _row('gone', 'Lost')]));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Utara'), findsOneWidget);
+    expect(find.text('Lost'), findsNothing);
+  });
+
   testWidgets('farms are listed by name, not by result', (tester) async {
     await tester.pumpWidget(_app([_row('g', 'Zulu', alerts: 9), _row('f', 'Alfa', alerts: 1)]));
     await tester.pumpAndSettle();

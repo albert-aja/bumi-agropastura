@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -25,10 +27,28 @@ mixin SavedListView<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   /// Only the newest request may change the screen; a slow older one finishes unheard.
   int _request = 0;
 
+  Timer? _timer;
+  AppLifecycleListener? _lifecycle;
+
   @override
   void initState() {
     super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 60), (_) => _refresh());
+    _lifecycle = AppLifecycleListener(onResume: _refresh);
     WidgetsBinding.instance.addPostFrameCallback((_) => loadList());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _lifecycle?.dispose();
+    super.dispose();
+  }
+
+  /// Redraw first, so what aged while nothing ran loses its colour before the answer arrives.
+  void _refresh() {
+    setState(() {});
+    loadList();
   }
 
   /// Call from `build`: another farm means another list.
@@ -114,6 +134,8 @@ mixin SavedListView<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       out.add(ErrorBanner(tone: Tone.info, icon: Icons.sync, message: l10n.sensorsUpdating(at)));
     } else if (current.offline) {
       out.add(ErrorBanner(tone: Tone.warning, message: l10n.sensorsOfflineSaved(at)));
+    } else if (error != null) {
+      out.add(ErrorBanner(tone: Tone.warning, message: l10n.dataAsOf(at)));
     }
     if (current.items.isEmpty) {
       out.add(EmptyState(icon: Icons.inbox_outlined, message: empty));

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bumi_mobile/core/sync/saved_list.dart';
 import 'package:bumi_mobile/features/farm_context/farm_context_provider.dart';
 import 'package:bumi_mobile/features/sensors/device_health_screen.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -97,6 +98,39 @@ void main() {
     expect(find.text('Simulated'), findsOneWidget);
     expect(find.text('About 42 days left'), findsNothing);
     expect(find.textContaining('About 42 days left'), findsOneWidget);
+  });
+
+  testWidgets('it asks again while open and on return', (tester) async {
+    final lists = _lists([_device('A')]);
+    await tester.pumpWidget(_app(lists));
+    await tester.pumpAndSettle();
+
+    await tester.pump(const Duration(seconds: 61));
+    expect(lists.loads, 2);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(lists.loads, 3);
+  });
+
+  testWidgets('a saved copy shown beside an error says how old it is', (tester) async {
+    final request = RequestOptions();
+    await tester.pumpWidget(
+      _app(
+        FakeLists(
+          kept: SavedList([_device('A')], DateTime(2026, 12, 1, 8)),
+          failure: DioException(
+            requestOptions: request,
+            response: Response(requestOptions: request, statusCode: 401),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('A'), findsOneWidget);
+    expect(find.textContaining('Data from'), findsWidgets);
+    expect(find.textContaining('Dec 1'), findsOneWidget);
   });
 
   testWidgets('switching farm drops a late answer', (tester) async {

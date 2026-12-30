@@ -1754,6 +1754,7 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 ### 3.4 Known Open Code Issues
 
 - **Phone work-order list stops at 200.** The phone downloads one page of work orders (`ApiClient.workOrders`), and the server returns at most 200, ordered by due date and including completed ones. On a farm with more than 200 work orders, newer open ones can be missing from the Tasks screen and from the map pins.
+- **Farm benchmark counts morning readings as silent.** `FarmBenchmarkDao` takes the 24-hour silence cutoff from the end of the current UTC day, so a device that has not sent since 00:00 UTC (07:00 WIB) counts as not reporting. "Sensors not reporting" on the web and phone comparisons can be far too high early in the day.
 
 <a id="s-3-5"></a>
 
