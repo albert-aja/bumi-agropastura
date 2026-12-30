@@ -7,9 +7,11 @@ import com.bumi.agropastura.dto.CoreOpsDtos.FaunaStockingSummary;
 import com.bumi.agropastura.dto.CoreOpsDtos.FaunaThiSummary;
 import com.bumi.agropastura.dto.CoreOpsDtos.PenAnalyticsDto;
 import com.bumi.agropastura.entity.Farm;
+import com.bumi.agropastura.finance.FinanceDtos.AllocationPolicyDto;
 import com.bumi.agropastura.finance.FinanceDtos.BudgetVarianceDto;
 import com.bumi.agropastura.finance.FinanceDtos.FinanceMarginSummaryDto;
 import com.bumi.agropastura.finance.FinanceService;
+import com.bumi.agropastura.finance.FinanceService.FarmFinanceBundle;
 import com.bumi.agropastura.inventory.InventoryService;
 import com.bumi.agropastura.service.FaunaAnalyticsService;
 import com.bumi.agropastura.service.ModuleConfigService;
@@ -60,10 +62,16 @@ public class RoleDashboardService {
             }
         }
 
-        int openWo = count("select count(*) from work_orders where farm_id = ? and status in ('assigned', 'in_progress')", farmId);
-        int overdueWo = count("select count(*) from work_orders where farm_id = ? and status in ('assigned', 'in_progress') and due_date < ?",
-                farmId, Date.valueOf(date));
-        int highWo = count("select count(*) from work_orders where farm_id = ? and status in ('assigned', 'in_progress') and priority = 'high'", farmId);
+        Map<String, Object> woCounts = jdbc.queryForMap("""
+                select count(*) filter (where status in ('assigned', 'in_progress')) as open_n,
+                       count(*) filter (where status in ('assigned', 'in_progress') and due_date < ?) as overdue_n,
+                       count(*) filter (where status in ('assigned', 'in_progress') and priority = 'high') as high_n
+                  from work_orders
+                 where farm_id = ?
+                """, Date.valueOf(date), farmId);
+        int openWo = ((Number) woCounts.get("open_n")).intValue();
+        int overdueWo = ((Number) woCounts.get("overdue_n")).intValue();
+        int highWo = ((Number) woCounts.get("high_n")).intValue();
         List<WorkOrderBriefDto> upcoming = jdbc.query("""
                 select w.id, w.title, w.priority, w.status, w.due_date, z.code as zone_code
                   from work_orders w
@@ -79,14 +87,14 @@ public class RoleDashboardService {
                 rs.getObject("due_date", LocalDate.class),
                 rs.getString("zone_code")), farmId);
 
-        int lots7d = count("""
-                select count(*) from trace_lots
-                 where farm_id = ? and voided_at is null and harvested_on between ? and ?
-                """, farmId, Date.valueOf(date.minusDays(6)), Date.valueOf(date));
-        int quarantinedLots = count("""
-                select count(*) from trace_lots
-                 where farm_id = ? and voided_at is null and quarantine_reason is not null and quarantine_released_at is null
-                """, farmId);
+        Map<String, Object> lotCounts = jdbc.queryForMap("""
+                select count(*) filter (where harvested_on between ? and ?) as lots_7d,
+                       count(*) filter (where quarantine_reason is not null and quarantine_released_at is null) as q_lots
+                  from trace_lots
+                 where farm_id = ? and voided_at is null
+                """, Date.valueOf(date.minusDays(6)), Date.valueOf(date), farmId);
+        int lots7d = ((Number) lotCounts.get("lots_7d")).intValue();
+        int quarantinedLots = ((Number) lotCounts.get("q_lots")).intValue();
         int downEquipment = count("""
                 select count(*)
                   from equipment e
@@ -130,41 +138,52 @@ public class RoleDashboardService {
 
     public ManagerDashboardDto manager(UUID farmId, UUID organizationId, LocalDate from, LocalDate to) {
         validateRange(from, to);
-        ManagerFinanceBlockDto fin = financeBlock(farmId, organizationId, from, to);
+        boolean agEnabled = modules.isEnabled(organizationId, "ag_business");
+        FarmFinanceBundle bundle = agEnabled
+                ? finance.farmFinanceBundle(farmId, organizationId, from, to, null)
+                : null;
+        ManagerFinanceBlockDto fin = toFinanceBlock(bundle);
 
         Map<String, Object> lots = jdbc.queryForMap("""
-                select count(*) as n, coalesce(sum(weight_kg), 0) as kg
+                select count(*) filter (where harvested_on between ? and ?) as n,
+                       coalesce(sum(weight_kg) filter (where harvested_on between ? and ?), 0) as kg,
+                       count(*) filter (where quarantine_reason is not null and quarantine_released_at is null) as q_n
                   from trace_lots
-                 where farm_id = ? and voided_at is null and harvested_on between ? and ?
-                """, farmId, Date.valueOf(from), Date.valueOf(to));
-        int quarantinedLots = count("""
-                select count(*) from trace_lots
-                 where farm_id = ? and voided_at is null and quarantine_reason is not null and quarantine_released_at is null
-                """, farmId);
+                 where farm_id = ? and voided_at is null
+                """, Date.valueOf(from), Date.valueOf(to), Date.valueOf(from), Date.valueOf(to), farmId);
+        int quarantinedLots = ((Number) lots.get("q_n")).intValue();
 
         int activeWorkers = count("select count(*) from crew_workers where farm_id = ? and active", farmId);
         int attendanceEntries = count(
                 "select count(*) from current_crew_attendance where farm_id = ? and work_date between ? and ?",
                 farmId, Date.valueOf(from), Date.valueOf(to));
-        int incompleteRates = crews.earnings(farmId, from, to).incompleteCount();
+        int incompleteRates = bundle != null
+                ? bundle.labourIncompleteCount()
+                : crews.earnings(farmId, from, to).incompleteCount();
 
         Timestamp tsFrom = Timestamp.from(from.atStartOfDay().toInstant(ZoneOffset.UTC));
         Timestamp tsTo = Timestamp.from(to.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC));
-        int equipmentUnits = count("select count(*) from equipment where farm_id = ? and not retired", farmId);
-        int breakdowns = count("""
-                select count(*) from equipment_logs
-                 where farm_id = ? and log_type = 'breakdown' and observed_at >= ? and observed_at < ?
-                """, farmId, tsFrom, tsTo);
-        int unpricedEq = count("""
-                select count(*) from equipment_logs
-                 where farm_id = ? and inv_ledger_id is null
-                   and log_type in ('fuel', 'maintenance', 'repair')
-                   and cost_idr is null and observed_at >= ? and observed_at < ?
-                """, farmId, tsFrom, tsTo);
+        Map<String, Object> eqCounts = jdbc.queryForMap("""
+                select (select count(*) from equipment where farm_id = ? and not retired) as units,
+                       count(*) filter (where log_type = 'breakdown') as breakdowns,
+                       count(*) filter (where inv_ledger_id is null
+                                          and log_type in ('fuel', 'maintenance', 'repair')
+                                          and cost_idr is null) as unpriced
+                  from equipment_logs
+                 where farm_id = ? and observed_at >= ? and observed_at < ?
+                """, farmId, farmId, tsFrom, tsTo);
+        int equipmentUnits = ((Number) eqCounts.get("units")).intValue();
+        int breakdowns = ((Number) eqCounts.get("breakdowns")).intValue();
+        int unpricedEq = ((Number) eqCounts.get("unpriced")).intValue();
 
-        int openWo = count("select count(*) from work_orders where farm_id = ? and status in ('assigned', 'in_progress')", farmId);
-        int overdueWo = count("select count(*) from work_orders where farm_id = ? and status in ('assigned', 'in_progress') and due_date < ?",
-                farmId, Date.valueOf(to));
+        Map<String, Object> woCounts = jdbc.queryForMap("""
+                select count(*) filter (where status in ('assigned', 'in_progress')) as open_n,
+                       count(*) filter (where status in ('assigned', 'in_progress') and due_date < ?) as overdue_n
+                  from work_orders
+                 where farm_id = ?
+                """, Date.valueOf(to), farmId);
+        int openWo = ((Number) woCounts.get("open_n")).intValue();
+        int overdueWo = ((Number) woCounts.get("overdue_n")).intValue();
         int openHolds = count("select count(*) from quarantine_holds where farm_id = ? and released_at is null", farmId);
         int[] alerts = alertCounts(farmId);
 
@@ -183,6 +202,7 @@ public class RoleDashboardService {
     public OwnerDashboardDto owner(UUID organizationId, List<Farm> orgFarms, LocalDate from, LocalDate to) {
         validateRange(from, to);
         boolean agEnabled = modules.isEnabled(organizationId, "ag_business");
+        AllocationPolicyDto sharedPolicy = agEnabled ? finance.allocationPolicy(organizationId) : null;
         List<OwnerFarmRowDto> rows = new ArrayList<>();
         int totalLots = 0, totalQuarantined = 0, totalOverBudget = 0, totalCritical = 0, totalHeatPens = 0;
         BigDecimal totalWeight = BigDecimal.ZERO;
@@ -193,26 +213,26 @@ public class RoleDashboardService {
 
         for (Farm f : orgFarms) {
             Map<String, Object> lots = jdbc.queryForMap("""
-                    select count(*) as n, coalesce(sum(weight_kg), 0) as kg
+                    select count(*) filter (where harvested_on between ? and ?) as n,
+                           coalesce(sum(weight_kg) filter (where harvested_on between ? and ?), 0) as kg,
+                           count(*) filter (where quarantine_reason is not null and quarantine_released_at is null) as q_n
                       from trace_lots
-                     where farm_id = ? and voided_at is null and harvested_on between ? and ?
-                    """, f.getId(), Date.valueOf(from), Date.valueOf(to));
+                     where farm_id = ? and voided_at is null
+                    """, Date.valueOf(from), Date.valueOf(to), Date.valueOf(from), Date.valueOf(to), f.getId());
             int lotsN = ((Number) lots.get("n")).intValue();
             BigDecimal lotsKg = scale2((BigDecimal) lots.get("kg"));
-            int qLots = count("""
-                    select count(*) from trace_lots
-                     where farm_id = ? and voided_at is null and quarantine_reason is not null and quarantine_released_at is null
-                    """, f.getId());
+            int qLots = ((Number) lots.get("q_n")).intValue();
             int[] alerts = alertCounts(f.getId());
-            int heatPens = (int) penHeatCards(f.getId()).stream().filter(PenHeatCardDto::heatAlertActive).count();
+            int heatPens = (int) penHeatCards(f).stream().filter(PenHeatCardDto::heatAlertActive).count();
 
             BigDecimal income = null, knownCost = null, exactCost = null, margin = null;
             boolean inc = false;
             List<String> reasons = List.of();
             int overBudget = 0;
             if (agEnabled) {
-                FinanceMarginSummaryDto ms = finance.marginSummary(f.getId(), organizationId, from, to);
-                List<BudgetVarianceDto> bv = finance.budgetVariance(f.getId(), from, to);
+                FarmFinanceBundle bundle = finance.farmFinanceBundle(f.getId(), organizationId, from, to, sharedPolicy);
+                FinanceMarginSummaryDto ms = bundle.marginSummary();
+                List<BudgetVarianceDto> bv = bundle.budgetVariance();
                 currency = ms.currency();
                 income = ms.totalIncomeIdr();
                 knownCost = ms.knownTotalCostIdr();
@@ -254,12 +274,12 @@ public class RoleDashboardService {
                 rows);
     }
 
-    private ManagerFinanceBlockDto financeBlock(UUID farmId, UUID organizationId, LocalDate from, LocalDate to) {
-        if (!modules.isEnabled(organizationId, "ag_business")) {
+    private ManagerFinanceBlockDto toFinanceBlock(FarmFinanceBundle bundle) {
+        if (bundle == null) {
             return new ManagerFinanceBlockDto(false, "IDR", null, null, null, null, null, false, List.of(), 0, 0, 0);
         }
-        FinanceMarginSummaryDto ms = finance.marginSummary(farmId, organizationId, from, to);
-        List<BudgetVarianceDto> bv = finance.budgetVariance(farmId, from, to);
+        FinanceMarginSummaryDto ms = bundle.marginSummary();
+        List<BudgetVarianceDto> bv = bundle.budgetVariance();
         int over = (int) bv.stream().filter(BudgetVarianceDto::overBudget).count();
         int incBudgets = (int) bv.stream().filter(BudgetVarianceDto::incomplete).count();
         return new ManagerFinanceBlockDto(
@@ -270,7 +290,14 @@ public class RoleDashboardService {
     }
 
     private List<PenHeatCardDto> penHeatCards(UUID farmId) {
-        List<PenAnalyticsDto> list = faunaAnalytics.analytics(farmId);
+        return toPenHeatCards(faunaAnalytics.analytics(farmId));
+    }
+
+    private List<PenHeatCardDto> penHeatCards(Farm farm) {
+        return toPenHeatCards(faunaAnalytics.analytics(farm));
+    }
+
+    private List<PenHeatCardDto> toPenHeatCards(List<PenAnalyticsDto> list) {
         List<PenHeatCardDto> out = new ArrayList<>(list.size());
         for (PenAnalyticsDto p : list) {
             FaunaThiSummary t = p.thi();

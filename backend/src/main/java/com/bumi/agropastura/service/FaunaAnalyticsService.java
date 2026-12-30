@@ -277,8 +277,17 @@ public class FaunaAnalyticsService implements ModuleRunner {
 
     /** Every pen of the farm with the newest result of each pen module, for the trace drawer. */
     public List<PenAnalyticsDto> analytics(UUID farmId) {
+        return analytics(farmId, farms.selectById(farmId));
+    }
+
+    /** Variant reusing an already-loaded {@link Farm} row to avoid a redundant lookup. */
+    public List<PenAnalyticsDto> analytics(Farm farm) {
+        if (farm == null) return List.of();
+        return analytics(farm.getId(), farm);
+    }
+
+    private List<PenAnalyticsDto> analytics(UUID farmId, Farm farm) {
         Instant now = clock.instant();
-        Farm farm = farms.selectById(farmId);
         ZoneId tz = farm == null || farm.getTimezone() == null ? ZoneId.of("UTC") : ZoneId.of(farm.getTimezone());
         LocalDate today = now.atZone(tz).toLocalDate();
         boolean allowPorcine = isPorcineAllowed(farmId);

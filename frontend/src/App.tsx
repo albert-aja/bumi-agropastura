@@ -327,8 +327,9 @@ function Workspace({ email }: { email: string }) {
     }).catch((e) => { if (isLatest()) fail(e) })
   }, [zone, historyOffset])
   useEffect(() => {
+    if (view !== 'Zones') return
     if (zone) { setSelected(null); setLastRun(null); setHistory([]); setHistoryOffset(0); setHistoryHasOlder(false); loadHistory(zone.farmId, zone.id) }
-  }, [zone?.id, zone?.farmId, loadHistory]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [view, zone?.id, zone?.farmId, loadHistory]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const queue = useMemo(() => buildQueue(alerts, shownZones, shownFarms), [alerts, shownZones, shownFarms])
 

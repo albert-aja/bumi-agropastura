@@ -134,8 +134,7 @@ public class ApiController {
         }
         // waiting for a person: the system's proposals and hand-made plans not yet approved
         List<IrrigationPlanDto> pending = scopes.contains("all") || scopes.contains("water")
-                ? java.util.stream.Stream.of("suggested", "pending_approval")
-                        .flatMap(status -> inputs.plans(farmId, false, status).stream()).toList()
+                ? inputs.plansByStatuses(farmId, false, List.of("suggested", "pending_approval"))
                 : null;
 
         boolean measured = zones.stream().anyMatch(z -> z.latestWaterStatus() != null);

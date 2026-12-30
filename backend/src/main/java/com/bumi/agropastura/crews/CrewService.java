@@ -250,27 +250,59 @@ public class CrewService {
         return req.id();
     }
 
-    public EarningsSummaryDto earnings(UUID farmId, LocalDate from, LocalDate to) {
+    /** Request-local snapshot of crew data fetched once for {@code [from, to]} so sub-ranges need zero SQL queries. */
+    public record EarningsSnapshot(
+            LocalDate from,
+            LocalDate to,
+            List<WorkerDto> workers,
+            List<AttendanceDto> attendance,
+            List<PieceEntryDto> entries,
+            List<PieceRateDto> rates
+    ) {}
+
+    public EarningsSnapshot loadEarningsSnapshot(UUID farmId, LocalDate from, LocalDate to) {
         if (to.isBefore(from)) {
             throw new IllegalArgumentException("to date must not be before from date");
         }
         if (ChronoUnit.DAYS.between(from, to) > 366) {
             throw new IllegalArgumentException("earnings range must be at most 366 days");
         }
-
         List<WorkerDto> workers = listWorkers(farmId, true);
         List<AttendanceDto> attendance = listAttendance(farmId, from, to, null, null);
         List<PieceEntryDto> entries = listPieceEntries(farmId, from, to, null, null);
         List<PieceRateDto> rates = listPieceRates(farmId).stream()
                 .filter(r -> !r.effectiveFrom().isAfter(to)).toList();
+        return new EarningsSnapshot(from, to, workers, attendance, entries, rates);
+    }
+
+    public EarningsSummaryDto earnings(UUID farmId, LocalDate from, LocalDate to) {
+        return earningsForRange(loadEarningsSnapshot(farmId, from, to), from, to);
+    }
+
+    /** Compute earnings for any sub-range {@code [pFrom, pTo]} covered by {@code snapshot} without hitting the DB. */
+    public EarningsSummaryDto earningsForRange(EarningsSnapshot snapshot, LocalDate pFrom, LocalDate pTo) {
+        if (pTo.isBefore(pFrom)) {
+            throw new IllegalArgumentException("to date must not be before from date");
+        }
+        if (ChronoUnit.DAYS.between(pFrom, pTo) > 366) {
+            throw new IllegalArgumentException("earnings range must be at most 366 days");
+        }
+
+        List<WorkerDto> workers = snapshot.workers();
+        List<PieceRateDto> rates = snapshot.rates().stream()
+                .filter(r -> !r.effectiveFrom().isAfter(pTo)).toList();
 
         Map<UUID, List<AttendanceDto>> attByWorker = new HashMap<>();
-        for (AttendanceDto a : attendance) {
-            attByWorker.computeIfAbsent(a.workerId(), k -> new ArrayList<>()).add(a);
+        for (AttendanceDto a : snapshot.attendance()) {
+            if (!a.workDate().isBefore(pFrom) && !a.workDate().isAfter(pTo)) {
+                attByWorker.computeIfAbsent(a.workerId(), k -> new ArrayList<>()).add(a);
+            }
         }
         Map<UUID, List<PieceEntryDto>> pieceByWorker = new HashMap<>();
-        for (PieceEntryDto p : entries) {
-            pieceByWorker.computeIfAbsent(p.workerId(), k -> new ArrayList<>()).add(p);
+        for (PieceEntryDto p : snapshot.entries()) {
+            if (!p.workDate().isBefore(pFrom) && !p.workDate().isAfter(pTo)) {
+                pieceByWorker.computeIfAbsent(p.workerId(), k -> new ArrayList<>()).add(p);
+            }
         }
 
         List<WorkerEarningsDto> rows = new ArrayList<>();
@@ -343,7 +375,7 @@ public class CrewService {
                     dailyPay, wPiece.size(), piecePay, totalPay, incomplete, missing));
         }
 
-        return new EarningsSummaryDto(from, to, "IDR", rows.size(), incompleteCount,
+        return new EarningsSummaryDto(pFrom, pTo, "IDR", rows.size(), incompleteCount,
                 knownTotal.setScale(2, RoundingMode.HALF_UP), rows);
     }
 
