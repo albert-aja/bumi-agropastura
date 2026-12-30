@@ -356,6 +356,9 @@ Do this before any other work in this slice. Do not merge the code.
 - [ ] **Step 4: Repeat on iOS** if a Mac is available. Otherwise record iOS as not checked in Part 3 of `about_project.md`.
 - [ ] **Step 5: Record the result here:** the working URL form, the file size, and whether labels show.
 - [ ] **Step 6: Decide.** If local files work, continue. If they do not, stop and revise Tasks 9 and 10 to use the plugin's `downloadOfflineRegion` with tiles served by our own server.
+
+**Result (30 December 2026, Android emulator, flight mode):** local files work. Source URL `pmtiles://file://<absolute path>` (the path starts with `/`), glyphs `file://<folder>/{fontstack}/{range}.pbf`, labels show. A 5 x 5 km extract to zoom 15 was 3.1 MB; the two glyph ranges are 204 KB. iOS was not checked.
+
 - [ ] **Step 7: Confirm the licence.** Ask Protomaps, or find it in their terms, whether per-farm extracts may be copied to phones with attribution. Record the answer in the spec. Do not release this slice without it.
 
 ### Task 9: Server cuts and serves the farm's map file
