@@ -1,3 +1,4 @@
+import { CardTable } from '../ui'
 import React, { useState } from 'react'
 import { api } from '../../api/client'
 import { t as tr, type Locale } from '../../i18n'
@@ -109,7 +110,7 @@ export function HarvestEnhancementsSection({
             color: ui.warn,
             borderRadius: 8,
             padding: '10px 14px',
-            fontSize: 13,
+            fontSize: '0.8125rem',
           }}
         >
           <strong>{t('harvestEnh.staleBunchTitle')}:</strong>{' '}
@@ -131,7 +132,7 @@ export function HarvestEnhancementsSection({
             color: ui.bad,
             borderRadius: 8,
             padding: '10px 14px',
-            fontSize: 13,
+            fontSize: '0.8125rem',
           }}
         >
           <strong>{t('harvestEnh.overdueRoundTitle')}:</strong>{' '}
@@ -163,7 +164,7 @@ export function HarvestEnhancementsSection({
             marginBottom: 12,
           }}
         >
-          <h3 style={{ margin: 0, fontSize: 15, color: ui.ink }}>
+          <h3 style={{ margin: 0, fontSize: '0.9375rem', color: ui.ink }}>
             {t('harvestEnh.millComparison')}
           </h3>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
@@ -176,7 +177,7 @@ export function HarvestEnhancementsSection({
                 border: `1px solid ${ui.lineStrong}`,
                 borderRadius: 6,
                 padding: '5px 8px',
-                fontSize: 12,
+                fontSize: '0.75rem',
                 background: ui.card,
                 color: ui.ink,
               }}
@@ -189,7 +190,7 @@ export function HarvestEnhancementsSection({
                   border: `1px solid ${ui.lineStrong}`,
                   borderRadius: 6,
                   padding: '5px 8px',
-                  fontSize: 12,
+                  fontSize: '0.75rem',
                   background: ui.card,
                   color: ui.ink,
                 }}
@@ -208,7 +209,7 @@ export function HarvestEnhancementsSection({
                 color: ui.onBrand,
                 borderRadius: 6,
                 padding: '6px 12px',
-                fontSize: 12,
+                fontSize: '0.75rem',
                 fontWeight: 600,
                 textDecoration: 'none',
               }}
@@ -219,10 +220,10 @@ export function HarvestEnhancementsSection({
         </div>
 
         {comparisons.length === 0 ? (
-          <p style={{ margin: 0, fontSize: 13, color: ui.muted }}>{t('harvestEnh.noMillData')}</p>
+          <p style={{ margin: 0, fontSize: '0.8125rem', color: ui.muted }}>{t('harvestEnh.noMillData')}</p>
         ) : (
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+            <CardTable style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
               <thead>
                 <tr style={{ borderBottom: `1px solid ${ui.line}`, color: ui.secondary, textAlign: 'left' }}>
                   <th style={{ padding: '6px 8px' }}>{t('harvestEnh.colMill')}</th>
@@ -251,7 +252,7 @@ export function HarvestEnhancementsSection({
                   )
                 })}
               </tbody>
-            </table>
+            </CardTable>
           </div>
         )}
       </div>
@@ -267,10 +268,10 @@ export function HarvestEnhancementsSection({
           }}
         >
           <div style={{ marginBottom: 10 }}>
-            <h3 style={{ margin: 0, fontSize: 15, color: ui.ink }}>
+            <h3 style={{ margin: 0, fontSize: '0.9375rem', color: ui.ink }}>
               {t('harvestEnh.settlementTitle')}
             </h3>
-            <p style={{ margin: '4px 0 0', fontSize: 12, color: ui.muted }}>
+            <p style={{ margin: '4px 0 0', fontSize: '0.75rem', color: ui.muted }}>
               {t('harvestEnh.managementRecordOnly')}
             </p>
           </div>
@@ -280,7 +281,7 @@ export function HarvestEnhancementsSection({
               onSubmit={submitSettlement}
               style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end', marginBottom: 14 }}
             >
-              <label style={{ display: 'grid', gap: 4, fontSize: 12, color: ui.secondary }}>
+              <label style={{ display: 'grid', gap: 4, fontSize: '0.75rem', color: ui.secondary }}>
                 {t('harvestEnh.settlementTicket')}
                 <select
                   value={ticketId}
@@ -294,7 +295,7 @@ export function HarvestEnhancementsSection({
                   ))}
                 </select>
               </label>
-              <label style={{ display: 'grid', gap: 4, fontSize: 12, color: ui.secondary }}>
+              <label style={{ display: 'grid', gap: 4, fontSize: '0.75rem', color: ui.secondary }}>
                 {t('harvestEnh.bankReference')}
                 <input
                   required
@@ -303,7 +304,7 @@ export function HarvestEnhancementsSection({
                   style={{ border: `1px solid ${ui.lineStrong}`, borderRadius: 6, padding: '6px 8px', background: ui.card, color: ui.ink }}
                 />
               </label>
-              <label style={{ display: 'grid', gap: 4, fontSize: 12, color: ui.secondary }}>
+              <label style={{ display: 'grid', gap: 4, fontSize: '0.75rem', color: ui.secondary }}>
                 {t('harvestEnh.settledOn')}
                 <input
                   required
@@ -313,7 +314,7 @@ export function HarvestEnhancementsSection({
                   style={{ border: `1px solid ${ui.lineStrong}`, borderRadius: 6, padding: '6px 8px', background: ui.card, color: ui.ink }}
                 />
               </label>
-              <label style={{ display: 'grid', gap: 4, fontSize: 12, color: ui.secondary }}>
+              <label style={{ display: 'grid', gap: 4, fontSize: '0.75rem', color: ui.secondary }}>
                 {t('harvestEnh.receivedIdr')}
                 <input
                   required
@@ -325,7 +326,7 @@ export function HarvestEnhancementsSection({
                   style={{ border: `1px solid ${ui.lineStrong}`, borderRadius: 6, padding: '6px 8px', width: 150, background: ui.card, color: ui.ink }}
                 />
               </label>
-              <label style={{ display: 'grid', gap: 4, fontSize: 12, color: ui.secondary }}>
+              <label style={{ display: 'grid', gap: 4, fontSize: '0.75rem', color: ui.secondary }}>
                 {t('harvestEnh.notes')}
                 <input
                   value={notes}
@@ -342,7 +343,7 @@ export function HarvestEnhancementsSection({
                   border: 'none',
                   borderRadius: 6,
                   padding: '7px 14px',
-                  fontSize: 12,
+                  fontSize: '0.75rem',
                   fontWeight: 600,
                   cursor: saving ? 'default' : 'pointer',
                 }}
@@ -353,14 +354,14 @@ export function HarvestEnhancementsSection({
           )}
 
           {error && (
-            <div style={{ color: ui.bad, fontSize: 12, marginBottom: 8 }}>{error}</div>
+            <div style={{ color: ui.bad, fontSize: '0.75rem', marginBottom: 8 }}>{error}</div>
           )}
 
           {settlements.length === 0 ? (
-            <p style={{ margin: 0, fontSize: 13, color: ui.muted }}>{t('harvestEnh.settlementEmpty')}</p>
+            <p style={{ margin: 0, fontSize: '0.8125rem', color: ui.muted }}>{t('harvestEnh.settlementEmpty')}</p>
           ) : (
             <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+              <CardTable style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
                 <thead>
                   <tr style={{ borderBottom: `1px solid ${ui.line}`, color: ui.secondary, textAlign: 'left' }}>
                     <th style={{ padding: '6px 8px' }}>{t('harvestEnh.settlementTicket')}</th>
@@ -396,7 +397,7 @@ export function HarvestEnhancementsSection({
                               display: 'inline-block',
                               padding: '2px 8px',
                               borderRadius: 999,
-                              fontSize: 11,
+                              fontSize: '0.75rem',
                               fontWeight: 600,
                               background: badgeBg,
                               color: badgeFg,
@@ -409,7 +410,7 @@ export function HarvestEnhancementsSection({
                     )
                   })}
                 </tbody>
-              </table>
+              </CardTable>
             </div>
           )}
         </div>

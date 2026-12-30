@@ -23,6 +23,16 @@ function InputValue({ name, v, locale }: { name: string; v: TraceValue; locale: 
   )
 }
 
+/** A formula step's localized title. A step with no entry reads as words, never as its snake_case id. */
+export function stepTitle(step: string, locale: Locale): string {
+  const key = `traceStep.${step}`
+  const title = t(locale, key)
+  if (title !== key) return title
+  // one step per nutrient or per source, numbered or named by the engine
+  const [, family, item] = step.match(/^(open|uptake|circular_credit|purchased_input)_(.+)$/) ?? []
+  return family ? t(locale, `traceStep.${family}`, { item: item.toUpperCase() }) : formatEnumLabel(step, locale)
+}
+
 export function Flags({ flags, locale }: { flags: Json; locale: Locale }) {
   const badges: string[] = []
   for (const [k, v] of Object.entries(flags)) {
@@ -104,7 +114,7 @@ export function TraceSteps({ steps, locale }: { steps: (TraceEntry | TraceStepV2
           return (
             <div key={step.seq} className={`step ${skipped ? 'skipped' : ''}`}>
               <button className="step-head" onClick={() => toggle(step.seq)}>
-                {open.has(step.seq) ? '▾' : '▸'} {step.seq}. {formatEnumLabel(step.step, locale)}: <strong>{num(step.outputValue, step.unit, locale)}</strong>{' '}
+                {open.has(step.seq) ? '▾' : '▸'} {step.seq}. {stepTitle(step.step, locale)}: <strong>{num(step.outputValue, step.unit, locale)}</strong>{' '}
                 {note && <span className="muted">— {noteText(note, locale)}</span>}
               </button>
               {flagsApplied.map((f) => <Badge key={f}>{formatEnumLabel(f, locale)}</Badge>)}
@@ -122,7 +132,7 @@ export function TraceSteps({ steps, locale }: { steps: (TraceEntry | TraceStepV2
         return (
           <div key={step.seq} className={`step ${skipped ? 'skipped' : ''}`}>
             <button className="step-head" onClick={() => toggle(step.seq)}>
-              {open.has(step.seq) ? '▾' : '▸'} {step.seq}. {step.step} {step.note && <span className="muted">— {noteText(step.note, locale)}</span>}
+              {open.has(step.seq) ? '▾' : '▸'} {step.seq}. {stepTitle(step.step, locale)} {step.note && <span className="muted">— {noteText(step.note, locale)}</span>}
             </button>
             {open.has(step.seq) && (
               <div className="step-body">

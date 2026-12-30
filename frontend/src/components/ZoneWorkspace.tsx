@@ -96,18 +96,18 @@ export function Snapshots({ zone, history, selected, onSelect, lastRun, locale, 
             <ResponsiveContainer width="100%" height={220}>
               <LineChart data={series} margin={{ top: 22, right: 16, bottom: 0, left: -12 }}>
                 <CartesianGrid stroke="var(--c-line)" vertical={false} />
-                <XAxis dataKey="date" tickFormatter={(v) => fmtDate(String(v), locale)} tick={{ fontSize: 11, fill: 'var(--c-muted)' }} />
-                <YAxis tickFormatter={(v) => fmtNum(v, locale)} tick={{ fontSize: 11, fill: 'var(--c-muted)' }} domain={zone.wiltingPointMm != null && zone.fieldCapacityMm != null ? [(min: number) => Math.floor(Math.min(min, zone.wiltingPointMm!)), (max: number) => Math.ceil(Math.max(max, zone.fieldCapacityMm!))] : ['auto', 'auto']} />
+                <XAxis dataKey="date" tickFormatter={(v) => fmtDate(String(v), locale)} tick={{ fontSize: '0.75rem', fill: 'var(--c-muted)' }} />
+                <YAxis tickFormatter={(v) => fmtNum(v, locale)} tick={{ fontSize: '0.75rem', fill: 'var(--c-muted)' }} domain={zone.wiltingPointMm != null && zone.fieldCapacityMm != null ? [(min: number) => Math.floor(Math.min(min, zone.wiltingPointMm!)), (max: number) => Math.ceil(Math.max(max, zone.fieldCapacityMm!))] : ['auto', 'auto']} />
                 <Tooltip />
-                {zone.fieldCapacityMm != null && <ReferenceLine y={zone.fieldCapacityMm} stroke="var(--c-okDot)" strokeDasharray="5 5" label={{ value: t(locale, 'zone.fc'), fontSize: 11, fill: 'var(--c-muted)', position: 'insideBottomRight' }} />}
-                {zone.wiltingPointMm != null && <ReferenceLine y={zone.wiltingPointMm} stroke="var(--c-badDot)" strokeDasharray="5 5" label={{ value: t(locale, 'zone.wp'), fontSize: 11, fill: 'var(--c-muted)', position: 'insideTopRight' }} />}
+                {zone.fieldCapacityMm != null && <ReferenceLine y={zone.fieldCapacityMm} stroke="var(--c-okDot)" strokeDasharray="5 5" label={{ value: t(locale, 'zone.fc'), fontSize: '0.75rem', fill: 'var(--c-muted)', position: 'insideBottomRight' }} />}
+                {zone.wiltingPointMm != null && <ReferenceLine y={zone.wiltingPointMm} stroke="var(--c-badDot)" strokeDasharray="5 5" label={{ value: t(locale, 'zone.wp'), fontSize: '0.75rem', fill: 'var(--c-muted)', position: 'insideTopRight' }} />}
                 {firstStale && lastVisible && (
                   <ReferenceArea
                     x1={firstStale}
                     x2={lastVisible}
                     fill="var(--c-warnSoft)"
                     fillOpacity={0.6}
-                    label={{ value: t(locale, 'workspace.staleDay'), fontSize: 11, fill: 'var(--c-warn)', position: 'insideTopLeft' }}
+                    label={{ value: t(locale, 'workspace.staleDay'), fontSize: '0.75rem', fill: 'var(--c-warn)', position: 'insideTopLeft' }}
                   />
                 )}
                 <Line dataKey="closing" name="mm" stroke="var(--c-water)" strokeWidth={2.5} dot={{ r: 3 }} isAnimationActive={false} />

@@ -73,7 +73,7 @@ export default function MeasureDrawToolbar(props: MeasureDrawToolbarProps) {
     <div className="map-drawer-card">
       <PanelHead icon={isMeasure ? Ruler : PenLine} title={title} locale={locale} onClose={props.onCancel} />
 
-      <p className="muted [margin:4px_0_8px] text-[12px]">{t(locale, hintKey)}</p>
+      <p className="muted [margin:4px_0_8px] text-[0.75rem]">{t(locale, hintKey)}</p>
 
       {mode === 'draw' && canManage && (
         <div className="map-form-grid">
@@ -120,7 +120,7 @@ export default function MeasureDrawToolbar(props: MeasureDrawToolbarProps) {
 
       {(previewDist !== null || previewArea !== null) && (
         <div className="metric mt-[8px]">
-          <div className="muted text-[11px]">{t(locale, 'gis.tool.previewMetric')}</div>
+          <div className="muted text-[0.75rem]">{t(locale, 'gis.tool.previewMetric')}</div>
           <strong>
             {previewDist !== null ? formatDistance(previewDist, locale) : formatArea(previewArea, locale)}
           </strong>
@@ -129,7 +129,7 @@ export default function MeasureDrawToolbar(props: MeasureDrawToolbarProps) {
 
       {measureResult && (
         <div className="metric mt-[8px] [background:var(--c-brandSoft)]">
-          <div className="muted text-[11px]">
+          <div className="muted text-[0.75rem]">
             {t(locale, 'gis.tool.postgisMetric')} · {t(locale, 'gis.tool.calcMethod', { method: measureResult.method })}
             {measureResult.calcSrid ? ` (EPSG:${measureResult.calcSrid})` : ''}
           </div>

@@ -7,7 +7,7 @@ import { fmtDate } from '../lib/locale'
 import { t, type Locale } from '../i18n'
 import type { CropStageTimeline, Farm, IrrigationPlan, MachineRiskItem, ReadingRequest, Snapshot, WorkOrder, ZoneSummary } from '../types/api'
 import { MorningPmPrompts } from './MorningPmPrompts'
-import { Button, Card, EmptyState, Notice, PageHeader, TableCard } from './ui'
+import { Button, Card, EmptyState, Notice, PageHeader, TableCard, CardTable } from './ui'
 import CareEncyclopediaPanel from './CareEncyclopediaPanel'
 import { loadErrorText, loadPerFarm } from '../lib/loads'
 
@@ -138,9 +138,9 @@ export function MorningRound({ farm, zones, locale, canRun, onChanged }: {
       {printable && <div className="print-only daily-sheet">
         <h1>{t(locale, 'morning.heading')} · {farm.name}</h1>
         <h2>{printable.code} · {printable.name} · {date}</h2>
-        <table><thead><tr><th>{t(locale, 'morning.rain')}</th><th>{t(locale, 'morning.temp')}</th><th>{t(locale, 'morning.et0')}</th><th>{t(locale, 'morning.soil')}</th></tr></thead>
+        <CardTable><thead><tr><th>{t(locale, 'morning.rain')}</th><th>{t(locale, 'morning.temp')}</th><th>{t(locale, 'morning.et0')}</th><th>{t(locale, 'morning.soil')}</th></tr></thead>
           <tbody><tr>{(['rain', 'temp', 'et0', 'soil'] as const).map((key) => <td key={key}>{values[printable.id]?.[key] || '________________'}</td>)}</tr></tbody>
-        </table>
+        </CardTable>
         <p>{t(locale, 'morning.fieldNotes')}</p><div className="print-lines" />
         <p>{t(locale, 'morning.recordedBy')} ____________________　 {t(locale, 'morning.date')} ____________________</p>
       </div>}

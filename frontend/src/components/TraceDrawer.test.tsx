@@ -18,7 +18,7 @@ const run: RunDetail = {
 describe('TraceDrawer', () => {
   it('shows the module, values, flags, what is missing, the steps and the inputs', () => {
     const html = renderToString(<TraceBody run={run} locale="en" />)
-    for (const text of ['Water Balance', '2026-03-03', '141.5', 'Opening Stale', 'rainfall_mm', 'Crop Et', 'Field Reading'])
+    for (const text of ['Water Balance', '2026-03-03', '141.5', 'Opening Stale', 'rainfall_mm', 'Crop evapotranspiration', 'Field Reading'])
       expect(html).toContain(text)
     for (const bad of ['NaN', 'undefined', '>null<', '[object Object]', 'Hours']) expect(html).not.toContain(bad)
   })

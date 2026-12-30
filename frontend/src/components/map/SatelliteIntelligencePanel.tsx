@@ -4,7 +4,7 @@ import { api } from '../../api/client'
 import { t, type Locale } from '../../i18n'
 import { Cloud, CloudOff, CloudSun, Leaf, Satellite } from 'lucide-react'
 import { formatEnumLabel } from '../../lib/format'
-import { SegmentedTabs } from '../ui'
+import { SegmentedTabs, CardTable } from '../ui'
 import { PanelHead, StatTile } from './panelUi'
 import type {
   FarmSatelliteSummary,
@@ -108,7 +108,7 @@ export default function SatelliteIntelligencePanel(props: SatelliteIntelligenceP
         ]}
       />
 
-      <div className="warn text-[11px] [padding:6px_8px] [margin:0_0_8px]">
+      <div className="warn text-[0.75rem] [padding:6px_8px] [margin:0_0_8px]">
         {t(locale, 'gis.sat.disclaimer')}
       </div>
 
@@ -138,7 +138,7 @@ export default function SatelliteIntelligencePanel(props: SatelliteIntelligenceP
           </div>
 
           {summary?.sceneId && (
-            <div className="muted text-[11px] [margin:6px_0]">
+            <div className="muted text-[0.75rem] [margin:6px_0]">
               {summary.sceneId}
               <div>
                 {t(locale, 'gis.sat.sceneMeta', {
@@ -162,7 +162,7 @@ export default function SatelliteIntelligencePanel(props: SatelliteIntelligenceP
           ) : (
             <>
               <div className="overflow-x-auto">
-              <table className="hyd-table mt-[8px]">
+              <CardTable className="hyd-table mt-[8px]">
                 <thead>
                   <tr>
                     <th>{t(locale, 'gis.sat.colZone')}</th>
@@ -189,9 +189,9 @@ export default function SatelliteIntelligencePanel(props: SatelliteIntelligenceP
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </CardTable>
               </div>
-              <p className="muted text-[10px] [margin:4px_0_0]">{t(locale, 'gis.sat.fCoverHint')}</p>
+              <p className="muted text-[0.75rem] [margin:4px_0_0]">{t(locale, 'gis.sat.fCoverHint')}</p>
             </>
           )}
         </div>
@@ -227,13 +227,13 @@ export default function SatelliteIntelligencePanel(props: SatelliteIntelligenceP
 
           {comparison && (
             <>
-              <div className="muted text-[11px] [margin:8px_0_4px]">
+              <div className="muted text-[0.75rem] [margin:8px_0_4px]">
                 {t(locale, 'gis.sat.compareSummary', {
                   comp: comparison.comparableZones,
                   total: comparison.totalZones,
                 })}
               </div>
-              <table className="hyd-table">
+              <CardTable className="hyd-table">
                 <thead>
                   <tr>
                     <th>{t(locale, 'gis.sat.colZone')}</th>
@@ -262,7 +262,7 @@ export default function SatelliteIntelligencePanel(props: SatelliteIntelligenceP
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </CardTable>
             </>
           )}
         </div>
@@ -303,7 +303,7 @@ export default function SatelliteIntelligencePanel(props: SatelliteIntelligenceP
 
               <form className="hyd-subform" onSubmit={(e) => void handleUpload(e)}>
                 <div className="map-section-title">{t(locale, 'gis.sat.uploadTitle')}</div>
-                <div className="muted text-[10px]">{t(locale, 'gis.sat.uploadHint')}</div>
+                <div className="muted text-[0.75rem]">{t(locale, 'gis.sat.uploadHint')}</div>
                 <input type="file" accept=".csv" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
                 <input placeholder={t(locale, 'gis.sat.sceneId')} value={sceneId} onChange={(e) => setSceneId(e.target.value)} />
                 <input type="date" value={obsDate} onChange={(e) => setObsDate(e.target.value)} />

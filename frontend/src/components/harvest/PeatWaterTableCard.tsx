@@ -1,3 +1,4 @@
+import { CardTable } from '../ui'
 import React, { useState } from 'react'
 import { api } from '../../api/client'
 import { t as tr, type Locale } from '../../i18n'
@@ -70,15 +71,15 @@ export function PeatWaterTableCard({
       }}
     >
       <div style={{ marginBottom: 10 }}>
-        <h3 style={{ margin: 0, fontSize: 15, color: ui.ink }}>{t('peat.title')}</h3>
-        <p style={{ margin: '4px 0 0', fontSize: 12, color: ui.muted }}>{t('peat.subtitle')}</p>
+        <h3 style={{ margin: 0, fontSize: '0.9375rem', color: ui.ink }}>{t('peat.title')}</h3>
+        <p style={{ margin: '4px 0 0', fontSize: '0.75rem', color: ui.muted }}>{t('peat.subtitle')}</p>
       </div>
 
       <form
         onSubmit={submit}
         style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'flex-end', marginBottom: 12 }}
       >
-        <label style={{ display: 'grid', gap: 4, fontSize: 12, color: ui.secondary }}>
+        <label style={{ display: 'grid', gap: 4, fontSize: '0.75rem', color: ui.secondary }}>
           {t('peat.selectBlock')}
           <select
             value={selectedBlockId}
@@ -90,7 +91,7 @@ export function PeatWaterTableCard({
             ))}
           </select>
         </label>
-        <label style={{ display: 'grid', gap: 4, fontSize: 12, color: ui.secondary }}>
+        <label style={{ display: 'grid', gap: 4, fontSize: '0.75rem', color: ui.secondary }}>
           {t('peat.measuredOn')}
           <input
             required
@@ -100,7 +101,7 @@ export function PeatWaterTableCard({
             style={{ border: `1px solid ${ui.lineStrong}`, borderRadius: 6, padding: '6px 8px', background: ui.card, color: ui.ink }}
           />
         </label>
-        <label style={{ display: 'grid', gap: 4, fontSize: 12, color: ui.secondary }}>
+        <label style={{ display: 'grid', gap: 4, fontSize: '0.75rem', color: ui.secondary }}>
           {t('peat.depthCm')}
           <input
             required
@@ -113,7 +114,7 @@ export function PeatWaterTableCard({
             style={{ border: `1px solid ${ui.lineStrong}`, borderRadius: 6, padding: '6px 8px', width: 120, background: ui.card, color: ui.ink }}
           />
         </label>
-        <label style={{ display: 'grid', gap: 4, fontSize: 12, color: ui.secondary }}>
+        <label style={{ display: 'grid', gap: 4, fontSize: '0.75rem', color: ui.secondary }}>
           {t('peat.piezometerCode')}
           <input
             value={piezometerCode}
@@ -121,7 +122,7 @@ export function PeatWaterTableCard({
             style={{ border: `1px solid ${ui.lineStrong}`, borderRadius: 6, padding: '6px 8px', width: 130, background: ui.card, color: ui.ink }}
           />
         </label>
-        <label style={{ display: 'grid', gap: 4, fontSize: 12, color: ui.secondary }}>
+        <label style={{ display: 'grid', gap: 4, fontSize: '0.75rem', color: ui.secondary }}>
           {t('peat.notes')}
           <input
             value={notes}
@@ -138,7 +139,7 @@ export function PeatWaterTableCard({
             border: 'none',
             borderRadius: 6,
             padding: '7px 14px',
-            fontSize: 12,
+            fontSize: '0.75rem',
             fontWeight: 600,
             cursor: saving ? 'default' : 'pointer',
           }}
@@ -148,14 +149,14 @@ export function PeatWaterTableCard({
       </form>
 
       {error && (
-        <div style={{ color: ui.bad, fontSize: 12, marginBottom: 8 }}>{error}</div>
+        <div style={{ color: ui.bad, fontSize: '0.75rem', marginBottom: 8 }}>{error}</div>
       )}
 
       {logs.length === 0 ? (
-        <p style={{ margin: 0, fontSize: 13, color: ui.muted }}>{t('peat.empty')}</p>
+        <p style={{ margin: 0, fontSize: '0.8125rem', color: ui.muted }}>{t('peat.empty')}</p>
       ) : (
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+          <CardTable style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
             <thead>
               <tr style={{ borderBottom: `1px solid ${ui.line}`, color: ui.secondary, textAlign: 'left' }}>
                 <th style={{ padding: '6px 8px' }}>{t('peat.measuredOn')}</th>
@@ -178,7 +179,7 @@ export function PeatWaterTableCard({
                         display: 'inline-block',
                         padding: '2px 8px',
                         borderRadius: 999,
-                        fontSize: 11,
+                        fontSize: '0.75rem',
                         fontWeight: 600,
                         background: row.advisoryExceeded ? ui.warnSoft : ui.okSoft,
                         color: row.advisoryExceeded ? ui.warn : ui.ok,
@@ -190,7 +191,7 @@ export function PeatWaterTableCard({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </CardTable>
         </div>
       )}
     </section>

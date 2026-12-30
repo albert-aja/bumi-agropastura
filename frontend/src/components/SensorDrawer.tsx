@@ -43,8 +43,8 @@ export function SensorChart({ history, locale, timeZone }: { history: SensorHist
     <ResponsiveContainer width="100%" height={180}>
       <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
         <CartesianGrid stroke="var(--c-line)" vertical={false} />
-        <XAxis dataKey="time" tickFormatter={label} minTickGap={32} tick={{ fontSize: 11, fill: 'var(--c-muted)' }} />
-        <YAxis tickFormatter={(v) => fmtNum(v, locale)} tick={{ fontSize: 11, fill: 'var(--c-muted)' }} domain={history.kind === 'value' ? ['auto', 'auto'] : [0, 'auto']} />
+        <XAxis dataKey="time" tickFormatter={label} minTickGap={32} tick={{ fontSize: '0.75rem', fill: 'var(--c-muted)' }} />
+        <YAxis tickFormatter={(v) => fmtNum(v, locale)} tick={{ fontSize: '0.75rem', fill: 'var(--c-muted)' }} domain={history.kind === 'value' ? ['auto', 'auto'] : [0, 'auto']} />
         <Tooltip labelFormatter={(v) => label(String(v))} formatter={(v) => tooltipText(v as number | number[], locale)} />
         {history.kind === 'value' ? (
           <>

@@ -7,7 +7,7 @@ import type { FirePatrol, FirePatrolDetail, FireSummary, FireWeather } from '../
 import FireMap, { type FirePoint } from './FireMap'
 import FireSettingsCard from './FireSettingsCard'
 import PatrolPointsCard from './PatrolPointsCard'
-import { Badge, Button, Card, EmptyState, KpiCard, Notice, PageHeader, SectionHeader, SkeletonLoader, TableCard } from './ui'
+import { Badge, Button, Card, EmptyState, KpiCard, Notice, PageHeader, SectionHeader, SkeletonLoader, TableCard, CardTable } from './ui'
 
 const TONE = { normal: 'ok', watch: 'warn', high: 'bad', unknown: undefined } as const
 const DAY_MS = 86_400_000
@@ -64,8 +64,8 @@ export function FireWeatherCard({ weather, asOf, locale }: { weather: FireWeathe
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={weather.history}>
                 <CartesianGrid stroke="var(--c-line)" strokeDasharray="3 3" />
-                <XAxis dataKey="date" tick={{ fill: 'var(--c-muted)', fontSize: 12 }} />
-                <YAxis tick={{ fill: 'var(--c-muted)', fontSize: 12 }} />
+                <XAxis dataKey="date" tick={{ fill: 'var(--c-muted)', fontSize: '0.75rem' }} />
+                <YAxis tick={{ fill: 'var(--c-muted)', fontSize: '0.75rem' }} />
                 <Tooltip />
                 <Line type="monotone" dataKey="fwi" stroke="var(--c-warn)" strokeWidth={2} dot={false} />
               </LineChart>
@@ -152,14 +152,14 @@ export default function FireWatchPage({ farmId, locale, timeZone }: { farmId: st
           {hotspotPoints.length > 0 && <FireMap points={hotspotPoints} label={tr('hotspots')} />}
           {summary.hotspots.length === 0 ? summary.hotspotsConfigured && summary.lastFetchedAt && <EmptyState icon={Flame}>{tr('noHotspots')}</EmptyState> : (
             <TableCard>
-              <table>
+              <CardTable>
                 <thead><tr><th>{tr('seen')}</th><th>{tr('distance')}</th><th>{tr('direction')}</th><th>{tr('confidence')}</th></tr></thead>
                 <tbody>
                   {summary.hotspots.map((h) => (
                     <tr key={h.id}><td>{when(h.acquiredAt)}</td><td>{h.distanceKm.toFixed(1)} km</td><td>{tr(`dir.${h.bearing}`)}</td><td>{tr(`confidence.${h.confidence}`)}</td></tr>
                   ))}
                 </tbody>
-              </table>
+              </CardTable>
             </TableCard>
           )}
 
