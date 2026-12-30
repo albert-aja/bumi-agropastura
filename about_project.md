@@ -1626,6 +1626,27 @@ Operational hardening covers mobile release signing templates and iOS backup exc
 
 ---
 
+<a id="s-2-51"></a>
+
+### §2.51 Unified Compliance View & Commerce Form Builders
+
+Consolidates held-harvest PHI conflicts, retroactive holds, veterinary and aquaculture withdrawal windows, quarantined trace lots, and inventory lot holds into a single read-only web register with UTF-8 CSV export. Also adds inline contract and quote creation forms, a multi-line order builder with live subtotal preview, and searchable dropdown pickers for weighbridge orders and eligible trace lots in `CommercePanel.tsx`. Commercial flows remain record-only with zero payment execution, and quarantined or held lots cannot be dispatched.
+
+<details><summary>Technical detail</summary>
+
+- **Backend (`compliance/`):** New read-only `GET /api/v1/farms/{farmId}/compliance/conflicts` (`ComplianceController`, `ComplianceService`, `ComplianceDtos`) gated by `FarmAccessGuard` (`FIELD_OPERATOR+`) with effective domain scope filtering (`crop`, `livestock`, `aquaculture`, `inventory`, `post_production`, `commerce`, `compliance`, or `all`). Aggregates `compliance_conflicts`, `quarantine_holds`, `livestock_events` (withdrawal windows), `aqua_cohorts`, `trace_lots`, and `inv_lot_hold_events` with `type`, `status` (`active` / `resolved`), `from`/`to`, `limit`, and `offset` parameters. Zero SQL migrations and zero auto-release paths.
+- **Compliance Web UI:** New lazy-loaded `CompliancePanel.tsx` registered in `menuRegistry.ts` (`Compliance`, 34 views total), `AppShell.tsx`, and `App.tsx`. Missing dates and lot codes render as `—`. One-click UTF-8 CSV export uses `downloadCsv` with RFC 4180 quoting and leading formula-injection neutralization (`=`, `+`, `-`, `@`, tab, CR).
+- **Commerce Form Builders (`CommercePanel.tsx`):**
+  - Inline **Contract** creation form (counterparty dropdown, direction, product, UOM, min/max volume, effective date range validation, optional unit price, notes, toast feedback).
+  - Inline **Quote** creation form (counterparty dropdown, optional contract link, quantity `> 0`, optional unit price, valid-until date, notes) surfacing any `QUOTE_BELOW_BREAKEVEN` advisory warning if returned.
+  - **Multi-line Order Builder** with dynamic add/remove line rows and live line/order subtotal preview (`tabular-nums`, preserving `null` as `—` for unpriced lines).
+  - **Searchable Dropdown Pickers** on weighbridge tickets (`orderId`) and lot dispatches (`orderId`, optional `weighbridgeTicketId`, and `traceLotId` populated from `api.lots(farmId, { limit: 200 })`), disabling and tagging quarantined, voided, or unreleased held trace lots (`[HELD]` / `[DITAHAN]`).
+- **Contract & Localization Parity:** `ComplianceConflictItem` and `ComplianceConflictsResponse` are mirrored in `frontend/src/types/api.ts`, `frontend/src/api/client.ts`, and `ContractTest.java`. All new strings have 100% EN/ID parity in `frontend/src/i18n/{en,id}.ts` and use theme tokens only.
+
+</details>
+
+---
+
 <a id="s-3"></a>
 
 ## 3. Open Risks & Known Gaps
@@ -1705,7 +1726,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **User display-name editing & crew SMS OTP sign-in** `M`: self-service profile display-name updates (`S`) and phone-number SMS code sign-in for field operators (`M`).
 
 #### Web Application
-- [ ] **Unified Compliance view & Commerce form builders** `M`: consolidated held-harvest and veterinary-withdrawal conflict page with CSV export; inline contract/quote creation forms, multi-line order builder, and dropdown weighbridge/lot pickers in `CommercePanel.tsx`.
 - [ ] **Map history, multi-farm trend CSV & asset photo replacements** `M`: expose stored terrain/satellite timeline layers on **Map**, add weekly/seasonal **Compare farms** trends with CSV export and single-query aggregation (>25 farms), and replace remaining placeholder header photos with estate imagery.
 
 #### Mobile Application
