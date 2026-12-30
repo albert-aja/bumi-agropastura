@@ -1,3 +1,9 @@
+do $$ begin
+    if coalesce(current_setting('bumi.allow_demo_seed', true), '') <> 'on' then
+        raise exception 'demo data refused: set bumi.allow_demo_seed = on, only on a development database';
+    end if;
+end $$;
+
 -- =====================================================================
 -- 099_full_demo_dev_seed.sql
 -- Non-production catch-all LOCAL DEV seed (idempotent: fixed UUIDs +
@@ -7,11 +13,6 @@
 -- NEVER run against production.
 -- Requires: set bumi.allow_demo_seed = on;
 -- =====================================================================
-do $$ begin
-    if coalesce(current_setting('bumi.allow_demo_seed', true), '') <> 'on' then
-        raise exception 'demo data refused: set bumi.allow_demo_seed = on, only on a development database';
-    end if;
-end $$;
 
 -- ---------------------------------------------------------------------
 -- 1. Crews, workers, piece rates & attendance (H2 Slice 2)
