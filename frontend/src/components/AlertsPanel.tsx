@@ -4,8 +4,7 @@ import { fmtDate } from '../lib/locale'
 import { useCallback, useEffect, useState, useRef } from 'react'
 import { api, getUserId } from '../api/client'
 import { t, type Locale } from '../i18n'
-import type { Alert, AlertTransition, ZoneSummary } from '../types/api'
-import { alertRunId } from '../lib/alertRun'
+import type { Alert, AlertTransition } from '../types/api'
 import { TraceButton } from './TraceDrawer'
 import AlertActionDialog from './AlertActionDialog'
 import AlertHistory from './AlertHistory'
@@ -60,9 +59,8 @@ export function AlertPlaybookBlock({
   )
 }
 
-export default function AlertsPanel({ farmId, zoneId, zone, canAct, refreshKey, onChanged, onOpenDiagnostic, locale = 'en' }: {
+export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChanged, onOpenDiagnostic, locale = 'en' }: {
   farmId: string
-  zone?: ZoneSummary
   zoneId: string
   canAct: boolean
   refreshKey: number
@@ -264,7 +262,7 @@ export default function AlertsPanel({ farmId, zoneId, zone, canAct, refreshKey, 
                 <td>{fmtDate(a.firstSeenDate, locale)} → {fmtDate(a.lastSeenDate, locale)} ({a.occurrenceCount}×)</td>
                 <td>
                   <div className="table-actions">
-                    <TraceButton farmId={farmId} runId={alertRunId(a, zone)} locale={locale} />
+                    <TraceButton farmId={farmId} runId={a.lastRunId} locale={locale} />
                     {onOpenDiagnostic && a.code === 'CONDENSATION_RISK' && (
                       <Button onClick={() => onOpenDiagnostic('dewpoint')}>
                         {t(locale, 'alerts.openDiagnosticChart')}

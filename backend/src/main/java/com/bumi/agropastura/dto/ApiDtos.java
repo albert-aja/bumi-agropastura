@@ -65,7 +65,7 @@ public final class ApiDtos {
 
     public record AnomalyAlertDto(UUID id, UUID zoneId, String code, String severity, String status, String message,
                                   Map<String, Object> details, LocalDate firstSeenDate, LocalDate lastSeenDate,
-                                  int occurrenceCount, OffsetDateTime resolvedAt) {}
+                                  int occurrenceCount, OffsetDateTime resolvedAt, UUID lastRunId) {}
 
     public record SnapshotDto(UUID id, UUID runId, UUID zoneId, LocalDate snapshotDate, String acceptanceStatus,
                               boolean latestAccepted, BigDecimal openingMm, BigDecimal closingMm, String waterStatus,

@@ -679,7 +679,7 @@ function Workspace({ email }: { email: string }) {
               )}
 
               {tab === 'Alerts' && (
-                <AlertsPanel farmId={zone.farmId} zoneId={zone.id} zone={zone} canAct={canAct(zone.farmId)}
+                <AlertsPanel farmId={zone.farmId} zoneId={zone.id} canAct={canAct(zone.farmId)}
                              refreshKey={alertKey} onChanged={() => void loadAll()}
                              onOpenDiagnostic={(kind) => { setFocusDiagnostic(kind); setTab('Snapshots') }}
                              locale={locale} />

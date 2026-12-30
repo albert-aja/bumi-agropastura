@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -672,6 +673,23 @@ class ApiFlowTest {
         mvc.perform(get(farmUrl(farm, "/alerts?from=2026-03-09")).with(as(operator)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void alertsCarryTheirLastRunId_orNull() throws Exception {
+        UUID id = alertService.raiseSystemAlert(farm.getId(), zone.getId(), zone.getId() + ":TRACE",
+                "TRACE_CODE", "WARNING", "trace", Map.of(), LocalDate.of(2026, 3, 5));
+        mvc.perform(get(farmUrl(farm, "/alerts")).with(as(operator)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].lastRunId").value(nullValue()));
+
+        UUID runId = jdbc.queryForObject("insert into calculation_runs (farm_id, zone_id, calc_date, module, "
+                + "calc_config_version_id, idempotency_key, status) select ?, ?, date '2026-03-05', 'water_balance', "
+                + "id, 'trace-run', 'incomplete' from calc_config_versions limit 1 returning id",
+                UUID.class, farm.getId(), zone.getId());
+        jdbc.update("update anomaly_alerts set last_run_id = ? where id = ?", runId, id);
+        mvc.perform(get(farmUrl(farm, "/alerts")).with(as(operator)))
+                .andExpect(jsonPath("$[0].lastRunId").value(runId.toString()));
     }
 
     @Test

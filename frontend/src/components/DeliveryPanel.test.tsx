@@ -49,7 +49,7 @@ const sampleTrip: HarvestTrip = {
       firstSeenDate: '2026-04-10',
       lastSeenDate: '2026-04-10',
       occurrenceCount: 1,
-      resolvedAt: null,
+      resolvedAt: null, lastRunId: null,
     },
   ],
 }

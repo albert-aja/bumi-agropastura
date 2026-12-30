@@ -28,6 +28,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.*;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -59,6 +61,16 @@ class WeatherApiTest {
     static class FakeProvider implements WeatherProvider {
         final List<Location> asked = new ArrayList<>();
         String failure;
+        /** Days before yesterday the provider also has. Empty: it knows yesterday only. */
+        final Set<LocalDate> history = new HashSet<>();
+
+        @Override public List<DailyWeather> fetch(Location location, LocalDate start, LocalDate end) {
+            List<DailyWeather> days = new ArrayList<>(fetch(location));
+            for (LocalDate d : history)
+                days.add(new DailyWeather(d, n("4.20"), null, n("31.00"), n("22.00"), null,
+                        n("12.00"), n("3.10"), 61));
+            return days;
+        }
 
         @Override public String name() { return "open_meteo"; }
 
@@ -110,6 +122,7 @@ class WeatherApiTest {
         clock.now = EARLY;
         provider.asked.clear();
         provider.failure = null;
+        provider.history.clear();
         Organization org = org("W");
         farm = farm(org, "F", true);
         bare = farm(org, "B", false);
@@ -196,6 +209,35 @@ class WeatherApiTest {
         assertEquals("weather_api", current().get("rainfall_source"));
         assertEquals("imported", current().get("et0_quality"));
         assertNull(current().get("et0_forecast_mm"));
+    }
+
+    @Test
+    void missingDay_isSkipped_laterDaysImport_andTheGapIsRetried() throws Exception {
+        LocalDate first = TODAY.minusDays(3), gap = TODAY.minusDays(2);
+        jdbc.update("insert into weather_sync_status (farm_id, provider, last_fetched_at, last_actuals_date, "
+                + "last_status) values (?, 'open_meteo', now(), ?::date, 'ok')",
+                farm.getId(), TODAY.minusDays(4).toString());
+        provider.history.add(first);
+
+        sync(farm);
+        assertEquals(Set.of(first.toString(), YESTERDAY.toString()), readingDates(), "the gap has no row, not 0");
+        assertEquals(first.toString(), lastActuals(), "the mark stops before the gap");
+
+        provider.history.add(gap);
+        sync(farm);
+        assertEquals(Set.of(first.toString(), gap.toString(), YESTERDAY.toString()), readingDates());
+        assertEquals(YESTERDAY.toString(), lastActuals());
+        assertEquals(3, revisions(), "days already imported get no second revision");
+    }
+
+    private Set<String> readingDates() {
+        return new HashSet<>(jdbc.queryForList("select reading_date::text from field_readings "
+                + "where zone_id = ? and is_current", String.class, zone.getId()));
+    }
+
+    private String lastActuals() {
+        return jdbc.queryForObject("select last_actuals_date::text from weather_sync_status where farm_id = ?",
+                String.class, farm.getId());
     }
 
     @Test
@@ -295,11 +337,13 @@ class WeatherApiTest {
 
     @Test
     void scheduledActuals_waitForHalfPastMidnight_andRunOncePerDay() {
+        // Every earlier day is known, so one run leaves no gap to retry.
+        for (int i = 2; i <= 60; i++) provider.history.add(TODAY.minusDays(i));
         worker.actualsTick();
         assertEquals(0, revisions(), "00:20 in Jakarta is too early");
         clock.now = EARLY.plusSeconds(15 * 60);
         worker.actualsTick();
-        assertEquals(1, revisions());
+        assertTrue(revisions() >= 1);
         int asked = provider.asked.size();
         worker.actualsTick();
         assertEquals(asked, provider.asked.size(), "nothing left to fetch today");

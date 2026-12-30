@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { CircleCheck } from 'lucide-react'
 import { t, type Locale } from '../i18n'
-import { alertRunId } from '../lib/alertRun'
 import type { Alert, Farm, QueueAlert, ZoneSummary } from '../types/api'
 import AlertActionDialog from './AlertActionDialog'
 import QueueCard from './QueueCard'
@@ -28,10 +27,10 @@ export function buildQueue(alerts: QueueAlert[], zones: ZoneSummary[], farms: Fa
     if (alert.zoneId === null) {
       const f = farmById.get(alert.farmId ?? '')
       // no zone to name, so the row carries the farm's name
-      return f ? [{ alert, farmId: f.id, zoneCode: f.name, zoneName: f.name }] : []
+      return f ? [{ alert, farmId: f.id, zoneCode: f.name, zoneName: f.name, runId: alert.lastRunId }] : []
     }
     const z = byId.get(alert.zoneId)
-    return z ? [{ alert, farmId: z.farmId, zoneCode: z.code, zoneName: z.name, runId: alertRunId(alert, z) }] : []
+    return z ? [{ alert, farmId: z.farmId, zoneCode: z.code, zoneName: z.name, runId: alert.lastRunId }] : []
   }))
 }
 

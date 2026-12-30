@@ -14,7 +14,7 @@ const makeAlert = (code: string): Alert => ({
   firstSeenDate: '2026-03-01',
   lastSeenDate: '2026-03-02',
   occurrenceCount: 1,
-  resolvedAt: null,
+  resolvedAt: null, lastRunId: null,
 })
 
 describe('AlertActionDialog', () => {
