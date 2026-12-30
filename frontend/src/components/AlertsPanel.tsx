@@ -1,5 +1,5 @@
 import { alertText } from '../lib/alertText'
-import { getPlaybook, type AlertPlaybook } from '../lib/alertPlaybooks'
+import { getPlaybook, playbookChecklist, type AlertPlaybook } from '../lib/alertPlaybooks'
 import { fmtDate } from '../lib/locale'
 import { useCallback, useEffect, useState, useRef } from 'react'
 import { api, getUserId } from '../api/client'
@@ -98,7 +98,7 @@ export default function AlertsPanel({ farmId, zoneId, zone, canAct, refreshKey, 
         title: `${pb.title[locale]} (${formatEnumLabel(a.code, locale)})`.slice(0, 200),
         description: alertText(a, locale).slice(0, 2000),
         priority: a.severity === 'CRITICAL' ? 'high' : 'normal',
-        checklist: pb.steps[locale].map((label) => ({ label: label.slice(0, 200), required: false })),
+        checklist: playbookChecklist(pb, locale),
       })
       setWoCreatedIds((cur) => ({ ...cur, [a.id]: true }))
       toast.success(t(locale, 'playbook.workOrderCreated'))

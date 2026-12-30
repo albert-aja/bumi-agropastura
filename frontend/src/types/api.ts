@@ -1635,6 +1635,7 @@ export interface ChecklistItem {
   required: boolean
   done: boolean
   doneAt: string | null
+  watchOut: string | null
 }
 
 /** A finished photo; fetch its bytes with api.attachmentContent. */

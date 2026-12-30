@@ -16,7 +16,7 @@ public final class FieldOpsDtos {
     }
 
     public record ChecklistItemDto(UUID id, int position, String label, boolean required, boolean done,
-                                   OffsetDateTime doneAt) {
+                                   OffsetDateTime doneAt, String watchOut) {
     }
 
     /** At most one of zone, equipment and herd is the target; {@code targetName} is its name. */
@@ -31,7 +31,8 @@ public final class FieldOpsDtos {
     public record AttachmentRefDto(UUID id, String fileName, String contentType, long byteSize) {
     }
 
-    public record ChecklistItemRequest(@NotBlank @Size(max = 200) String label, Boolean required) {
+    public record ChecklistItemRequest(@NotBlank @Size(max = 200) String label, Boolean required,
+                                       @Size(max = 200) String watchOut) {
     }
 
     public record WorkOrderRequest(UUID zoneId, UUID equipmentId, UUID groupId, @NotBlank @Size(max = 200) String title,
