@@ -3,6 +3,7 @@ package com.bumi.agropastura.ops;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -31,6 +32,7 @@ public class OperationalMetrics {
     private final Clock clock;
     private final AtomicReference<CachedSnapshot> cache = new AtomicReference<>();
 
+    @Autowired
     public OperationalMetrics(
             JdbcTemplate jdbc,
             MeterRegistry registry,
