@@ -1623,6 +1623,31 @@ export interface InvCostSummary {
   items: InvItemCost[]
   issuedByConsumer: InvConsumerCost[]
 }
+export interface MrpDemandLine {
+  category: 'fertilizer' | 'feed' | 'vaccine' | 'seedling_stock'
+  itemId: string | null
+  itemName: string
+  unit: string
+  projectedDemandQty: number | null
+  availableStockQty: number | null
+  heldStockQty: number
+  shortfallQty: number | null
+  daysOfSupply: number | null
+  earliestNeedDate: string | null
+  estimatedShortfallCost: number | null
+  status: 'ok' | 'shortfall' | 'unlinked' | 'insufficient_data'
+  isPlaceholder: boolean
+  sources: string[]
+}
+export interface MrpForecast {
+  horizonDays: number
+  asOfDate: string
+  totalItemsEvaluated: number
+  shortfallCount: number
+  unlinkedCount: number
+  estimatedTotalShortfallCost: number | null
+  lines: MrpDemandLine[]
+}
 export interface InvBinStock {
   itemId: string; itemCode: string; itemName: string; binId: string; binCode: string
   warehouseName: string; onHand: number; uomCode: string

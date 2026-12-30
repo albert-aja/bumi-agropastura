@@ -13,7 +13,7 @@ import type {
 } from '../types/api'
 import type { BiogasRate, BiogasValuation, ManureSpread, BiogasSummary, Digester, GasLog, ManureLot, CropObservation, CropStageTimeline, FertAvailability, FertBatch, HarvestReport, IrrigationEvent, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, IrrigationPlanRejectRequest, IrrigationPlanReplaceRequest, NutrientCredit, ZoneAttribute, BlockBalance, BlockHold, FertPolicyOverview, NutrientEntry, PlanCoverage } from '../types/api'
 import type {
-  InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, TransferSummary, AuditEvidencePack, PestScoutingRecord, VetVisit, NurseryBatch, PlantationStand, PlantationSummary, ReplantingPlan, HarvestPlan, ProductionCurve, TargetWeightPlan, PaddockRest,
+  InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, MrpForecast, TransferSummary, AuditEvidencePack, PestScoutingRecord, VetVisit, NurseryBatch, PlantationStand, PlantationSummary, ReplantingPlan, HarvestPlan, ProductionCurve, TargetWeightPlan, PaddockRest,
   Alert,
   AuditLogPage,
   ComplianceConflictsResponse,
@@ -525,6 +525,8 @@ export const api = {
   invBinStock: (farmId: string) => request<InvBinStock[]>(`/farms/${farmId}/inventory/bin-stock`),
   invCostSummary: (farmId: string, from: string, to: string) =>
     request<InvCostSummary>(`/farms/${farmId}/inventory/cost-summary?from=${from}&to=${to}`),
+  invMrpForecast: (farmId: string, horizonDays = 90) =>
+    request<MrpForecast>(`/farms/${farmId}/inventory/mrp-forecast?horizonDays=${horizonDays}`),
   aquaProfiles: (farmId: string) => request<AquaProfile[]>(`/farms/${farmId}/aquaculture/aqua-profiles`),
   aquaProfileVersions: (farmId: string, profileId: string) =>
     request<AquaProfile[]>(`/farms/${farmId}/aquaculture/aqua-profiles/${profileId}/versions`),
