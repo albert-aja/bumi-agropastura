@@ -296,7 +296,7 @@ class _WorkOrderScreenState extends ConsumerState<WorkOrderScreen> {
                                     overflow: TextOverflow.ellipsis,
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
-                                      fontSize: 9,
+                                      fontSize: 12,
                                       fontWeight: FontWeight.w700,
                                       color: rejected
                                           ? context.colors.criticalDark

@@ -203,7 +203,10 @@ class _ChannelChartState extends ConsumerState<_ChannelChart> {
             meta: meta,
             child: Text(
               formatNumber(AppLocalizations.of(context)!.localeName, value),
-              style: const TextStyle(fontSize: 11),
+              style: const TextStyle(
+                fontSize: 12,
+                fontFeatures: BumiTheme.tabularFigures,
+              ),
             ),
           ),
         ),

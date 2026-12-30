@@ -268,7 +268,7 @@ class _LineAttributeFormScreenState
                   Text(
                     _error!,
                     style: TextStyle(
-                      color: context.colors.critical,
+                      color: context.colors.criticalDark,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -516,7 +516,7 @@ class _PowerLimitFormScreenState extends ConsumerState<PowerLimitFormScreen> {
                   Text(
                     _error!,
                     style: TextStyle(
-                      color: context.colors.critical,
+                      color: context.colors.criticalDark,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

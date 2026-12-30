@@ -102,18 +102,20 @@ class _DrillRunnerScreenState extends ConsumerState<DrillRunnerScreen> {
     return ListView(
       padding: const EdgeInsets.all(AppSpace.screen),
       children: [
-        Row(
+        // Wraps instead of overflowing at large text sizes.
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             BumiStatusBadge(
               label: l10n.fdQuestionProgress(_index + 1, total),
               tone: Tone.brand,
             ),
-            const SizedBox(width: 8),
             BumiStatusBadge(
               label: widget.drill.domainLabel,
               tone: Tone.neutral,
             ),
-            const Spacer(),
             Text(
               l10n.fdDurationTag,
               style: TextStyle(

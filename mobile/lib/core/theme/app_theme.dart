@@ -89,10 +89,19 @@ abstract final class BumiTheme {
       titleSmall: tabular(baseText.titleSmall, weight: FontWeight.w600),
       bodyLarge: tabular(baseText.bodyLarge),
       bodyMedium: tabular(baseText.bodyMedium),
-      bodySmall: tabular(baseText.bodySmall, color: c.secondary),
+      bodySmall: tabular(
+        baseText.bodySmall,
+        color: c.secondary,
+      )?.copyWith(fontSize: 12),
       labelLarge: tabular(baseText.labelLarge, weight: FontWeight.w600),
-      labelMedium: tabular(baseText.labelMedium, weight: FontWeight.w600),
-      labelSmall: tabular(baseText.labelSmall, color: c.muted),
+      labelMedium: tabular(
+        baseText.labelMedium,
+        weight: FontWeight.w600,
+      )?.copyWith(fontSize: 12),
+      labelSmall: tabular(
+        baseText.labelSmall,
+        color: c.muted,
+      )?.copyWith(fontSize: 12),
     );
 
     const buttonSize = Size(64, 52);
@@ -209,6 +218,7 @@ abstract final class BumiTheme {
         errorMaxLines: 3,
         labelStyle: TextStyle(color: c.secondary),
         hintStyle: TextStyle(color: c.muted),
+        errorStyle: TextStyle(color: c.criticalDark),
         border: field(c.borderStrong),
         enabledBorder: field(c.borderStrong),
         focusedBorder: field(c.brand, 2),

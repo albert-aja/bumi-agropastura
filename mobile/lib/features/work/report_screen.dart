@@ -200,7 +200,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                   child: Text(
                     l10n.reportRequired,
                     style: TextStyle(
-                      color: context.colors.critical,
+                      color: context.colors.criticalDark,
                       fontSize: 13,
                     ),
                   ),
@@ -297,7 +297,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                                   icon: Icon(
                                     Icons.close,
                                     size: 16,
-                                    color: context.colors.critical,
+                                    color: context.colors.criticalDark,
                                   ),
                                   onPressed: () =>
                                       setState(() => _photos.removeAt(idx)),

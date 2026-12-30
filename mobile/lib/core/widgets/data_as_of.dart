@@ -21,7 +21,7 @@ class DataAsOf extends StatelessWidget {
       child: Text(
         l10n.dataAsOf(DateFormat('d MMM HH:mm', l10n.localeName).format(at.toLocal())),
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: old ? context.colors.warning : null,
+          color: old ? context.colors.warningDark : null,
         ),
       ),
     );

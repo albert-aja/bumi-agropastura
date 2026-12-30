@@ -52,7 +52,8 @@ class BumiQuickActionButton extends StatelessWidget {
                       badgeCount > 99 ? '99+' : '$badgeCount',
                       style: TextStyle(
                         color: context.colors.criticalDark,
-                        fontSize: 11,
+                        fontSize: 12,
+                        fontFeatures: BumiTheme.tabularFigures,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

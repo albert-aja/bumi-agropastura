@@ -363,13 +363,17 @@ class _ResultRow extends StatelessWidget {
             style: TextStyle(fontSize: 13, color: context.colors.secondary),
           ),
         ),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-            color: context.colors.text,
-            fontFeatures: BumiTheme.tabularFigures,
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: context.colors.text,
+              fontFeatures: BumiTheme.tabularFigures,
+            ),
           ),
         ),
       ],

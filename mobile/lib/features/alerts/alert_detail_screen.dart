@@ -398,7 +398,7 @@ class _AlertDetailScreenState extends ConsumerState<AlertDetailScreen> {
                       Text(
                         l10n.alertDetailMapTapHint,
                         style: TextStyle(
-                          color: context.colors.water,
+                          color: context.colors.infoDark,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
