@@ -141,7 +141,9 @@ class ContractTest {
         pairs.put("TraceStepV2", com.bumi.agropastura.engine.trace.TraceStep.class);
         pairs.put("Device", com.bumi.agropastura.dto.IotDtos.DeviceDto.class);
         pairs.put("Attachment", com.bumi.agropastura.dto.IotDtos.AttachmentDto.class);
+        pairs.put("AttachmentHistory", com.bumi.agropastura.dto.IotDtos.AttachmentHistoryDto.class);
         pairs.put("DeviceHealth", com.bumi.agropastura.dto.IotDtos.DeviceHealthDto.class);
+        pairs.put("PaddockAlert", com.bumi.agropastura.dto.PositionDtos.PaddockAlertDto.class);
         pairs.put("BatteryHour", com.bumi.agropastura.dto.IotDtos.BatteryHourDto.class);
         pairs.put("TraceValue", com.bumi.agropastura.engine.trace.TraceValue.class);
         pairs.put("GisSummary", com.bumi.agropastura.gis.dto.GisDtos.GisSummaryDto.class);
@@ -160,6 +162,11 @@ class ContractTest {
         pairs.put("SensorPlace", com.bumi.agropastura.dto.SensorDtos.SensorPlaceDto.class);
         pairs.put("SensorPoint", com.bumi.agropastura.dto.SensorDtos.SensorPointDto.class);
         pairs.put("SensorHistory", com.bumi.agropastura.dto.SensorDtos.SensorHistoryDto.class);
+        pairs.put("DewPointHour", com.bumi.agropastura.dto.SensorDtos.DewPointHourDto.class);
+        pairs.put("DewPointDiagnostic", com.bumi.agropastura.dto.SensorDtos.DewPointDiagnosticDto.class);
+        pairs.put("ResidualDay", com.bumi.agropastura.dto.SensorDtos.ResidualDayDto.class);
+        pairs.put("ResidualDiagnostic", com.bumi.agropastura.dto.SensorDtos.ResidualDiagnosticDto.class);
+        pairs.put("ZoneTelemetryDiagnostics", com.bumi.agropastura.dto.SensorDtos.ZoneTelemetryDiagnosticsDto.class);
         pairs.put("ImportSummary", com.bumi.agropastura.gis.dto.GisDtos.ImportSummaryDto.class);
         pairs.put("WaterSource", com.bumi.agropastura.gis.dto.GisDtos.WaterSourceDto.class);
         pairs.put("HydraulicNode", com.bumi.agropastura.gis.dto.GisDtos.HydraulicNodeDto.class);

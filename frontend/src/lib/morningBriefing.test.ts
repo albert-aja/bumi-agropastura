@@ -61,6 +61,7 @@ const makeDevice = (overrides: Partial<DeviceHealth> = {}): DeviceHealth => ({
   alertCodes: null,
   batteryServiceDue: false,
   batterySeries: [],
+  batteryVMin: null,
   ...overrides,
 })
 

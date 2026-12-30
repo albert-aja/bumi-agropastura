@@ -144,6 +144,38 @@ public class DeviceService {
                 (rs, i) -> attachment(rs), a.getId());
     }
 
+    @Transactional(readOnly = true)
+    public List<AttachmentHistoryDto> attachmentHistory(UUID farmId, UUID deviceId) {
+        inFarm(farmId, deviceId);
+        return jdbc.query("""
+                select a.id, a.target_type, a.target_id, a.meter_role,
+                       case when isempty(a.valid_during) then null else lower(a.valid_during) end as from_ts,
+                       case when isempty(a.valid_during) or upper_inf(a.valid_during) then null else upper(a.valid_during) end as to_ts,
+                       case
+                         when isempty(a.valid_during) then 'cancelled'
+                         when a.valid_during @> now() or upper_inf(a.valid_during) then 'active'
+                         else 'ended'
+                       end as status,
+                """ + TARGET_NAME + """
+                 as target_name
+                from device_attachments a
+                where a.farm_id = ? and a.device_id = ?
+                order by a.valid_during desc nulls last, a.created_at desc, a.id desc""",
+                (rs, i) -> {
+                    OffsetDateTime from = rs.getObject("from_ts", OffsetDateTime.class);
+                    OffsetDateTime to = rs.getObject("to_ts", OffsetDateTime.class);
+                    return new AttachmentHistoryDto(
+                            rs.getObject("id", UUID.class),
+                            rs.getString("target_type"),
+                            rs.getObject("target_id", UUID.class),
+                            rs.getString("target_name"),
+                            rs.getString("meter_role"),
+                            from == null ? null : from.withOffsetSameInstant(ZoneOffset.UTC),
+                            to == null ? null : to.withOffsetSameInstant(ZoneOffset.UTC),
+                            rs.getString("status"));
+                }, farmId, deviceId);
+    }
+
     @Transactional
     public void retire(UUID farmId, UUID deviceId) {
         inFarm(farmId, deviceId);

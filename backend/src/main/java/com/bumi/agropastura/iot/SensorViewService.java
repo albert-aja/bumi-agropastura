@@ -144,6 +144,86 @@ public class SensorViewService {
         return new SensorHistoryDto(channel, c.unit(), c.kind(), daily ? "day" : "hour", points);
     }
 
+    /** Latest stored telemetry.dewpoint and telemetry.residual diagnostic series for a zone. */
+    @Transactional(readOnly = true)
+    public ZoneTelemetryDiagnosticsDto telemetryDiagnostics(UUID farmId, UUID zoneId) {
+        Integer owns = jdbc.queryForObject(
+                "select count(*) from zones where id = ? and farm_id = ?", Integer.class, zoneId, farmId);
+        if (owns == null || owns == 0) throw new AccessDeniedException("access denied");
+        ZoneId zone = zone(farmId);
+        DewPointDiagnosticDto dew = loadDewPoint(farmId, zoneId, zone);
+        ResidualDiagnosticDto res = loadResidual(farmId, zoneId, zone);
+        return new ZoneTelemetryDiagnosticsDto(dew, res);
+    }
+
+    private DewPointDiagnosticDto loadDewPoint(UUID farmId, UUID zoneId, ZoneId zone) {
+        List<DewPointDiagnosticDto> rows = jdbc.query("""
+                select period_start, acceptance_status, outputs::text
+                from calculation_results
+                where farm_id = ? and module_key = 'telemetry.dewpoint' and subject_type = 'zone' and subject_id = ?
+                order by period_start desc, created_at desc limit 1""",
+                (rs, i) -> parseDewPoint(rs.getObject(1, OffsetDateTime.class), zone, rs.getString(2), rs.getString(3)),
+                farmId, zoneId);
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    private ResidualDiagnosticDto loadResidual(UUID farmId, UUID zoneId, ZoneId zone) {
+        List<ResidualDiagnosticDto> rows = jdbc.query("""
+                select period_start, acceptance_status, outputs::text
+                from calculation_results
+                where farm_id = ? and module_key = 'telemetry.residual' and subject_type = 'zone' and subject_id = ?
+                order by period_start desc, created_at desc limit 1""",
+                (rs, i) -> parseResidual(rs.getObject(1, OffsetDateTime.class), zone, rs.getString(2), rs.getString(3)),
+                farmId, zoneId);
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    private DewPointDiagnosticDto parseDewPoint(OffsetDateTime periodStart, ZoneId zone, String status, String outputsJson) {
+        try {
+            JsonNode o = json.readTree(outputsJson);
+            List<DewPointHourDto> hours = new ArrayList<>();
+            for (JsonNode h : o.path("hours")) {
+                String hs = h.hasNonNull("hourStart") ? h.get("hourStart").asText() : null;
+                hours.add(new DewPointHourDto(
+                        hs == null ? null : OffsetDateTime.parse(hs),
+                        optDouble(h, "tempC"), optDouble(h, "rhPct"), optDouble(h, "minTempC"),
+                        optDouble(h, "dewPointC"), optDouble(h, "depressionC"),
+                        h.hasNonNull("risk") ? h.get("risk").asBoolean() : null,
+                        h.hasNonNull("skipped") ? h.get("skipped").asText() : null));
+            }
+            String calcDate = periodStart == null ? null : periodStart.atZoneSameInstant(zone).toLocalDate().toString();
+            return new DewPointDiagnosticDto(calcDate, status, optDouble(o, "minDepressionC"),
+                    optInt(o, "riskHours"), optDouble(o, "marginC"), hours);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private ResidualDiagnosticDto parseResidual(OffsetDateTime periodStart, ZoneId zone, String status, String outputsJson) {
+        try {
+            JsonNode o = json.readTree(outputsJson);
+            List<ResidualDayDto> days = new ArrayList<>();
+            for (JsonNode d : o.path("days")) {
+                days.add(new ResidualDayDto(
+                        d.hasNonNull("date") ? d.get("date").asText() : null,
+                        optDouble(d, "measuredMm"), optDouble(d, "predictedMm"), optDouble(d, "residualMm")));
+            }
+            String calcDate = periodStart == null ? null : periodStart.atZoneSameInstant(zone).toLocalDate().toString();
+            return new ResidualDiagnosticDto(calcDate, status, optInt(o, "pairedDays"), optInt(o, "windowDays"),
+                    optDouble(o, "biasMm"), optDouble(o, "noiseMm"), optDouble(o, "persistenceThresholdMm"), days);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static Double optDouble(JsonNode n, String field) {
+        return n.hasNonNull(field) ? n.get(field).asDouble() : null;
+    }
+
+    private static Integer optInt(JsonNode n, String field) {
+        return n.hasNonNull(field) ? n.get(field).asInt() : null;
+    }
+
     private ZoneId zone(UUID farmId) {
         return ZoneId.of(jdbc.queryForObject("select timezone from farms where id = ?", String.class, farmId));
     }

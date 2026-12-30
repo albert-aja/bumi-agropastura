@@ -30,8 +30,8 @@ describe('sensor polish', () => {
     expect(data.map((_, i) => isLonePoint(data, i))).toEqual([true, false, true, false, false, false])
   })
   it('can register every sensor type, named in both languages', () => {
-    expect([...DEVICE_TYPES].sort()).toEqual(['ANIMAL_SCALE', 'BIOGAS_METER', 'COLD_ROOM_SENSOR', 'EGG_COUNTER', 'FLOW_METER', 'FUEL_TANK', 'PEN_CLIMATE',
-      'PUMP_MONITOR', 'RAIN_GAUGE', 'SILO_SENSOR', 'SOIL_PROBE', 'SUNLIGHT_SENSOR', 'TANK_LEVEL', 'WATER_METER', 'WATER_QUALITY',
+    expect([...DEVICE_TYPES].sort()).toEqual(['ANIMAL_COLLAR', 'ANIMAL_SCALE', 'BIOGAS_METER', 'COLD_ROOM_SENSOR', 'EGG_COUNTER', 'FLOW_METER', 'FUEL_TANK', 'PEN_CLIMATE',
+      'PUMP_MONITOR', 'RAIN_GAUGE', 'SILO_SENSOR', 'SOIL_PROBE', 'SUNLIGHT_SENSOR', 'TANK_LEVEL', 'TRACTOR_TRACKER', 'WATER_METER', 'WATER_QUALITY',
       'WEATHER_STATION', 'WIND_SENSOR'])
     for (const locale of ['en', 'id'] as const) {
       for (const code of DEVICE_TYPES) expect(t(locale, `opt.deviceTypeCode.${code}`)).not.toContain('opt.')

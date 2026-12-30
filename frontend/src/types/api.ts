@@ -452,6 +452,74 @@ export interface SensorHistory {
   points: SensorPoint[]
 }
 
+export interface DewPointHour {
+  hourStart: string | null
+  tempC: number | null
+  rhPct: number | null
+  minTempC: number | null
+  dewPointC: number | null
+  depressionC: number | null
+  risk: boolean | null
+  skipped: string | null
+}
+
+export interface DewPointDiagnostic {
+  calcDate: string | null
+  acceptanceStatus: string
+  minDepressionC: number | null
+  riskHours: number | null
+  marginC: number | null
+  hours: DewPointHour[]
+}
+
+export interface ResidualDay {
+  date: string | null
+  measuredMm: number | null
+  predictedMm: number | null
+  residualMm: number | null
+}
+
+export interface ResidualDiagnostic {
+  calcDate: string | null
+  acceptanceStatus: string
+  pairedDays: number | null
+  windowDays: number | null
+  biasMm: number | null
+  noiseMm: number | null
+  persistenceThresholdMm: number | null
+  days: ResidualDay[]
+}
+
+export interface ZoneTelemetryDiagnostics {
+  dewPoint: DewPointDiagnostic | null
+  residual: ResidualDiagnostic | null
+}
+
+export interface AttachmentHistory {
+  id: string
+  targetType: string
+  targetId: string
+  targetName: string | null
+  meterRole: string | null
+  attachedFrom: string | null
+  attachedTo: string | null
+  status: 'active' | 'ended' | 'cancelled'
+}
+
+export interface PaddockAlert {
+  id: string
+  animalId: string | null
+  animalTag: string | null
+  paddockName: string | null
+  severity: string
+  status: string
+  message: string
+  openedAt: string | null
+  resolvedAt: string | null
+  resolutionReason: string | null
+  autoResolved: boolean
+}
+
 export interface Tank {
   id: string
   code: string
@@ -488,6 +556,7 @@ export interface DeviceHealth {
   alertCodes: string[] | null
   batteryServiceDue: boolean
   batterySeries: BatteryHour[]
+  batteryVMin: number | null
 }
 
 // ------------------------------------------------------------------ GIS Phase 1A

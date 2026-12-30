@@ -34,7 +34,21 @@ export function loadRows(type: string, farmId: string, from: {
   tanks: (f: string) => Promise<Row[]>; coldRooms: (f: string) => Promise<Row[]>; pens: (f: string) => Promise<Row[]>
   invWarehouses: (f: string) => Promise<Row[]>; pumps: (f: string) => Promise<Row[]>; waterUnits: (f: string) => Promise<Row[]>
   digesters: (f: string) => Promise<Row[]>
+  livestockAnimals?: (f: string) => Promise<{ id: string; tag: string; status: string }[]>
+  equipment?: (f: string) => Promise<{ id: string; code: string; name: string; category: string; status: string }[]>
 }): Promise<Row[]> | null {
+  if (type === 'animal' && from.livestockAnimals) {
+    return from.livestockAnimals(farmId).then((rows) =>
+      rows.filter((a) => a.status === 'active').map((a) => ({ id: a.id, code: a.tag, name: a.tag })),
+    )
+  }
+  if (type === 'equipment' && from.equipment) {
+    return from.equipment(farmId).then((rows) =>
+      rows
+        .filter((e) => e.status !== 'retired' && (e.category === 'tractor' || e.category === 'vehicle'))
+        .map((e) => ({ id: e.id, code: e.code, name: e.name })),
+    )
+  }
   const list = {
     tank: from.tanks,
     cold_room: from.coldRooms,
@@ -58,12 +72,13 @@ export function targetChoices(type: string, farmId: string, from: {
   return (from.places[type] ?? []).map((r) => [r.id, label(r)])
 }
 
-export default function DeviceAdmin({ farmId, devices, zones, locale, onChanged }: {
+export default function DeviceAdmin({ farmId, devices, zones, locale, onChanged, attachRequest }: {
   farmId: string
   devices: DeviceHealth[]
   zones: ZoneSummary[]
   locale: Locale
   onChanged: () => void
+  attachRequest?: { deviceId: string; nonce: number } | null
 }) {
   const [action, setAction] = useState<Action | null>(null)
   const [deviceId, setDeviceId] = useState('')
@@ -75,6 +90,13 @@ export default function DeviceAdmin({ farmId, devices, zones, locale, onChanged 
   const [err, setErr] = useState('')
   const [confirm, setConfirm] = useState<{ text: string; run: () => Promise<unknown> } | null>(null)
   const [deviceTypes, setDeviceTypes] = useState<string[]>()
+  useEffect(() => {
+    if (!attachRequest) return
+    setAction('attach')
+    setDeviceId(attachRequest.deviceId)
+    setTargetType('')
+    setErr('')
+  }, [attachRequest])
   useEffect(() => {
     let active = true
     api.getReferenceLists(farmId)
@@ -148,7 +170,7 @@ export default function DeviceAdmin({ farmId, devices, zones, locale, onChanged 
         <ApiForm
           key={device.id}
           prefix="devAdmin.field"
-          fields={attachFields(targetType)}
+          fields={attachFields(targetType, device.typeCode)}
           locale={locale}
           choices={{ targetId: targets }}
           ready={(b) => targets.some(([id]) => id === b.targetId)}

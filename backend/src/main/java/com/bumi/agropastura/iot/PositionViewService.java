@@ -1,6 +1,7 @@
 package com.bumi.agropastura.iot;
 
 import com.bumi.agropastura.dto.PositionDtos.FixDto;
+import com.bumi.agropastura.dto.PositionDtos.PaddockAlertDto;
 import com.bumi.agropastura.dto.PositionDtos.TrackerDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -74,6 +75,52 @@ public class PositionViewService {
         OffsetDateTime from = attached.get(0).isAfter(midnight) ? attached.get(0) : midnight;
         return jdbc.query("select ts, lat, lon, accuracy_m from device_positions where device_id = ? and ts >= ? order by ts",
                 (rs, i) -> fix(rs), deviceId, from.withOffsetSameInstant(ZoneOffset.UTC));
+    }
+
+    /** Active and historical resolved PADDOCK_EXIT alerts for animals ever worn by this device. */
+    public List<PaddockAlertDto> paddockAlerts(UUID farmId, UUID deviceId) {
+        Integer owns = jdbc.queryForObject(
+                "select count(*) from devices where id = ? and farm_id = ?", Integer.class, deviceId, farmId);
+        if (owns == null || owns == 0) throw new AccessDeniedException("access denied");
+        return jdbc.query("""
+                select al.id,
+                       (al.details ->> 'animalId')::uuid as animal_id,
+                       al.details ->> 'animalTag' as animal_tag,
+                       al.details ->> 'paddockName' as paddock_name,
+                       al.severity, al.status, al.message, al.created_at as opened_at,
+                       tr.created_at as resolved_at, tr.reason as resolution_reason,
+                       coalesce(tr.actor_user_id is null or tr.actor_type <> 'user', false) as auto_resolved
+                from anomaly_alerts al
+                left join lateral (
+                    select created_at, reason, actor_type, actor_user_id
+                    from alert_transitions t
+                    where t.alert_id = al.id and t.to_status = 'RESOLVED'
+                    order by t.created_at desc limit 1
+                ) tr on true
+                where al.farm_id = ? and al.code = 'PADDOCK_EXIT'
+                  and exists (
+                      select 1 from device_attachments a
+                      where a.farm_id = al.farm_id and a.device_id = ? and a.target_type = 'animal'
+                        and a.target_id = (al.details ->> 'animalId')::uuid
+                  )
+                order by case when al.status <> 'RESOLVED' then 0 else 1 end, al.created_at desc
+                limit 100
+                """, (rs, i) -> {
+            OffsetDateTime opened = rs.getObject("opened_at", OffsetDateTime.class);
+            OffsetDateTime resolved = rs.getObject("resolved_at", OffsetDateTime.class);
+            return new PaddockAlertDto(
+                    rs.getObject("id", UUID.class),
+                    rs.getObject("animal_id", UUID.class),
+                    rs.getString("animal_tag"),
+                    rs.getString("paddock_name"),
+                    rs.getString("severity"),
+                    rs.getString("status"),
+                    rs.getString("message"),
+                    opened == null ? null : opened.withOffsetSameInstant(ZoneOffset.UTC),
+                    resolved == null ? null : resolved.withOffsetSameInstant(ZoneOffset.UTC),
+                    rs.getString("resolution_reason"),
+                    rs.getBoolean("auto_resolved"));
+        }, farmId, deviceId);
     }
 
     private static FixDto fix(ResultSet rs) throws SQLException {

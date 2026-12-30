@@ -9,7 +9,7 @@ const base: DeviceHealth = {
   attachment: { targetType: 'zone', targetId: 'z1', targetName: 'Zone A1', meterRole: 'rain', from: '2026-12-01T00:00:00Z' },
   lastSeenAt: '2026-12-18T11:50:00Z', lastBatteryV: 3.7,
   stale: false, batteryRunwayDays: null, batterySlopeVPerDay: null, evaluatedAt: null, batteryCurrent: false,
-  alertCodes: null, batteryServiceDue: false, batterySeries: [],
+  alertCodes: null, batteryServiceDue: false, batterySeries: [], batteryVMin: null,
 }
 const dev = (over: Partial<DeviceHealth>): DeviceHealth => ({ ...base, ...over })
 // React separates adjacent text nodes with <!-- --> in server output

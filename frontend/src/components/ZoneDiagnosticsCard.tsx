@@ -3,7 +3,8 @@ import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import { formatEnumLabel } from '../lib/format'
 import { fmtDate } from '../lib/locale'
-import type { DiagnosticRun, ZoneDiagnostics, ZoneSummary } from '../types/api'
+import type { DiagnosticRun, ZoneDiagnostics, ZoneSummary, ZoneTelemetryDiagnostics } from '../types/api'
+import { CondensationRiskChart, ProbeBiasChart } from './diagnostics/DiagnosticCharts'
 import { Traceable } from './TraceDrawer'
 import { Badge, Card, EmptyState, SectionHeader } from './ui'
 
@@ -52,22 +53,48 @@ function DiagnosticRow({ run, farmId, locale, title }: {
   )
 }
 
-export default function ZoneDiagnosticsCard({ zone, locale }: { zone: ZoneSummary; locale: Locale }) {
+export default function ZoneDiagnosticsCard({
+  zone,
+  locale,
+  focusDiagnostic,
+}: {
+  zone: ZoneSummary
+  locale: Locale
+  focusDiagnostic?: 'dewpoint' | 'residual' | null
+}) {
   const [data, setData] = useState<ZoneDiagnostics | null>(null)
+  const [telemetry, setTelemetry] = useState<ZoneTelemetryDiagnostics | null>(null)
   const [err, setErr] = useState(false)
 
   useEffect(() => {
     let active = true
     setData(null)
+    setTelemetry(null)
     setErr(false)
     api.zoneDiagnostics(zone.farmId, zone.id)
       .then((res) => { if (active) setData(res) })
       .catch(() => { if (active) setErr(true) })
+    api.zoneTelemetryDiagnostics(zone.farmId, zone.id)
+      .then((res) => { if (active) setTelemetry(res) })
+      .catch(() => { if (active) setTelemetry(null) })
     return () => { active = false }
   }, [zone.farmId, zone.id])
 
-  if (err || !data) return null
-  const hasAny = Boolean(data.salinity || data.lines.length > 0 || data.capacity)
+  useEffect(() => {
+    if (!focusDiagnostic || !telemetry) return
+    const targetId = focusDiagnostic === 'dewpoint' ? 'diag-dewpoint' : 'diag-residual'
+    document.getElementById(targetId)?.scrollIntoView?.({ block: 'center' })
+  }, [focusDiagnostic, telemetry])
+
+  if (err && !telemetry) return null
+  if (!data && !telemetry) return null
+  const hasAny = Boolean(
+    data?.salinity
+    || (data?.lines.length ?? 0) > 0
+    || data?.capacity
+    || telemetry?.dewPoint
+    || telemetry?.residual,
+  )
 
   return (
     <Card className="mb-4">
@@ -76,7 +103,7 @@ export default function ZoneDiagnosticsCard({ zone, locale }: { zone: ZoneSummar
         <EmptyState>{t(locale, 'diag.empty')}</EmptyState>
       ) : (
         <div>
-          {data.salinity && (
+          {data?.salinity && (
             <DiagnosticRow
               run={data.salinity}
               farmId={zone.farmId}
@@ -84,7 +111,7 @@ export default function ZoneDiagnosticsCard({ zone, locale }: { zone: ZoneSummar
               title={t(locale, 'diag.salinity')}
             />
           )}
-          {data.lines.map((line) => (
+          {data?.lines.map((line) => (
             <DiagnosticRow
               key={line.runId}
               run={line}
@@ -93,13 +120,23 @@ export default function ZoneDiagnosticsCard({ zone, locale }: { zone: ZoneSummar
               title={`${t(locale, 'diag.line')}${line.subjectLabel ? ` · ${line.subjectLabel}` : ''}`}
             />
           ))}
-          {data.capacity && (
+          {data?.capacity && (
             <DiagnosticRow
               run={data.capacity}
               farmId={zone.farmId}
               locale={locale}
               title={t(locale, 'diag.capacity')}
             />
+          )}
+          {telemetry?.dewPoint && (
+            <div className="border-t border-[var(--c-line)] mt-2 pt-2">
+              <CondensationRiskChart data={telemetry.dewPoint} locale={locale} />
+            </div>
+          )}
+          {telemetry?.residual && (
+            <div className="border-t border-[var(--c-line)] mt-2 pt-2">
+              <ProbeBiasChart data={telemetry.residual} locale={locale} />
+            </div>
           )}
         </div>
       )}

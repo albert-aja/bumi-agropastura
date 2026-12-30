@@ -1,6 +1,7 @@
 package com.bumi.agropastura.iot;
 
 import com.bumi.agropastura.dto.PositionDtos.FixDto;
+import com.bumi.agropastura.dto.PositionDtos.PaddockAlertDto;
 import com.bumi.agropastura.dto.PositionDtos.TrackerDto;
 import com.bumi.agropastura.entity.Farm;
 import com.bumi.agropastura.mapper.FarmMapper;
@@ -45,5 +46,11 @@ public class PositionController {
     public List<FixDto> track(@PathVariable UUID farmId, @PathVariable UUID deviceId, Authentication auth) {
         requireWaterIot(auth, farmId);
         return positions.track(farmId, deviceId);
+    }
+
+    @GetMapping("/farms/{farmId}/positions/{deviceId}/paddock-alerts")
+    public List<PaddockAlertDto> paddockAlerts(@PathVariable UUID farmId, @PathVariable UUID deviceId, Authentication auth) {
+        requireWaterIot(auth, farmId);
+        return positions.paddockAlerts(farmId, deviceId);
     }
 }

@@ -25,4 +25,18 @@ public final class SensorDtos {
 
     public record SensorHistoryDto(String channel, String unit, String kind, String period,
                                    List<SensorPointDto> points) {}
+
+    public record DewPointHourDto(OffsetDateTime hourStart, Double tempC, Double rhPct, Double minTempC,
+                                  Double dewPointC, Double depressionC, Boolean risk, String skipped) {}
+
+    public record DewPointDiagnosticDto(String calcDate, String acceptanceStatus, Double minDepressionC,
+                                        Integer riskHours, Double marginC, List<DewPointHourDto> hours) {}
+
+    public record ResidualDayDto(String date, Double measuredMm, Double predictedMm, Double residualMm) {}
+
+    public record ResidualDiagnosticDto(String calcDate, String acceptanceStatus, Integer pairedDays,
+                                        Integer windowDays, Double biasMm, Double noiseMm,
+                                        Double persistenceThresholdMm, List<ResidualDayDto> days) {}
+
+    public record ZoneTelemetryDiagnosticsDto(DewPointDiagnosticDto dewPoint, ResidualDiagnosticDto residual) {}
 }
