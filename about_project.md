@@ -1471,6 +1471,7 @@ Built for plantations, pens, and ponds without cellular coverage, the Flutter ap
   - *Biosecurity / compliance gate (`ConflictPolicy.biosecurityGate`):* `animal_movement`, `harvest_release` (surfaces side-by-side conflict details if a retroactive PHI or withdrawal hold landed while offline).
   - *Stock ledger (`ConflictPolicy.stockLedger`):* `consumption_intent` and `inventory_reservation` send their persisted `Idempotency-Key` header and retry automatically with exponential backoff on transient network drops, timeouts, or `5xx` responses, while stopping immediately on genuine `409` conflicts or `400`/`403`/`404`/`422` server refusals without infinite retry loops.
 - **UI & localization:** Reusable primitives in `mobile/lib/widgets/ui/` using light/dark tokens from `app_colors.dart` (zero raw hex) and `1,339` matching EN/ID keys in `mobile/lib/l10n/app_{en,id}.arb`.
+- **Outdoor legibility guardrails (`mobile/test/typography_contrast_test.dart`):** no text is smaller than `12px`, including theme label styles. Tested text token pairs meet `4.5:1` and icon or accent colors meet `3:1` in both themes; status colors used as text take their dark variants, and the light `muted`, `ok`, and `warning` tokens are slightly darker than the web palette. The tappable sync pill is `48dp` high.
 
 </details>
 
@@ -1502,6 +1503,7 @@ Embedded directly inside offline field forms and alert cards, Mobile Field Coach
   - *Pure Mixing & Ration Split Helpers (`field_coach_math.dart`, `mixing_ration_sheet.dart`):* `SprayerDilutionSheet` (`15 L` / `16 L` / `20 L` knapsack presets + custom tank dose calculator) and `RationSplitSheet` (per-head or total-batch forage/concentrate split) that reject blank/`<= 0`/`NaN` inputs without coercing blanks to `0`, populating form quantity only on explicit user tap.
   - *"Why Did This Flag?" Micro-Explainers (`flag_explainers.dart`, `why_flag_expander.dart`):* Offline EN/ID cause-and-next-step expanders on `AlertsScreen` and PHI/withdrawal hold banners covering 16 compliance, fauna, aquaculture, and water/agronomy flags.
   - *60-Second Field Drills (`drills/`):* Six 3-question offline drills (*Safe Spraying & PHI*, *Smart Livestock Feeding*, *Heat Stress & Withdrawal Safety*, *Oil Palm Ripeness & Loose Fruit*, *Pond Water & Fish/Shrimp Stress*, *Honest Field Records: Zero vs. Missing*) persisted per `userId` in `LocalDatabase` (`field_drills:<userId>`, cleared on sign-out) and accessible from `ProfileScreen` and `CareGuideScreen`.
+  - *Text-scaling guardrails:* widget tests render the drills, `Cara Benar` sheets, visual guides, calculators, and the *"Why?"* expander at `1.3x`, `1.4x`, and `1.5x` on a `360×640` screen in EN and ID with no layout overflow, and check that `field_coach/` imports no network code.
 
 </details>
 
@@ -1682,7 +1684,7 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **Map history, multi-farm trend CSV & asset photo replacements** `M`: expose stored terrain/satellite timeline layers on **Map**, add weekly/seasonal **Compare farms** trends with CSV export and single-query aggregation (>25 farms), and replace remaining placeholder header photos with estate imagery.
 
 #### Mobile Application
-- [ ] **Offline map packs, map pins & media/report polish** `L`: downloadable per-farm offline vector/tile packs, alert and work-order pins on `FarmMapScreen`, full-screen photo viewer, bilingual report list/detail views, compact device-health and farm-comparison screens, bundled Plus Jakarta Sans / Fraunces fonts, and `>= 12 px` typography audit.
+- [ ] **Offline map packs, map pins & media/report polish** `L`: downloadable per-farm offline vector/tile packs, alert and work-order pins on `FarmMapScreen`, full-screen photo viewer, bilingual report list/detail views, compact device-health and farm-comparison screens, and bundled Plus Jakarta Sans / Fraunces fonts.
 - [ ] **End-to-end web & mobile flow suite** `L`: automated end-to-end daily-operations regression tests across web and Flutter 3.47+.
 
 #### Server, Data & IoT
