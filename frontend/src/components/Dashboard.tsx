@@ -1,50 +1,23 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { fmtNum } from '../lib/locale'
-import { BellRing, Check, Cpu, Droplets, MessageSquareShare, Sprout } from 'lucide-react'
+import { BellRing, Cpu, Droplets, Sprout } from 'lucide-react'
 import { t, type Locale } from '../i18n'
-import { farmLocalDate } from '../lib/dates'
 import { formatEnumLabel } from '../lib/format'
-import { formatMorningBriefing } from '../lib/morningBriefing'
 import { availableShare, waterTone } from '../lib/water'
 import { atLeast } from '../lib/roles'
 import type { DeviceHealth, Farm, Severity, ZoneSummary } from '../types/api'
 import type { QueueItem } from './ActionQueue'
+import BriefingActions from './BriefingActions'
 import ForecastRiskSection from './ForecastRiskSection'
 import QueueCard, { queueCounts } from './QueueCard'
 import RoleDashboardSection from './RoleDashboardSection'
 import ShiftHandoverPanel from './ShiftHandoverPanel'
 import { Traceable } from './TraceDrawer'
 import UnconfirmedNotice from './UnconfirmedNotice'
-import { Badge, Button, Card, DataTable, EmptyState, KpiCard, PageHeader, Progress, SectionHeader, useToast } from './ui'
+import { Badge, Button, Card, DataTable, EmptyState, KpiCard, PageHeader, Progress, SectionHeader } from './ui'
 import WeatherForecastCard from './WeatherForecastCard'
 
-async function copyToClipboard(text: string): Promise<boolean> {
-  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(text)
-      return true
-    } catch {
-      // fall through to textarea fallback
-    }
-  }
-  if (typeof document === 'undefined') return false
-  const area = document.createElement('textarea')
-  area.value = text
-  area.setAttribute('readonly', '')
-  area.style.position = 'fixed'
-  area.style.opacity = '0'
-  document.body.appendChild(area)
-  area.select()
-  let ok = false
-  try {
-    ok = document.execCommand('copy')
-  } finally {
-    document.body.removeChild(area)
-  }
-  return ok
-}
-
-export default function Dashboard({ farms, zones, queue, devices, locale, onOpenZone, onSetLocation, onOpenAlerts, alertsUnknown = false }: {
+export default function Dashboard({ farms, zones, queue, devices, locale, onOpenZone, onSetLocation, onOpenAlerts, alertsUnknown = false, modulesByFarm, scopesByFarm }: {
   farms: Farm[]
   zones: ZoneSummary[]
   queue: QueueItem[]
@@ -56,55 +29,21 @@ export default function Dashboard({ farms, zones, queue, devices, locale, onOpen
   onOpenAlerts: () => void
   /** a shown farm did not send its alerts, so neither a count of 0 nor "no open alerts" would be true */
   alertsUnknown?: boolean
+  modulesByFarm?: Record<string, Record<string, boolean>>
+  scopesByFarm?: Record<string, string[]>
 }) {
   const stressed = zones.filter((z) => z.latestWaterStatus === 'STRESS' || z.latestWaterStatus === 'CRITICAL')
   const measured = zones.some((z) => z.latestWaterStatus)
   const area = zones.reduce((sum, z) => sum + z.areaM2, 0)
   const counts = queueCounts(queue)
-  const toastApi = useToast()
-  const [copied, setCopied] = useState(false)
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  useEffect(() => () => {
-    if (timerRef.current) clearTimeout(timerRef.current)
-  }, [])
-
-  const handleCopyBriefing = async () => {
-    const farmName = farms.length === 1
-      ? farms[0].name
-      : farms.map((f) => f.name).filter(Boolean).join(', ')
-    const tz = farms[0]?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
-    const text = formatMorningBriefing({
-      farmName,
-      date: farmLocalDate(tz),
-      locale,
-      zones,
-      queue,
-      devices,
-      alertsUnknown,
-    })
-    const ok = await copyToClipboard(text)
-    if (ok) {
-      setCopied(true)
-      toastApi.success(t(locale, 'briefing.copied'))
-      if (timerRef.current) clearTimeout(timerRef.current)
-      timerRef.current = setTimeout(() => setCopied(false), 2500)
-    } else {
-      toastApi.error(t(locale, 'briefing.copyFailed'))
-    }
-  }
-
+  const [handoverCount, setHandoverCount] = useState(0)
   return (
     <div className="page">
       <PageHeader
         title={t(locale, 'dash.title')}
         actions={
-          <Button
-            icon={copied ? Check : MessageSquareShare}
-            onClick={() => void handleCopyBriefing()}
-          >
-            {t(locale, copied ? 'briefing.copied' : 'briefing.copy')}
-          </Button>
+          <BriefingActions farms={farms} zones={zones} queue={queue} devices={devices} alertsUnknown={alertsUnknown}
+            locale={locale} modulesByFarm={modulesByFarm} scopesByFarm={scopesByFarm} revision={handoverCount} />
         }
       />
       <UnconfirmedNotice farmIds={farms.map((f) => f.id)} prefixes={['water_balance', 'flora.']} locale={locale} />
@@ -174,7 +113,7 @@ export default function Dashboard({ farms, zones, queue, devices, locale, onOpen
       </div>
       {farms.length > 0 && (
         <div className="mt-6">
-          <ShiftHandoverPanel farmId={farms[0].id} locale={locale} />
+          <ShiftHandoverPanel farmId={farms[0].id} locale={locale} onLogged={() => setHandoverCount((n) => n + 1)} />
         </div>
       )}
     </div>

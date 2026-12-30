@@ -1,0 +1,19 @@
+.briefing-print { display: none; }
+
+@media print {
+  body.printing-briefing > :not(.briefing-print) { display: none !important; }
+  body.printing-briefing > .briefing-print {
+    display: block;
+    color: var(--c-printInk);
+    background: var(--c-printBg);
+    font-size: 10.5pt;
+    line-height: 1.35;
+  }
+  .briefing-print h1 { font-size: 16pt; margin: 0; }
+  .briefing-print h2 { font-size: 12pt; margin: 4mm 0 1mm; border-bottom: 1px solid var(--c-printInk); break-after: avoid; }
+  .briefing-print h3 { font-size: 10.5pt; margin: 2mm 0 0; break-after: avoid; }
+  .briefing-print p { margin: 1mm 0; }
+  .briefing-print ul { margin: 0; padding-left: 5mm; list-style: disc; }
+  .briefing-print li, .briefing-print-head, .briefing-print-group { break-inside: avoid; }
+  .briefing-print footer { margin-top: 6mm; font-size: 9pt; border-top: 1px solid var(--c-printInk); padding-top: 1mm; }
+}

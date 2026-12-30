@@ -499,7 +499,8 @@ function Workspace({ email }: { email: string }) {
           <GettingStarted farms={shownFarms} locale={locale} revision={checklistRev} onGo={handleChecklistGo} />
           <Dashboard farms={shownFarms} zones={shownZones} queue={queue} devices={shownDevices} locale={locale}
             onOpenZone={openZone} onSetLocation={openLocation} onOpenAlerts={() => setView('Alerts')}
-            alertsUnknown={shownFarms.some((f) => hiddenAlertFarms.includes(f.id))} />
+            alertsUnknown={shownFarms.some((f) => hiddenAlertFarms.includes(f.id))}
+            modulesByFarm={modulesByFarm} scopesByFarm={scopesByFarm} />
           <section className="page"><IncompleteQueue farms={shownFarms} zones={shownZones} locale={locale} onOpenZone={openZone}
             onNavigate={(next, farmId) => { chooseFarm(farmId); setView(next) }} /></section>
         </>
@@ -514,7 +515,8 @@ function Workspace({ email }: { email: string }) {
       ) : view === 'Reports' ? (
         active ? <ReportsPage key={active.id} farm={active} zones={shownZones} locale={locale} /> : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Morning' ? (
-        active ? <MorningRound key={active.id} farm={active} zones={shownZones} locale={locale} canRun={atLeast(active.role, 'supervisor')} onChanged={() => void loadAll()} /> : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
+        active ? <MorningRound key={active.id} farm={active} zones={shownZones} locale={locale} canRun={atLeast(active.role, 'supervisor')} onChanged={() => void loadAll()}
+          briefing={{ queue, devices: shownDevices, alertsUnknown: hiddenAlertFarms.includes(active.id), modulesByFarm, scopesByFarm }} /> : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Compare' ? (
         active ? <ZoneComparison key={active.id} farm={active} zones={shownZones} locale={locale} /> : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Help' ? (
