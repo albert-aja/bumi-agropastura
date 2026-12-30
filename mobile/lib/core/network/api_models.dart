@@ -60,18 +60,21 @@ class BootstrapResponse {
     required this.defaultLocale,
     required this.serverTime,
     required this.farms,
+    this.displayName,
   });
 
   final String userId;
   final String defaultLocale;
   final DateTime serverTime;
   final List<BootstrapFarm> farms;
+  final String? displayName;
 
   factory BootstrapResponse.fromJson(Map<String, dynamic> json) =>
       BootstrapResponse(
         userId: json['userId'] as String,
         defaultLocale: json['defaultLocale'] as String? ?? 'id',
         serverTime: DateTime.parse(json['serverTime'] as String),
+        displayName: json['displayName'] as String?,
         farms: (json['farms'] as List<dynamic>? ?? const [])
             .map((e) => BootstrapFarm.fromJson(e as Map<String, dynamic>))
             .toList(),

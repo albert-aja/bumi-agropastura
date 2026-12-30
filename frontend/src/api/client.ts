@@ -108,6 +108,8 @@ import type {
   ZoneAgronomy,
   ZoneNutrientBalance,
   ZoneTerrainStat,
+  Profile,
+  UpdateProfileRequest,
 } from '../types/api'
 
 // Must point at the backend's /api/v1 (dev: proxied via Vite /api, no CORS preflight).
@@ -771,6 +773,8 @@ export const api = {
   equipmentCostSummary: (farmId: string, from: string, to: string) =>
     request<EquipmentCostSummary>(`/farms/${farmId}/equipment/cost-summary?from=${from}&to=${to}`),
   bootstrap: () => request<Bootstrap>('/me/bootstrap'),
+  updateProfile: (body: UpdateProfileRequest) =>
+    request<Profile>('/me/profile', { method: 'PATCH', body: JSON.stringify(body) }),
   createTank: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/tanks`, body),
   createColdRoom: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/cold-rooms`, body),
   updateTank: (farmId: string, id: string, body: unknown) => patch(`/farms/${farmId}/tanks/${id}`, body),

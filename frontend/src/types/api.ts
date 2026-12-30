@@ -2507,6 +2507,37 @@ export interface Bootstrap {
   serverTime: string
   farms: BootstrapFarm[]
   organizations: OrganizationInfo[]
+  /** null until the server has a name for this person */
+  displayName: string | null
+}
+
+export interface Profile {
+  userId: string
+  displayName: string
+}
+
+export interface UpdateProfileRequest {
+  displayName: string
+}
+
+export interface AuthSessionResponse {
+  accessToken: string
+  refreshToken: string
+  expiresIn: number
+  userId: string
+}
+
+export interface OtpRequest {
+  phone: string
+}
+
+export interface OtpVerifyRequest {
+  phone: string
+  token: string
+}
+
+export interface OtpAccepted {
+  status: string
 }
 
 export interface Hotspot {

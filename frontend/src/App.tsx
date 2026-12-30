@@ -130,6 +130,7 @@ function Workspace({ email }: { email: string }) {
   const [organizations, setOrganizations] = useState<OrganizationInfo[]>([])
   const [bootstrapLoaded, setBootstrapLoaded] = useState(false)
   const [bootstrapOk, setBootstrapOk] = useState(false)
+  const [displayName, setDisplayName] = useState<string | null>(null)
   const [farmsOk, setFarmsOk] = useState(false)
   const [wizardState, setWizardState] = useState<{ open: boolean; farmId: string | null; orgId?: string }>({ open: false, farmId: null })
   const [checklistRev, setChecklistRev] = useState(0)
@@ -231,6 +232,7 @@ function Workspace({ email }: { email: string }) {
       setModulesByFarm(Object.fromEntries(b.farms.map((f) => [f.id, f.enabledModules])))
       setScopesByFarm(Object.fromEntries(b.farms.map((f) => [f.id, f.scopes ?? []])))
       setOrganizations(b.organizations ?? [])
+      setDisplayName(b.displayName ?? null)
       setBootstrapOk(true)
     } catch {
       // Keep last known state if refresh fails transiently; user sees inline notice on panel if needed.
@@ -245,6 +247,7 @@ function Workspace({ email }: { email: string }) {
         setModulesByFarm(Object.fromEntries(b.farms.map((f) => [f.id, f.enabledModules])))
         setScopesByFarm(Object.fromEntries(b.farms.map((f) => [f.id, f.scopes ?? []])))
         setOrganizations(b.organizations ?? [])
+        setDisplayName(b.displayName ?? null)
         setBootstrapOk(true)
       })
       .catch(() => {
@@ -465,7 +468,7 @@ function Workspace({ email }: { email: string }) {
   return (
     <ToastProvider locale={locale}>
     <AppShell view={view} onView={(v) => { setSetupStart(undefined); setView(v) }} onSearch={() => setSearchOpen(true)} farms={farms} farmId={active?.id ?? ''} onFarm={chooseFarm}
-      locale={locale} onLocale={changeLocale} email={email} role={activeRole}
+      locale={locale} onLocale={changeLocale} email={email} displayName={displayName} onRenamed={setDisplayName} role={activeRole}
       onSignOut={() => void signOut()} alertCount={queue.length} connected={![err, ...failedFarms.map((f) => f.error)].some(isNetworkError)} incomplete={!!err || failedFarms.length > 0}
       menuGroups={visibleMenuGroups}>
       {(!!err || failedFarms.length > 0) && <div className="px-6 pt-3"><LoadBanner error={err} failed={failedFarms} onRetry={() => void loadAll()} locale={locale} /></div>}

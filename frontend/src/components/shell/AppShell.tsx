@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Boxes, Building2, ChevronDown, ChevronRight, Coins, Cpu, Droplets, Factory, Fish, Flame, FlaskConical, Activity, History, Layers, LayoutDashboard, LogOut, Map, Menu, PackageCheck, PanelLeftClose, PanelLeftOpen, Recycle, Scale, Settings2, ShoppingBag, SlidersHorizontal, Sprout, Tag, Beef, BellRing, CalendarDays, ClipboardCheck, ClipboardList, GitCompareArrows, BookOpen, Search, ToggleLeft, Users } from 'lucide-react'
+import DisplayNameDialog from './DisplayNameDialog'
+import { Boxes, Building2, ChevronDown, ChevronRight, Coins, Cpu, Droplets, Factory, Fish, Flame, FlaskConical, Activity, History, Layers, LayoutDashboard, LogOut, Map, Menu, PackageCheck, Pencil, PanelLeftClose, PanelLeftOpen, Recycle, Scale, Settings2, ShoppingBag, SlidersHorizontal, Sprout, Tag, Beef, BellRing, CalendarDays, ClipboardCheck, ClipboardList, GitCompareArrows, BookOpen, Search, ToggleLeft, Users } from 'lucide-react'
 import logoMark from '../../assets/logo-mark.png'
 import { t, type Locale } from '../../i18n'
 import {
@@ -34,7 +35,7 @@ function fallbackGroups(hidden: View[]): MenuGroupView[] {
     .filter((group) => group.items.length > 0)
 }
 
-export default function AppShell({ view, onView, onSearch, farms, farmId, onFarm, locale, onLocale, email, role, onSignOut, alertCount, connected, incomplete = false, hidden = [], menuGroups, children }: {
+export default function AppShell({ view, onView, onSearch, farms, farmId, onFarm, locale, onLocale, email, displayName, onRenamed, role, onSignOut, alertCount, connected, incomplete = false, hidden = [], menuGroups, children }: {
   view: View
   onView: (v: View) => void
   onSearch: () => void
@@ -45,6 +46,9 @@ export default function AppShell({ view, onView, onSearch, farms, farmId, onFarm
   locale: Locale
   onLocale: (l: Locale) => void
   email: string
+  /** shown instead of the email once the server has one */
+  displayName?: string | null
+  onRenamed?: (name: string) => void
   role: Role | undefined
   onSignOut: () => void
   alertCount: number
@@ -63,6 +67,8 @@ export default function AppShell({ view, onView, onSearch, farms, farmId, onFarm
   const menuBtnRef = useRef<HTMLButtonElement>(null)
   const sidebarRef = useRef<HTMLElement>(null)
   const wasOpenRef = useRef(false)
+  const [editingName, setEditingName] = useState(false)
+  const who = displayName || email
   const label = (v: View) => t(locale, `nav.${v.toLowerCase()}`)
   const groups = menuGroups ?? fallbackGroups(hidden)
 
@@ -126,11 +132,16 @@ export default function AppShell({ view, onView, onSearch, farms, farmId, onFarm
           })}
         </nav>
         <div className="sidebar-foot">
-          <div className="avatar" aria-hidden>{email.charAt(0).toUpperCase()}</div>
+          <div className="avatar" aria-hidden>{who.charAt(0).toUpperCase()}</div>
           <div className="sidebar-text min-w-0">
-            <div className="truncate" title={email}>{email}</div>
+            <div className="truncate" title={email}>{who}</div>
             {role && <span className="role-chip">{t(locale, `role.${role}`)}</span>}
           </div>
+          {onRenamed && (
+            <button type="button" title={t(locale, 'profile.editName')} aria-label={t(locale, 'profile.editName')} onClick={() => setEditingName(true)}>
+              <Pencil size={16} aria-hidden />
+            </button>
+          )}
           <button type="button" title={t(locale, 'nav.signOut')} aria-label={t(locale, 'nav.signOut')} onClick={onSignOut}>
             <LogOut size={16} aria-hidden />
           </button>
@@ -162,6 +173,9 @@ export default function AppShell({ view, onView, onSearch, farms, farmId, onFarm
         </header>
         <main className="content">{children}</main>
       </div>
+      {editingName && onRenamed && (
+        <DisplayNameDialog locale={locale} initial={displayName ?? ''} onSaved={onRenamed} onClose={() => setEditingName(false)} />
+      )}
     </div>
   )
 }

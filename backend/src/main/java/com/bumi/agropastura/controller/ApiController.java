@@ -86,7 +86,15 @@ public class ApiController {
         }
         String defaultLocale = (highest == null || highest == Role.FIELD_OPERATOR) ? "id" : "en";
         return new BootstrapDto(user, defaultLocale, OffsetDateTime.now(ZoneOffset.UTC), farmDtos,
-                companies.listOrganizations(user));
+                companies.listOrganizations(user), members.displayName(user));
+    }
+
+    /** Always the caller's own row: the user id comes from the token, never from the request. */
+    @PatchMapping("/me/profile")
+    public ProfileDto updateProfile(@RequestBody UpdateProfileRequest req, Authentication auth) {
+        UUID user = FarmAccessGuard.userId(auth);
+        String email = auth.getPrincipal() instanceof Jwt jwt ? jwt.getClaimAsString("email") : null;
+        return new ProfileDto(user, members.rename(user, req.displayName(), email));
     }
 
     @GetMapping("/farms")

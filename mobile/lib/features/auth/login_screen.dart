@@ -11,6 +11,7 @@ import '../../core/widgets/states.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_lang_toggle.dart';
 import '../farm_context/farm_context_provider.dart';
+import 'sms_sign_in_form.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -25,6 +26,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _busy = false;
   bool _obscurePassword = true;
   String? _error;
+  bool _usePhone = false;
 
   @override
   void initState() {
@@ -164,48 +166,74 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
                           const SizedBox(height: 14),
-                          TextField(
-                            controller: _emailCtrl,
-                            keyboardType: TextInputType.emailAddress,
-                            textInputAction: TextInputAction.next,
-                            decoration: InputDecoration(
-                              labelText: l10n.loginEmailLabel,
-                              prefixIcon: const Icon(Icons.mail_outline),
+                          SegmentedButton<bool>(
+                            segments: [
+                              ButtonSegment(
+                                value: false,
+                                label: Text(l10n.loginMethodEmail),
+                              ),
+                              ButtonSegment(
+                                value: true,
+                                label: Text(l10n.loginMethodPhone),
+                              ),
+                            ],
+                            selected: {_usePhone},
+                            showSelectedIcon: false,
+                            style: const ButtonStyle(
+                              minimumSize: WidgetStatePropertyAll(Size(48, 48)),
                             ),
+                            onSelectionChanged: (s) => setState(() {
+                              _usePhone = s.first;
+                              _error = null;
+                            }),
                           ),
                           const SizedBox(height: AppSpace.gap),
-                          TextField(
-                            controller: _passwordCtrl,
-                            obscureText: _obscurePassword,
-                            textInputAction: TextInputAction.done,
-                            onSubmitted: (_) {
-                              if (!_busy) _signIn();
-                            },
-                            decoration: InputDecoration(
-                              labelText: l10n.loginPasswordLabel,
-                              prefixIcon: const Icon(Icons.lock_outline),
-                              suffixIcon: IconButton(
-                                tooltip: _obscurePassword
-                                    ? l10n.profilePasswordShow
-                                    : l10n.profilePasswordHide,
-                                icon: Icon(
-                                  _obscurePassword
-                                      ? Icons.visibility_outlined
-                                      : Icons.visibility_off_outlined,
-                                ),
-                                onPressed: () => setState(
-                                  () => _obscurePassword = !_obscurePassword,
+                          if (_usePhone)
+                            const SmsSignInForm()
+                          else ...[
+                            TextField(
+                              controller: _emailCtrl,
+                              keyboardType: TextInputType.emailAddress,
+                              textInputAction: TextInputAction.next,
+                              decoration: InputDecoration(
+                                labelText: l10n.loginEmailLabel,
+                                prefixIcon: const Icon(Icons.mail_outline),
+                              ),
+                            ),
+                            const SizedBox(height: AppSpace.gap),
+                            TextField(
+                              controller: _passwordCtrl,
+                              obscureText: _obscurePassword,
+                              textInputAction: TextInputAction.done,
+                              onSubmitted: (_) {
+                                if (!_busy) _signIn();
+                              },
+                              decoration: InputDecoration(
+                                labelText: l10n.loginPasswordLabel,
+                                prefixIcon: const Icon(Icons.lock_outline),
+                                suffixIcon: IconButton(
+                                  tooltip: _obscurePassword
+                                      ? l10n.profilePasswordShow
+                                      : l10n.profilePasswordHide,
+                                  icon: Icon(
+                                    _obscurePassword
+                                        ? Icons.visibility_outlined
+                                        : Icons.visibility_off_outlined,
+                                  ),
+                                  onPressed: () => setState(
+                                    () => _obscurePassword = !_obscurePassword,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: AppSpace.gap),
-                          if (_error != null) ErrorBanner(message: _error!),
-                          PrimaryButton(
-                            label: l10n.loginButton,
-                            onPressed: _busy ? null : _signIn,
-                            icon: Icons.login,
-                          ),
+                            const SizedBox(height: AppSpace.gap),
+                            if (_error != null) ErrorBanner(message: _error!),
+                            PrimaryButton(
+                              label: l10n.loginButton,
+                              onPressed: _busy ? null : _signIn,
+                              icon: Icons.login,
+                            ),
+                          ],
                           const SizedBox(height: 8),
                           TextButton.icon(
                             onPressed: () => context.push('/pin-unlock'),

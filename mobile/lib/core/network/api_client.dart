@@ -461,6 +461,30 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
     return AuthSessionResult.fromJson(res.data!);
   }
 
+  Future<void> requestSmsCode(String phone) async {
+    await _dio.post<void>('/auth/otp/request', data: {'phone': phone});
+  }
+
+  Future<AuthSessionResult> verifySmsCode({
+    required String phone,
+    required String code,
+  }) async {
+    final res = await _dio.post<Map<String, dynamic>>(
+      '/auth/otp/verify',
+      data: {'phone': phone, 'token': code},
+    );
+    return AuthSessionResult.fromJson(res.data!);
+  }
+
+  /// Returns the name as the server stored it.
+  Future<String> updateDisplayName(String name) async {
+    final res = await _dio.patch<Map<String, dynamic>>(
+      '/me/profile',
+      data: {'displayName': name},
+    );
+    return res.data!['displayName'] as String;
+  }
+
   Future<AuthSessionResult> refreshAuth(String refreshToken) async {
     final res = await _dio.post<Map<String, dynamic>>(
       '/auth/refresh',

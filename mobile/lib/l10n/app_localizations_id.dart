@@ -4552,4 +4552,72 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get fieldClear => 'Hapus';
+
+  @override
+  String get loginMethodEmail => 'Email';
+
+  @override
+  String get loginMethodPhone => 'Telepon (SMS)';
+
+  @override
+  String get loginPhoneLabel => 'Nomor telepon';
+
+  @override
+  String get loginPhoneHint => 'Awali dengan kode negara, misalnya +62812…';
+
+  @override
+  String get loginSendCode => 'Kirim kode';
+
+  @override
+  String get loginCodeLabel => 'Kode 6 digit';
+
+  @override
+  String get loginCodeSent =>
+      'Jika nomor ini memiliki akun, kode sedang dikirim lewat SMS.';
+
+  @override
+  String get loginVerifyCode => 'Verifikasi dan masuk';
+
+  @override
+  String get loginResend => 'Kirim ulang';
+
+  @override
+  String loginResendIn(int seconds) {
+    return 'Kirim ulang dalam $seconds dtk';
+  }
+
+  @override
+  String get loginChangeNumber => 'Ganti nomor';
+
+  @override
+  String get loginPhoneInvalid => 'Periksa nomor telepon.';
+
+  @override
+  String get loginCodeInvalid => 'Kode salah atau sudah kedaluwarsa.';
+
+  @override
+  String get loginCodeTooMany =>
+      'Terlalu banyak percobaan. Tunggu 15 menit, lalu coba lagi.';
+
+  @override
+  String get loginSmsUnavailable =>
+      'Masuk lewat SMS belum diatur di server ini.';
+
+  @override
+  String get profileDisplayName => 'Nama tampilan';
+
+  @override
+  String get profileNameEdit => 'Ubah nama tampilan';
+
+  @override
+  String get profileNameOffline => 'Sambungkan internet untuk mengubah nama.';
+
+  @override
+  String get profileNameEmpty => 'Belum diisi';
+
+  @override
+  String get profileNameInvalid => 'Isi 1 sampai 80 karakter.';
+
+  @override
+  String get profileNameSaved => 'Nama tampilan disimpan.';
 }

@@ -59,9 +59,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(a -> a.requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         // device ingest: authenticated by DeviceAuthService from X-Device-* headers, not by a user JWT
                         .requestMatchers(HttpMethod.POST, "/api/v1/ingest", "/api/v1/ingest/positions").permitAll()
-                        // auth proxy: mobile signs in, refreshes, and logs out through the backend
+                        // auth proxy: web and mobile sign in, refresh, and log out through the backend
                         .requestMatchers(HttpMethod.POST,
-                                "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout").permitAll()
+                                "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout",
+                                "/api/v1/auth/otp/request", "/api/v1/auth/otp/verify").permitAll()
                         // platform bootstrap: fail-closed constant-time X-Bumi-Bootstrap-Key check in controller
                         .requestMatchers("/api/v1/admin/bootstrap/**").permitAll()
                         .requestMatchers(request -> Arrays.stream(docs)

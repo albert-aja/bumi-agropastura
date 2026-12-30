@@ -4525,4 +4525,73 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fieldClear => 'Clear';
+
+  @override
+  String get loginMethodEmail => 'Email';
+
+  @override
+  String get loginMethodPhone => 'Phone (SMS)';
+
+  @override
+  String get loginPhoneLabel => 'Phone number';
+
+  @override
+  String get loginPhoneHint =>
+      'Start with the country code, for example +62812…';
+
+  @override
+  String get loginSendCode => 'Send code';
+
+  @override
+  String get loginCodeLabel => '6-digit code';
+
+  @override
+  String get loginCodeSent =>
+      'If this number has an account, a code is on its way by SMS.';
+
+  @override
+  String get loginVerifyCode => 'Verify and sign in';
+
+  @override
+  String get loginResend => 'Send again';
+
+  @override
+  String loginResendIn(int seconds) {
+    return 'Send again in $seconds s';
+  }
+
+  @override
+  String get loginChangeNumber => 'Change number';
+
+  @override
+  String get loginPhoneInvalid => 'Check the phone number.';
+
+  @override
+  String get loginCodeInvalid => 'That code is wrong or has expired.';
+
+  @override
+  String get loginCodeTooMany =>
+      'Too many tries. Wait 15 minutes, then try again.';
+
+  @override
+  String get loginSmsUnavailable => 'SMS sign-in is not set up on this server.';
+
+  @override
+  String get profileDisplayName => 'Display name';
+
+  @override
+  String get profileNameEdit => 'Edit display name';
+
+  @override
+  String get profileNameOffline =>
+      'Connect to the internet to change your name.';
+
+  @override
+  String get profileNameEmpty => 'Not set';
+
+  @override
+  String get profileNameInvalid => 'Enter 1 to 80 characters.';
+
+  @override
+  String get profileNameSaved => 'Display name saved.';
 }
