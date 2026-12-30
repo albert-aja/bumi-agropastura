@@ -271,7 +271,12 @@ public final class ApiDtos {
     public record OrganizationDto(UUID id, String name, String role) {}
 
     public record BootstrapDto(UUID userId, String defaultLocale, OffsetDateTime serverTime,
-                               List<BootstrapFarmDto> farms, List<OrganizationDto> organizations) {}
+                               List<BootstrapFarmDto> farms, List<OrganizationDto> organizations,
+                               String displayName) {}
+
+    public record UpdateProfileRequest(String displayName) {}
+
+    public record ProfileDto(UUID userId, String displayName) {}
 
     public record AlertTransitionDto(UUID id, UUID alertId, String fromStatus, String toStatus,
                                      UUID actorUserId, String reason, OffsetDateTime createdAt) {}

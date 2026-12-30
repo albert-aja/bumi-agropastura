@@ -15,6 +15,7 @@ import plantSoil from '../assets/plant-soil.jpg'
 import { t, type Locale } from '../i18n'
 import { signInWithPassword } from '../lib/auth'
 import LangToggle from './shell/LangToggle'
+import SmsSignIn from './SmsSignIn'
 import ThemeSegmentedToggle from './shell/ThemeSegmentedToggle'
 import { Button, Notice } from './ui'
 
@@ -27,6 +28,7 @@ export default function Login({ locale = 'en', onChangeLocale }: {
   const [showPassword, setShowPassword] = useState(false)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const [method, setMethod] = useState<'email' | 'phone'>('email')
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -67,7 +69,7 @@ export default function Login({ locale = 'en', onChangeLocale }: {
           {onChangeLocale && <LangToggle locale={locale} onChange={onChangeLocale} />}
         </div>
 
-        <form className="auth-card" onSubmit={submit}>
+        <div className="auth-card">
           <div className="auth-brand">
             <span className="auth-logo-badge">
               <img src={logoMark} alt="" />
@@ -83,6 +85,16 @@ export default function Login({ locale = 'en', onChangeLocale }: {
             <p className="muted">{t(locale, 'login.welcome')}</p>
           </div>
 
+          <div className="tabs" role="tablist" aria-label={t(locale, 'login.method')}>
+            {(['email', 'phone'] as const).map((m) => (
+              <button key={m} type="button" role="tab" aria-selected={method === m} className={method === m ? 'on' : ''} onClick={() => setMethod(m)}>
+                {t(locale, m === 'email' ? 'login.methodEmail' : 'login.methodPhone')}
+              </button>
+            ))}
+          </div>
+
+          {method === 'phone' ? <SmsSignIn locale={locale} /> : (
+          <form className="auth-email-form" onSubmit={submit}>
           <div className="auth-fields">
             <label className="auth-field">
               <span>{t(locale, 'login.email')}</span>
@@ -131,7 +143,9 @@ export default function Login({ locale = 'en', onChangeLocale }: {
             {busy && <Loader2 size={16} className="animate-spin" aria-hidden />}
             <span>{busy ? t(locale, 'login.signingIn') : t(locale, 'login.signIn')}</span>
           </Button>
-        </form>
+          </form>
+          )}
+        </div>
 
         <div className="auth-trust">
           <ShieldCheck size={16} className="auth-trust-icon" aria-hidden />

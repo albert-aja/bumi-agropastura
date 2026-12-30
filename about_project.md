@@ -7,7 +7,7 @@
 | Part | Scope | Key Sections |
 |---|---|---|
 | [**1. System Overview, Architecture, Formulas & Schema**](#s-1) | Product purpose, invariants, stack, module/scope matrix, biological catalog, verified math, and migrations | [Roles](#s-1-1) · [Invariants](#s-1-2) · [Architecture](#s-1-3) · [Modules & Scopes](#s-1-4) · [Biological Catalog](#s-1-5) · [Formula Reference](#s-1-6) · [Migrations & Seeds](#s-1-7) |
-| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.50`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
+| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.53`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
 | [**3. Open Risks & Known Gaps**](#s-3) | Current scientific sign-offs, operational readiness items, server/UI gaps, open defects, and unverified hardware | [Agronomic Sign-Offs](#s-3-1) · [Operational Readiness](#s-3-2) · [Server/UI Gaps](#s-3-3) · [Known Open Issues](#s-3-4) · [Live Hardware & Services](#s-3-5) |
 | [**4. Todo List & Future Ideas**](#s-4) | Strictly unfinished engineering work, pre-pilot checklists, and unscheduled product ideas (`💡`) | [Pre-Pilot & Sign-Off](#s-4-1) · [Active Engineering Backlog](#s-4-2) · [Future Ideas (`💡`)](#s-4-3) |
 
@@ -18,8 +18,8 @@
 
 | Backend & Engine | Web Application | Mobile Application | Data & IoT Catalog |
 |---|---|---|---|
-| **521** API endpoints across **58** REST controllers (+ **2** exception advice handlers) | **32** registered views across **6** navigation groups (`menuRegistry.ts`) | **34** feature screens & **30** offline-queued mutation types | **231+** PostgreSQL + PostGIS tables (+ **24** views) |
-| **28** calculation module descriptors (**26** keys; `water_balance` and `fauna.ration` `@1` & `@2`) | **3,760** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,339** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **112** SQL migration files (`001`–`054`, `056`–`113`; `055` unused) + **16** dev-only seed files |
+| **524** API endpoints across **58** REST controllers (+ **2** exception advice handlers) | **32** registered views across **6** navigation groups (`menuRegistry.ts`) | **34** feature screens & **30** offline-queued mutation types | **231+** PostgreSQL + PostGIS tables (+ **24** views) |
+| **28** calculation module descriptors (**26** keys; `water_balance` and `fauna.ration` `@1` & `@2`) | **3,782** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,360** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **112** SQL migration files (`001`–`054`, `056`–`113`; `055` unused) + **16** dev-only seed files |
 | **22** `@Scheduled` background workers | Light & dark design-token theme (`theme/colors.ts`), lazy-loaded views | Offline SQLCipher DB, Shift PIN + biometric unlock, offline Field Coach & 6-drill hub | **19** sensor & GPS tracker types; **79+** seeded global crop, soil, medium, species, aqua & product profiles |
 
 ---
@@ -140,7 +140,7 @@ bumi-agropastura/
 
 **Key Runtime Configuration (`backend/src/main/resources/application.yml`):**
 - **Database & RLS:** `SUPABASE_DB_URL` (requires `?stringtype=unspecified` for JSONB binding), `SUPABASE_DB_USER`, `SUPABASE_DB_PASSWORD`, and `BUMI_DB_RLS_ROLE` (optional restricted role such as `bumi_api` for per-transaction `SET LOCAL ROLE` enforcement; blank by default).
-- **Authentication, Bootstrap & CORS:** `SUPABASE_JWKS_URI` or `SUPABASE_JWT_SECRET` (startup fails closed if both are blank); `SUPABASE_URL` and `SUPABASE_ANON_KEY` (powering `/api/v1/auth/*` so neither web nor mobile clients talk directly to Supabase); `BUMI_BOOTSTRAP_KEY` (blank by default, disabling `/api/v1/admin/bootstrap/**` with `503`); `BUMI_ALLOWED_ORIGINS` (default `http://localhost:5173`).
+- **Authentication, Bootstrap & CORS:** `SUPABASE_JWKS_URI` or `SUPABASE_JWT_SECRET` (startup fails closed if both are blank); `SUPABASE_URL` and `SUPABASE_ANON_KEY` (powering `/api/v1/auth/*` so neither web nor mobile clients talk directly to Supabase); `BUMI_BOOTSTRAP_KEY` (blank by default, disabling `/api/v1/admin/bootstrap/**` with `503`); `BUMI_ALLOWED_ORIGINS` (default `http://localhost:5173`). SMS sign-in also needs the phone provider and an SMS sender enabled in Supabase Auth.
 - **Attachments, Rate Limits & Quotas:** `BUMI_ATTACHMENTS_BACKEND` (`local` default, `supabase`, or `s3`), `BUMI_ATTACHMENTS_DIR` (`data/attachments`), `BUMI_ATTACHMENTS_SUPABASE_URL` / `BUMI_ATTACHMENTS_SUPABASE_SERVICE_KEY` / `BUMI_ATTACHMENTS_SUPABASE_BUCKET` (`bumi-attachments`), `BUMI_ATTACHMENTS_DAILY_MAX_COUNT` (`300`), `BUMI_ATTACHMENTS_DAILY_MAX_BYTES` (`1 GiB`), `BUMI_LIMIT_USER_PER_MINUTE` (`600`), `BUMI_LIMIT_DEVICE_PER_MINUTE` (`120`).
 - **Health, Retention, External Feeds & Docs:** Spring Boot Actuator exposes `/actuator/health` (with liveness/readiness probes and `show-details: when-authorized`); `BUMI_TELEMETRY_RETENTION_DAYS` (`180` default; `<= 0` disables nightly batched purging of aged raw `telemetry_readings` and `device_positions`); `BUMI_FIRMS_MAP_KEY` (enables NASA FIRMS hotspot polling when set), `BUMI_FCM_PROJECT` / `BUMI_FCM_CREDENTIALS` (enables Firebase Cloud Messaging push dispatch), and `BUMI_API_DOCS` (`false` by default; setting `true` exposes `/v3/api-docs` and `/swagger-ui.html`, used to regenerate `docs/api/openapi.json`).
 
@@ -576,7 +576,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 
 ## 2. Features
 
-Every capability below reflects the live state of `main`, grouped into 10 functional domains (`§2.1`–`§2.46`). Each section begins with a plain-English summary followed by a single expandable technical reference covering database objects, invariants, API routes, and client surfaces.
+Every capability below reflects the live state of `main`, grouped into 10 functional domains (`§2.1`–`§2.53`). Each section begins with a plain-English summary followed by a single expandable technical reference covering database objects, invariants, API routes, and client surfaces.
 
 | Domain | Sections | Focus |
 |---|---|---|
@@ -611,7 +611,7 @@ Every user signs in through the backend auth proxy (`/api/v1/auth/*`, which issu
   - Twelve scope tokens (`all`, `water`, `sensors`, `map`, `crop`, `livestock`, `aquaculture`, `field_ops`, `inventory`, `equipment`, `post_production`, `commerce`). New tokens never auto-append to explicit member scope arrays.
   - `RateLimitFilter` enforces in-memory token buckets (`600 req/min` per authenticated user; `120 req/min` per IoT device key).
   - `IdempotencyService.execute` claims `(farm_id, idempotency_key)` atomically inside the business transaction; reusing a key with a different payload returns `409 Conflict` (`IDEMPOTENCY_KEY_REUSED`).
-- **API routes:** `/api/v1/auth/{login,refresh,logout}` (`AuthController`), `/api/v1/me` and `/api/v1/farms` (`ApiController`).
+- **API routes:** `/api/v1/auth/{login,refresh,logout}` and `/api/v1/auth/otp/{request,verify}` (`AuthController`, `§2.53`), `/api/v1/me` and `/api/v1/farms` (`ApiController`).
 - **Web & mobile surfaces:** Web login screen, farm selector in `AppShell.tsx`, and mobile `LoginScreen` routing all authentication traffic exclusively through the Spring Boot API.
 
 </details>
@@ -669,6 +669,24 @@ Managers can inspect and schedule effective-dated calculation thresholds, clone 
   - `AuditLogService` aggregates chronological state changes across calculations, alerts, approvals, holds, stock movements, and membership/module edits for a farm without creating a mutable shadow log.
 - **API routes:** `/api/v1/organizations/{organizationId}/settings` and `/api/v1/organizations/{organizationId}/calc-configs` (`CalcConfigController`); `/api/v1/organizations/{organizationId}/profiles/*` (`OrgProfileController`); `GET /api/v1/reference/lists` (`ReferenceController`); `GET /api/v1/farms/{farmId}/audit-log` (`AuditLogController`); `/actuator/health` (`liveness`/`readiness` probes, unauthenticated `status` only); `/v3/api-docs` when `BUMI_API_DOCS=true`.
 - **Web surfaces:** Manager+ **Settings** (including `"Correction rev. N"` badges and same-date superseding hints), **Profiles**, and **Audit log** views under **Company**, plus `UnconfirmedNotice` banners whenever a calculation cites a placeholder version.
+
+</details>
+
+---
+
+<a id="s-2-53"></a>
+
+#### §2.53 Phone (SMS) Sign-In & Display Names
+
+Crew members can sign in on web and mobile with a 6-digit code sent to their phone, as an alternative to email and password. Everyone can edit their own display name. Only accounts that already exist can use SMS sign-in.
+
+<details><summary>Technical detail</summary>
+
+- **SMS sign-in (`AuthController`):** `POST /api/v1/auth/otp/request` takes `{phone}` and `POST /api/v1/auth/otp/verify` takes `{phone, token}`. Numbers are normalized to E.164, reading a leading `0` or `62` as Indonesia. Supabase is called with `create_user: false`, and `verify` returns the same session shape as `login`. Both routes answer `503` when `SUPABASE_URL` or `SUPABASE_ANON_KEY` is blank.
+- **No account disclosure:** `request` always answers `202` and does not wait for Supabase, so neither status nor timing shows whether a number is registered. Phone numbers, codes and tokens are not logged.
+- **Limits (`OtpThrottle`):** in each 15-minute window, `request` allows 3 calls per phone and 10 per IP address, and `verify` allows 5 per phone and 20 per IP address. Refusals answer `429` with `Retry-After`.
+- **Display name:** `PATCH /api/v1/me/profile` changes only the caller's own `user_profiles.display_name` (1 to 80 characters, no control characters, `422 VALIDATION_ERROR` otherwise). `GET /api/v1/me/bootstrap` returns `displayName`. Sign-in fills the name only when none is stored, so an edited name is kept.
+- **Clients:** web offers an Email or Phone (SMS) switch on the login screen and a display-name dialog in the sidebar footer. Mobile offers the same switch on `LoginScreen` and a display-name card on `ProfileScreen`, which is disabled offline and shows the last known name. SMS sign-in leads into the same farm sync and Shift PIN flow as password sign-in.
 
 </details>
 
@@ -1475,7 +1493,7 @@ Built for plantations, pens, and ponds without cellular coverage, the Flutter ap
   - *Server state-machine (`ConflictPolicy.serverFsm`):* `work_order_start`, `work_order_checklist`, `work_order_complete`, `alert_action`.
   - *Biosecurity / compliance gate (`ConflictPolicy.biosecurityGate`):* `animal_movement`, `harvest_release` (surfaces side-by-side conflict details if a retroactive PHI or withdrawal hold landed while offline).
   - *Stock ledger (`ConflictPolicy.stockLedger`):* `consumption_intent` and `inventory_reservation` send their persisted `Idempotency-Key` header and retry automatically with exponential backoff on transient network drops, timeouts, or `5xx` responses, while stopping immediately on genuine `409` conflicts or `400`/`403`/`404`/`422` server refusals without infinite retry loops.
-- **UI & localization:** Reusable primitives in `mobile/lib/widgets/ui/` using light/dark tokens from `app_colors.dart` (zero raw hex) and `1,339` matching EN/ID keys in `mobile/lib/l10n/app_{en,id}.arb`.
+- **UI & localization:** Reusable primitives in `mobile/lib/widgets/ui/` using light/dark tokens from `app_colors.dart` (zero raw hex) and `1,360` matching EN/ID keys in `mobile/lib/l10n/app_{en,id}.arb`.
 - **Outdoor legibility guardrails (`mobile/test/typography_contrast_test.dart`):** no text is smaller than `12px`, including theme label styles. Tested text token pairs meet `4.5:1` and icon or accent colors meet `3:1` in both themes; status colors used as text take their dark variants, and the light `muted`, `ok`, and `warning` tokens are tuned separately from the web palette. The tappable sync pill is `48dp` high.
 
 </details>
@@ -1694,6 +1712,8 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 - **Mobile release signing & iOS build verification (`S8`):** Android release builds intentionally fail closed until a production keystore (`android/key.properties` or `BUMI_KEYSTORE_*`) is provisioned. iOS `isExcludedFromBackup` MethodChannel and `Podfile` SQLCipher hardening are implemented ([§2.49](#s-2-49)), but macOS `pod install && flutter build ios --no-codesign` and on-device backup-attribute verification remain open.
 - **CI/CD, live backups, external alerting & third-party terms (`R8`):** Operational metrics (`OperationalMetrics` / `OperationalHealthIndicator`), `scripts/backup-restore-drill.sh`, and `docs/ops/` runbooks are implemented ([§2.49](#s-2-49)). Remaining pre-launch prerequisites include provisioning external Prometheus/Alertmanager scraping against `/actuator/metrics`, executing the backup drill against Docker/staging, automated CI pipelines, container deployment manifests, and commercial terms review for Open-Meteo and Esri satellite tiles.
 
+- **SMS sign-in limits:** the limits are kept in memory per server instance and reset on restart. The per-IP limit uses the direct client address, so behind a reverse proxy all users share it unless `SERVER_FORWARD_HEADERS_STRATEGY` is set for a trusted proxy. Crew accounts need a phone number set in Supabase Auth, because email invites do not add one.
+
 <a id="s-3-3"></a>
 
 ### 3.3 Built on Server, Missing UI or Prepared Only
@@ -1710,6 +1730,8 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 - **Attachment test expectation drift:** `AttachmentCompleteTest` still asserts `ResponseStatusException` (`502`) even though `AttachmentService.complete` now throws `AttachmentStorageException` (`503` `STORAGE_UNAVAILABLE`, mapped by `ApiExceptionHandler`).
 - **Weather backfill early break:** `WeatherSyncService.importActualsRange` breaks out of the date loop on the first missing provider day in the requested backfill window; if an older day is absent (e.g., on initial sync against a provider returning only yesterday forward), subsequent available days including yesterday are skipped.
 
+- **Failing tests:** `typography_contrast_test.dart` fails because `asset_passport_screen.dart` uses a solid status colour as text colour; `SeedGuardTest` reports that `099_full_demo_dev_seed.sql` does not start with the `do $$ begin` guard; `ReferenceServiceTest` expects 12 entries and finds 13.
+
 <a id="s-3-5"></a>
 
 ### 3.5 Not Yet Verified on Live Hardware or External Services
@@ -1717,6 +1739,7 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 - The A4 morning briefing sheet in a real browser print preview, and pasting the copied briefing from a physical phone.
 - Physical Android and iOS devices in offline field conditions (camera chunked upload, GPS lock, NDEF NFC tag scan, Shift PIN + biometric unlock, airplane-mode queue recovery).
 - Full interactive browser smoke pass across all 32 views with `BUMI_DB_RLS_ROLE=bumi_api` active.
+- SMS code sign-in against a live Supabase project and SMS provider, and a browser and phone pass of the new sign-in and display-name screens.
 - Physical MQTT broker and live field hardware (soil probes, flow meters, pen climate sensors, aquaculture water-quality probes, animal GPS collars, tractor trackers).
 - Production S3 object storage for attachments, Firebase Cloud Messaging / APNs push delivery, and a live NASA FIRMS API map key.
 
@@ -1743,9 +1766,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 <a id="s-4-2"></a>
 
 ### 4.2 Active Engineering Backlog
-
-#### Administration
-- [ ] **User display-name editing & crew SMS OTP sign-in** `M`: self-service profile display-name updates (`S`) and phone-number SMS code sign-in for field operators (`M`).
 
 #### Web Application
 

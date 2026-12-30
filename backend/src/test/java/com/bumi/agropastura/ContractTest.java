@@ -246,6 +246,12 @@ class ContractTest {
         pairs.put("HarvestPlanTotals", com.bumi.agropastura.plantation.PlantationDtos.HarvestPlanTotalsDto.class);
         pairs.put("HarvestPlanBlock", com.bumi.agropastura.plantation.PlantationDtos.HarvestPlanBlockDto.class);
         pairs.put("Bootstrap", com.bumi.agropastura.dto.ApiDtos.BootstrapDto.class);
+        pairs.put("Profile", com.bumi.agropastura.dto.ApiDtos.ProfileDto.class);
+        pairs.put("UpdateProfileRequest", com.bumi.agropastura.dto.ApiDtos.UpdateProfileRequest.class);
+        pairs.put("AuthSessionResponse", com.bumi.agropastura.security.AuthController.AuthSessionResponse.class);
+        pairs.put("OtpRequest", com.bumi.agropastura.security.AuthController.OtpRequest.class);
+        pairs.put("OtpVerifyRequest", com.bumi.agropastura.security.AuthController.OtpVerifyRequest.class);
+        pairs.put("OtpAccepted", com.bumi.agropastura.security.AuthController.OtpAccepted.class);
         pairs.put("BootstrapFarm", com.bumi.agropastura.dto.ApiDtos.BootstrapFarmDto.class);
         pairs.put("OrganizationInfo", com.bumi.agropastura.dto.ApiDtos.OrganizationDto.class);
         pairs.put("OrgModuleConfig", com.bumi.agropastura.service.ModuleConfigService.OrgModuleConfigDto.class);
@@ -529,6 +535,8 @@ class ContractTest {
                                 || path.equals("/auth/login")
                                 || path.equals("/auth/refresh")
                                 || path.equals("/auth/logout")
+                                || path.equals("/auth/otp/request")
+                                || path.equals("/auth/otp/verify")
                                 || path.startsWith("/farms/{farmId}/"),
                         "not farm-scoped: " + cls.getSimpleName() + " " + path);
                 // the one exception is a read-only list, so a sensor can be attached to a pump; nothing can command one

@@ -8536,6 +8536,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Info'**
   String get briefingSeverityInfo;
+
+  /// No description provided for @loginMethodEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get loginMethodEmail;
+
+  /// No description provided for @loginMethodPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone (SMS)'**
+  String get loginMethodPhone;
+
+  /// No description provided for @loginPhoneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number'**
+  String get loginPhoneLabel;
+
+  /// No description provided for @loginPhoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with the country code, for example +62812…'**
+  String get loginPhoneHint;
+
+  /// No description provided for @loginSendCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send code'**
+  String get loginSendCode;
+
+  /// No description provided for @loginCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'6-digit code'**
+  String get loginCodeLabel;
+
+  /// No description provided for @loginCodeSent.
+  ///
+  /// In en, this message translates to:
+  /// **'If this number has an account, a code is on its way by SMS.'**
+  String get loginCodeSent;
+
+  /// No description provided for @loginVerifyCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify and sign in'**
+  String get loginVerifyCode;
+
+  /// No description provided for @loginResend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send again'**
+  String get loginResend;
+
+  /// No description provided for @loginResendIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Send again in {seconds} s'**
+  String loginResendIn(int seconds);
+
+  /// No description provided for @loginChangeNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Change number'**
+  String get loginChangeNumber;
+
+  /// No description provided for @loginPhoneInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the phone number.'**
+  String get loginPhoneInvalid;
+
+  /// No description provided for @loginCodeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is wrong or has expired.'**
+  String get loginCodeInvalid;
+
+  /// No description provided for @loginCodeTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries. Wait 15 minutes, then try again.'**
+  String get loginCodeTooMany;
+
+  /// No description provided for @loginSmsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS sign-in is not set up on this server.'**
+  String get loginSmsUnavailable;
+
+  /// No description provided for @profileDisplayName.
+  ///
+  /// In en, this message translates to:
+  /// **'Display name'**
+  String get profileDisplayName;
+
+  /// No description provided for @profileNameEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit display name'**
+  String get profileNameEdit;
+
+  /// No description provided for @profileNameOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the internet to change your name.'**
+  String get profileNameOffline;
+
+  /// No description provided for @profileNameEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get profileNameEmpty;
+
+  /// No description provided for @profileNameInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 1 to 80 characters.'**
+  String get profileNameInvalid;
+
+  /// No description provided for @profileNameSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Display name saved.'**
+  String get profileNameSaved;
 }
 
 class _AppLocalizationsDelegate

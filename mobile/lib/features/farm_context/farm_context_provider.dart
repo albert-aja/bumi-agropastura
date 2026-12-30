@@ -43,6 +43,7 @@ class SessionState {
     this.isOnline = true,
     this.authRefreshRequired = false,
     this.userId,
+    this.displayName,
     this.farms = const [],
     this.activeFarmId,
     this.alerts = const [],
@@ -63,6 +64,7 @@ class SessionState {
   final bool isOnline;
   final bool authRefreshRequired;
   final String? userId;
+  final String? displayName;
   final List<BootstrapFarm> farms;
   final String? activeFarmId;
   final List<AlertItem> alerts;
@@ -101,6 +103,8 @@ class SessionState {
     bool? isOnline,
     bool? authRefreshRequired,
     String? userId,
+    String? displayName,
+    bool clearDisplayName = false,
     List<BootstrapFarm>? farms,
     String? activeFarmId,
     List<AlertItem>? alerts,
@@ -122,6 +126,7 @@ class SessionState {
     isOnline: isOnline ?? this.isOnline,
     authRefreshRequired: authRefreshRequired ?? this.authRefreshRequired,
     userId: userId ?? this.userId,
+    displayName: clearDisplayName ? null : displayName ?? this.displayName,
     farms: farms ?? this.farms,
     activeFarmId: activeFarmId ?? this.activeFarmId,
     alerts: alerts ?? this.alerts,
@@ -147,6 +152,18 @@ class SessionController extends StateNotifier<SessionState> {
 
   static const _kLocale = 'locale';
   static String _farmKey(String userId) => 'farm:$userId';
+  static String _nameKey(String userId) => 'name:$userId';
+
+  /// The name shown on this phone while there is no signal.
+  Future<String?> _cachedName(String userId) async {
+    try {
+      final db = await _ref.read(localDatabaseProvider.future);
+      final name = await db.getSetting(_nameKey(userId));
+      return name == null || name.isEmpty ? null : name;
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// The language the person picked last time, if any.
   Future<Locale?> _savedLocale() async {
@@ -241,6 +258,30 @@ class SessionController extends StateNotifier<SessionState> {
       refreshToken: res.refreshToken,
       expiresIn: res.expiresIn,
     );
+  }
+
+  Future<void> requestSmsCode(String phone) => apiClient.requestSmsCode(phone);
+
+  Future<void> signInWithSmsCode({
+    required String phone,
+    required String code,
+  }) async {
+    final res = await apiClient.verifySmsCode(phone: phone, code: code);
+    await completeOnlineSignIn(
+      accessToken: res.accessToken,
+      userId: res.userId,
+      refreshToken: res.refreshToken,
+      expiresIn: res.expiresIn,
+    );
+  }
+
+  /// Changes the signed-in person's own name; needs a connection.
+  Future<void> updateDisplayName(String name) async {
+    await ensureFreshToken();
+    final stored = await apiClient.updateDisplayName(name);
+    final userId = state.userId;
+    if (userId != null) await _saveSetting(_nameKey(userId), stored);
+    state = state.copyWith(displayName: stored);
   }
 
   /// True only when a JWT for the signed-in user is ready to send.
@@ -362,7 +403,10 @@ class SessionController extends StateNotifier<SessionState> {
         (boot.farms.isEmpty ? null : boot.farms.first.id);
     // The server language only decides the first time; a later pick wins.
     final locale = await _savedLocale() ?? Locale(boot.defaultLocale);
+    await _saveSetting(_nameKey(boot.userId), boot.displayName ?? '');
     state = state.copyWith(
+      displayName: boot.displayName,
+      clearDisplayName: boot.displayName == null,
       isAuthenticated: true,
       isOfflineUnlocked: false,
       isOnline: true,
@@ -410,7 +454,10 @@ class SessionController extends StateNotifier<SessionState> {
     final activeId =
         (userId == null ? null : await _rememberedFarm(userId, farms)) ??
         (farms.isEmpty ? null : farms.first.id);
+    final name = userId == null ? null : await _cachedName(userId);
     state = state.copyWith(
+      displayName: name,
+      clearDisplayName: name == null,
       isAuthenticated: true,
       isOfflineUnlocked: true,
       isOnline: false,

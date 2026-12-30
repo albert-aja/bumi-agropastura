@@ -1792,6 +1792,10 @@
     font-size: 0.875rem;
   }
 
+  .auth-email-form {
+    display: contents;
+  }
+
   .auth-fields {
     display: grid;
     gap: 16px;

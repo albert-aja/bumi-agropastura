@@ -27,6 +27,7 @@ import '../field_coach/drills/drill_progress_store.dart';
 import '../shell/mobile_shell.dart';
 import '../work/conflict_compare.dart';
 import '../work/field_work_controller.dart';
+import 'display_name_card.dart';
 
 /// Dedicated Profile, Sync Queue & Offline Status screen (Tab 4).
 class ProfileScreen extends ConsumerWidget {
@@ -142,6 +143,8 @@ class ProfileScreen extends ConsumerWidget {
       padding: const EdgeInsets.all(AppSpace.screen),
       children: [
         PageTitle(l10n.profileTitle),
+        DisplayNameCard(name: state.displayName, online: state.isOnline),
+        const SizedBox(height: 8),
         SectionHeader(l10n.profileSyncSection),
         BumiCard(
           accentColor: state.conflictCount > 0 || state.authRefreshRequired

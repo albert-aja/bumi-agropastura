@@ -1,6 +1,7 @@
 package com.bumi.agropastura.service;
 
 import com.bumi.agropastura.dto.MemberDtos.MemberDto;
+import com.bumi.agropastura.setup.SetupException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
@@ -22,6 +23,7 @@ import java.util.UUID;
 public class MemberService {
 
     private static final int MAX_NAME = 100;
+    private static final int MAX_TYPED_NAME = 80;
 
     /** Same list as the ck_fm_scopes check constraint (consolidated in FarmScope). */
     public static final Set<String> SCOPE_TOKENS = com.bumi.agropastura.security.FarmScope.TOKENS;
@@ -68,20 +70,44 @@ public class MemberService {
         return !jdbc.queryForList(MEMBERS + " and om.user_id = ?", farmId, userId).isEmpty();
     }
 
-    /** Keeps the caller's display name and lowercased email current; a token without any name leaves it as it is. */
+    /** Null when the person has no stored name yet. */
+    public String displayName(UUID userId) {
+        return jdbc.queryForList("select display_name from user_profiles where user_id = ?", String.class, userId)
+                .stream().findFirst().orElse(null);
+    }
+
+    /** Stores the name the person typed; returns it as stored. */
+    public String rename(UUID userId, String raw, String rawEmail) {
+        String name = raw == null ? "" : raw.strip();
+        if (name.isEmpty() || name.codePointCount(0, name.length()) > MAX_TYPED_NAME
+                || name.codePoints().anyMatch(c -> Character.isISOControl(c) || c == 0x2028 || c == 0x2029)) {
+            throw new SetupException("VALIDATION_ERROR",
+                    "displayName must be 1 to " + MAX_TYPED_NAME + " characters without control characters");
+        }
+        jdbc.update("insert into user_profiles (user_id, display_name, email) values (?, ?, ?) on conflict (user_id)"
+                        + " do update set display_name = excluded.display_name, updated_at = now()",
+                userId, name, email(rawEmail));
+        return name;
+    }
+
+    private static String email(String raw) {
+        return raw == null || raw.isBlank() ? null : raw.trim().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /**
+     * Gives the caller a first display name from the token and keeps the lowercased email current.
+     * A stored name is never overwritten, so one the person edited stays.
+     */
     public void remember(Jwt jwt) {
         String name = name(jwt);
-        String rawEmail = jwt.getClaimAsString("email");
-        String email = (rawEmail == null || rawEmail.isBlank()) ? null : rawEmail.trim().toLowerCase(java.util.Locale.ROOT);
+        String email = email(jwt.getClaimAsString("email"));
         if (name == null && email == null) return;
         String storedName = name != null ? name : (email != null ? cut(email.substring(0, Math.max(0, email.indexOf('@')))) : null);
         if (storedName == null || storedName.isBlank()) return;
         try {
             jdbc.update("insert into user_profiles (user_id, display_name, email) values (?, ?, ?) on conflict (user_id)"
-                    + " do update set display_name = excluded.display_name,"
-                    + " email = coalesce(excluded.email, user_profiles.email), updated_at = now()"
-                    + " where user_profiles.display_name <> excluded.display_name"
-                    + " or (excluded.email is not null and user_profiles.email is distinct from excluded.email)",
+                    + " do update set email = excluded.email, updated_at = now()"
+                    + " where excluded.email is not null and user_profiles.email is distinct from excluded.email",
                     UUID.fromString(jwt.getSubject()), storedName, email);
         } catch (DataAccessException e) {
             // a name is a convenience: sign-in must not fail over it

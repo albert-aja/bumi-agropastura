@@ -2,9 +2,14 @@ package com.bumi.agropastura.security;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -17,24 +22,44 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.Map;
+import java.util.OptionalInt;
+import java.util.regex.Pattern;
 
 /**
- * Proxies email/password sign-in, token refresh, and sign-out to Supabase Auth
- * so mobile clients never hold Supabase URLs or keys.
+ * Proxies email/password and SMS code sign-in, token refresh, and sign-out to Supabase Auth
+ * so clients never hold Supabase URLs or keys. Phone numbers, codes and tokens are never logged.
  */
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AuthController {
 
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
+
+    /** Accepted calls per {@link OtpThrottle#WINDOW}. */
+    static final int REQUESTS_PER_PHONE = 3;
+    static final int REQUESTS_PER_IP = 10;
+    static final int VERIFIES_PER_PHONE = 5;
+    static final int VERIFIES_PER_IP = 20;
+
+    private static final Pattern E164 = Pattern.compile("\\+[1-9]\\d{7,14}");
+    private static final Pattern CODE = Pattern.compile("\\d{6}");
 
     private final SecurityProperties props;
     private final ObjectMapper json;
     private final HttpClient http;
+    private final OtpThrottle throttle;
 
+    @Autowired
     public AuthController(SecurityProperties props, ObjectMapper json) {
+        this(props, json, Clock.systemUTC());
+    }
+
+    AuthController(SecurityProperties props, ObjectMapper json, Clock clock) {
+        this.throttle = new OtpThrottle(clock);
         this.props = props;
         this.json = json;
         this.http = HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
@@ -43,6 +68,9 @@ public class AuthController {
     public record LoginRequest(String email, String password) {}
     public record RefreshRequest(String refreshToken) {}
     public record AuthSessionResponse(String accessToken, String refreshToken, long expiresIn, String userId) {}
+    public record OtpRequest(String phone) {}
+    public record OtpVerifyRequest(String phone, String token) {}
+    public record OtpAccepted(String status) {}
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest req) {
@@ -53,6 +81,74 @@ public class AuthController {
         return proxyToken("password", Map.of(
                 "email", req.email().trim(),
                 "password", req.password()));
+    }
+
+    /**
+     * Asks Supabase to text a sign-in code. The answer is the same whether or not the number has an
+     * account, and is given without waiting for Supabase, so neither the status nor the timing tells.
+     * {@code create_user: false}: only existing accounts can sign in.
+     */
+    @PostMapping("/otp/request")
+    public ResponseEntity<?> requestOtp(@RequestBody(required = false) OtpRequest req, HttpServletRequest request) {
+        if (!isConfigured()) return notConfigured();
+        String phone = normalizePhone(req == null ? null : req.phone());
+        if (phone == null) return invalid("phone must be a number in international format, such as +628123456789");
+        OptionalInt wait = take("request", request, phone, REQUESTS_PER_IP, REQUESTS_PER_PHONE);
+        if (wait.isPresent()) return tooMany(wait.getAsInt());
+        try {
+            http.sendAsync(authPost("/auth/v1/otp", Map.of("phone", phone, "create_user", false)),
+                            HttpResponse.BodyHandlers.discarding())
+                    .whenComplete((res, e) -> {
+                        if (e != null) log.warn("SMS code request did not reach the auth server: {}", e.getClass().getSimpleName());
+                        else if (res.statusCode() >= 300) log.info("SMS code request answered {}", res.statusCode());
+                    });
+        } catch (IOException e) {
+            return upstream("auth_upstream_unreachable");
+        }
+        return ResponseEntity.accepted().body(new OtpAccepted("accepted"));
+    }
+
+    @PostMapping("/otp/verify")
+    public ResponseEntity<?> verifyOtp(@RequestBody(required = false) OtpVerifyRequest req, HttpServletRequest request) {
+        if (!isConfigured()) return notConfigured();
+        String phone = normalizePhone(req == null ? null : req.phone());
+        if (phone == null) return invalid("phone must be a number in international format, such as +628123456789");
+        String code = req.token() == null ? "" : req.token().trim();
+        if (!CODE.matcher(code).matches()) return invalid("token must be 6 digits");
+        OptionalInt wait = take("verify", request, phone, VERIFIES_PER_IP, VERIFIES_PER_PHONE);
+        if (wait.isPresent()) return tooMany(wait.getAsInt());
+        try {
+            HttpResponse<String> res = http.send(
+                    authPost("/auth/v1/verify", Map.of("type", "sms", "phone", phone, "token", code)),
+                    HttpResponse.BodyHandlers.ofString());
+            if (res.statusCode() >= 200 && res.statusCode() < 300) return session(res.body());
+            if (res.statusCode() == 429) return tooMany(60);
+            if (res.statusCode() < 500) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "invalid_code"));
+            }
+            return upstream("auth_upstream_error");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return upstream("auth_upstream_unreachable");
+        } catch (IOException e) {
+            return upstream("auth_upstream_unreachable");
+        }
+    }
+
+    /** E.164 with the usual separators removed; a leading 0 or 62 is read as Indonesia. Null when unusable. */
+    static String normalizePhone(String raw) {
+        if (raw == null) return null;
+        String s = raw.replaceAll("[\\s().-]", "");
+        if (s.startsWith("00")) s = "+" + s.substring(2);
+        else if (s.startsWith("0")) s = "+62" + s.substring(1);
+        else if (s.startsWith("62")) s = "+" + s;
+        if (s.startsWith("+620")) s = "+62" + s.substring(4);
+        return E164.matcher(s).matches() ? s : null;
+    }
+
+    private OptionalInt take(String route, HttpServletRequest request, String phone, int perIp, int perPhone) {
+        OptionalInt wait = throttle.tryTake(route + ":ip:" + request.getRemoteAddr(), perIp);
+        return wait.isPresent() ? wait : throttle.tryTake(route + ":phone:" + phone, perPhone);
     }
 
     @PostMapping("/refresh")
@@ -85,32 +181,11 @@ public class AuthController {
     }
 
     private ResponseEntity<?> proxyToken(String grantType, Map<String, String> payload) {
-        if (!isConfigured()) {
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                    .body(Map.of("error", "auth_proxy_not_configured"));
-        }
+        if (!isConfigured()) return notConfigured();
         try {
-            String body = json.writeValueAsString(payload);
-            HttpRequest req = HttpRequest.newBuilder()
-                    .uri(URI.create(baseUrl() + "/auth/v1/token?grant_type=" + grantType))
-                    .timeout(TIMEOUT)
-                    .header("apikey", props.supabaseAnonKey())
-                    .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                    .POST(HttpRequest.BodyPublishers.ofString(body))
-                    .build();
-            HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
-            if (res.statusCode() >= 200 && res.statusCode() < 300) {
-                JsonNode root = json.readTree(res.body());
-                String accessToken = root.path("access_token").asText("");
-                String refreshToken = root.path("refresh_token").asText("");
-                long expiresIn = root.path("expires_in").asLong(3600);
-                String userId = root.path("user").path("id").asText("");
-                if (accessToken.isBlank() || userId.isBlank()) {
-                    return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
-                            .body(Map.of("error", "invalid_auth_response"));
-                }
-                return ResponseEntity.ok(new AuthSessionResponse(accessToken, refreshToken, expiresIn, userId));
-            }
+            HttpResponse<String> res = http.send(authPost("/auth/v1/token?grant_type=" + grantType, payload),
+                    HttpResponse.BodyHandlers.ofString());
+            if (res.statusCode() >= 200 && res.statusCode() < 300) return session(res.body());
             if (res.statusCode() == 400 || res.statusCode() == 401 || res.statusCode() == 422) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body(Map.of("error", "invalid_credentials"));
@@ -125,6 +200,48 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
                     .body(Map.of("error", "auth_upstream_unreachable"));
         }
+    }
+
+    private HttpRequest authPost(String path, Map<String, ?> payload) throws IOException {
+        return HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl() + path))
+                .timeout(TIMEOUT)
+                .header("apikey", props.supabaseAnonKey())
+                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(payload)))
+                .build();
+    }
+
+    private ResponseEntity<?> session(String body) throws IOException {
+        JsonNode root = json.readTree(body);
+        String accessToken = root.path("access_token").asText("");
+        String userId = root.path("user").path("id").asText("");
+        if (accessToken.isBlank() || userId.isBlank()) return upstream("invalid_auth_response");
+        return ResponseEntity.ok(new AuthSessionResponse(accessToken, root.path("refresh_token").asText(""),
+                root.path("expires_in").asLong(3600), userId));
+    }
+
+    private static ResponseEntity<?> upstream(String error) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error", error));
+    }
+
+    private static ResponseEntity<?> notConfigured() {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of("error", "auth_proxy_not_configured"));
+    }
+
+    private static ResponseEntity<?> invalid(String detail) {
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, detail);
+        body.setProperty("code", "VALIDATION_ERROR");
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(body);
+    }
+
+    private static ResponseEntity<?> tooMany(int retryAfter) {
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS,
+                "Rate limit exceeded; retry after " + retryAfter + "s");
+        body.setProperty("code", "TOO_MANY_REQUESTS");
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, Integer.toString(retryAfter))
+                .body(body);
     }
 
     private boolean isConfigured() {

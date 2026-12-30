@@ -1,3 +1,5 @@
+import type { AuthSessionResponse, OtpRequest, OtpVerifyRequest } from '../types/api'
+
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '/api/v1' : 'http://localhost:8080/api/v1')
 const STORAGE_KEY = 'bumi.auth.session'
 const REFRESH_BUFFER_MS = 60_000
@@ -109,23 +111,58 @@ export async function signInWithPassword(email: string, password: string): Promi
       } catch { /* keep statusText */ }
       return { error: msg }
     }
-    const data = await res.json() as {
-      accessToken: string
-      refreshToken: string
-      expiresIn: number
-      userId: string
-    }
-    writeStoredSession({
-      accessToken: data.accessToken,
-      refreshToken: data.refreshToken,
-      expiresAtMs: Date.now() + Math.max(0, data.expiresIn) * 1000,
-      userId: data.userId,
-      email: email.trim(),
-    })
+    storeSignIn(await res.json() as AuthSessionResponse, email.trim())
     return { error: null }
   } catch (e) {
     return { error: e instanceof Error ? e.message : 'Unable to reach server' }
   }
+}
+
+/** `label` is what the shell shows until the person has a display name. */
+function storeSignIn(data: AuthSessionResponse, label: string): void {
+  writeStoredSession({
+    accessToken: data.accessToken,
+    refreshToken: data.refreshToken,
+    expiresAtMs: Date.now() + Math.max(0, data.expiresIn) * 1000,
+    userId: data.userId,
+    email: label,
+  })
+}
+
+export type OtpError = 'invalidPhone' | 'invalidCode' | 'tooMany' | 'unavailable' | 'failed'
+
+function otpError(status: number): OtpError {
+  if (status === 401) return 'invalidCode'
+  if (status === 422) return 'invalidPhone'
+  if (status === 429) return 'tooMany'
+  if (status === 503) return 'unavailable'
+  return 'failed'
+}
+
+async function postAuth(path: string, body: OtpRequest | OtpVerifyRequest): Promise<Response | null> {
+  try {
+    return await fetch(`${API_BASE}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  } catch {
+    return null
+  }
+}
+
+export async function requestSmsCode(phone: string): Promise<{ error: OtpError | null }> {
+  const res = await postAuth('/auth/otp/request', { phone })
+  if (!res) return { error: 'failed' }
+  return { error: res.ok ? null : otpError(res.status) }
+}
+
+export async function signInWithSmsCode(phone: string, token: string): Promise<{ error: OtpError | null }> {
+  const res = await postAuth('/auth/otp/verify', { phone, token })
+  if (!res) return { error: 'failed' }
+  if (!res.ok) return { error: otpError(res.status) }
+  storeSignIn(await res.json() as AuthSessionResponse, phone)
+  return { error: null }
 }
 
 export async function signOut(): Promise<void> {
