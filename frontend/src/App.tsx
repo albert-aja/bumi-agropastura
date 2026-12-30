@@ -165,6 +165,8 @@ function Workspace({ email }: { email: string }) {
   const [deviceReload, setDeviceReload] = useState(0)
   const [searchOpen, setSearchOpen] = useState(false)
   const [focusDeviceId, setFocusDeviceId] = useState<string | null>(() => routeFromHash().deviceId ?? null)
+  const [focusDiagnostic, setFocusDiagnostic] = useState<'dewpoint' | 'residual' | null>(null)
+  const [attachRequest, setAttachRequest] = useState<{ farmId: string; deviceId: string; nonce: number } | null>(null)
   const [inventoryItemId, setInventoryItemId] = useState<string | undefined>(() => routeFromHash().itemId)
   const [mapCenter, setMapCenter] = useState<[number, number] | null>(() => routeFromHash().center ?? null)
 
@@ -607,7 +609,15 @@ function Workspace({ email }: { email: string }) {
           {shownFarms.filter((f) => modulesByFarm[f.id]?.water_iot === true).map((f) => (
             <div key={f.id} className="mb-6">
               <SectionHeader title={t(locale, 'workspace.devicesHeading', { farm: f.name })} />
-              <DevicesPanel {...devices[f.id]} now={now} locale={locale} focusDeviceId={focusDeviceId ?? undefined} timeZone={f.timezone} />
+              <DevicesPanel
+                farmId={f.id}
+                {...devices[f.id]}
+                now={now}
+                locale={locale}
+                focusDeviceId={focusDeviceId ?? undefined}
+                timeZone={f.timezone}
+                onAttachDevice={atLeast(f.role, 'manager') ? (deviceId) => setAttachRequest({ farmId: f.id, deviceId, nonce: Date.now() }) : undefined}
+              />
               {atLeast(f.role, 'manager') && (
                 <DeviceAdmin
                   farmId={f.id}
@@ -615,6 +625,7 @@ function Workspace({ email }: { email: string }) {
                   zones={zones}
                   locale={locale}
                   onChanged={() => setDeviceReload((n) => n + 1)}
+                  attachRequest={attachRequest?.farmId === f.id ? attachRequest : null}
                 />
               )}
             </div>
@@ -649,12 +660,14 @@ function Workspace({ email }: { email: string }) {
 
               {tab === 'Alerts' && (
                 <AlertsPanel farmId={zone.farmId} zoneId={zone.id} canAct={canAct(zone.farmId)}
-                             refreshKey={alertKey} onChanged={() => void loadAll()} locale={locale} />
+                             refreshKey={alertKey} onChanged={() => void loadAll()}
+                             onOpenDiagnostic={(kind) => { setFocusDiagnostic(kind); setTab('Snapshots') }}
+                             locale={locale} />
               )}
 
               {tab === 'Snapshots' && <LookAhead farmId={zone.farmId} locale={locale} />}
               {tab === 'Snapshots' && <ZoneNpkCard zone={zone} locale={locale} />}
-              {tab === 'Snapshots' && <ZoneDiagnosticsCard zone={zone} locale={locale} />}
+              {tab === 'Snapshots' && <ZoneDiagnosticsCard zone={zone} locale={locale} focusDiagnostic={focusDiagnostic} />}
 
               {tab === 'Snapshots' && (
                 <Snapshots zone={zone} history={history} selected={selected} onSelect={setSelected} lastRun={lastRun} locale={locale}

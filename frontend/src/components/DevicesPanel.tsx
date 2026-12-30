@@ -5,7 +5,8 @@ import { t, type Locale } from '../i18n'
 import type { DeviceHealth } from '../types/api'
 import { CloudSun, Cpu, Droplets, Gauge, type LucideIcon } from 'lucide-react'
 import { formatEnumLabel } from '../lib/format'
-import { Badge, EmptyState, Notice, Pagination, TableCard } from './ui'
+import DeviceDetailDrawer from './DeviceDetailDrawer'
+import { Badge, Button, EmptyState, Notice, Pagination, TableCard } from './ui'
 
 export function seenBetween(lastSeenAt: string | null, from: string, to: string, timeZone: string): boolean {
   if (!from && !to) return true
@@ -87,19 +88,22 @@ function TypeCell({ code, locale }: { code: string; locale: Locale }) {
   return <span className="inline-flex items-center gap-2"><Icon size={15} aria-hidden />{formatEnumLabel(code, locale)}</span>
 }
 
-export default function DevicesPanel({ devices, error, now, locale = 'en', focusDeviceId, timeZone = 'UTC' }: {
+export default function DevicesPanel({ farmId, devices, error, now, locale = 'en', focusDeviceId, timeZone = 'UTC', onAttachDevice }: {
+  farmId?: string
   devices?: DeviceHealth[]
   error?: string
   now: Date
   locale?: Locale
   focusDeviceId?: string
   timeZone?: string
+  onAttachDevice?: (deviceId: string) => void
 }) {
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
   const [status, setStatus] = useState('')
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
+  const [selectedDevice, setSelectedDevice] = useState<DeviceHealth | null>(null)
   const filtered = useMemo(() => sortDevices(devices ?? []).filter((device) => {
     return `${device.serial} ${device.typeCode} ${device.attachment?.targetName ?? ''}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
       && (!status || (status === 'stale' ? device.stale : status === 'fresh' ? !device.stale : device.simulated))
@@ -150,6 +154,7 @@ export default function DevicesPanel({ devices, error, now, locale = 'en', focus
           <th>{t(locale, 'devices.colDaysLeft')}</th>
           <th>{t(locale, 'devices.colTrend')}</th>
           <th>{t(locale, 'devices.colStatus')}</th>
+          <th />
         </tr>
       </thead>
       <tbody>
@@ -160,9 +165,9 @@ export default function DevicesPanel({ devices, error, now, locale = 'en', focus
             <td>{d.attachment
               ? d.attachment.meterRole ? `${d.attachment.targetName} (${d.attachment.meterRole.replace(/_/g, ' ')})` : d.attachment.targetName
               : '—'}</td>
-            <td>{relativeTime(d.lastSeenAt, now, locale)}</td>
-            <td>{d.lastBatteryV != null && Number.isFinite(d.lastBatteryV) ? `${fmtNum(d.lastBatteryV, locale)} V` : '—'}</td>
-            <td>
+            <td className="tabular-nums">{relativeTime(d.lastSeenAt, now, locale)}</td>
+            <td className="tabular-nums">{d.lastBatteryV != null && Number.isFinite(d.lastBatteryV) ? `${fmtNum(d.lastBatteryV, locale)} V` : '—'}</td>
+            <td className="tabular-nums">
               {daysLeft(d.batteryRunwayDays)}
               {!d.batteryCurrent && d.evaluatedAt && (
                 <div className="muted">{t(locale, 'devices.notChecked', { time: dateTime(d.evaluatedAt, locale) })}</div>
@@ -174,11 +179,31 @@ export default function DevicesPanel({ devices, error, now, locale = 'en', focus
               {d.stale && <Badge tone="WARNING">{t(locale, 'devices.stale')}</Badge>}
               {d.simulated && <Badge>{t(locale, 'devices.simulated')}</Badge>}
             </td>
+            <td>
+              <div className="table-actions">
+                {farmId && (
+                  <Button onClick={() => setSelectedDevice(d)}>{t(locale, 'devices.details')}</Button>
+                )}
+                {onAttachDevice && (
+                  <Button onClick={() => onAttachDevice(d.id)}>
+                    {t(locale, d.attachment ? 'devAdmin.move' : 'devAdmin.action.attach')}
+                  </Button>
+                )}
+              </div>
+            </td>
           </tr>
         ))}
       </tbody>
     </TableCard>
     <Pagination page={page} pages={pages} onChange={setPage} locale={locale} />
+    {farmId && selectedDevice && (
+      <DeviceDetailDrawer
+        farmId={farmId}
+        device={selectedDevice}
+        locale={locale}
+        onClose={() => setSelectedDevice(null)}
+      />
+    )}
     </>}
     </>
   )

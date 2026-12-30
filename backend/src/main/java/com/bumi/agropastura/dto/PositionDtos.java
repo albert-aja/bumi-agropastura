@@ -14,4 +14,9 @@ public final class PositionDtos {
     /** {@code kind} is {@code animal} or {@code tractor}; {@code latest} is null until the tracker has sent a fix. */
     public record TrackerDto(UUID deviceId, String kind, UUID subjectId, String label, FixDto latest,
                              BigDecimal batteryV, boolean stale, boolean outside) {}
+
+    /** Active or resolved PADDOCK_EXIT alert associated with an animal worn by a collar device. */
+    public record PaddockAlertDto(UUID id, UUID animalId, String animalTag, String paddockName, String severity,
+                                  String status, String message, OffsetDateTime openedAt, OffsetDateTime resolvedAt,
+                                  String resolutionReason, boolean autoResolved) {}
 }

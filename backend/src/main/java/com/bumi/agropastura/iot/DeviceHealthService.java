@@ -48,8 +48,8 @@ public class DeviceHealthService {
 
     private static final Health NONE = new Health(null, null, null, null);
 
-    /** What the device's row needs beyond {@link DeviceDto}: its type's staleness limit and its latest result. */
-    private record Latest(int staleAfterMin, Health health) {}
+    /** What the device's row needs beyond {@link DeviceDto}: its type's staleness limit, battery cutoff, and latest result. */
+    private record Latest(int staleAfterMin, Double vMin, Health health) {}
 
     @Transactional(readOnly = true)
     public List<DeviceHealthDto> list(UUID farmId) {
@@ -71,7 +71,7 @@ public class DeviceHealthService {
                     h.evaluatedAt(), current, h.alertCodes(),
                     // an old warning is kept: dropping it is the riskier error
                     h.alertCodes() != null && h.alertCodes().contains(SERVICE_DUE),
-                    series.getOrDefault(d.id(), List.of()));
+                    series.getOrDefault(d.id(), List.of()), l.vMin());
         }).toList();
     }
 
@@ -82,7 +82,8 @@ public class DeviceHealthService {
     private Map<UUID, Latest> latest(UUID farmId) {
         Map<UUID, Latest> out = new HashMap<>();
         jdbc.query("""
-                select d.id, v.stale_after_min, r.outputs::text as outputs, r.flags::text as flags,
+                select d.id, v.stale_after_min, (v.battery ->> 'v_min')::double precision as v_min,
+                       r.outputs::text as outputs, r.flags::text as flags,
                        (select max(j.finished_at) from calc_jobs j
                         where j.module_key = ? and j.subject_type = 'device' and j.subject_id = d.id
                           and j.status = 'done' and j.run_id is null and j.period_date = r.period_date) as confirmed_at
@@ -97,8 +98,9 @@ public class DeviceHealthService {
                 where d.farm_id = ? and d.status <> 'retired'""", rs -> {
             UUID id = rs.getObject("id", UUID.class);
             String outputs = rs.getString("outputs");
+            Double vMin = rs.getObject("v_min") == null ? null : rs.getDouble("v_min");
             Health h = outputs == null ? NONE : health(id, outputs, rs.getString("flags"));
-            out.put(id, new Latest(rs.getInt("stale_after_min"),
+            out.put(id, new Latest(rs.getInt("stale_after_min"), vMin,
                     confirmed(h, rs.getObject("confirmed_at", OffsetDateTime.class))));
         }, TelemetryHealthModule.KEY, TelemetryHealthModule.KEY, farmId);
         return out;

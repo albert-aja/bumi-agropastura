@@ -66,6 +66,12 @@ public class DeviceController {
         return devices.rotateKey(farmId, id);
     }
 
+    @GetMapping("/farms/{farmId}/devices/{id}/attachments")
+    public List<AttachmentHistoryDto> attachmentHistory(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
+        requireWaterIot(auth, farmId, Role.FIELD_OPERATOR);
+        return devices.attachmentHistory(farmId, id);
+    }
+
     @PostMapping("/farms/{farmId}/devices/{id}/attachments")
     @ResponseStatus(HttpStatus.CREATED)
     public AttachmentDto attach(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,

@@ -47,4 +47,11 @@ public class SensorController {
         requireWaterIot(auth, farmId);
         return sensors.history(farmId, targetType, targetId, channel, range);
     }
+
+    @GetMapping("/farms/{farmId}/zones/{zoneId}/telemetry-diagnostics")
+    public ZoneTelemetryDiagnosticsDto telemetryDiagnostics(Authentication auth, @PathVariable UUID farmId,
+                                                            @PathVariable UUID zoneId) {
+        requireWaterIot(auth, farmId);
+        return sensors.telemetryDiagnostics(farmId, zoneId);
+    }
 }

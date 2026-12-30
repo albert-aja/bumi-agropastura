@@ -26,6 +26,10 @@ public final class IotDtos {
     public record AttachmentDto(String targetType, UUID targetId, String targetName, String meterRole,
                                 OffsetDateTime from) {}
 
+    /** Full attachment timeline row; {@code status} is active, ended, or cancelled (never took effect). */
+    public record AttachmentHistoryDto(UUID id, String targetType, UUID targetId, String targetName, String meterRole,
+                                       OffsetDateTime attachedFrom, OffsetDateTime attachedTo, String status) {}
+
     public record DeviceDto(UUID id, String serial, String name, String typeCode, String status, boolean simulated,
                             AttachmentDto attachment, OffsetDateTime lastSeenAt, BigDecimal lastBatteryV) {}
 
@@ -42,5 +46,5 @@ public final class IotDtos {
                                   boolean stale, Double batteryRunwayDays, Double batterySlopeVPerDay,
                                   OffsetDateTime evaluatedAt, boolean batteryCurrent, List<String> alertCodes,
                                   boolean batteryServiceDue,
-                                  List<BatteryHourDto> batterySeries) {}
+                                  List<BatteryHourDto> batterySeries, Double batteryVMin) {}
 }

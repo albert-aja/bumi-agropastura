@@ -369,6 +369,12 @@ export const api = {
     post<{ device: { serial: string }; apiKey: string }>(`/farms/${farmId}/devices`, body),
   rotateKey: (farmId: string, id: string) => post<{ apiKey: string }>(`/farms/${farmId}/devices/${id}/rotate-key`),
   attachDevice: (farmId: string, id: string, body: unknown) => post<unknown>(`/farms/${farmId}/devices/${id}/attachments`, body),
+  deviceAttachments: (farmId: string, id: string) =>
+    request<import('../types/api').AttachmentHistory[]>(`/farms/${farmId}/devices/${id}/attachments`),
+  paddockAlerts: (farmId: string, deviceId: string) =>
+    request<import('../types/api').PaddockAlert[]>(`/farms/${farmId}/positions/${deviceId}/paddock-alerts`),
+  zoneTelemetryDiagnostics: (farmId: string, zoneId: string) =>
+    request<import('../types/api').ZoneTelemetryDiagnostics>(`/farms/${farmId}/zones/${zoneId}/telemetry-diagnostics`),
   retireDevice: (farmId: string, id: string) => post<unknown>(`/farms/${farmId}/devices/${id}/retire`),
   fertBatches: (farmId: string) => request<FertBatch[]>(`/farms/${farmId}/fertilizer/batches`),
   fertCompostAnalysis: (farmId: string, batchId: string) =>

@@ -58,12 +58,13 @@ export function AlertPlaybookBlock({
   )
 }
 
-export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChanged, locale = 'en' }: {
+export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChanged, onOpenDiagnostic, locale = 'en' }: {
   farmId: string
   zoneId: string
   canAct: boolean
   refreshKey: number
   onChanged: () => void
+  onOpenDiagnostic?: (kind: 'dewpoint' | 'residual') => void
   locale?: Locale
 }) {
   const [alerts, setAlerts] = useState<Alert[]>([])
@@ -260,6 +261,16 @@ export default function AlertsPanel({ farmId, zoneId, canAct, refreshKey, onChan
                 <td>{fmtDate(a.firstSeenDate, locale)} → {fmtDate(a.lastSeenDate, locale)} ({a.occurrenceCount}×)</td>
                 <td>
                   <div className="table-actions">
+                    {onOpenDiagnostic && a.code === 'CONDENSATION_RISK' && (
+                      <Button onClick={() => onOpenDiagnostic('dewpoint')}>
+                        {t(locale, 'alerts.openDiagnosticChart')}
+                      </Button>
+                    )}
+                    {onOpenDiagnostic && a.code === 'SENSOR_BIAS_SUSPECT' && (
+                      <Button onClick={() => onOpenDiagnostic('residual')}>
+                        {t(locale, 'alerts.openDiagnosticChart')}
+                      </Button>
+                    )}
                     <Button onClick={() => setHistoryOf(a)}>{t(locale, 'alerts.history')}</Button>
                     {canAct && a.status === 'OPEN' && <Button onClick={() => ask('acknowledge', a)}>{t(locale, 'alerts.acknowledge')}</Button>}
                     {canAct && a.status !== 'RESOLVED' && <Button onClick={() => ask('resolve', a)}>{t(locale, 'alerts.resolve')}</Button>}

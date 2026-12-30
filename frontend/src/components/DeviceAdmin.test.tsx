@@ -19,7 +19,7 @@ describe('device management', () => {
     expect(body).not.toHaveProperty('meterRole')
   })
   it('offers every target type and lists that farm\'s rows', () => {
-    expect(ATTACH_FIELDS[0].options).toEqual(['zone', 'irrigation_line', 'tank', 'cold_room', 'herd_pen', 'warehouse', 'pump', 'water_unit', 'biogas_digester'])
+    expect(ATTACH_FIELDS[0].options).toEqual(['zone', 'irrigation_line', 'tank', 'cold_room', 'herd_pen', 'warehouse', 'pump', 'water_unit', 'biogas_digester', 'animal', 'equipment'])
     const row = { id: 'x1', code: 'C', name: 'N' }
     for (const type of ['tank', 'cold_room', 'herd_pen', 'warehouse', 'pump', 'water_unit', 'biogas_digester']) {
       expect(targetChoices(type, 'f1', { zones: [], lines: [], places: { [type]: [row] } })).toEqual([['x1', 'C · N']])
@@ -47,8 +47,7 @@ describe('device management', () => {
     expect(h).toContain('only once')
   })
   it('uses reference-lists device types including GPS trackers and has EN/ID labels', () => {
-    const fromApi = [...DEVICE_TYPES, 'ANIMAL_COLLAR', 'TRACTOR_TRACKER']
-    const fields = registerFields(fromApi)
+    const fields = registerFields(DEVICE_TYPES)
     const typeField = fields.find((f) => f.key === 'deviceTypeCode')
     expect(typeField?.options).toHaveLength(19)
     expect(typeField?.options).toContain('ANIMAL_COLLAR')
@@ -57,5 +56,33 @@ describe('device management', () => {
     expect(id['opt.deviceTypeCode.ANIMAL_COLLAR']).toBe('Kalung GPS ternak')
     expect(en['opt.deviceTypeCode.TRACTOR_TRACKER']).toBe('Tractor GPS tracker')
     expect(id['opt.deviceTypeCode.TRACTOR_TRACKER']).toBe('Pelacak GPS traktor')
+  })
+  it('pairs ANIMAL_COLLAR to active animals and TRACTOR_TRACKER to active non-retired tractor/vehicle equipment', async () => {
+    expect(attachFields('', 'ANIMAL_COLLAR').find((f) => f.key === 'targetType')?.options).toEqual(['animal'])
+    expect(attachFields('', 'ANIMAL_COLLAR').some((f) => f.key === 'meterRole')).toBe(false)
+    expect(attachFields('', 'TRACTOR_TRACKER').find((f) => f.key === 'targetType')?.options).toEqual(['equipment'])
+    expect(attachFields('', 'TRACTOR_TRACKER').some((f) => f.key === 'meterRole')).toBe(false)
+
+    const noop = async () => []
+    const from = {
+      tanks: noop, coldRooms: noop, pens: noop, invWarehouses: noop, pumps: noop, waterUnits: noop, digesters: noop,
+      livestockAnimals: async () => [
+        { id: 'a1', tag: 'COW-01', status: 'active' },
+        { id: 'a2', tag: 'COW-02', status: 'sold' },
+      ],
+      equipment: async () => [
+        { id: 'e1', code: 'TR-1', name: 'Tractor 1', category: 'tractor', status: 'operational' },
+        { id: 'e2', code: 'TR-2', name: 'Old Tractor', category: 'tractor', status: 'retired' },
+        { id: 'e3', code: 'SP-1', name: 'Sprayer', category: 'sprayer', status: 'operational' },
+        { id: 'e4', code: 'VH-1', name: 'Utility Truck', category: 'vehicle', status: 'operational' },
+      ],
+    }
+    const animals = await loadRows('animal', 'f1', from)
+    expect(animals).toEqual([{ id: 'a1', code: 'COW-01', name: 'COW-01' }])
+    const equip = await loadRows('equipment', 'f1', from)
+    expect(equip).toEqual([
+      { id: 'e1', code: 'TR-1', name: 'Tractor 1' },
+      { id: 'e4', code: 'VH-1', name: 'Utility Truck' },
+    ])
   })
 })
