@@ -269,6 +269,8 @@ class ContractTest {
         pairs.put("CrewWorker", com.bumi.agropastura.crews.CrewDtos.WorkerDto.class);
         pairs.put("AuditLogEntry", com.bumi.agropastura.audit.AuditLogDtos.AuditLogEntryDto.class);
         pairs.put("AuditLogPage", com.bumi.agropastura.audit.AuditLogDtos.AuditLogPageDto.class);
+        pairs.put("ComplianceConflictItem", com.bumi.agropastura.compliance.ComplianceDtos.ComplianceConflictDto.class);
+        pairs.put("ComplianceConflictsResponse", com.bumi.agropastura.compliance.ComplianceDtos.ComplianceConflictsResponseDto.class);
         pairs.put("OutboxEvent", com.bumi.agropastura.events.OutboxAdminDtos.OutboxEventDto.class);
         pairs.put("OutboxPage", com.bumi.agropastura.events.OutboxAdminDtos.OutboxPageDto.class);
         pairs.put("DiagnosticRun", com.bumi.agropastura.audit.AuditLogDtos.DiagnosticRunDto.class);
