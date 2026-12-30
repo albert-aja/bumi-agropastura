@@ -5343,4 +5343,48 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get mapPinEmpty => 'Tidak ada yang terbuka di lahan ini sekarang.';
+
+  @override
+  String get deviceHealthTitle => 'Kondisi perangkat';
+
+  @override
+  String get deviceHealthEmpty => 'Belum ada perangkat di kebun ini.';
+
+  @override
+  String get deviceServiceDue => 'Baterai perlu diservis';
+
+  @override
+  String get deviceSilent => 'Tidak mengirim data';
+
+  @override
+  String get deviceReporting => 'Mengirim data';
+
+  @override
+  String get deviceNeverSeen => 'Belum pernah terhubung';
+
+  @override
+  String get deviceSimulated => 'Simulasi';
+
+  @override
+  String deviceBatteryDays(int days) {
+    return 'Sisa sekitar $days hari';
+  }
+
+  @override
+  String get compareFarmsTitle => 'Bandingkan kebun';
+
+  @override
+  String get compareAlertsPer100Ha => 'Peringatan per 100 ha';
+
+  @override
+  String get compareWaterStress => 'Zona kekurangan air';
+
+  @override
+  String get compareSilentSensors => 'Sensor tidak mengirim data';
+
+  @override
+  String get compareCompleteness => 'Kelengkapan data air';
+
+  @override
+  String get compareLoadFailed => 'Perbandingan tidak bisa dimuat.';
 }

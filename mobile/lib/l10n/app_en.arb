@@ -1921,5 +1921,20 @@
   "mapPinsLayer": "Tasks & alerts",
   "mapPinsWithoutPlace": "{count} item(s) have no place on the map",
   "@mapPinsWithoutPlace": {"placeholders": {"count": {"type": "int"}}},
-  "mapPinEmpty": "Nothing is open on this field now."
+  "mapPinEmpty": "Nothing is open on this field now.",
+  "deviceHealthTitle": "Device health",
+  "deviceHealthEmpty": "No devices on this farm.",
+  "deviceServiceDue": "Battery service due",
+  "deviceSilent": "Not reporting",
+  "deviceReporting": "Reporting",
+  "deviceNeverSeen": "Never seen",
+  "deviceSimulated": "Simulated",
+  "deviceBatteryDays": "About {days} days left",
+  "@deviceBatteryDays": {"placeholders": {"days": {"type": "int"}}},
+  "compareFarmsTitle": "Compare farms",
+  "compareAlertsPer100Ha": "Alerts per 100 ha",
+  "compareWaterStress": "Zones short of water",
+  "compareSilentSensors": "Sensors not reporting",
+  "compareCompleteness": "Water data complete",
+  "compareLoadFailed": "Could not load the comparison."
 }
