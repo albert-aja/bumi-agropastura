@@ -1751,7 +1751,6 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 
 ### 3.4 Known Open Code Issues
 
-- **Web work-order lists stop at 200.** `api.workOrders` in the web client downloads one page, and the server returns at most 200, ordered by due date and including completed ones. On a farm with more than 200 work orders, newer open ones can be missing from the Work orders page, the daily view and the morning briefing.
 
 <a id="s-3-5"></a>
 
