@@ -335,100 +335,72 @@ public class FinanceService {
         return listBudgets(farmId, null).stream().filter(b -> budgetId.equals(b.id())).findFirst().orElseThrow();
     }
 
+    /** Bundled margin summary, budget variance, and crew rate gap count computed from one shared DB snapshot. */
+    public record FarmFinanceBundle(
+            FinanceMarginSummaryDto marginSummary,
+            List<BudgetVarianceDto> budgetVariance,
+            int labourIncompleteCount
+    ) {}
+
+    private record ExpenseRow(
+            LocalDate expenseDate,
+            String category,
+            String targetType,
+            UUID blockId,
+            UUID zoneId,
+            UUID batchId,
+            UUID groupId,
+            BigDecimal amountIdr
+    ) {}
+
+    private record InvIssueRow(
+            String referenceType,
+            UUID referenceId,
+            BigDecimal totalCostIdr,
+            Timestamp createdAt,
+            String itemCategory
+    ) {}
+
+    private record EquipmentLogRow(
+            String logType,
+            Timestamp observedAt,
+            BigDecimal costIdr
+    ) {}
+
+    private record HeadDeltaRow(LocalDate day, int delta) {}
+
     public List<BudgetVarianceDto> budgetVariance(UUID farmId, LocalDate from, LocalDate to) {
         validateRange(from, to);
         List<FarmBudgetDto> budgets = listBudgets(farmId, "active").stream()
                 .filter(b -> !b.periodEnd().isBefore(from) && !b.periodStart().isAfter(to))
                 .toList();
-        List<BudgetVarianceDto> out = new ArrayList<>();
-        for (FarmBudgetDto b : budgets) {
-            LocalDate pFrom = b.periodStart().isAfter(from) ? b.periodStart() : from;
-            LocalDate pTo = b.periodEnd().isBefore(to) ? b.periodEnd() : to;
-            BigDecimal known = BigDecimal.ZERO;
-            Set<String> missing = new LinkedHashSet<>();
-
-            // 1. Direct manual expenses matching category + target
-            StringBuilder expSql = new StringBuilder(
-                    "select coalesce(sum(amount_idr), 0) from current_farm_expenses"
-                            + " where farm_id = ? and expense_date between ? and ?");
-            List<Object> expArgs = new ArrayList<>(List.of(farmId, Date.valueOf(pFrom), Date.valueOf(pTo)));
-            if (!"all".equals(b.category())) { expSql.append(" and category = ?"); expArgs.add(b.category()); }
-            appendTargetFilter(expSql, expArgs, b.targetType(), b.blockId(), b.zoneId(), b.batchId(), b.groupId());
-            known = known.add(nz(jdbc.queryForObject(expSql.toString(), BigDecimal.class, expArgs.toArray())));
-
-            // 2. Stock issues (inv_ledger.movement_type = 'issue')
-            Timestamp tsFrom = Timestamp.from(pFrom.atStartOfDay().toInstant(ZoneOffset.UTC));
-            Timestamp tsTo = Timestamp.from(pTo.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC));
-            if (matchesInvCategory(b.category()) && !"block".equals(b.targetType()) && !"batch".equals(b.targetType())) {
-                StringBuilder invSql = new StringBuilder("""
-                        select coalesce(sum(l.total_cost_idr), 0) as known_cost,
-                               count(*) filter (where l.total_cost_idr is null) as unpriced
-                          from inv_ledger l
-                          join inv_items i on i.id = l.item_id
-                         where l.farm_id = ? and l.movement_type = 'issue'
-                           and l.created_at >= ? and l.created_at < ?
-                        """);
-                List<Object> invArgs = new ArrayList<>(List.of(farmId, tsFrom, tsTo));
-                if (!"all".equals(b.category())) {
-                    invSql.append(" and i.category = ?");
-                    invArgs.add(budgetToInvCategory(b.category()));
-                }
-                if ("zone".equals(b.targetType()) && b.zoneId() != null) {
-                    invSql.append(" and l.reference_type = 'zone' and l.reference_id = ?");
-                    invArgs.add(b.zoneId());
-                } else if ("herd".equals(b.targetType()) && b.groupId() != null) {
-                    invSql.append(" and l.reference_type = 'herd' and l.reference_id = ?");
-                    invArgs.add(b.groupId());
-                }
-                Map<String, Object> invRow = jdbc.queryForMap(invSql.toString(), invArgs.toArray());
-                known = known.add(nz((BigDecimal) invRow.get("known_cost")));
-                if (((Number) invRow.get("unpriced")).intValue() > 0) missing.add("unpriced_stock_issues");
-            }
-
-            // 3. Labour from CrewService (farm-level budgets only)
-            if ("farm".equals(b.targetType()) && ("labour".equals(b.category()) || "all".equals(b.category()))) {
-                EarningsSummaryDto earnings = crews.earnings(farmId, pFrom, pTo);
-                known = known.add(nz(earnings.knownTotalPayIdr()));
-                if (earnings.incompleteCount() > 0) missing.add("missing_worker_rates");
-            }
-
-            // 4. Equipment direct logs (inv_ledger_id is null avoids double-counting stock issues)
-            if ("farm".equals(b.targetType()) && ("fuel_energy".equals(b.category()) || "repairs".equals(b.category()) || "all".equals(b.category()))) {
-                String logFilter = "fuel_energy".equals(b.category()) ? "('fuel')"
-                        : "repairs".equals(b.category()) ? "('maintenance', 'repair')"
-                        : "('fuel', 'maintenance', 'repair')";
-                Map<String, Object> eqRow = jdbc.queryForMap(
-                        "select coalesce(sum(cost_idr), 0) as known_cost,"
-                                + " count(*) filter (where cost_idr is null) as unpriced"
-                                + " from equipment_logs"
-                                + " where farm_id = ? and inv_ledger_id is null"
-                                + " and log_type in " + logFilter
-                                + " and observed_at >= ? and observed_at < ?",
-                        farmId, tsFrom, tsTo);
-                known = known.add(nz((BigDecimal) eqRow.get("known_cost")));
-                if (((Number) eqRow.get("unpriced")).intValue() > 0) missing.add("unpriced_equipment_logs");
-            }
-
-            known = scale2(known);
-            boolean incomplete = !missing.isEmpty();
-            BigDecimal actual = incomplete ? null : known;
-            BigDecimal variance = incomplete ? null : b.plannedAmountIdr().subtract(actual);
-            BigDecimal utilPct = incomplete || b.plannedAmountIdr().signum() == 0
-                    ? null
-                    : actual.multiply(HUNDRED).divide(b.plannedAmountIdr(), 2, RoundingMode.HALF_UP);
-            boolean overBudget = !incomplete && actual.compareTo(b.plannedAmountIdr()) > 0;
-            out.add(new BudgetVarianceDto(
-                    b.id(), b.budgetCode(), b.name(), b.periodStart(), b.periodEnd(),
-                    b.category(), b.targetType(), b.targetLabel(),
-                    b.plannedAmountIdr(), known, actual, variance, utilPct,
-                    overBudget, incomplete, List.copyOf(missing)));
-        }
-        return out;
+        if (budgets.isEmpty()) return List.of();
+        Timestamp tsFrom = Timestamp.from(from.atStartOfDay().toInstant(ZoneOffset.UTC));
+        Timestamp tsTo = Timestamp.from(to.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC));
+        List<ExpenseRow> expenses = loadExpenseRows(farmId, from, to);
+        List<InvIssueRow> issues = loadInvIssueRows(farmId, tsFrom, tsTo);
+        List<EquipmentLogRow> eqLogs = loadEquipmentLogRows(farmId, tsFrom, tsTo);
+        CrewService.EarningsSnapshot crewSnap = crews.loadEarningsSnapshot(farmId, from, to);
+        return computeBudgetVariances(budgets, from, to, expenses, issues, eqLogs, crewSnap);
     }
 
     public FinanceMarginSummaryDto marginSummary(UUID farmId, UUID organizationId, LocalDate from, LocalDate to) {
+        return computeFarmFinance(farmId, organizationId, from, to, allocationPolicy(organizationId), false).marginSummary();
+    }
+
+    /**
+     * Computes margin summary and budget variance for one farm in a single pass with zero duplicate SQL queries.
+     * Callers aggregating multiple farms in one organization pass the shared {@code policy} loaded once.
+     */
+    public FarmFinanceBundle farmFinanceBundle(UUID farmId, UUID organizationId, LocalDate from, LocalDate to,
+                                               AllocationPolicyDto policy) {
+        return computeFarmFinance(farmId, organizationId, from, to,
+                policy != null ? policy : allocationPolicy(organizationId), true);
+    }
+
+    private FarmFinanceBundle computeFarmFinance(UUID farmId, UUID organizationId, LocalDate from, LocalDate to,
+                                                 AllocationPolicyDto policy, boolean includeBudgets) {
         validateRange(from, to);
-        AllocationPolicyDto policy = allocationPolicy(organizationId);
         Timestamp tsFrom = Timestamp.from(from.atStartOfDay().toInstant(ZoneOffset.UTC));
         Timestamp tsTo = Timestamp.from(to.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC));
 
@@ -470,15 +442,26 @@ public class FinanceService {
                     return null;
                 }, farmId);
 
-        // Load livestock herds
-        Map<UUID, UnitAccum> herds = new LinkedHashMap<>();
-        jdbc.query("select id, code, name, initial_head from animal_groups where farm_id = ? order by code",
-                (rs, i) -> {
-                    UUID groupId = rs.getObject("id", UUID.class);
-                    BigDecimal headDays = computeHeadDays(groupId, rs.getInt("initial_head"), from, to);
-                    herds.put(groupId, new UnitAccum("herd", groupId, rs.getString("code") + " · " + rs.getString("name"), headDays));
-                    return null;
+        // Load livestock herds and batch head-day events in a single query per farm
+        List<Object[]> herdRows = jdbc.query(
+                "select id, code, name, initial_head from animal_groups where farm_id = ? order by code",
+                (rs, i) -> new Object[]{
+                        rs.getObject("id", UUID.class),
+                        rs.getString("code") + " · " + rs.getString("name"),
+                        rs.getInt("initial_head")
                 }, farmId);
+        Map<UUID, List<HeadDeltaRow>> headEventsByGroup = herdRows.isEmpty()
+                ? Map.of()
+                : loadHeadEventsByGroup(farmId, to);
+        Map<UUID, UnitAccum> herds = new LinkedHashMap<>();
+        for (Object[] hr : herdRows) {
+            UUID groupId = (UUID) hr[0];
+            String label = (String) hr[1];
+            int initialHead = (Integer) hr[2];
+            BigDecimal headDays = computeHeadDaysFromEvents(
+                    headEventsByGroup.getOrDefault(groupId, List.of()), initialHead, from, to);
+            herds.put(groupId, new UnitAccum("herd", groupId, label, headDays));
+        }
 
         // Load output_kg from trace_lots for basis/cost-per-unit
         jdbc.query("""
@@ -498,41 +481,30 @@ public class FinanceService {
         Set<String> farmMissing = new LinkedHashSet<>();
         BigDecimal overheadPool = BigDecimal.ZERO;
 
-        // 1. Direct manual expenses
+        // 1. Direct manual expenses (loaded once, reused for budgets)
         BigDecimal expenseTotal = BigDecimal.ZERO;
-        List<Map<String, Object>> expenses = jdbc.queryForList("""
-                select target_type, zone_id, batch_id, group_id, amount_idr
-                  from current_farm_expenses
-                 where farm_id = ? and expense_date between ? and ?
-                """, farmId, Date.valueOf(from), Date.valueOf(to));
-        for (Map<String, Object> row : expenses) {
-            BigDecimal amt = nz((BigDecimal) row.get("amount_idr"));
+        List<ExpenseRow> expenses = loadExpenseRows(farmId, from, to);
+        for (ExpenseRow row : expenses) {
+            BigDecimal amt = nz(row.amountIdr());
             expenseTotal = expenseTotal.add(amt);
-            UUID batchId = (UUID) row.get("batch_id");
-            UUID zoneId = (UUID) row.get("zone_id");
-            UUID groupId = (UUID) row.get("group_id");
-            if (batchId != null && batches.containsKey(batchId)) {
-                batches.get(batchId).directCost = batches.get(batchId).directCost.add(amt);
-            } else if (zoneId != null && zoneToActiveBatch.containsKey(zoneId)) {
-                batches.get(zoneToActiveBatch.get(zoneId)).directCost = batches.get(zoneToActiveBatch.get(zoneId)).directCost.add(amt);
-            } else if (groupId != null && herds.containsKey(groupId)) {
-                herds.get(groupId).directCost = herds.get(groupId).directCost.add(amt);
+            if (row.batchId() != null && batches.containsKey(row.batchId())) {
+                batches.get(row.batchId()).directCost = batches.get(row.batchId()).directCost.add(amt);
+            } else if (row.zoneId() != null && zoneToActiveBatch.containsKey(row.zoneId())) {
+                batches.get(zoneToActiveBatch.get(row.zoneId())).directCost = batches.get(zoneToActiveBatch.get(row.zoneId())).directCost.add(amt);
+            } else if (row.groupId() != null && herds.containsKey(row.groupId())) {
+                herds.get(row.groupId()).directCost = herds.get(row.groupId()).directCost.add(amt);
             } else {
                 overheadPool = overheadPool.add(amt);
             }
         }
 
-        // 2. Inventory stock issues (movement_type = 'issue')
+        // 2. Inventory stock issues (movement_type = 'issue', joined with item category once for budgets)
         BigDecimal stockTotal = BigDecimal.ZERO;
-        List<Map<String, Object>> issues = jdbc.queryForList("""
-                select reference_type, reference_id, total_cost_idr
-                  from inv_ledger
-                 where farm_id = ? and movement_type = 'issue' and created_at >= ? and created_at < ?
-                """, farmId, tsFrom, tsTo);
-        for (Map<String, Object> row : issues) {
-            String refType = (String) row.get("reference_type");
-            UUID refId = (UUID) row.get("reference_id");
-            BigDecimal cost = (BigDecimal) row.get("total_cost_idr");
+        List<InvIssueRow> issues = loadInvIssueRows(farmId, tsFrom, tsTo);
+        for (InvIssueRow row : issues) {
+            String refType = row.referenceType();
+            UUID refId = row.referenceId();
+            BigDecimal cost = row.totalCostIdr();
             UnitAccum target = null;
             if ("zone".equals(refType) && refId != null && zoneToActiveBatch.containsKey(refId)) {
                 target = batches.get(zoneToActiveBatch.get(refId));
@@ -551,24 +523,23 @@ public class FinanceService {
             }
         }
 
-        // 3. Labour cost from CrewService
-        EarningsSummaryDto earnings = crews.earnings(farmId, from, to);
+        // 3. Labour cost from CrewService (loaded once, reused for budgets & manager dashboard)
+        CrewService.EarningsSnapshot crewSnap = crews.loadEarningsSnapshot(farmId, from, to);
+        EarningsSummaryDto earnings = crews.earningsForRange(crewSnap, from, to);
         BigDecimal labourTotal = nz(earnings.knownTotalPayIdr());
         overheadPool = overheadPool.add(labourTotal);
         if (earnings.incompleteCount() > 0) farmMissing.add("missing_worker_rates");
 
-        // 4. Equipment direct logs (inv_ledger_id is null prevents double counting)
-        Map<String, Object> eqRow = jdbc.queryForMap("""
-                select coalesce(sum(cost_idr), 0) as known_cost,
-                       count(*) filter (where cost_idr is null) as unpriced
-                  from equipment_logs
-                 where farm_id = ? and inv_ledger_id is null
-                   and log_type in ('fuel', 'maintenance', 'repair')
-                   and observed_at >= ? and observed_at < ?
-                """, farmId, tsFrom, tsTo);
-        BigDecimal equipmentTotal = nz((BigDecimal) eqRow.get("known_cost"));
+        // 4. Equipment direct logs (inv_ledger_id is null prevents double counting; loaded once for budgets)
+        List<EquipmentLogRow> eqLogs = loadEquipmentLogRows(farmId, tsFrom, tsTo);
+        BigDecimal equipmentTotal = BigDecimal.ZERO;
+        int unpricedEq = 0;
+        for (EquipmentLogRow row : eqLogs) {
+            if (row.costIdr() == null) unpricedEq++;
+            else equipmentTotal = equipmentTotal.add(row.costIdr());
+        }
         overheadPool = overheadPool.add(equipmentTotal);
-        if (((Number) eqRow.get("unpriced")).intValue() > 0) farmMissing.add("unpriced_equipment_logs");
+        if (unpricedEq > 0) farmMissing.add("unpriced_equipment_logs");
 
         // 5. Internal transfers (assign to destination unit without inflating farm total; exclude stock-moving transfers costed via inv_ledger)
         List<Map<String, Object>> transfers = jdbc.queryForList("""
@@ -695,11 +666,180 @@ public class FinanceService {
                 ? null
                 : margin.multiply(HUNDRED).divide(totalIncome, 2, RoundingMode.HALF_UP);
 
-        return new FinanceMarginSummaryDto(
+        FinanceMarginSummaryDto summary = new FinanceMarginSummaryDto(
                 from, to, policy.currency(), policy,
                 totalIncome, scale2(expenseTotal), scale2(stockTotal), scale2(labourTotal), scale2(equipmentTotal),
                 knownTotalCost, totalCost, margin, marginPct, farmIncomplete, List.copyOf(farmMissing),
                 batchDtos, herdDtos, aquaCohortDtos);
+
+        List<BudgetVarianceDto> variance = List.of();
+        if (includeBudgets) {
+            List<FarmBudgetDto> budgets = listBudgets(farmId, "active").stream()
+                    .filter(b -> !b.periodEnd().isBefore(from) && !b.periodStart().isAfter(to))
+                    .toList();
+            variance = computeBudgetVariances(budgets, from, to, expenses, issues, eqLogs, crewSnap);
+        }
+        return new FarmFinanceBundle(summary, variance, earnings.incompleteCount());
+    }
+
+    private List<BudgetVarianceDto> computeBudgetVariances(
+            List<FarmBudgetDto> budgets, LocalDate from, LocalDate to,
+            List<ExpenseRow> expenses, List<InvIssueRow> issues,
+            List<EquipmentLogRow> eqLogs, CrewService.EarningsSnapshot crewSnap) {
+        List<BudgetVarianceDto> out = new ArrayList<>(budgets.size());
+        for (FarmBudgetDto b : budgets) {
+            LocalDate pFrom = b.periodStart().isAfter(from) ? b.periodStart() : from;
+            LocalDate pTo = b.periodEnd().isBefore(to) ? b.periodEnd() : to;
+            BigDecimal known = BigDecimal.ZERO;
+            Set<String> missing = new LinkedHashSet<>();
+
+            // 1. Direct manual expenses matching category + target
+            for (ExpenseRow e : expenses) {
+                if (e.expenseDate().isBefore(pFrom) || e.expenseDate().isAfter(pTo)) continue;
+                if (!"all".equals(b.category()) && !Objects.equals(b.category(), e.category())) continue;
+                if (!matchesExpenseTarget(e, b.targetType(), b.blockId(), b.zoneId(), b.batchId(), b.groupId())) continue;
+                known = known.add(nz(e.amountIdr()));
+            }
+
+            // 2. Stock issues (inv_ledger.movement_type = 'issue')
+            Timestamp tsFrom = Timestamp.from(pFrom.atStartOfDay().toInstant(ZoneOffset.UTC));
+            Timestamp tsTo = Timestamp.from(pTo.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC));
+            if (matchesInvCategory(b.category()) && !"block".equals(b.targetType()) && !"batch".equals(b.targetType())) {
+                String wantedCat = "all".equals(b.category()) ? null : budgetToInvCategory(b.category());
+                int unpriced = 0;
+                for (InvIssueRow l : issues) {
+                    if (l.createdAt().before(tsFrom) || !l.createdAt().before(tsTo)) continue;
+                    if (wantedCat != null && !Objects.equals(wantedCat, l.itemCategory())) continue;
+                    if ("zone".equals(b.targetType()) && b.zoneId() != null) {
+                        if (!"zone".equals(l.referenceType()) || !b.zoneId().equals(l.referenceId())) continue;
+                    } else if ("herd".equals(b.targetType()) && b.groupId() != null) {
+                        if (!"herd".equals(l.referenceType()) || !b.groupId().equals(l.referenceId())) continue;
+                    }
+                    if (l.totalCostIdr() == null) unpriced++;
+                    else known = known.add(l.totalCostIdr());
+                }
+                if (unpriced > 0) missing.add("unpriced_stock_issues");
+            }
+
+            // 3. Labour from CrewService snapshot (farm-level budgets only)
+            if ("farm".equals(b.targetType()) && ("labour".equals(b.category()) || "all".equals(b.category()))) {
+                EarningsSummaryDto earnings = crews.earningsForRange(crewSnap, pFrom, pTo);
+                known = known.add(nz(earnings.knownTotalPayIdr()));
+                if (earnings.incompleteCount() > 0) missing.add("missing_worker_rates");
+            }
+
+            // 4. Equipment direct logs (inv_ledger_id is null avoids double-counting stock issues)
+            if ("farm".equals(b.targetType()) && ("fuel_energy".equals(b.category()) || "repairs".equals(b.category()) || "all".equals(b.category()))) {
+                int unpriced = 0;
+                for (EquipmentLogRow eq : eqLogs) {
+                    if (eq.observedAt().before(tsFrom) || !eq.observedAt().before(tsTo)) continue;
+                    if ("fuel_energy".equals(b.category()) && !"fuel".equals(eq.logType())) continue;
+                    if ("repairs".equals(b.category()) && !"maintenance".equals(eq.logType()) && !"repair".equals(eq.logType())) continue;
+                    if (eq.costIdr() == null) unpriced++;
+                    else known = known.add(eq.costIdr());
+                }
+                if (unpriced > 0) missing.add("unpriced_equipment_logs");
+            }
+
+            known = scale2(known);
+            boolean incomplete = !missing.isEmpty();
+            BigDecimal actual = incomplete ? null : known;
+            BigDecimal variance = incomplete ? null : b.plannedAmountIdr().subtract(actual);
+            BigDecimal utilPct = incomplete || b.plannedAmountIdr().signum() == 0
+                    ? null
+                    : actual.multiply(HUNDRED).divide(b.plannedAmountIdr(), 2, RoundingMode.HALF_UP);
+            boolean overBudget = !incomplete && actual.compareTo(b.plannedAmountIdr()) > 0;
+            out.add(new BudgetVarianceDto(
+                    b.id(), b.budgetCode(), b.name(), b.periodStart(), b.periodEnd(),
+                    b.category(), b.targetType(), b.targetLabel(),
+                    b.plannedAmountIdr(), known, actual, variance, utilPct,
+                    overBudget, incomplete, List.copyOf(missing)));
+        }
+        return out;
+    }
+
+    private List<ExpenseRow> loadExpenseRows(UUID farmId, LocalDate from, LocalDate to) {
+        return jdbc.query("""
+                select expense_date, category, target_type, block_id, zone_id, batch_id, group_id, amount_idr
+                  from current_farm_expenses
+                 where farm_id = ? and expense_date between ? and ?
+                """, (rs, i) -> new ExpenseRow(
+                rs.getObject("expense_date", LocalDate.class),
+                rs.getString("category"),
+                rs.getString("target_type"),
+                rs.getObject("block_id", UUID.class),
+                rs.getObject("zone_id", UUID.class),
+                rs.getObject("batch_id", UUID.class),
+                rs.getObject("group_id", UUID.class),
+                rs.getBigDecimal("amount_idr")), farmId, Date.valueOf(from), Date.valueOf(to));
+    }
+
+    private List<InvIssueRow> loadInvIssueRows(UUID farmId, Timestamp tsFrom, Timestamp tsTo) {
+        return jdbc.query("""
+                select l.reference_type, l.reference_id, l.total_cost_idr, l.created_at, i.category as item_category
+                  from inv_ledger l
+                  join inv_items i on i.id = l.item_id
+                 where l.farm_id = ? and l.movement_type = 'issue'
+                   and l.created_at >= ? and l.created_at < ?
+                """, (rs, i) -> new InvIssueRow(
+                rs.getString("reference_type"),
+                rs.getObject("reference_id", UUID.class),
+                rs.getBigDecimal("total_cost_idr"),
+                rs.getTimestamp("created_at"),
+                rs.getString("item_category")), farmId, tsFrom, tsTo);
+    }
+
+    private List<EquipmentLogRow> loadEquipmentLogRows(UUID farmId, Timestamp tsFrom, Timestamp tsTo) {
+        return jdbc.query("""
+                select log_type, observed_at, cost_idr
+                  from equipment_logs
+                 where farm_id = ? and inv_ledger_id is null
+                   and log_type in ('fuel', 'maintenance', 'repair')
+                   and observed_at >= ? and observed_at < ?
+                """, (rs, i) -> new EquipmentLogRow(
+                rs.getString("log_type"),
+                rs.getTimestamp("observed_at"),
+                rs.getBigDecimal("cost_idr")), farmId, tsFrom, tsTo);
+    }
+
+    private Map<UUID, List<HeadDeltaRow>> loadHeadEventsByGroup(UUID farmId, LocalDate to) {
+        Map<UUID, List<HeadDeltaRow>> map = new HashMap<>();
+        jdbc.query("""
+                select group_id, livestock_day(farm_id, observed_at) as d, coalesce(livestock_head_delta(livestock_events), 0) as delta
+                  from livestock_events
+                 where farm_id = ? and livestock_day(farm_id, observed_at) <= ?
+                 order by group_id, observed_at
+                """, rs -> {
+            UUID gid = rs.getObject("group_id", UUID.class);
+            LocalDate d = rs.getDate("d").toLocalDate();
+            int delta = rs.getInt("delta");
+            map.computeIfAbsent(gid, k -> new ArrayList<>()).add(new HeadDeltaRow(d, delta));
+        }, farmId, Date.valueOf(to));
+        return map;
+    }
+
+    private static BigDecimal computeHeadDaysFromEvents(List<HeadDeltaRow> events, int initialHead, LocalDate from, LocalDate to) {
+        int head = initialHead;
+        Map<LocalDate, Integer> deltas = new HashMap<>();
+        for (HeadDeltaRow ev : events) {
+            if (ev.day().isBefore(from)) head += ev.delta();
+            else deltas.merge(ev.day(), ev.delta(), Integer::sum);
+        }
+        long headDays = 0;
+        for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
+            head += deltas.getOrDefault(d, 0);
+            if (head > 0) headDays += head;
+        }
+        return BigDecimal.valueOf(headDays);
+    }
+
+    private static boolean matchesExpenseTarget(ExpenseRow e, String targetType,
+                                                UUID blockId, UUID zoneId, UUID batchId, UUID groupId) {
+        if ("block".equals(targetType) && blockId != null) return blockId.equals(e.blockId());
+        if ("zone".equals(targetType) && zoneId != null) return zoneId.equals(e.zoneId());
+        if ("batch".equals(targetType) && batchId != null) return batchId.equals(e.batchId());
+        if ("herd".equals(targetType) && groupId != null) return groupId.equals(e.groupId());
+        return true;
     }
 
     private void allocatePool(Collection<UnitAccum> units, BigDecimal pool, String basis, Set<String> farmMissing) {
@@ -742,29 +882,6 @@ public class FinanceService {
                 known, total, margin, marginPct, costPerUnit, incomplete, List.copyOf(u.missing));
     }
 
-    private BigDecimal computeHeadDays(UUID groupId, int initialHead, LocalDate from, LocalDate to) {
-        List<Map<String, Object>> events = jdbc.queryForList("""
-                select livestock_day(farm_id, observed_at) as d, coalesce(livestock_head_delta(livestock_events), 0) as delta
-                  from livestock_events
-                 where group_id = ? and livestock_day(farm_id, observed_at) <= ?
-                 order by observed_at
-                """, groupId, Date.valueOf(to));
-        int head = initialHead;
-        Map<LocalDate, Integer> deltas = new HashMap<>();
-        for (Map<String, Object> ev : events) {
-            LocalDate d = ((Date) ev.get("d")).toLocalDate();
-            int delta = ((Number) ev.get("delta")).intValue();
-            if (d.isBefore(from)) head += delta;
-            else deltas.merge(d, delta, Integer::sum);
-        }
-        long headDays = 0;
-        for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
-            head += deltas.getOrDefault(d, 0);
-            if (head > 0) headDays += head;
-        }
-        return BigDecimal.valueOf(headDays);
-    }
-
     private void validateTarget(UUID farmId, String targetType, UUID blockId, UUID zoneId, UUID batchId, UUID groupId) {
         switch (targetType) {
             case "farm" -> {
@@ -794,14 +911,6 @@ public class FinanceService {
             }
             default -> throw new IllegalArgumentException("unsupported targetType: " + targetType);
         }
-    }
-
-    private static void appendTargetFilter(StringBuilder sql, List<Object> args, String targetType,
-                                           UUID blockId, UUID zoneId, UUID batchId, UUID groupId) {
-        if ("block".equals(targetType) && blockId != null) { sql.append(" and block_id = ?"); args.add(blockId); }
-        else if ("zone".equals(targetType) && zoneId != null) { sql.append(" and zone_id = ?"); args.add(zoneId); }
-        else if ("batch".equals(targetType) && batchId != null) { sql.append(" and batch_id = ?"); args.add(batchId); }
-        else if ("herd".equals(targetType) && groupId != null) { sql.append(" and group_id = ?"); args.add(groupId); }
     }
 
     private static boolean matchesInvCategory(String budgetCategory) {

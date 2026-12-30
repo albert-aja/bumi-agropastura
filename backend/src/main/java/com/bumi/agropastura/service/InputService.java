@@ -136,6 +136,26 @@ public class InputService {
                 com.bumi.agropastura.dto.PageResponse.MAX_LIMIT, 0).items();
     }
 
+    /** Fetch plans matching any of the given statuses in one list query (no separate count query). */
+    public List<IrrigationPlanDto> plansByStatuses(UUID farmId, boolean upcoming, List<String> statuses) {
+        if (statuses == null || statuses.isEmpty()) return List.of();
+        var query = new LambdaQueryWrapper<IrrigationPlan>()
+                .eq(IrrigationPlan::getFarmId, farmId)
+                .in(IrrigationPlan::getStatus, statuses);
+        if (upcoming) {
+            LocalDate day = today(farmId);
+            query.ge(IrrigationPlan::getPlanDate, day)
+                    .orderByAsc(IrrigationPlan::getPlanDate, IrrigationPlan::getStartTime);
+        } else {
+            query.orderByDesc(IrrigationPlan::getPlanDate);
+        }
+        List<IrrigationPlan> rows = plans.selectList(query
+                .orderByDesc(IrrigationPlan::getCreatedAt)
+                .orderByDesc(IrrigationPlan::getId)
+                .last("limit " + com.bumi.agropastura.dto.PageResponse.MAX_LIMIT));
+        return toPlanDtos(farmId, rows);
+    }
+
     public com.bumi.agropastura.dto.PageResponse<IrrigationPlanDto> plansPage(
             UUID farmId, boolean upcoming, String status, int limit, int offset) {
         int safeLimit = com.bumi.agropastura.dto.PageResponse.clampLimit(limit);
@@ -164,12 +184,16 @@ public class InputService {
                 .orderByDesc(IrrigationPlan::getCreatedAt)
                 .orderByDesc(IrrigationPlan::getId)
                 .last("limit " + safeLimit + " offset " + safeOffset));
+        return com.bumi.agropastura.dto.PageResponse.of(toPlanDtos(farmId, rows), safeLimit, safeOffset, total);
+    }
+
+    private List<IrrigationPlanDto> toPlanDtos(UUID farmId, List<IrrigationPlan> rows) {
         Map<UUID, BigDecimal> zoneAreas = new java.util.HashMap<>();
         if (!rows.isEmpty()) {
             zones.selectList(new LambdaQueryWrapper<Zone>().eq(Zone::getFarmId, farmId))
                     .forEach(z -> zoneAreas.put(z.getId(), z.getAreaM2()));
         }
-        List<IrrigationPlanDto> items = rows.stream().map(p -> {
+        return rows.stream().map(p -> {
             BigDecimal area = zoneAreas.computeIfAbsent(p.getZoneId(), id -> {
                 Zone z = zones.selectById(id);
                 return z == null ? null : z.getAreaM2();
@@ -187,7 +211,6 @@ public class InputService {
                     p.getSupersededByPlanId(), p.getSupersededBy(), p.getSupersededAt(),
                     p.getReplaceReason(), candidates);
         }).toList();
-        return com.bumi.agropastura.dto.PageResponse.of(items, safeLimit, safeOffset, total);
     }
 
     public List<IrrigationEventDto> events(UUID farmId) {
