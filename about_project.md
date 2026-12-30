@@ -881,7 +881,7 @@ Farms maintain versioned, projected geospatial boundaries for estates, divisions
   - Pure-Java parsers and writers support **GeoJSON**, **KML**, **Shapefile (`.zip`)**, and **GeoPackage (`.gpkg`)** with CRS validation, topology self-intersection checks, and preview-before-commit staging.
   - Hydraulic network topology connects water sources through junctions/valves/manifolds (`hydraulic_nodes`) and directional pipe segments (`hydraulic_edges`) independently of mere polygon adjacency.
 - **API routes:** 47 endpoints under `/api/v1/farms/{farmId}/gis/*` (`GisController`, gated by `map` scope).
-- **Web & mobile surfaces:** Web **Map** view (`FarmMapView.tsx` orchestrating `MapToolbar.tsx`, `MapLayerPanel.tsx`, `MapDrawer.tsx`, `FeatureInspector.tsx`, `MeasureDrawToolbar.tsx`, `TrackerCard.tsx`, `ImportWizardModal.tsx`, `mapLayers.ts`, `useFarmMapData.ts`, `useFarmMapOverlays.ts`, `useMapDrawMeasure.ts`, and `useTrackerLayer.ts`, plus domain panels for hydraulics, terrain, satellite, and digital twin) and mobile `FarmMapScreen` (cached zone polygons and GPS location pin).
+- **Web & mobile surfaces:** Web **Map** view (`FarmMapView.tsx` orchestrating `MapToolbar.tsx`, `MapLayerPanel.tsx`, `MapDrawer.tsx`, `FeatureInspector.tsx`, `MeasureDrawToolbar.tsx`, `TrackerCard.tsx`, `ImportWizardModal.tsx`, `mapLayers.ts`, `useFarmMapData.ts`, `useFarmMapOverlays.ts`, `useMapDrawMeasure.ts`, and `useTrackerLayer.ts`, plus domain panels for hydraulics, terrain, satellite, and digital twin) and mobile `FarmMapScreen` (cached zone polygons, GPS location pin, and one pin per zone for its open alerts and work orders). A pin carries the number of items and the colour of the worst one, and opens a list of them. Field operators see only their own and unassigned work orders; supervisors and above see all. Items with no zone or no zone shape are counted on the zone list instead of being placed.
 
 </details>
 
@@ -1751,7 +1751,7 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 
 ### 3.4 Known Open Code Issues
 
-No open code defects are recorded.
+- **Phone work-order list stops at 200.** The phone downloads one page of work orders (`ApiClient.workOrders`), and the server returns at most 200, ordered by due date and including completed ones. On a farm with more than 200 work orders, newer open ones can be missing from the Tasks screen and from the map pins.
 
 <a id="s-3-5"></a>
 
@@ -1789,7 +1789,7 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 ### 4.2 Active Engineering Backlog
 
 #### Mobile Application
-- [ ] **Offline map packs, map pins & remaining mobile polish** `L`: downloadable per-farm offline vector/tile packs, alert and work-order pins on `FarmMapScreen`, compact device-health and farm-comparison screens, and bundled Plus Jakarta Sans / Fraunces fonts.
+- [ ] **Offline map packs & remaining mobile polish** `L`: downloadable per-farm offline vector/tile packs, compact device-health and farm-comparison screens, and bundled Plus Jakarta Sans / Fraunces fonts.
 - [ ] **End-to-end web & mobile flow suite** `L`: automated end-to-end daily-operations regression tests across web and Flutter 3.47+.
 
 #### Server, Data & IoT

@@ -5332,4 +5332,15 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get reportUnknownForm => 'Formulir tidak dikenal';
+
+  @override
+  String get mapPinsLayer => 'Tugas & peringatan';
+
+  @override
+  String mapPinsWithoutPlace(int count) {
+    return '$count item tidak punya lokasi di peta';
+  }
+
+  @override
+  String get mapPinEmpty => 'Tidak ada yang terbuka di lahan ini sekarang.';
 }

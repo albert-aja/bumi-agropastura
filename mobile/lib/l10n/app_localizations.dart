@@ -9616,6 +9616,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unknown form'**
   String get reportUnknownForm;
+
+  /// No description provided for @mapPinsLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks & alerts'**
+  String get mapPinsLayer;
+
+  /// No description provided for @mapPinsWithoutPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} item(s) have no place on the map'**
+  String mapPinsWithoutPlace(int count);
+
+  /// No description provided for @mapPinEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is open on this field now.'**
+  String get mapPinEmpty;
 }
 
 class _AppLocalizationsDelegate
