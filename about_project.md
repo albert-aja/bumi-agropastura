@@ -7,7 +7,7 @@
 | Part | Scope | Key Sections |
 |---|---|---|
 | [**1. System Overview, Architecture, Formulas & Schema**](#s-1) | Product purpose, invariants, stack, module/scope matrix, biological catalog, verified math, and migrations | [Roles](#s-1-1) · [Invariants](#s-1-2) · [Architecture](#s-1-3) · [Modules & Scopes](#s-1-4) · [Biological Catalog](#s-1-5) · [Formula Reference](#s-1-6) · [Migrations & Seeds](#s-1-7) |
-| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.46`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
+| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.49`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
 | [**3. Open Risks & Known Gaps**](#s-3) | Current scientific sign-offs, operational readiness items, server/UI gaps, open defects, and unverified hardware | [Agronomic Sign-Offs](#s-3-1) · [Operational Readiness](#s-3-2) · [Server/UI Gaps](#s-3-3) · [Known Open Issues](#s-3-4) · [Live Hardware & Services](#s-3-5) |
 | [**4. Todo List & Future Ideas**](#s-4) | Strictly unfinished engineering work, pre-pilot checklists, and unscheduled product ideas (`💡`) | [Pre-Pilot & Sign-Off](#s-4-1) · [Active Engineering Backlog](#s-4-2) · [Future Ideas (`💡`)](#s-4-3) |
 
@@ -1596,6 +1596,32 @@ Opt-in module for Black Soldier Fly (BSF) maggot waste-to-protein + frass and *J
 
 ---
 
+<a id="s-2-49"></a>
+
+### 2.49 Production Ops Hardening (`S8` / `R8`)
+
+Operational hardening covers mobile release signing templates and iOS backup exclusion, SQLCipher Podfile hygiene, cached Micrometer queue and telemetry-lag gauges, non-destructive PostgreSQL backup/restore verification tooling, and ops runbooks (`docs/ops/`). No schema changes or extra `@Scheduled` threads are introduced.
+
+<details>
+<summary>Technical detail</summary>
+
+- **Mobile Signing & Backup Exclusion (`S8`):**
+  - Root `.gitignore` and `mobile/android/.gitignore` block `key.properties`, `*.jks`, and `*.keystore`. Non-secret template `mobile/android/key.properties.example` pairs with the existing fail-closed signing guard in `mobile/android/app/build.gradle.kts` (`android/key.properties` or `BUMI_KEYSTORE_*`).
+  - `mobile/android/app/src/main/AndroidManifest.xml` enforces `android:allowBackup="false"`, `android:fullBackupContent="false"`, and `android:dataExtractionRules="@xml/data_extraction_rules"`, excluding all app data domains from cloud backup and device transfer.
+  - On iOS, `mobile/ios/Runner/AppDelegate.swift` registers the `com.bumi.agropastura/backup_exclusion` MethodChannel, which sets `URLResourceValues.isExcludedFromBackup = true` (`NSURLIsExcludedFromBackupKey`) on `bumi_agropastura.db` and its `-wal` / `-shm` sidecars while safely skipping missing files. `LocalDatabase.open` invokes the hook after opening the database (no-oping safely off iOS and in headless tests).
+  - `mobile/ios/Podfile` aligns `IPHONEOS_DEPLOYMENT_TARGET = 13.0`, defines `SQLITE_HAS_CODEC=1` for `sqflite_sqlcipher` / `SQLCipher`, and strips bare `-lsqlite3` / `-lsqlite3.0` linker flags when `SQLCipher` is present.
+- **Backend Operational Metrics & Health (`R8`):**
+  - `OperationalMetrics` registers on-demand Micrometer gauges backed by a short in-memory TTL cache (`bumi.ops.metrics-cache-ttl`, default `PT30S`) and stale-job cutoff (`bumi.ops.stale-job-after`, default `PT15M`) with zero `@Scheduled` methods: `bumi.jobs.backlog` across `calc_jobs`, `domain_events_outbox`, `spatial_processing_runs`, and `notification_deliveries`; `bumi.telemetry.active_devices`; `bumi.telemetry.ingestion_lag_seconds`; and `bumi.telemetry.aggregation_lag_seconds` (returning `-1` when no active devices or timestamps exist).
+  - `OperationalHealthIndicator` (`operational`) reuses the same cached snapshot and always reports `UP` (with `queueStatus`: `ok`, `degraded`, or `unavailable` in details) so background job failures alert monitoring without flapping `/actuator/health/readiness`.
+  - `application.yml` exposes `health,metrics` with `show-details: when-authorized`; `/actuator/health` and probes remain public (status-only) while `/actuator/metrics` stays JWT-authenticated under `SecurityConfig`.
+- **Backup & Restore Verification Drill & Runbooks:**
+  - `scripts/backup-restore-drill.sh` supports `SOURCE_DB_URL` or `--self-test` (via `scripts/scratch-db.sh`), takes a custom-format dump (`pg_dump --format=custom --no-owner --no-privileges`), restores it into an ephemeral `postgis/postgis:16-3.4` container, verifies row counts across `farms`, `zones`, `batches`, `calculation_runs`, `water_balance_snapshots`, `inv_ledger`, `anomaly_alerts`, and `trace_lots`, checks `pg_policies` count and `postgis_version()`, and cleans up via `trap`.
+  - Ops runbooks live under `docs/ops/`: `mobile-release-runbook.md`, `monitoring-alerting.md` (with Prometheus / Alertmanager rule templates), and `backup-restore-runbook.md` (RPO/RTO targets, encryption notes, and quarterly drill checklist).
+
+</details>
+
+---
+
 <a id="s-3"></a>
 
 ## 3. Open Risks & Known Gaps
@@ -1620,8 +1646,8 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 
 - **Default API database role (`S4`):** Non-superuser role `bumi_api` and `apply_api_policies()` are defined in `082` and `087`, but `bumi.security.db-rls-role` (`BUMI_DB_RLS_ROLE`) still defaults to blank in `application.yml`. A full browser and mobile sync smoke pass under `BUMI_DB_RLS_ROLE=bumi_api` is required before flipping the default on.
 - **Repair migration `096` on existing databases:** Any persistent environment migrated through `089`–`095` must apply `096_restore_run_input_ref_types.sql` so `run_input_refs_ref_type_check` permits `'fertilizer_nutrient_credit'`, `'block_nutrient_entry'`, and `'species_profile_version'`.
-- **Mobile release signing & iOS file-backup exclusion (`S8`):** Android release builds intentionally fail closed until a production keystore (`android/key.properties` or `BUMI_KEYSTORE_*`) is supplied. On iOS, `NSURLIsExcludedFromBackupKey` on `bumi_agropastura.db` and `Podfile` SQLCipher build verification remain open.
-- **CI/CD, backups & third-party terms (`R8`):** Automated CI pipelines, container deployment manifests, scheduled PostgreSQL and photo-storage backup/restore drills, and commercial terms review for Open-Meteo and Esri satellite tiles remain pre-launch prerequisites.
+- **Mobile release signing & iOS build verification (`S8`):** Android release builds intentionally fail closed until a production keystore (`android/key.properties` or `BUMI_KEYSTORE_*`) is provisioned. iOS `isExcludedFromBackup` MethodChannel and `Podfile` SQLCipher hardening are implemented ([§2.49](#s-2-49)), but macOS `pod install && flutter build ios --no-codesign` and on-device backup-attribute verification remain open.
+- **CI/CD, live backups, external alerting & third-party terms (`R8`):** Operational metrics (`OperationalMetrics` / `OperationalHealthIndicator`), `scripts/backup-restore-drill.sh`, and `docs/ops/` runbooks are implemented ([§2.49](#s-2-49)). Remaining pre-launch prerequisites include provisioning external Prometheus/Alertmanager scraping against `/actuator/metrics`, executing the backup drill against Docker/staging, automated CI pipelines, container deployment manifests, and commercial terms review for Open-Meteo and Esri satellite tiles.
 
 <a id="s-3-3"></a>
 
@@ -1662,8 +1688,8 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **Domain-expert sign-off on `PLACEHOLDER` parameters (`A1`)** `M`: agronomist, veterinarian, aquaculture specialist, refrigeration engineer, and finance review of the 36 `PLACEHOLDER` `calc_config_versions` seeds, Tier 2 crop/soil/species/product/cold-room profiles, `crop_agronomy_param_versions`, PMK/LSD vaccine schedule drafts, oil palm harvest tolerances, and `NULL` water-quality/density limits on global `aqua_profile_versions` ([§3.1](#s-3-1)).
 - [ ] **Manual browser + physical-phone smoke pass & `bumi_api` default flip (`S4`)** `M`: execute [docs/manual-field-test-checklist.md](docs/manual-field-test-checklist.md) against a database running `BUMI_DB_RLS_ROLE=bumi_api` (web module toggle, Audit Log, Zone diagnostics + `TraceDrawer`, fertilizer dispatch, offline mobile aquaculture reading + photo sync), then set `bumi_api` as the default in `application.yml`.
 - [ ] **Verify migration `096` on any pre-existing database** `S`: ensure `096_restore_run_input_ref_types.sql` is applied on any environment that ran `089`–`095`.
-- [ ] **Mobile release keystore & iOS SQLCipher/backup hardening (`S8`)** `S`: provision production Android signing credentials (`android/key.properties` / `BUMI_KEYSTORE_*`), set `NSURLIsExcludedFromBackupKey` on `bumi_agropastura.db`, and verify SQLCipher compilation via iOS `Podfile`.
-- [ ] **Monitoring & alerting (`R8`)** `M`: wire job-queue backlog metrics, failed-job alerts, and sensor-ingestion lag alerts on top of the Actuator health/readiness probes.
+- [ ] **Provision production Android keystore & verify iOS build on macOS (`S8`)** `S`: generate the production Android upload keystore and wire `key.properties` / CI `BUMI_KEYSTORE_*` secrets; run `pod install && flutter build ios --no-codesign` on macOS and confirm `NSURLIsExcludedFromBackupKey` on `bumi_agropastura.db` per `docs/ops/mobile-release-runbook.md`.
+- [ ] **Wire external monitoring & run Docker backup drill (`R8`)** `S`: connect Prometheus/Alertmanager (or Grafana) scraping and alert rules from `docs/ops/monitoring-alerting.md`, and run `scripts/backup-restore-drill.sh --self-test` (Docker running) plus a staging restore drill.
 - [ ] **CI/CD pipeline, deployment kit & backup drill** `M`: automated server, web, and Flutter 3.47+ builds on every push; container deployment templates and environment guide; configure private Supabase/S3 attachment storage in staging/production; scheduled PostgreSQL + photo backup and restore drill.
 - [ ] **External data & service provisioning** `S`: verify commercial Open-Meteo and Esri satellite imagery licensing, configure production NASA FIRMS map key, and connect Firebase/APNs push project and live MQTT broker.
 
