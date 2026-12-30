@@ -56,6 +56,8 @@ class ProfileScreen extends ConsumerWidget {
     'livestock_event' => l10n.fieldOpsLivestockSection,
     'equipment_log' => l10n.actionEquipment,
     consumptionType => l10n.actionConsumption,
+    fieldDrillSharingType => l10n.syncItemDrillSharing,
+    fieldDrillBadgesType => l10n.syncItemDrillBadges,
     _ => type,
   };
 
@@ -602,7 +604,9 @@ class ProfileScreen extends ConsumerWidget {
         const SizedBox(height: 8),
         Builder(
           builder: (context) {
-            final drills = getFieldDrills(l10n);
+            final drills = getFieldDrills(l10n)
+                .where((d) => d.pack == DrillPack.core)
+                .toList();
             final progress = ref.watch(drillProgressProvider);
             final earned = countEarnedBadges(
               progress,

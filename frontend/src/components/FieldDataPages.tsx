@@ -9,13 +9,14 @@ import type {
 import { fmtDate } from '../lib/locale'
 import { formatEnumLabel } from '../lib/format'
 import CrewsPanel from './CrewsPanel'
+import DrillReadinessPanel from './DrillReadiness'
 import { Badge, Button, Card, EmptyState, Notice, PageHeader, Pagination, SectionHeader, TableCard, useConfirm } from './ui'
 import EquipmentCostSection from './EquipmentCostSection'
 
 const failure = (e: unknown) => e instanceof Error ? e.message : String(e)
 const now = () => new Date().toISOString()
 
-type WorkTab = 'orders' | 'crews' | 'equipment' | 'livestock'
+type WorkTab = 'orders' | 'crews' | 'readiness' | 'equipment' | 'livestock'
 
 export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSummary[]; locale: Locale }) {
   const [ask, dialog] = useConfirm(locale)
@@ -103,15 +104,16 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
       <PageHeader title={t(locale, 'work.heading')} />
       {error && <Notice tone="error">{error}</Notice>}
       <div className="segmented mb-4" role="group" aria-label={t(locale, 'work.heading')}>
-        {(['orders', ...(canManage ? ['crews' as const] : []), 'equipment', 'livestock'] as const).map((value) => (
+        {(['orders', ...(canManage ? ['crews' as const, 'readiness' as const] : []), 'equipment', 'livestock'] as const).map((value) => (
           <button key={value} type="button" className={tab === value ? 'on' : ''} aria-pressed={tab === value}
             onClick={() => setTab(value)}>
-            {t(locale, value === 'orders' ? 'work.orders' : value === 'crews' ? 'work.crews' : value === 'equipment' ? 'work.equipment' : 'nav.livestock')}
+            {t(locale, value === 'orders' ? 'work.orders' : value === 'crews' ? 'work.crews' : value === 'readiness' ? 'work.readiness' : value === 'equipment' ? 'work.equipment' : 'nav.livestock')}
           </button>
         ))}
       </div>
 
       {tab === 'crews' && canManage && <CrewsPanel farm={farm} zones={zones} locale={locale} />}
+      {tab === 'readiness' && canManage && <DrillReadinessPanel farmId={farm.id} locale={locale} />}
 
       {tab === 'orders' && <>
         {canManage && <Card>

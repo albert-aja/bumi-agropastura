@@ -28,7 +28,9 @@ ConflictPolicy policyForRecordType(String recordType) => switch (recordType) {
   'irrigation_line_attribute' ||
   'power_limit' ||
   'power_load' ||
-  'internal_transfer' => ConflictPolicy.appendOnly,
+  'internal_transfer' ||
+  'field_drill_sharing' ||
+  'field_drill_badges' => ConflictPolicy.appendOnly,
   'task_completion' || 'alert_action' => ConflictPolicy.serverFsm,
   'consumption_intent' || 'inventory_reservation' => ConflictPolicy.stockLedger,
   'animal_movement' || 'harvest_release' => ConflictPolicy.biosecurityGate,
@@ -46,6 +48,8 @@ const powerLimitType = 'power_limit';
 const powerLoadType = 'power_load';
 const reservationType = 'inventory_reservation';
 const internalTransferType = 'internal_transfer';
+const fieldDrillSharingType = 'field_drill_sharing';
+const fieldDrillBadgesType = 'field_drill_badges';
 
 /// Conflict detail when the server may or may not have taken the stock; the app translates it.
 const stockUnconfirmed = 'STOCK_UNCONFIRMED';

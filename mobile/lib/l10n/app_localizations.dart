@@ -8674,6 +8674,882 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Display name saved.'**
   String get profileNameSaved;
+
+  /// No description provided for @fcPostHarvestSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Post-harvest guides'**
+  String get fcPostHarvestSectionTitle;
+
+  /// No description provided for @fcPostHarvestSopsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'How-to steps'**
+  String get fcPostHarvestSopsLabel;
+
+  /// No description provided for @fcPostHarvestVisualLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What to look for'**
+  String get fcPostHarvestVisualLabel;
+
+  /// No description provided for @fcSopCocoaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cocoa fermentation'**
+  String get fcSopCocoaTitle;
+
+  /// No description provided for @fcSopCocoaStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Use ripe, healthy pods and remove placenta and spoiled beans.'**
+  String get fcSopCocoaStep1;
+
+  /// No description provided for @fcSopCocoaStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill a clean box with drain holes and cover it.'**
+  String get fcSopCocoaStep2;
+
+  /// No description provided for @fcSopCocoaStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the whole mass on the farm\'s schedule, moving outside beans to the middle.'**
+  String get fcSopCocoaStep3;
+
+  /// No description provided for @fcSopCocoaStep4.
+  ///
+  /// In en, this message translates to:
+  /// **'Check by cutting sample beans, then dry at once.'**
+  String get fcSopCocoaStep4;
+
+  /// No description provided for @fcSopCocoaWatchOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not mix beans from different days in one box.'**
+  String get fcSopCocoaWatchOut;
+
+  /// No description provided for @fcSopCoffeeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Coffee fermentation'**
+  String get fcSopCoffeeTitle;
+
+  /// No description provided for @fcSopCoffeeStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort out unripe and floating cherries.'**
+  String get fcSopCoffeeStep1;
+
+  /// No description provided for @fcSopCoffeeStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Pulp on the day of picking.'**
+  String get fcSopCoffeeStep2;
+
+  /// No description provided for @fcSopCoffeeStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Ferment in clean water or a clean tank until the slippery layer rubs off.'**
+  String get fcSopCoffeeStep3;
+
+  /// No description provided for @fcSopCoffeeStep4.
+  ///
+  /// In en, this message translates to:
+  /// **'Wash well and dry in a thin layer.'**
+  String get fcSopCoffeeStep4;
+
+  /// No description provided for @fcSopCoffeeWatchOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not leave it overnight unchecked; too long gives a sour taste.'**
+  String get fcSopCoffeeWatchOut;
+
+  /// No description provided for @fcSopPaddyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paddy drying'**
+  String get fcSopPaddyTitle;
+
+  /// No description provided for @fcSopPaddyStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Thresh soon after cutting.'**
+  String get fcSopPaddyStep1;
+
+  /// No description provided for @fcSopPaddyStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Spread evenly on a clean mat or floor.'**
+  String get fcSopPaddyStep2;
+
+  /// No description provided for @fcSopPaddyStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Stir often and cover before rain.'**
+  String get fcSopPaddyStep3;
+
+  /// No description provided for @fcSopPaddyStep4.
+  ///
+  /// In en, this message translates to:
+  /// **'Measure several samples with a meter before storing.'**
+  String get fcSopPaddyStep4;
+
+  /// No description provided for @fcSopPaddyWatchOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not judge dryness by hand feel alone or store warm grain.'**
+  String get fcSopPaddyWatchOut;
+
+  /// No description provided for @fcSopCarcassTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Carcass chilling'**
+  String get fcSopCarcassTitle;
+
+  /// No description provided for @fcSopCarcassStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Wash hands and tools and keep the carcass off the floor.'**
+  String get fcSopCarcassStep1;
+
+  /// No description provided for @fcSopCarcassStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Move it to the chiller without delay.'**
+  String get fcSopCarcassStep2;
+
+  /// No description provided for @fcSopCarcassStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Hang with space between carcasses.'**
+  String get fcSopCarcassStep3;
+
+  /// No description provided for @fcSopCarcassStep4.
+  ///
+  /// In en, this message translates to:
+  /// **'Record the time and temperature against the farm\'s limit.'**
+  String get fcSopCarcassStep4;
+
+  /// No description provided for @fcSopCarcassWatchOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not load warm carcasses against cold ones.'**
+  String get fcSopCarcassWatchOut;
+
+  /// No description provided for @fcSopCompostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Compost turning'**
+  String get fcSopCompostTitle;
+
+  /// No description provided for @fcSopCompostStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Measure temperature deep in several places.'**
+  String get fcSopCompostStep1;
+
+  /// No description provided for @fcSopCompostStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Do the squeeze test for moisture.'**
+  String get fcSopCompostStep2;
+
+  /// No description provided for @fcSopCompostStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn so the outside goes to the middle.'**
+  String get fcSopCompostStep3;
+
+  /// No description provided for @fcSopCompostStep4.
+  ///
+  /// In en, this message translates to:
+  /// **'Record the date, temperature and smell.'**
+  String get fcSopCompostStep4;
+
+  /// No description provided for @fcSopCompostWatchOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not measure only the surface, or call it ready because it looks dark.'**
+  String get fcSopCompostWatchOut;
+
+  /// No description provided for @fcGuideCocoaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cocoa cut test'**
+  String get fcGuideCocoaTitle;
+
+  /// No description provided for @fcGuideCocoaSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Visual check after fermentation. Does not replace grading.'**
+  String get fcGuideCocoaSubtitle;
+
+  /// No description provided for @fcGuideCocoaR1See.
+  ///
+  /// In en, this message translates to:
+  /// **'Slate grey and solid'**
+  String get fcGuideCocoaR1See;
+
+  /// No description provided for @fcGuideCocoaR1Do.
+  ///
+  /// In en, this message translates to:
+  /// **'Under-fermented, tell the supervisor.'**
+  String get fcGuideCocoaR1Do;
+
+  /// No description provided for @fcGuideCocoaR2See.
+  ///
+  /// In en, this message translates to:
+  /// **'Mostly violet'**
+  String get fcGuideCocoaR2See;
+
+  /// No description provided for @fcGuideCocoaR2Do.
+  ///
+  /// In en, this message translates to:
+  /// **'Partly fermented, keep checking.'**
+  String get fcGuideCocoaR2Do;
+
+  /// No description provided for @fcGuideCocoaR3See.
+  ///
+  /// In en, this message translates to:
+  /// **'Brown with open cracks'**
+  String get fcGuideCocoaR3See;
+
+  /// No description provided for @fcGuideCocoaR3Do.
+  ///
+  /// In en, this message translates to:
+  /// **'Well fermented, go to drying.'**
+  String get fcGuideCocoaR3Do;
+
+  /// No description provided for @fcGuideCocoaR4See.
+  ///
+  /// In en, this message translates to:
+  /// **'Very dark with a bad smell'**
+  String get fcGuideCocoaR4See;
+
+  /// No description provided for @fcGuideCocoaR4Do.
+  ///
+  /// In en, this message translates to:
+  /// **'Over-fermented, keep separate.'**
+  String get fcGuideCocoaR4Do;
+
+  /// No description provided for @fcGuidePaddyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paddy dryness check'**
+  String get fcGuidePaddyTitle;
+
+  /// No description provided for @fcGuidePaddySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Visual check before storage. Confirm with a moisture meter.'**
+  String get fcGuidePaddySubtitle;
+
+  /// No description provided for @fcGuidePaddyR1See.
+  ///
+  /// In en, this message translates to:
+  /// **'Green, chalky grain'**
+  String get fcGuidePaddyR1See;
+
+  /// No description provided for @fcGuidePaddyR1Do.
+  ///
+  /// In en, this message translates to:
+  /// **'Not mature, keep separate.'**
+  String get fcGuidePaddyR1Do;
+
+  /// No description provided for @fcGuidePaddyR2See.
+  ///
+  /// In en, this message translates to:
+  /// **'Bends or dents when bitten'**
+  String get fcGuidePaddyR2See;
+
+  /// No description provided for @fcGuidePaddyR2Do.
+  ///
+  /// In en, this message translates to:
+  /// **'Still wet, keep drying.'**
+  String get fcGuidePaddyR2Do;
+
+  /// No description provided for @fcGuidePaddyR3See.
+  ///
+  /// In en, this message translates to:
+  /// **'Breaks cleanly'**
+  String get fcGuidePaddyR3See;
+
+  /// No description provided for @fcGuidePaddyR3Do.
+  ///
+  /// In en, this message translates to:
+  /// **'May be ready, confirm with a meter.'**
+  String get fcGuidePaddyR3Do;
+
+  /// No description provided for @fcGuidePaddyR4See.
+  ///
+  /// In en, this message translates to:
+  /// **'Musty or discoloured'**
+  String get fcGuidePaddyR4See;
+
+  /// No description provided for @fcGuidePaddyR4Do.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep separate, tell the supervisor.'**
+  String get fcGuidePaddyR4Do;
+
+  /// No description provided for @fcGuideCarcassTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Carcass surface check'**
+  String get fcGuideCarcassTitle;
+
+  /// No description provided for @fcGuideCarcassSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Visual check only. Does not replace meat inspection.'**
+  String get fcGuideCarcassSubtitle;
+
+  /// No description provided for @fcGuideCarcassR1See.
+  ///
+  /// In en, this message translates to:
+  /// **'Dry surface, normal smell'**
+  String get fcGuideCarcassR1See;
+
+  /// No description provided for @fcGuideCarcassR1Do.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue and record.'**
+  String get fcGuideCarcassR1Do;
+
+  /// No description provided for @fcGuideCarcassR2See.
+  ///
+  /// In en, this message translates to:
+  /// **'Wet or dripping surface'**
+  String get fcGuideCarcassR2See;
+
+  /// No description provided for @fcGuideCarcassR2Do.
+  ///
+  /// In en, this message translates to:
+  /// **'Check spacing and airflow.'**
+  String get fcGuideCarcassR2Do;
+
+  /// No description provided for @fcGuideCarcassR3See.
+  ///
+  /// In en, this message translates to:
+  /// **'Dirt or hair visible'**
+  String get fcGuideCarcassR3See;
+
+  /// No description provided for @fcGuideCarcassR3Do.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold, tell the supervisor.'**
+  String get fcGuideCarcassR3Do;
+
+  /// No description provided for @fcGuideCarcassR4See.
+  ///
+  /// In en, this message translates to:
+  /// **'Sticky surface, green colour or bad smell'**
+  String get fcGuideCarcassR4See;
+
+  /// No description provided for @fcGuideCarcassR4Do.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold, do not sell, call the authorised inspector.'**
+  String get fcGuideCarcassR4Do;
+
+  /// No description provided for @fcGuideCompostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Compost squeeze test'**
+  String get fcGuideCompostTitle;
+
+  /// No description provided for @fcGuideCompostSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick moisture check when turning a pile.'**
+  String get fcGuideCompostSubtitle;
+
+  /// No description provided for @fcGuideCompostR1See.
+  ///
+  /// In en, this message translates to:
+  /// **'Crumbles, no moisture'**
+  String get fcGuideCompostR1See;
+
+  /// No description provided for @fcGuideCompostR1Do.
+  ///
+  /// In en, this message translates to:
+  /// **'Too dry.'**
+  String get fcGuideCompostR1Do;
+
+  /// No description provided for @fcGuideCompostR2See.
+  ///
+  /// In en, this message translates to:
+  /// **'Holds shape with a few drops'**
+  String get fcGuideCompostR2See;
+
+  /// No description provided for @fcGuideCompostR2Do.
+  ///
+  /// In en, this message translates to:
+  /// **'Suitable.'**
+  String get fcGuideCompostR2Do;
+
+  /// No description provided for @fcGuideCompostR3See.
+  ///
+  /// In en, this message translates to:
+  /// **'Water runs out'**
+  String get fcGuideCompostR3See;
+
+  /// No description provided for @fcGuideCompostR3Do.
+  ///
+  /// In en, this message translates to:
+  /// **'Too wet, add dry material and turn.'**
+  String get fcGuideCompostR3Do;
+
+  /// No description provided for @fcGuideCompostR4See.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotten or ammonia smell'**
+  String get fcGuideCompostR4See;
+
+  /// No description provided for @fcGuideCompostR4Do.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn and tell the supervisor.'**
+  String get fcGuideCompostR4Do;
+
+  /// No description provided for @fdPostHarvestSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Post-harvest'**
+  String get fdPostHarvestSection;
+
+  /// No description provided for @fdD7Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Cocoa & Coffee Fermentation'**
+  String get fdD7Title;
+
+  /// No description provided for @fdD7Badge.
+  ///
+  /// In en, this message translates to:
+  /// **'Fermentation Pro'**
+  String get fdD7Badge;
+
+  /// No description provided for @fdD7Q1.
+  ///
+  /// In en, this message translates to:
+  /// **'Why turn the cocoa box?'**
+  String get fdD7Q1;
+
+  /// No description provided for @fdD7Q1A.
+  ///
+  /// In en, this message translates to:
+  /// **'To dry the beans inside'**
+  String get fdD7Q1A;
+
+  /// No description provided for @fdD7Q1B.
+  ///
+  /// In en, this message translates to:
+  /// **'So all beans ferment evenly.'**
+  String get fdD7Q1B;
+
+  /// No description provided for @fdD7Q1C.
+  ///
+  /// In en, this message translates to:
+  /// **'To cool them right away'**
+  String get fdD7Q1C;
+
+  /// No description provided for @fdD7Q1Why.
+  ///
+  /// In en, this message translates to:
+  /// **'Turning moves outer beans to the middle so the whole batch ferments evenly.'**
+  String get fdD7Q1Why;
+
+  /// No description provided for @fdD7Q2.
+  ///
+  /// In en, this message translates to:
+  /// **'New beans arrive tomorrow?'**
+  String get fdD7Q2;
+
+  /// No description provided for @fdD7Q2A.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a separate box.'**
+  String get fdD7Q2A;
+
+  /// No description provided for @fdD7Q2B.
+  ///
+  /// In en, this message translates to:
+  /// **'Pour them on top of the current batch'**
+  String get fdD7Q2B;
+
+  /// No description provided for @fdD7Q2C.
+  ///
+  /// In en, this message translates to:
+  /// **'Mix them in while turning'**
+  String get fdD7Q2C;
+
+  /// No description provided for @fdD7Q2Why.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixing beans from different days gives uneven fermentation.'**
+  String get fdD7Q2Why;
+
+  /// No description provided for @fdD7Q3.
+  ///
+  /// In en, this message translates to:
+  /// **'When is coffee ready to wash?'**
+  String get fdD7Q3;
+
+  /// No description provided for @fdD7Q3A.
+  ///
+  /// In en, this message translates to:
+  /// **'As soon as the cherries are pulped'**
+  String get fdD7Q3A;
+
+  /// No description provided for @fdD7Q3B.
+  ///
+  /// In en, this message translates to:
+  /// **'When the tank smells sour'**
+  String get fdD7Q3B;
+
+  /// No description provided for @fdD7Q3C.
+  ///
+  /// In en, this message translates to:
+  /// **'When the slippery layer rubs off.'**
+  String get fdD7Q3C;
+
+  /// No description provided for @fdD7Q3Why.
+  ///
+  /// In en, this message translates to:
+  /// **'Wash well once the slippery layer comes off cleanly; waiting too long gives a sour taste.'**
+  String get fdD7Q3Why;
+
+  /// No description provided for @fdD8Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Paddy Drying'**
+  String get fdD8Title;
+
+  /// No description provided for @fdD8Badge.
+  ///
+  /// In en, this message translates to:
+  /// **'Dry Grain Pro'**
+  String get fdD8Badge;
+
+  /// No description provided for @fdD8Q1.
+  ///
+  /// In en, this message translates to:
+  /// **'Rain is coming?'**
+  String get fdD8Q1;
+
+  /// No description provided for @fdD8Q1A.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover the grain now.'**
+  String get fdD8Q1A;
+
+  /// No description provided for @fdD8Q1B.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait until the rain starts'**
+  String get fdD8Q1B;
+
+  /// No description provided for @fdD8Q1C.
+  ///
+  /// In en, this message translates to:
+  /// **'Spread the grain thinner'**
+  String get fdD8Q1C;
+
+  /// No description provided for @fdD8Q1Why.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover early so wet grain does not spoil or need extra drying.'**
+  String get fdD8Q1Why;
+
+  /// No description provided for @fdD8Q2.
+  ///
+  /// In en, this message translates to:
+  /// **'How do you confirm dryness?'**
+  String get fdD8Q2;
+
+  /// No description provided for @fdD8Q2A.
+  ///
+  /// In en, this message translates to:
+  /// **'Judge by hand feel alone'**
+  String get fdD8Q2A;
+
+  /// No description provided for @fdD8Q2B.
+  ///
+  /// In en, this message translates to:
+  /// **'Check only the sunny edge'**
+  String get fdD8Q2B;
+
+  /// No description provided for @fdD8Q2C.
+  ///
+  /// In en, this message translates to:
+  /// **'Meter readings from several samples.'**
+  String get fdD8Q2C;
+
+  /// No description provided for @fdD8Q2Why.
+  ///
+  /// In en, this message translates to:
+  /// **'Several meter readings give a reliable picture before storage.'**
+  String get fdD8Q2Why;
+
+  /// No description provided for @fdD8Q3.
+  ///
+  /// In en, this message translates to:
+  /// **'Meter not available?'**
+  String get fdD8Q3;
+
+  /// No description provided for @fdD8Q3A.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter zero so the form saves'**
+  String get fdD8Q3A;
+
+  /// No description provided for @fdD8Q3B.
+  ///
+  /// In en, this message translates to:
+  /// **'Record it as not measured; do not guess.'**
+  String get fdD8Q3B;
+
+  /// No description provided for @fdD8Q3C.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimate the value from feel'**
+  String get fdD8Q3C;
+
+  /// No description provided for @fdD8Q3Why.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave missing measurements blank so nobody mistakes a guess for a real reading.'**
+  String get fdD8Q3Why;
+
+  /// No description provided for @fdD9Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Carcass Chilling'**
+  String get fdD9Title;
+
+  /// No description provided for @fdD9Badge.
+  ///
+  /// In en, this message translates to:
+  /// **'Cold Chain Care'**
+  String get fdD9Badge;
+
+  /// No description provided for @fdD9Q1.
+  ///
+  /// In en, this message translates to:
+  /// **'Where does a warm carcass go?'**
+  String get fdD9Q1;
+
+  /// No description provided for @fdD9Q1A.
+  ///
+  /// In en, this message translates to:
+  /// **'Stacked tightly against a cold carcass'**
+  String get fdD9Q1A;
+
+  /// No description provided for @fdD9Q1B.
+  ///
+  /// In en, this message translates to:
+  /// **'On the floor to cool down first'**
+  String get fdD9Q1B;
+
+  /// No description provided for @fdD9Q1C.
+  ///
+  /// In en, this message translates to:
+  /// **'In the chiller with space around it.'**
+  String get fdD9Q1C;
+
+  /// No description provided for @fdD9Q1Why.
+  ///
+  /// In en, this message translates to:
+  /// **'Hanging with space around each carcass keeps airflow moving and avoids warming cold meat.'**
+  String get fdD9Q1Why;
+
+  /// No description provided for @fdD9Q2.
+  ///
+  /// In en, this message translates to:
+  /// **'The temperature is above the farm\'s limit?'**
+  String get fdD9Q2;
+
+  /// No description provided for @fdD9Q2A.
+  ///
+  /// In en, this message translates to:
+  /// **'Record it and tell the supervisor now.'**
+  String get fdD9Q2A;
+
+  /// No description provided for @fdD9Q2B.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait until the next shift to mention it'**
+  String get fdD9Q2B;
+
+  /// No description provided for @fdD9Q2C.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore it if the door feels cool'**
+  String get fdD9Q2C;
+
+  /// No description provided for @fdD9Q2Why.
+  ///
+  /// In en, this message translates to:
+  /// **'Report high temperatures promptly so the supervisor can check the chiller against farm rules.'**
+  String get fdD9Q2Why;
+
+  /// No description provided for @fdD9Q3.
+  ///
+  /// In en, this message translates to:
+  /// **'A carcass smells bad?'**
+  String get fdD9Q3;
+
+  /// No description provided for @fdD9Q3A.
+  ///
+  /// In en, this message translates to:
+  /// **'Rinse it and send it for sale'**
+  String get fdD9Q3A;
+
+  /// No description provided for @fdD9Q3B.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold it and call the authorised inspector.'**
+  String get fdD9Q3B;
+
+  /// No description provided for @fdD9Q3C.
+  ///
+  /// In en, this message translates to:
+  /// **'Move it to the back of the chiller'**
+  String get fdD9Q3C;
+
+  /// No description provided for @fdD9Q3Why.
+  ///
+  /// In en, this message translates to:
+  /// **'Only an authorised inspector may clear a carcass with an abnormal smell.'**
+  String get fdD9Q3Why;
+
+  /// No description provided for @fdD10Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Compost Turning'**
+  String get fdD10Title;
+
+  /// No description provided for @fdD10Badge.
+  ///
+  /// In en, this message translates to:
+  /// **'Compost Care'**
+  String get fdD10Badge;
+
+  /// No description provided for @fdD10Q1.
+  ///
+  /// In en, this message translates to:
+  /// **'Where do you measure temperature?'**
+  String get fdD10Q1;
+
+  /// No description provided for @fdD10Q1A.
+  ///
+  /// In en, this message translates to:
+  /// **'On the top surface only'**
+  String get fdD10Q1A;
+
+  /// No description provided for @fdD10Q1B.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep, in several places.'**
+  String get fdD10Q1B;
+
+  /// No description provided for @fdD10Q1C.
+  ///
+  /// In en, this message translates to:
+  /// **'Beside the base of the pile'**
+  String get fdD10Q1C;
+
+  /// No description provided for @fdD10Q1Why.
+  ///
+  /// In en, this message translates to:
+  /// **'The surface cools fastest; deep spots show how the pile is really working.'**
+  String get fdD10Q1Why;
+
+  /// No description provided for @fdD10Q2.
+  ///
+  /// In en, this message translates to:
+  /// **'Water runs out when squeezed?'**
+  String get fdD10Q2;
+
+  /// No description provided for @fdD10Q2A.
+  ///
+  /// In en, this message translates to:
+  /// **'Add dry material and turn.'**
+  String get fdD10Q2A;
+
+  /// No description provided for @fdD10Q2B.
+  ///
+  /// In en, this message translates to:
+  /// **'Sprinkle more water on top'**
+  String get fdD10Q2B;
+
+  /// No description provided for @fdD10Q2C.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover tightly and leave alone'**
+  String get fdD10Q2C;
+
+  /// No description provided for @fdD10Q2Why.
+  ///
+  /// In en, this message translates to:
+  /// **'Too much water blocks air and causes bad smells; dry material restores balance.'**
+  String get fdD10Q2Why;
+
+  /// No description provided for @fdD10Q3.
+  ///
+  /// In en, this message translates to:
+  /// **'The pile looks dark?'**
+  String get fdD10Q3;
+
+  /// No description provided for @fdD10Q3A.
+  ///
+  /// In en, this message translates to:
+  /// **'Bag it immediately as finished'**
+  String get fdD10Q3A;
+
+  /// No description provided for @fdD10Q3B.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip recording temperature and smell'**
+  String get fdD10Q3B;
+
+  /// No description provided for @fdD10Q3C.
+  ///
+  /// In en, this message translates to:
+  /// **'Still wait for the quality check.'**
+  String get fdD10Q3C;
+
+  /// No description provided for @fdD10Q3Why.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark colour alone does not confirm compost is ready; wait for the farm\'s quality check.'**
+  String get fdD10Q3Why;
+
+  /// No description provided for @fdShareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share my badges with my supervisor'**
+  String get fdShareTitle;
+
+  /// No description provided for @fdShareBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Off by default. Only earned badges and the last practice date are shared for this farm, never scores. Turn it off to delete them.'**
+  String get fdShareBody;
+
+  /// No description provided for @syncItemDrillSharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Badge sharing setting'**
+  String get syncItemDrillSharing;
+
+  /// No description provided for @syncItemDrillBadges.
+  ///
+  /// In en, this message translates to:
+  /// **'Field Drill badges'**
+  String get syncItemDrillBadges;
 }
 
 class _AppLocalizationsDelegate

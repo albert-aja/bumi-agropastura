@@ -13,6 +13,8 @@ import 'package:uuid/uuid.dart';
 import '../../core/db/local_database.dart';
 import '../../core/sync/attachment_uploader.dart';
 import '../../core/sync/sync_engine.dart';
+export '../../core/sync/sync_engine.dart'
+    show fieldDrillBadgesType, fieldDrillSharingType;
 import '../../core/sync/sync_steps.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../home/today_logic.dart';
@@ -843,6 +845,24 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     'work_order:new',
     '/work-orders',
     body,
+    extra: {'holdOnRefusal': false},
+  );
+
+  /// Queues an opt-in Field Drill badge sharing toggle for the active farm.
+  Future<void> queueDrillSharing(bool enabled) => _enqueue(
+    fieldDrillSharingType,
+    'field_drills',
+    '/field-drills/sharing',
+    {'enabled': enabled},
+    extra: {'holdOnRefusal': false},
+  );
+
+  /// Queues earned Field Drill badges for upload (only stored if sharing is on).
+  Future<void> queueDrillBadges(List<Map<String, Object?>> badges) => _enqueue(
+    fieldDrillBadgesType,
+    'field_drills',
+    '/field-drills/badges',
+    {'badges': badges},
     extra: {'holdOnRefusal': false},
   );
 

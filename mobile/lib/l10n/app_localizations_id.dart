@@ -4824,4 +4824,478 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get profileNameSaved => 'Nama tampilan disimpan.';
+
+  @override
+  String get fcPostHarvestSectionTitle => 'Panduan pascapanen';
+
+  @override
+  String get fcPostHarvestSopsLabel => 'Langkah kerja';
+
+  @override
+  String get fcPostHarvestVisualLabel => 'Yang perlu dilihat';
+
+  @override
+  String get fcSopCocoaTitle => 'Fermentasi kakao';
+
+  @override
+  String get fcSopCocoaStep1 =>
+      'Gunakan buah matang dan sehat, lalu buang plasenta dan biji rusak.';
+
+  @override
+  String get fcSopCocoaStep2 =>
+      'Isi kotak bersih berlubang drainase lalu tutup.';
+
+  @override
+  String get fcSopCocoaStep3 =>
+      'Balik seluruh tumpukan sesuai jadwal kebun, pindahkan biji luar ke tengah.';
+
+  @override
+  String get fcSopCocoaStep4 =>
+      'Periksa dengan membelah biji contoh, lalu segera jemur.';
+
+  @override
+  String get fcSopCocoaWatchOut =>
+      'Jangan mencampur biji dari hari yang berbeda dalam satu kotak.';
+
+  @override
+  String get fcSopCoffeeTitle => 'Fermentasi kopi';
+
+  @override
+  String get fcSopCoffeeStep1 => 'Pisahkan ceri mentah dan yang mengapung.';
+
+  @override
+  String get fcSopCoffeeStep2 => 'Kupas kulit buah pada hari pemetikan.';
+
+  @override
+  String get fcSopCoffeeStep3 =>
+      'Fermentasi dalam air bersih atau bak bersih sampai lapisan licin hilang saat digosok.';
+
+  @override
+  String get fcSopCoffeeStep4 => 'Cuci bersih lalu jemur dalam lapisan tipis.';
+
+  @override
+  String get fcSopCoffeeWatchOut =>
+      'Jangan dibiarkan semalaman tanpa diperiksa; terlalu lama membuat rasa asam.';
+
+  @override
+  String get fcSopPaddyTitle => 'Penjemuran padi';
+
+  @override
+  String get fcSopPaddyStep1 => 'Rontokkan segera setelah dipotong.';
+
+  @override
+  String get fcSopPaddyStep2 =>
+      'Hampar merata di terpal atau lantai jemur yang bersih.';
+
+  @override
+  String get fcSopPaddyStep3 => 'Aduk sering dan tutup sebelum hujan.';
+
+  @override
+  String get fcSopPaddyStep4 =>
+      'Ukur beberapa contoh dengan alat ukur kadar air sebelum disimpan.';
+
+  @override
+  String get fcSopPaddyWatchOut =>
+      'Jangan menilai kekeringan hanya dengan perasaan tangan atau menyimpan gabah hangat.';
+
+  @override
+  String get fcSopCarcassTitle => 'Pendinginan karkas';
+
+  @override
+  String get fcSopCarcassStep1 =>
+      'Cuci tangan dan alat, dan jauhkan karkas dari lantai.';
+
+  @override
+  String get fcSopCarcassStep2 => 'Pindahkan ke ruang pendingin tanpa menunda.';
+
+  @override
+  String get fcSopCarcassStep3 => 'Gantung dengan jarak antar karkas.';
+
+  @override
+  String get fcSopCarcassStep4 =>
+      'Catat waktu dan suhu dibandingkan batas kebun.';
+
+  @override
+  String get fcSopCarcassWatchOut =>
+      'Jangan meletakkan karkas hangat menempel pada yang dingin.';
+
+  @override
+  String get fcSopCompostTitle => 'Pembalikan kompos';
+
+  @override
+  String get fcSopCompostStep1 =>
+      'Ukur suhu jauh di dalam tumpukan pada beberapa titik.';
+
+  @override
+  String get fcSopCompostStep2 =>
+      'Lakukan uji peras untuk memeriksa kelembapan.';
+
+  @override
+  String get fcSopCompostStep3 => 'Balik agar bagian luar pindah ke tengah.';
+
+  @override
+  String get fcSopCompostStep4 => 'Catat tanggal, suhu, dan bau.';
+
+  @override
+  String get fcSopCompostWatchOut =>
+      'Jangan mengukur permukaan saja, atau menganggap siap hanya karena tampak gelap.';
+
+  @override
+  String get fcGuideCocoaTitle => 'Uji belah kakao';
+
+  @override
+  String get fcGuideCocoaSubtitle =>
+      'Pemeriksaan visual setelah fermentasi. Tidak menggantikan pengujian mutu.';
+
+  @override
+  String get fcGuideCocoaR1See => 'Abu-abu gelap dan padat';
+
+  @override
+  String get fcGuideCocoaR1Do => 'Kurang terfermentasi, beri tahu pengawas.';
+
+  @override
+  String get fcGuideCocoaR2See => 'Sebagian besar ungu';
+
+  @override
+  String get fcGuideCocoaR2Do => 'Terfermentasi sebagian, terus periksa.';
+
+  @override
+  String get fcGuideCocoaR3See => 'Cokelat dengan retakan terbuka';
+
+  @override
+  String get fcGuideCocoaR3Do => 'Terfermentasi baik, lanjut penjemuran.';
+
+  @override
+  String get fcGuideCocoaR4See => 'Sangat gelap dengan bau tidak sedap';
+
+  @override
+  String get fcGuideCocoaR4Do => 'Terfermentasi berlebih, pisahkan.';
+
+  @override
+  String get fcGuidePaddyTitle => 'Pemeriksaan kering padi';
+
+  @override
+  String get fcGuidePaddySubtitle =>
+      'Pemeriksaan visual sebelum simpan. Pastikan dengan alat ukur kadar air.';
+
+  @override
+  String get fcGuidePaddyR1See => 'Hijau dan berkapur';
+
+  @override
+  String get fcGuidePaddyR1Do => 'Belum tua, pisahkan.';
+
+  @override
+  String get fcGuidePaddyR2See => 'Melengkung atau penyok saat digigit';
+
+  @override
+  String get fcGuidePaddyR2Do => 'Masih basah, lanjut jemur.';
+
+  @override
+  String get fcGuidePaddyR3See => 'Patah bersih';
+
+  @override
+  String get fcGuidePaddyR3Do => 'Mungkin siap, pastikan dengan alat ukur.';
+
+  @override
+  String get fcGuidePaddyR4See => 'Apek atau berubah warna';
+
+  @override
+  String get fcGuidePaddyR4Do => 'Pisahkan, beri tahu pengawas.';
+
+  @override
+  String get fcGuideCarcassTitle => 'Pemeriksaan permukaan karkas';
+
+  @override
+  String get fcGuideCarcassSubtitle =>
+      'Pemeriksaan visual saja. Tidak menggantikan pemeriksaan daging.';
+
+  @override
+  String get fcGuideCarcassR1See => 'Permukaan kering, bau normal';
+
+  @override
+  String get fcGuideCarcassR1Do => 'Lanjutkan dan catat.';
+
+  @override
+  String get fcGuideCarcassR2See => 'Permukaan basah atau menetes';
+
+  @override
+  String get fcGuideCarcassR2Do => 'Periksa jarak dan aliran udara.';
+
+  @override
+  String get fcGuideCarcassR3See => 'Terlihat kotoran atau bulu';
+
+  @override
+  String get fcGuideCarcassR3Do => 'Tahan, beri tahu pengawas.';
+
+  @override
+  String get fcGuideCarcassR4See =>
+      'Permukaan lengket, warna kehijauan, atau bau busuk';
+
+  @override
+  String get fcGuideCarcassR4Do =>
+      'Tahan, jangan dijual, panggil petugas pemeriksa berwenang.';
+
+  @override
+  String get fcGuideCompostTitle => 'Uji peras kompos';
+
+  @override
+  String get fcGuideCompostSubtitle =>
+      'Pemeriksaan cepat kelembapan saat membalik tumpukan.';
+
+  @override
+  String get fcGuideCompostR1See => 'Hancur, tidak ada air';
+
+  @override
+  String get fcGuideCompostR1Do => 'Terlalu kering.';
+
+  @override
+  String get fcGuideCompostR2See => 'Menjaga bentuk dengan beberapa tetes';
+
+  @override
+  String get fcGuideCompostR2Do => 'Sesuai.';
+
+  @override
+  String get fcGuideCompostR3See => 'Air mengalir keluar';
+
+  @override
+  String get fcGuideCompostR3Do =>
+      'Terlalu basah, tambah bahan kering dan balik.';
+
+  @override
+  String get fcGuideCompostR4See => 'Bau busuk atau amonia';
+
+  @override
+  String get fcGuideCompostR4Do => 'Balik dan beri tahu pengawas.';
+
+  @override
+  String get fdPostHarvestSection => 'Pascapanen';
+
+  @override
+  String get fdD7Title => 'Fermentasi Kakao & Kopi';
+
+  @override
+  String get fdD7Badge => 'Ahli Fermentasi';
+
+  @override
+  String get fdD7Q1 => 'Mengapa kotak kakao perlu dibalik?';
+
+  @override
+  String get fdD7Q1A => 'Agar biji cepat kering di dalam';
+
+  @override
+  String get fdD7Q1B => 'Agar semua biji terfermentasi merata.';
+
+  @override
+  String get fdD7Q1C => 'Agar langsung menjadi dingin';
+
+  @override
+  String get fdD7Q1Why =>
+      'Pembalikan memindahkan biji luar ke tengah supaya seluruh tumpukan terfermentasi merata.';
+
+  @override
+  String get fdD7Q2 => 'Ada biji baru datang besok?';
+
+  @override
+  String get fdD7Q2A => 'Gunakan kotak terpisah.';
+
+  @override
+  String get fdD7Q2B => 'Tuang di atas tumpukan sekarang';
+
+  @override
+  String get fdD7Q2C => 'Campurkan saat membalik';
+
+  @override
+  String get fdD7Q2Why =>
+      'Mencampur biji dari hari berbeda membuat fermentasi tidak merata.';
+
+  @override
+  String get fdD7Q3 => 'Kapan kopi siap dicuci?';
+
+  @override
+  String get fdD7Q3A => 'Segera setelah kulit buah dikupas';
+
+  @override
+  String get fdD7Q3B => 'Saat bak mulai berbau asam';
+
+  @override
+  String get fdD7Q3C => 'Saat lapisan licin hilang saat digosok.';
+
+  @override
+  String get fdD7Q3Why =>
+      'Cuci bersih begitu lapisan licin mudah lepas; menunggu terlalu lama menimbulkan rasa asam.';
+
+  @override
+  String get fdD8Title => 'Penjemuran Padi';
+
+  @override
+  String get fdD8Badge => 'Ahli Jemur Padi';
+
+  @override
+  String get fdD8Q1 => 'Hujan mulai mendekat?';
+
+  @override
+  String get fdD8Q1A => 'Tutup gabah sekarang.';
+
+  @override
+  String get fdD8Q1B => 'Tunggu sampai hujan turun';
+
+  @override
+  String get fdD8Q1C => 'Hampar gabah lebih tipis';
+
+  @override
+  String get fdD8Q1Why =>
+      'Tutup lebih awal agar gabah tidak basah, rusak, atau butuh jemur ulang.';
+
+  @override
+  String get fdD8Q2 => 'Bagaimana memastikan gabah sudah kering?';
+
+  @override
+  String get fdD8Q2A => 'Menilai dengan perasaan tangan saja';
+
+  @override
+  String get fdD8Q2B => 'Memeriksa pinggir yang paling panas saja';
+
+  @override
+  String get fdD8Q2C => 'Pembacaan alat ukur dari beberapa contoh.';
+
+  @override
+  String get fdD8Q2Why =>
+      'Beberapa pembacaan alat ukur memberi gambaran lebih tepat sebelum simpan.';
+
+  @override
+  String get fdD8Q3 => 'Alat ukur tidak tersedia?';
+
+  @override
+  String get fdD8Q3A => 'Isi nol supaya catatan bisa disimpan';
+
+  @override
+  String get fdD8Q3B => 'Catat belum diukur; jangan menebak.';
+
+  @override
+  String get fdD8Q3C => 'Perkirakan angkanya dari sentuhan';
+
+  @override
+  String get fdD8Q3Why =>
+      'Biarkan data yang belum diukur tetap kosong agar tebakan tidak dianggap angka asli.';
+
+  @override
+  String get fdD9Title => 'Pendinginan Karkas';
+
+  @override
+  String get fdD9Badge => 'Peduli Rantai Dingin';
+
+  @override
+  String get fdD9Q1 => 'Di mana karkas hangat diletakkan?';
+
+  @override
+  String get fdD9Q1A => 'Dirapatkan menempel karkas dingin';
+
+  @override
+  String get fdD9Q1B => 'Di lantai dulu supaya mendingin';
+
+  @override
+  String get fdD9Q1C => 'Di ruang pendingin dengan jarak di sekitarnya.';
+
+  @override
+  String get fdD9Q1Why =>
+      'Menggantung dengan jarak menjaga aliran udara dan tidak memanaskan karkas dingin.';
+
+  @override
+  String get fdD9Q2 => 'Suhu melebihi batas kebun?';
+
+  @override
+  String get fdD9Q2A => 'Catat dan segera beri tahu pengawas.';
+
+  @override
+  String get fdD9Q2B => 'Tunggu pergantian shift berikutnya';
+
+  @override
+  String get fdD9Q2C => 'Abaikan selama pintu terasa sejuk';
+
+  @override
+  String get fdD9Q2Why =>
+      'Laporkan suhu tinggi segera supaya pengawas dapat memeriksa ruang pendingin sesuai aturan kebun.';
+
+  @override
+  String get fdD9Q3 => 'Ada karkas berbau busuk?';
+
+  @override
+  String get fdD9Q3A => 'Bilas lalu lanjutkan untuk dijual';
+
+  @override
+  String get fdD9Q3B => 'Tahan dan panggil petugas pemeriksa berwenang.';
+
+  @override
+  String get fdD9Q3C => 'Pindahkan ke bagian belakang pendingin';
+
+  @override
+  String get fdD9Q3Why =>
+      'Hanya petugas pemeriksa berwenang yang boleh menilai karkas dengan bau tidak normal.';
+
+  @override
+  String get fdD10Title => 'Pembalikan Kompos';
+
+  @override
+  String get fdD10Badge => 'Peduli Kompos';
+
+  @override
+  String get fdD10Q1 => 'Di mana suhu kompos diukur?';
+
+  @override
+  String get fdD10Q1A => 'Di permukaan atas saja';
+
+  @override
+  String get fdD10Q1B => 'Jauh di dalam, pada beberapa titik.';
+
+  @override
+  String get fdD10Q1C => 'Di samping dasar tumpukan';
+
+  @override
+  String get fdD10Q1Why =>
+      'Permukaan paling cepat dingin; titik dalam menunjukkan proses tumpukan sebenarnya.';
+
+  @override
+  String get fdD10Q2 => 'Air mengalir keluar saat diperas?';
+
+  @override
+  String get fdD10Q2A => 'Tambah bahan kering dan balik.';
+
+  @override
+  String get fdD10Q2B => 'Siram air tambahan di atasnya';
+
+  @override
+  String get fdD10Q2C => 'Tutup rapat dan biarkan saja';
+
+  @override
+  String get fdD10Q2Why =>
+      'Air berlebih menutup jalan udara dan memicu bau busuk; bahan kering menyeimbangkan kembali.';
+
+  @override
+  String get fdD10Q3 => 'Tumpukan sudah tampak gelap?';
+
+  @override
+  String get fdD10Q3A => 'Langsung kemas sebagai kompos jadi';
+
+  @override
+  String get fdD10Q3B => 'Lewati pencatatan suhu dan bau';
+
+  @override
+  String get fdD10Q3C => 'Tetap tunggu pemeriksaan mutu.';
+
+  @override
+  String get fdD10Q3Why =>
+      'Warna gelap saja belum tentu menandakan siap; tunggu pemeriksaan mutu kebun.';
+
+  @override
+  String get fdShareTitle => 'Bagikan lencana saya ke supervisor';
+
+  @override
+  String get fdShareBody =>
+      'Awalnya nonaktif. Hanya lencana yang diraih dan tanggal latihan terakhir yang dibagikan untuk kebun ini, bukan nilai. Matikan untuk menghapusnya.';
+
+  @override
+  String get syncItemDrillSharing => 'Pengaturan berbagi lencana';
+
+  @override
+  String get syncItemDrillBadges => 'Lencana Latihan Lapangan';
 }
