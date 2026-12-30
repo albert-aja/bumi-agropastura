@@ -1685,6 +1685,24 @@ Provides a read-only single-page Asset Passport across backend, web, and mobile 
 
 ---
 
+<a id="s-2-53"></a>
+
+### §2.53 90-Day Pre-Season Input & Demand Forecaster (Agri-MRP Lite)
+
+Projects 30, 90, or 180 days of upcoming fertilizer, feed, vaccine dose, and seedling/fingerling demand against available unheld, non-expired inventory stock so managers can spot procurement shortfalls before local supply tightens. Strictly read-only and advisory: zero purchase orders, zero stock mutations, zero actuator controls, and zero payment execution.
+
+<details><summary>Technical detail</summary>
+
+- **Backend (`inventory/`):** Read-only `GET /api/v1/farms/{farmId}/inventory/mrp-forecast?horizonDays=90` (`horizonDays` clamped `30..180`) in `InventoryController`, backed by `MrpForecastService` and `MrpForecastDtos` with zero SQL migrations. Gated by `FarmAccessGuard` (`supervisor+`, `inventory` scope) and `org_module_configs.inventory`. Disabled organization modules (`crop_plantation`, `livestock`, `aquaculture`) are omitted cleanly.
+- **Bounded Set-Based Queries & Zero-vs-Missing Integrity:** Aggregates available unheld, non-expired stock (`not inv_lot_blocked(lot_id)` and `expires_on >= farmToday`) minus active `inv_reservations`, separate `heldQty`, and latest `inv_ledger.unit_cost_idr` in a single CTE. Four streams cover: (1) active `block_nutrient_plans` minus applied `purchased_input` entries and `fertilizer_nutrient_credits` surfaced as `unlinked` elemental/oxide N/P/K demand; (2) `lvs_ration_plans` × current head count (with `0` head flagged `insufficient_data`) and `aqua_cohorts` (`uses_feed = true`, skipping bivalves/macroalgae) using `aqua.growth@1` weight-band percentages (`isPlaceholder = true` when placeholder config is active); (3) vaccine doses reusing `VaccinationService.due(farmId)` matched against `lvs_vaccine_schedules.inv_item_id` and true unheld stock; (4) `replanting_plans` vs `nursery_batches`, planned crop `batches` (`insufficient_data` where seed count is unset), and planned `aqua_cohorts` `initial_count` (`unlinked`). Unknown or unlinked quantities remain `null` (rendered as `—`).
+- **Financial Masking:** `estimatedShortfallCost` and `estimatedTotalShortfallCost` are strictly `null` below `manager` or when `ag_business` is disabled.
+- **Web UI (`MrpForecastPanel.tsx`):** Added as a `90-Day Forecast (MRP)` tab inside `InventoryPanel.tsx` (`supervisor+`), featuring horizon switching (`30d` / `90d` / `180d`), category filter chips, a `Shortfalls only` toggle, KPI summary cards (procurement cost hidden below `manager`), responsive `<640px` stacked cards, `Held: X` hints, placeholder tags, `tabular-nums`, formula-injection-safe UTF-8 CSV export via `downloadCsv`, and 100% EN/ID parity in `frontend/src/i18n/{en,id}.ts`.
+- **Contract Parity:** `MrpForecast` and `MrpDemandLine` are registered in `ContractTest.java` and mirrored in `frontend/src/types/api.ts` and `frontend/src/api/client.ts`.
+
+</details>
+
+---
+
 <a id="s-3"></a>
 
 ## 3. Open Risks & Known Gaps
@@ -1786,7 +1804,6 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 
 - [ ] 💡 **Mobile spray-window badges & hourly wash-off window** `S`: show the web spray/fertilizer timing badges on the mobile Today weather strip (needs wind added to the cached `WeatherDay`), and add hourly forecast sync if a sub-6-hour wash-off window is wanted.
 - [ ] 💡 **Biosecurity gate & visitor log (`health_biosecurity`)** `M`: give the `health_biosecurity` switch an append-only gate check-in workflow (offline mobile + QR scan for feed trucks, buyers, and visitors logging vehicle plate, wheel-dip/disinfection check, and prior farm visited to reduce PMK/ASF/WSSV transmission risk; operational log only, non-diagnostic).
-- [ ] 💡 **90-day pre-season input & demand forecaster (Agri-MRP lite)** `M`: project 90–180 days of fertilizer, feed, vaccine dose, and seedling/fingerling demand from active and planned batches, herds, and cohorts using pinned `*_profile_versions` against warehouse stock to surface procurement shortfalls early.
 - [ ] 💡 **Automatic cycle post-mortem scorecard** `M`: when a crop batch, livestock flock, or aquaculture cohort closes (`harvested`), generate an immutable comparison of planned vs realized duration, yield/survival, FCR, unit cost, and top alerts to inform next-cycle `*_profile_versions` tuning.
 - [ ] 💡 **Contract farming & livestock caretaking (*kemitraan*: *inti–plasma* & *titip ternak / gaduhan*)** `L`: support partner-operated blocks, herds, and ponds (`ownership_mode`, `partner_id` -> `com_counterparties`), tracking input advances (*saprodi*, DOC, feed, vet supplies) netted against harvest buybacks (*inti–plasma*) or offspring/profit splits (*titip ternak / gaduhan*) strictly as management settlement records with zero payment execution.
 
