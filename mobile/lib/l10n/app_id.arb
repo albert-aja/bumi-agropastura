@@ -1380,6 +1380,12 @@
       "count": { "type": "String" }
     }
   },
+  "vaccinationDemandBadge": "30 hari ke depan: butuh {count} dosis",
+  "@vaccinationDemandBadge": {
+    "placeholders": {
+      "count": { "type": "String" }
+    }
+  },
   "uiLoading": "Memuat...",
   "alertDetailTitle": "Detail Peringatan",
   "alertDetailFirstSeen": "Pertama terlihat: {date}",

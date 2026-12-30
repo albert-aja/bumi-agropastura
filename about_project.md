@@ -1092,6 +1092,7 @@ Veterinary visits, medications, quarantine holds, and herd/animal vaccination sc
   - `VaccineRules` computes first-dose and booster due dates per species (including starter PMK and LSD schedule templates marked `PLACEHOLDER` pending veterinary confirmation), supports supervisor postponements with reason codes, and runs hourly `VaccinationAlerts` checks.
 - **API routes:** `/api/v1/farms/{farmId}/health/*` (`HealthController`) and 9 endpoints under `/api/v1/farms/{farmId}/vaccinations/*` (`VaccinationController`).
 - **Web & mobile surfaces:** Vaccination schedules, due list, shot recorder, and vet health tabs in Web **Livestock**; mobile `VaccinationDueScreen` and withdrawal conflict banners.
+- **Bulk select & 30-day dose forecast:** Web due list and mobile `VaccinationDueScreen` offer "Select all" over the actionable rows (not up to date, not postponed) of one herd/disease/dose group so a whole batch is recorded in one shot. `GET /api/v1/farms/{farmId}/livestock/vaccinations/demand-forecast?days=30` (`VaccinationService.demandForecast`, horizon clamped 1–90) sums remaining doses per disease from due rows falling inside the horizon and compares them with unheld stock of the schedule-linked `inv_items` item; diseases with no linked item return null available/shortfall (unlinked, never 0). Web shows per-disease demand badges; mobile caches the total need and total shortfall with the due list on sync and shows them as chips, hidden on older servers that lack the endpoint.
 
 </details>
 
@@ -1740,7 +1741,6 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 
 #### Crops, Oil Palm, Biogas, Livestock & Aquaculture Ideas
 - [ ] 💡 **Advisory photo FFB ripeness check** `L`: advisory-only camera oil palm FFB ripeness helper (no autonomous grading overrides).
-- [ ] 💡 **Vaccination bulk actions & 30-day dose forecast** `S`: bulk *"Select all"* on vaccination due lists and a 30-day dose demand forecast on top of existing dose-inventory links.
 
 #### Commercial, Compliance, Mobile Ergonomics & Ecosystem Ideas
 - [ ] 💡 **Indonesian commodity reference price board** `M`: append-only producer/wholesale/retail reference prices (provincial Disbun TBS/FFB, KKP fish prices, Kemendag/Bapanas feeds with manual fallback) shown as read-only benchmarks on Margin, Quotes, Harvest, and Aquaculture views without revaluing historical ledgers.
