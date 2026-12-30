@@ -9,6 +9,8 @@ class FakeSession extends SessionController {
 
   void switchTo(String farmId) => state = state.copyWith(activeFarmId: farmId);
 
+  void online(bool value) => state = state.copyWith(isOnline: value);
+
   void alertsNow(List<AlertItem> alerts) => state = state.copyWith(alerts: alerts);
 }
 

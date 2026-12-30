@@ -7,7 +7,7 @@
 | Part | Scope | Key Sections |
 |---|---|---|
 | [**1. System Overview, Architecture, Formulas & Schema**](#s-1) | Product purpose, invariants, stack, module/scope matrix, biological catalog, verified math, and migrations | [Roles](#s-1-1) · [Invariants](#s-1-2) · [Architecture](#s-1-3) · [Modules & Scopes](#s-1-4) · [Biological Catalog](#s-1-5) · [Formula Reference](#s-1-6) · [Migrations & Seeds](#s-1-7) |
-| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.54`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
+| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.55`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
 | [**3. Open Risks & Known Gaps**](#s-3) | Current scientific sign-offs, operational readiness items, server/UI gaps, open defects, and unverified hardware | [Agronomic Sign-Offs](#s-3-1) · [Operational Readiness](#s-3-2) · [Server/UI Gaps](#s-3-3) · [Known Open Issues](#s-3-4) · [Live Hardware & Services](#s-3-5) |
 | [**4. Todo List & Future Ideas**](#s-4) | Strictly unfinished engineering work, pre-pilot checklists, and unscheduled product ideas (`💡`) | [Pre-Pilot & Sign-Off](#s-4-1) · [Active Engineering Backlog](#s-4-2) · [Future Ideas (`💡`)](#s-4-3) |
 
@@ -18,8 +18,8 @@
 
 | Backend & Engine | Web Application | Mobile Application | Data & IoT Catalog |
 |---|---|---|---|
-| **545** API endpoints across **63** REST controllers (+ **2** exception advice handlers) | **34** registered views across **6** navigation groups (`menuRegistry.ts`) | **34** feature screens & **32** offline-queued mutation types | **246** PostgreSQL + PostGIS tables (+ **24** views) |
-| **28** calculation module descriptors (**26** keys; `water_balance` and `fauna.ration` `@1` & `@2`) | **4,624** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,568** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **115** SQL migration files (`001`–`054`, `056`–`116`; `055` unused) + **16** dev-only seed files |
+| **547** API endpoints across **64** REST controllers (+ **2** exception advice handlers) | **34** registered views across **6** navigation groups (`menuRegistry.ts`) | **34** feature screens & **32** offline-queued mutation types | **246** PostgreSQL + PostGIS tables (+ **24** views) |
+| **28** calculation module descriptors (**26** keys; `water_balance` and `fauna.ration` `@1` & `@2`) | **4,624** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,607** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **115** SQL migration files (`001`–`054`, `056`–`116`; `055` unused) + **16** dev-only seed files |
 | **22** `@Scheduled` background workers | Light & dark design-token theme (`theme/colors.ts`), lazy-loaded views | Offline SQLCipher DB, Shift PIN + biometric unlock, offline Field Coach & 10-drill hub | **19** sensor & GPS tracker types; **93** seeded global crop, soil, medium, species, aqua, product, crop-protection & bioconversion profiles |
 
 ---
@@ -141,6 +141,7 @@ bumi-agropastura/
 **Key Runtime Configuration (`backend/src/main/resources/application.yml`):**
 - **Database & RLS:** `SUPABASE_DB_URL` (requires `?stringtype=unspecified` for JSONB binding), `SUPABASE_DB_USER`, `SUPABASE_DB_PASSWORD`, and `BUMI_DB_RLS_ROLE` (optional restricted role such as `bumi_api` for per-transaction `SET LOCAL ROLE` enforcement; blank by default).
 - **Authentication, Bootstrap & CORS:** `SUPABASE_JWKS_URI` or `SUPABASE_JWT_SECRET` (startup fails closed if both are blank); `SUPABASE_URL` and `SUPABASE_ANON_KEY` (powering `/api/v1/auth/*` so neither web nor mobile clients talk directly to Supabase); `BUMI_BOOTSTRAP_KEY` (blank by default, disabling `/api/v1/admin/bootstrap/**` with `503`); `BUMI_ALLOWED_ORIGINS` (default `http://localhost:5173`). SMS sign-in also needs the phone provider and an SMS sender enabled in Supabase Auth.
+- **Offline Map Packs:** `BUMI_MAP_PACKS_SOURCE` (blank by default, feature off), `BUMI_MAP_PACKS_DIR`, `BUMI_MAP_PACKS_TOOL`, `BUMI_MAP_PACKS_MAX_BYTES` ([§2.55](#s-2-55)).
 - **Attachments, Rate Limits & Quotas:** `BUMI_ATTACHMENTS_BACKEND` (`local` default, `supabase`, or `s3`), `BUMI_ATTACHMENTS_DIR` (`data/attachments`), `BUMI_ATTACHMENTS_SUPABASE_URL` / `BUMI_ATTACHMENTS_SUPABASE_SERVICE_KEY` / `BUMI_ATTACHMENTS_SUPABASE_BUCKET` (`bumi-attachments`), `BUMI_ATTACHMENTS_DAILY_MAX_COUNT` (`300`), `BUMI_ATTACHMENTS_DAILY_MAX_BYTES` (`1 GiB`), `BUMI_LIMIT_USER_PER_MINUTE` (`600`), `BUMI_LIMIT_DEVICE_PER_MINUTE` (`120`).
 - **Health, Retention, External Feeds & Docs:** Spring Boot Actuator exposes `/actuator/health` (with liveness/readiness probes and `show-details: when-authorized`); `BUMI_TELEMETRY_RETENTION_DAYS` (`180` default; `<= 0` disables nightly batched purging of aged raw `telemetry_readings` and `device_positions`); `BUMI_FIRMS_MAP_KEY` (enables NASA FIRMS hotspot polling when set), `BUMI_FCM_PROJECT` / `BUMI_FCM_CREDENTIALS` (enables Firebase Cloud Messaging push dispatch), and `BUMI_API_DOCS` (`false` by default; setting `true` exposes `/v3/api-docs` and `/swagger-ui.html`, used to regenerate `docs/api/openapi.json`).
 
@@ -578,7 +579,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 
 ## 2. Features
 
-Every capability below reflects the live state of `main`, grouped into 10 functional domains (`§2.1`–`§2.53`). Each section begins with a plain-English summary followed by a single expandable technical reference covering database objects, invariants, API routes, and client surfaces.
+Every capability below reflects the live state of `main`, grouped into 10 functional domains (`§2.1`–`§2.55`). Each section begins with a plain-English summary followed by a single expandable technical reference covering database objects, invariants, API routes, and client surfaces.
 
 | Domain | Sections | Focus |
 |---|---|---|
@@ -937,6 +938,21 @@ GPS trackers attached to individual livestock (`ANIMAL_COLLAR`) or machinery (`T
   - `PaddockAlarmService` runs every `5 min`, intersecting latest non-stale collar fixes against the active grazing paddock polygon (with accuracy/buffer tolerance from `iot.paddock_alarm@1`), opening a farm-level alert on exit and resolving it upon confirmed return.
 - **API routes:** `POST /api/v1/ingest/positions` (`IngestController`), `GET /api/v1/farms/{farmId}/positions`, trail queries, and `GET /api/v1/farms/{farmId}/positions/{deviceId}/paddock-alerts` (`PositionController`, returning active and historical resolved `PADDOCK_EXIT` alerts with `openedAt`, `resolvedAt`, `resolutionReason`, and `autoResolved`).
 - **Web surfaces:** Live collar and tractor trail overlays on **Map** (`FarmMapView.tsx`), tracker status and direct collar/tracker attachment on **Devices**, and a **Paddock-exit history** table inside `DeviceDetailDrawer.tsx` for `ANIMAL_COLLAR` devices showing active and resolved alerts (auto-resolved vs. manual reason).
+
+</details>
+
+---
+
+<a id="s-2-55"></a>
+#### §2.55 Offline Farm Map on the Phone
+
+A field worker can download a street map of one farm and use it without a connection, with their own position, the farm shapes and the pins drawn on top. The server cuts the file from a regional map that the operator provides; the feature is off until then.
+
+<details><summary>Technical detail</summary>
+
+- **Server (`gis/`):** `GET /api/v1/farms/{farmId}/map-pack` returns `{available, reason, version, byteSize, sha256}` and `GET .../map-pack/{version}/content` returns the file, both for farm members from `field_operator` up. `MapPackService` pads the farm's current shapes by 2 km and runs `pmtiles extract` to zoom 15 (argument list, 60-second limit, two farms at most at once, a failed cut retried after 5 minutes). The version comes from the bounds and the source file, so a changed farm or a new source gives a new file and removes the old one.
+- **Settings:** `BUMI_MAP_PACKS_SOURCE` (blank turns the feature off), `BUMI_MAP_PACKS_DIR` (`data/map-packs`), `BUMI_MAP_PACKS_TOOL` (`pmtiles`), `BUMI_MAP_PACKS_MAX_BYTES` (100 MB). Runbook: `docs/ops/offline-map-packs.md`.
+- **Phone:** the map's layer sheet offers download (with the size, asking again on mobile data), update and delete. A download replaces the earlier map only after its checksum matches. The offline basemap draws the saved file with bundled label glyphs and shows the OpenStreetMap credit; if the connection drops with the map open, a button switches to it. Signing out removes the files.
 
 </details>
 
@@ -1756,6 +1772,7 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 
 - **Phone work-order list stops at 200.** The phone downloads one page of work orders (`ApiClient.workOrders`), and the server returns at most 200, ordered by due date and including completed ones. On a farm with more than 200 work orders, newer open ones can be missing from the Tasks screen and from the map pins.
 - **Farm benchmark counts morning readings as silent.** `FarmBenchmarkDao` takes the 24-hour silence cutoff from the end of the current UTC day, so a device that has not sent since 00:00 UTC (07:00 WIB) counts as not reporting. "Sensors not reporting" on the web and phone comparisons can be far too high early in the day.
+- **Offline map limits.** A farm with one shape drawn far away makes a very large cut before the size limit refuses it. A place name using letters outside the two bundled glyph ranges, or a label file left half written, can leave that part of the offline map blank. An interrupted download starts again from the beginning. A server shutdown during a cut can leave the `pmtiles` program running. When a cut fails or the server is busy, the phone says "Download failed" even if the person had not asked for one.
 
 <a id="s-3-5"></a>
 
@@ -1766,6 +1783,7 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 - Full interactive browser smoke pass across all 34 views with `BUMI_DB_RLS_ROLE=bumi_api` active.
 - SMS code sign-in against a live Supabase project and SMS provider, and a browser and phone pass of the new sign-in and display-name screens.
 - Physical MQTT broker and live field hardware (soil probes, flow meters, pen climate sensors, aquaculture water-quality probes, animal GPS collars, tractor trackers).
+- Offline maps: the licence for copying map extracts to phones is not confirmed and the feature must not be released until it is; the full Indonesia cut, its size and cut time, and iOS have not been tried.
 - Production S3 object storage for attachments, Firebase Cloud Messaging / APNs push delivery, and a live NASA FIRMS API map key.
 
 ---
@@ -1793,7 +1811,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 ### 4.2 Active Engineering Backlog
 
 #### Mobile Application
-- [ ] **Offline map packs & remaining mobile polish** `L`: downloadable per-farm offline vector/tile packs.
 - [ ] **End-to-end web & mobile flow suite** `L`: automated end-to-end daily-operations regression tests across web and Flutter 3.47+.
 
 #### Server, Data & IoT

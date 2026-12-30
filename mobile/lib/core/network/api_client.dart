@@ -204,6 +204,24 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
     return res.data ?? const [];
   }
 
+  /// The server may cut the file on this request, so it gets longer than usual.
+  Future<Map<String, Object?>> mapPack(String farmId) async {
+    final res = await _dio.get<Map<String, dynamic>>(
+      '/farms/$farmId/map-pack',
+      options: Options(receiveTimeout: const Duration(seconds: 75)),
+    );
+    return Map<String, Object?>.from(res.data!);
+  }
+
+  Future<Stream<List<int>>> mapPackContent(String farmId, String version, CancelToken? cancel) async {
+    final res = await _dio.get<ResponseBody>(
+      '/farms/$farmId/map-pack/$version/content',
+      options: Options(responseType: ResponseType.stream),
+      cancelToken: cancel,
+    );
+    return res.data!.stream;
+  }
+
   Future<List<Map<String, Object?>>> equipment(String farmId) =>
       _list('/farms/$farmId/equipment');
 

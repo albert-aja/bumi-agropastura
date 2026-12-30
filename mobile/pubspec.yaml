@@ -49,6 +49,7 @@ flutter:
   assets:
     - assets/logo.png
     - assets/photos/
+    - assets/map_glyphs/
   fonts:
     - family: PlusJakartaSans
       fonts:

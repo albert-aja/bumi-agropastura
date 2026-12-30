@@ -1784,5 +1784,20 @@
   "compareWaterStress": "Zona kekurangan air",
   "compareSilentSensors": "Sensor tidak mengirim data",
   "compareCompleteness": "Kelengkapan data air",
-  "compareLoadFailed": "Perbandingan tidak bisa dimuat."
+  "compareLoadFailed": "Perbandingan tidak bisa dimuat.",
+  "mapPackTitle": "Peta offline",
+  "mapPackDownload": "Unduh ({size} MB)",
+  "@mapPackDownload": {"placeholders": {"size": {"type": "String"}}},
+  "mapPackUpdate": "Perbarui ({size} MB)",
+  "@mapPackUpdate": {"placeholders": {"size": {"type": "String"}}},
+  "mapPackDelete": "Hapus peta offline",
+  "mapPackSaved": "Disimpan {date}",
+  "@mapPackSaved": {"placeholders": {"date": {"type": "String"}}},
+  "mapPackMobileData": "Anda memakai data seluler. Unduh {size} MB?",
+  "@mapPackMobileData": {"placeholders": {"size": {"type": "String"}}},
+  "mapPackFailed": "Unduhan gagal. Peta sebelumnya tidak berubah.",
+  "mapPackNotSetUp": "Peta offline belum disiapkan di server ini.",
+  "mapPackNoShapes": "Gambar kebun di peta web terlebih dahulu.",
+  "mapPackTooLarge": "Peta kebun ini terlalu besar untuk diunduh.",
+  "mapPackUse": "Pakai peta offline"
 }
