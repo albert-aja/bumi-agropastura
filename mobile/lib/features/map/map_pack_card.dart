@@ -16,13 +16,28 @@ final onMobileDataProvider = Provider<Future<bool> Function()>(
 );
 
 /// Download, update and delete this farm's offline map, inside the map's layer sheet.
-class MapPackCard extends ConsumerWidget {
+class MapPackCard extends ConsumerStatefulWidget {
   const MapPackCard({super.key, required this.farmId});
 
   final String farmId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MapPackCard> createState() => _MapPackCardState();
+}
+
+class _MapPackCardState extends ConsumerState<MapPackCard> {
+  String get farmId => widget.farmId;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(mapPackProvider(farmId).notifier).refresh();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final pack = ref.watch(mapPackProvider(farmId));
     final controller = ref.read(mapPackProvider(farmId).notifier);
@@ -60,7 +75,7 @@ class MapPackCard extends ConsumerWidget {
               children: [
                 if (newer)
                   FilledButton.tonal(
-                    onPressed: () => _download(context, ref, size),
+                    onPressed: () => _download(size),
                     child: Text(saved == null ? l10n.mapPackDownload(size) : l10n.mapPackUpdate(size)),
                   ),
                 if (saved != null)
@@ -72,10 +87,10 @@ class MapPackCard extends ConsumerWidget {
     );
   }
 
-  Future<void> _download(BuildContext context, WidgetRef ref, String size) async {
+  Future<void> _download(String size) async {
     final controller = ref.read(mapPackProvider(farmId).notifier);
     if (await ref.read(onMobileDataProvider)()) {
-      if (!context.mounted) return;
+      if (!mounted) return;
       final labels = MaterialLocalizations.of(context);
       final yes = await showDialog<bool>(
         context: context,

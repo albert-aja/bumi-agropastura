@@ -38,4 +38,4 @@ A test cut of 5 x 5 km around a town centre, to zoom 15, was 3.1 MB. A farm's cu
 | `not_configured` | `BUMI_MAP_PACKS_SOURCE` is blank. |
 | `no_map` | The farm has no mapped shapes. |
 | `too_large` | The farm's file is above the size limit. |
-| `failed` | The source file is missing, the tool could not run, or it ran longer than 60 seconds. See the server log. |
+| `failed` | The source file is missing, the tool could not run, or it ran longer than 60 seconds. See the server log. A failed cut is tried again after 5 minutes. The server cuts at most two farms at once, so a phone can also get this answer while other farms are being cut. |

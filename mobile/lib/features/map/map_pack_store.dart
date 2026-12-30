@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../../core/db/local_database.dart';
+import '../../core/network/api_client.dart';
 import '../farm_context/farm_context_provider.dart';
 
 /// What the server offers for a farm. [reason] is set when [available] is false.
@@ -166,11 +167,17 @@ class MapPackStore implements MapPacks {
 final mapPacksProvider = FutureProvider<MapPacks>((ref) async {
   ref.watch(sessionControllerProvider.select((s) => s.userId));
   final db = await ref.watch(localDatabaseProvider.future);
-  final api = ref.read(sessionControllerProvider.notifier).apiClient;
+  final session = ref.read(sessionControllerProvider.notifier);
+  // a PIN unlock or a long quiet spell leaves no usable token until it is renewed
+  Future<ApiClient> api() async {
+    await session.ensureFreshToken();
+    return session.apiClient;
+  }
+
   return MapPackStore(
     db: db,
-    content: api.mapPackContent,
-    info: (farmId) async => MapPackInfo.fromJson(await api.mapPack(farmId)),
+    content: (farmId, version, cancel) async => (await api()).mapPackContent(farmId, version, cancel),
+    info: (farmId) async => MapPackInfo.fromJson(await (await api()).mapPack(farmId)),
     glyph: (range) async {
       final data = await rootBundle.load('assets/map_glyphs/$range.pbf');
       return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
@@ -204,11 +211,21 @@ class MapPackController extends StateNotifier<MapPackState> {
     final saved = await packs.saved(farmId);
     if (!mounted) return;
     state = MapPackState(saved: saved);
+    await refresh();
+  }
+
+  /// Asks again what the server offers: the farm may have been drawn or re-cut since.
+  Future<void> refresh() async {
+    final packs = _packs;
+    if (packs == null || state.progress != null) return;
     try {
       final info = await packs.info(farmId);
-      if (mounted) state = MapPackState(saved: saved, info: info);
-    } on Exception {
-      // no connection: the saved pack stays usable and nothing new is offered
+      // read the state now, not before the wait: the pack may have been deleted meanwhile
+      if (mounted && state.progress == null) {
+        state = MapPackState(saved: state.saved, info: info, failed: state.failed);
+      }
+    } catch (_) {
+      // no connection: the saved pack stays usable and the last offer is kept
     }
   }
 
@@ -225,7 +242,10 @@ class MapPackController extends StateNotifier<MapPackState> {
       final saved = await _packs.download(farmId, info, onProgress: show, cancel: cancel);
       if (mounted) state = MapPackState(saved: saved, info: info);
     } catch (_) {
-      if (mounted) state = MapPackState(saved: state.saved, info: info, failed: !cancel.isCancelled);
+      if (!mounted) return;
+      state = MapPackState(saved: state.saved, info: info, failed: !cancel.isCancelled);
+      // the version asked for may be gone, so fetch the current one for the next try
+      await refresh();
     }
   }
 

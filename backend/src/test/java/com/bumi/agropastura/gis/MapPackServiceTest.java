@@ -11,9 +11,14 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,6 +32,7 @@ class MapPackServiceTest {
     private final List<List<String>> commands = new ArrayList<>();
     private int exit = 0;
     private int produced = 100;
+    private Instant now = Instant.parse("2026-12-30T00:00:00Z");
 
     @TempDir
     Path tmp;
@@ -49,7 +55,7 @@ class MapPackServiceTest {
                 throw new UncheckedIOException(e);
             }
             return exit;
-        });
+        }, () -> now, Duration.ofSeconds(1));
     }
 
     private MapPackService service() {
@@ -151,6 +157,55 @@ class MapPackServiceTest {
         assertThat(service.info(farm).reason()).isEqualTo("too_large");
         assertThat(files()).isEmpty();
         assertThat(commands).hasSize(1);
+    }
+
+    @Test
+    void aFailedCutIsNotRepeatedForAFewMinutes() {
+        exit = 1;
+        MapPackService service = service();
+
+        service.info(farm);
+        assertThat(service.info(farm).reason()).isEqualTo("failed");
+        assertThat(commands).hasSize(1);
+
+        now = now.plusSeconds(301);
+        exit = 0;
+        assertThat(service.info(farm).available()).isTrue();
+        assertThat(commands).hasSize(2);
+    }
+
+    @Test
+    void onlyTwoFarmsAreCutAtOnce() throws InterruptedException {
+        CountDownLatch running = new CountDownLatch(2);
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicInteger runs = new AtomicInteger();
+        List<UUID> farms = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+        farms.forEach(f -> when(dao.farmBbox(f)).thenReturn(List.of(106.80, -0.01, 106.82, 0.01)));
+        MapPackService service = new MapPackService(dao, source.toString(), dir.toString(), "pmtiles", 1000, command -> {
+            runs.incrementAndGet();
+            running.countDown();
+            try {
+                release.await(10, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return 1;
+        }, () -> now, Duration.ofMillis(50));
+
+        Thread a = new Thread(() -> service.info(farms.get(0)));
+        Thread b = new Thread(() -> service.info(farms.get(1)));
+        a.start();
+        b.start();
+        assertThat(running.await(5, TimeUnit.SECONDS)).isTrue();
+
+        assertThat(service.info(farms.get(2)).reason()).isEqualTo("failed");
+        assertThat(runs).hasValue(2);
+        release.countDown();
+        a.join();
+        b.join();
+        // the busy answer was not remembered as a failure of that farm
+        service.info(farms.get(2));
+        assertThat(runs).hasValue(3);
     }
 
     @Test

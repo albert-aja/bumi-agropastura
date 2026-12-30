@@ -20,6 +20,17 @@ String offlineMapStyle({
     'paint': paint,
     ...?extra,
   };
+  // several pack layers mix areas with lines and points, and a filled line is a false shape
+  const area = [
+    '==',
+    ['geometry-type'],
+    'Polygon',
+  ];
+  List<Object> kinds(List<String> of) => [
+    'in',
+    ['get', 'kind'],
+    ['literal', of],
+  ];
 
   return jsonEncode({
     'version': 8,
@@ -37,9 +48,26 @@ String offlineMapStyle({
         'type': 'background',
         'paint': {'background-color': AppColors.hex(colors.mapBackground)},
       },
-      layer('earth', 'fill', {'fill-color': AppColors.hex(colors.mapBackground)}),
-      layer('landuse', 'fill', {'fill-color': AppColors.hex(colors.sage), 'fill-opacity': 0.15}),
-      layer('water', 'fill', {'fill-color': AppColors.hex(colors.water), 'fill-opacity': 0.5}),
+      layer('earth', 'fill', {'fill-color': AppColors.hex(colors.mapBackground)}, {'filter': area}),
+      layer('landuse', 'fill', {'fill-color': AppColors.hex(colors.sage), 'fill-opacity': 0.15}, {'filter': area}),
+      layer('water', 'fill', {'fill-color': AppColors.hex(colors.water), 'fill-opacity': 0.5}, {'filter': area}),
+      layer(
+        'waterways',
+        'line',
+        {'line-color': AppColors.hex(colors.water), 'line-width': 1.5},
+        {
+          'source-layer': 'water',
+          'filter': [
+            'all',
+            [
+              '==',
+              ['geometry-type'],
+              'LineString',
+            ],
+            kinds(['river', 'stream']),
+          ],
+        },
+      ),
       layer('roads', 'line', {
         'line-color': AppColors.hex(colors.muted),
         'line-width': [
@@ -52,7 +80,18 @@ String offlineMapStyle({
           1,
         ],
       }),
-      layer('buildings', 'fill', {'fill-color': AppColors.hex(colors.borderStrong)}),
+      layer(
+        'buildings',
+        'fill',
+        {'fill-color': AppColors.hex(colors.borderStrong)},
+        {
+          'filter': [
+            'all',
+            area,
+            kinds(['building', 'building_part']),
+          ],
+        },
+      ),
       layer(
         'places',
         'symbol',

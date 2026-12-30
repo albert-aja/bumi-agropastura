@@ -156,9 +156,17 @@ void main() {
 
     final layers = (style['layers'] as List).cast<Map<String, dynamic>>();
     expect(
-      [for (final l in layers) l['source-layer'] ?? l['id']],
-      ['background', 'earth', 'landuse', 'water', 'roads', 'buildings', 'places'],
+      [for (final l in layers) l['id']],
+      ['background', 'earth', 'landuse', 'water', 'waterways', 'roads', 'buildings', 'places'],
     );
+    final byId = {for (final l in layers) l['id']: l};
+    // the pack's water layer also holds river lines; filled, they become false blue shapes
+    for (final id in ['earth', 'landuse', 'water', 'buildings']) {
+      expect(jsonEncode(byId[id]!['filter']), contains('["==",["geometry-type"],"Polygon"]'), reason: id);
+    }
+    expect(byId['waterways']!['type'], 'line');
+    expect(byId['waterways']!['source-layer'], 'water');
+    expect(jsonEncode(byId['waterways']!['filter']), contains('LineString'));
     expect(layers.last['layout']['text-field'], [
       'coalesce',
       ['get', 'name:id'],
