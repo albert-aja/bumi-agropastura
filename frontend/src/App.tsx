@@ -20,14 +20,15 @@ import { loadOverview } from './lib/overview'
 import { useHtmlLang } from './lib/htmlLang'
 import { waterStaleFrom } from './lib/staleness'
 import ActionQueue, { buildQueue, type QueueItem } from './components/ActionQueue'
-import AlertsPanel from './components/AlertsPanel'
-import DevicesPanel from './components/DevicesPanel'
-import DailyInputForm from './components/DailyInputForm'
+const AlertsPanel = lazy(() => import('./components/AlertsPanel'))
+const DevicesPanel = lazy(() => import('./components/DevicesPanel'))
+const DailyInputForm = lazy(() => import('./components/DailyInputForm'))
 import AppShell, { SINGLE_FARM, VIEWS, type View } from './components/shell/AppShell'
 import Dashboard from './components/Dashboard'
-import { ZoneHeader, Snapshots } from './components/ZoneWorkspace'
-import ZoneNpkCard from './components/ZoneNpkCard'
-import ZoneDiagnosticsCard from './components/ZoneDiagnosticsCard'
+const ZoneHeader = lazy(() => import('./components/ZoneWorkspace').then((m) => ({ default: m.ZoneHeader })))
+const Snapshots = lazy(() => import('./components/ZoneWorkspace').then((m) => ({ default: m.Snapshots })))
+const ZoneNpkCard = lazy(() => import('./components/ZoneNpkCard'))
+const ZoneDiagnosticsCard = lazy(() => import('./components/ZoneDiagnosticsCard'))
 import { Button, EmptyState, ErrorBoundary, KpiCard, Modal, Notice, SectionHeader, SegmentedTabs, SkeletonLoader, ToastProvider } from './components/ui'
 import { Cpu, FlaskConical, Wifi, WifiOff } from 'lucide-react'
 const DeviceAdmin = lazy(() => import('./components/DeviceAdmin'))
@@ -50,8 +51,8 @@ const PalmHarvestPanel = lazy(() => import('./components/PalmHarvestPanel'))
 const PostProductionPanel = lazy(() => import('./components/PostProductionPanel'))
 const SetupPanel = lazy(() => import('./components/SetupPanel'))
 const TeamScopes = lazy(() => import('./components/TeamScopes'))
-import CodeStep from './components/setup/CodeStep'
-import SetupWizard from './components/setup/SetupWizard'
+const CodeStep = lazy(() => import('./components/setup/CodeStep'))
+const SetupWizard = lazy(() => import('./components/setup/SetupWizard'))
 import GettingStarted, { type ChecklistTarget } from './components/GettingStarted'
 import { LookAhead } from './components/WeatherForecastCard'
 const LabelsPanel = lazy(() => import('./components/LabelsPanel'))
@@ -62,9 +63,15 @@ import ZoneList from './components/ZoneList'
 const SensorsPage = lazy(() => import('./components/SensorsPage'))
 const InventoryPanelLazy = lazy(() => import('./components/InventoryPanel'))
 import QuickSearch, { type SearchHit } from './components/QuickSearch'
-import { AlertsPage, CropsPage, IrrigationPage } from './components/OperationsPages'
-import { ReportsPage, WorkPage } from './components/FieldDataPages'
-import { FieldGuide, IncompleteQueue, MorningRound, ZoneComparison } from './components/DailyAndComparison'
+const AlertsPage = lazy(() => import('./components/OperationsPages').then((m) => ({ default: m.AlertsPage })))
+const CropsPage = lazy(() => import('./components/OperationsPages').then((m) => ({ default: m.CropsPage })))
+const IrrigationPage = lazy(() => import('./components/OperationsPages').then((m) => ({ default: m.IrrigationPage })))
+const ReportsPage = lazy(() => import('./components/FieldDataPages').then((m) => ({ default: m.ReportsPage })))
+const WorkPage = lazy(() => import('./components/FieldDataPages').then((m) => ({ default: m.WorkPage })))
+import IncompleteQueue from './components/IncompleteQueue'
+const FieldGuide = lazy(() => import('./components/DailyAndComparison').then((m) => ({ default: m.FieldGuide })))
+const MorningRound = lazy(() => import('./components/DailyAndComparison').then((m) => ({ default: m.MorningRound })))
+const ZoneComparison = lazy(() => import('./components/DailyAndComparison').then((m) => ({ default: m.ZoneComparison })))
 import type { Farm, OrganizationInfo, PassportAssetType, QueueAlert, RunResult, Snapshot, ZoneSummary } from './types/api'
 import AssetPassportDrawer from './components/AssetPassportDrawer'
 import LoadBanner from './components/LoadBanner'
@@ -441,13 +448,17 @@ function Workspace({ email }: { email: string }) {
   const gate = loaded && bootstrapLoaded && farmsOk && bootstrapOk
     ? startScreen(farms.length, organizations)
     : 'app'
+  // these two screens replace the page, so they sit outside its Suspense boundary
+  const pageFallback = <div className="page"><SkeletonLoader rows={5} label={t(locale, 'ui.loading')} /></div>
   if (gate === 'code') {
     return (
-      <CodeStep
-        locale={locale}
-        onDone={() => void loadAll()}
-        onSignOut={() => void signOut()}
-      />
+      <Suspense fallback={pageFallback}>
+        <CodeStep
+          locale={locale}
+          onDone={() => void loadAll()}
+          onSignOut={() => void signOut()}
+        />
+      </Suspense>
     )
   }
   if (gate === 'askOwner') {
@@ -461,6 +472,7 @@ function Workspace({ email }: { email: string }) {
   const wizardOrgId = wizardState.orgId ?? activeWizardFarm?.organizationId ?? ownerOrg?.id ?? ''
   if (gate === 'farm' || wizardState.open) {
     return (
+      <Suspense fallback={pageFallback}>
       <SetupWizard
         organizationId={wizardOrgId}
         farm={gate === 'farm' ? null : activeWizardFarm}
@@ -477,6 +489,7 @@ function Workspace({ email }: { email: string }) {
           setView('Dashboard')
         }}
       />
+      </Suspense>
     )
   }
 
@@ -667,7 +680,8 @@ function Workspace({ email }: { email: string }) {
         </aside>
         <section className="right">
           {!zone ? <EmptyState>{t(locale, 'workspace.selectZone')}</EmptyState> : (
-            <>
+            // its own boundary: loading a tab must not blank the zone list beside it
+            <Suspense fallback={<SkeletonLoader rows={5} label={t(locale, 'ui.loading')} />}>
               <ZoneHeader zone={zone} history={history} locale={locale} staleFrom={staleFrom} />
               <div className="mb-4">
                 <SegmentedTabs<Tab> label={zone.code} value={tab} onChange={setTab} tabs={[
@@ -697,7 +711,7 @@ function Workspace({ email }: { email: string }) {
                 <Snapshots zone={zone} history={history} selected={selected} onSelect={setSelected} lastRun={lastRun} locale={locale}
                   staleFrom={staleFrom} hasOlder={historyHasOlder} onLoadOlder={loadOlderSnapshots} />
               )}
-            </>
+            </Suspense>
           )}
         </section>
       </div>
