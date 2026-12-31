@@ -227,6 +227,13 @@ public class InventoryService {
 
     @Transactional
     public ReceiptLedgerResult receiveWithLedger(UUID farmId, UUID orgId, UUID user, ReceiptRequest r) {
+        return receiveWithLedger(farmId, orgId, user, r, null, null);
+    }
+
+    /** A receipt that records which document brought the stock in. */
+    @Transactional
+    public ReceiptLedgerResult receiveWithLedger(UUID farmId, UUID orgId, UUID user, ReceiptRequest r,
+                                                 String referenceType, UUID referenceId) {
         lockItem(orgId, r.itemId());
         if (!binInFarm(farmId, r.binId())) {
             throw new AccessDeniedException("access denied");
@@ -251,8 +258,8 @@ public class InventoryService {
         }
         BigDecimal unitCost = r.unitCostIdr() == null ? null : r.unitCostIdr().setScale(2, RoundingMode.HALF_UP);
         BigDecimal totalCost = unitCost == null ? null : r.quantity().multiply(unitCost).setScale(2, RoundingMode.HALF_UP);
-        UUID ledgerId = insertLedger(farmId, r.itemId(), lotId, r.binId(), "receipt", r.quantity(), null, null, null,
-                unitCost, totalCost, user);
+        UUID ledgerId = insertLedger(farmId, r.itemId(), lotId, r.binId(), "receipt", r.quantity(), referenceType,
+                referenceId, null, unitCost, totalCost, user);
         return new ReceiptLedgerResult(lotId, ledgerId);
     }
 
