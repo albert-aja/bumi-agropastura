@@ -29,6 +29,7 @@ public class HealthController {
 
     private static final String HEALTH_BIOSECURITY = "health_biosecurity";
     private static final String LIVESTOCK = "livestock";
+    private static final int FOLLOW_UP_HORIZON_DAYS = 14;
     private static final Set<Role> VET_ONLY = Set.of(Role.VET);
     private static final Set<Role> AGRONOMIST_ONLY = Set.of(Role.AGRONOMIST);
 
@@ -36,6 +37,7 @@ public class HealthController {
     private final FarmMapper farms;
     private final ModuleConfigService modules;
     private final HealthService health;
+    private final VetFollowUpService followUps;
     private final CareCaseService careCases;
     private final IdempotencyService idempotency;
 
@@ -102,6 +104,25 @@ public class HealthController {
         requireHealth(user, farmId, Role.SUPERVISOR, VET_ONLY, "livestock", "compliance");
         return idempotency.executeAtomic(farmId, user, "POST /health/vet-visits", key, req, 201,
                 () -> health.recordVetVisit(farmId, req, user), VetVisitDto.class);
+    }
+
+    @GetMapping("/vet-follow-ups")
+    public List<VetFollowUpDto> listVetFollowUps(Authentication auth, @PathVariable UUID farmId) {
+        requireHealth(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR, VET_ONLY, "livestock", "compliance");
+        return followUps.open(farmId, followUps.today(farmId), FOLLOW_UP_HORIZON_DAYS);
+    }
+
+    @PostMapping("/vet-follow-ups/{visitId}/complete")
+    @ResponseStatus(HttpStatus.CREATED)
+    public VetFollowUpClosureDto closeVetFollowUp(
+            Authentication auth, @PathVariable UUID farmId,
+            @PathVariable UUID visitId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key,
+            @Valid @RequestBody VetFollowUpCloseRequest req) {
+        UUID user = FarmAccessGuard.userId(auth);
+        requireHealth(user, farmId, Role.SUPERVISOR, VET_ONLY, "livestock", "compliance");
+        return idempotency.executeAtomic(farmId, user, "POST /health/vet-follow-ups/" + visitId + "/complete", key, req,
+                201, () -> followUps.close(farmId, visitId, req, user), VetFollowUpClosureDto.class);
     }
 
     @GetMapping("/audit-pack")

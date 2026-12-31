@@ -7690,6 +7690,58 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/health/vet-follow-ups/{visitId}/complete" : {
+      "post" : {
+        "tags" : [ "health-controller" ],
+        "operationId" : "closeVetFollowUp",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "visitId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VetFollowUpCloseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VetFollowUpClosureDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/health/scouting" : {
       "get" : {
         "tags" : [ "health-controller" ],
@@ -12073,6 +12125,342 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/commerce/partnerships" : {
+      "get" : {
+        "tags" : [ "partnership-controller" ],
+        "operationId" : "list_13",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PartnershipDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "partnership-controller" ],
+        "operationId" : "create_8",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PartnershipCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PartnershipDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/commerce/partnerships/{partnershipId}/settlements" : {
+      "get" : {
+        "tags" : [ "partnership-controller" ],
+        "operationId" : "settlements_1",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "partnershipId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PartnershipSettlementDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "partnership-controller" ],
+        "operationId" : "createSettlement",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "partnershipId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PartnershipSettlementCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PartnershipSettlementDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/commerce/partnerships/{partnershipId}/returns" : {
+      "get" : {
+        "tags" : [ "partnership-controller" ],
+        "operationId" : "returns",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "partnershipId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PartnershipReturnDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "partnership-controller" ],
+        "operationId" : "recordReturn",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "partnershipId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PartnershipReturnCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PartnershipReturnDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/commerce/partnerships/{partnershipId}/advances" : {
+      "get" : {
+        "tags" : [ "partnership-controller" ],
+        "operationId" : "advances",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "partnershipId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PartnershipAdvanceDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "partnership-controller" ],
+        "operationId" : "recordAdvance",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "partnershipId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PartnershipAdvanceCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PartnershipAdvanceDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/commerce/orders" : {
       "get" : {
         "tags" : [ "commerce-controller" ],
@@ -16049,6 +16437,103 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/commerce/partnerships/{partnershipId}/status" : {
+      "patch" : {
+        "tags" : [ "partnership-controller" ],
+        "operationId" : "updateStatus",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "partnershipId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PartnershipStatusRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PartnershipDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/commerce/partnerships/assets/{assetType}/{assetId}/ownership" : {
+      "patch" : {
+        "tags" : [ "partnership-controller" ],
+        "operationId" : "updateAssetOwnership",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "assetType",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "assetId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AssetOwnershipUpdateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PartnerAssetOptionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/commerce/orders/{orderId}/status" : {
       "patch" : {
         "tags" : [ "commerce-controller" ],
@@ -18943,6 +19428,36 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/health/vet-follow-ups" : {
+      "get" : {
+        "tags" : [ "health-controller" ],
+        "operationId" : "listVetFollowUps",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/VetFollowUpDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/health/audit-pack" : {
       "get" : {
         "tags" : [ "health-controller" ],
@@ -21034,6 +21549,63 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/commerce/partnerships/summary" : {
+      "get" : {
+        "tags" : [ "partnership-controller" ],
+        "operationId" : "summary_9",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PartnershipSummaryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/commerce/partnerships/assets" : {
+      "get" : {
+        "tags" : [ "partnership-controller" ],
+        "operationId" : "assets_1",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PartnerAssetOptionDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/commerce/export-batches/{batchId}/rows" : {
       "get" : {
         "tags" : [ "commerce-controller" ],
@@ -21377,7 +21949,7 @@
     "/api/v1/farms/{farmId}/biogas/digesters/{id}/summary" : {
       "get" : {
         "tags" : [ "manure-controller" ],
-        "operationId" : "summary_9",
+        "operationId" : "summary_10",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -21921,7 +22493,7 @@
     "/api/v1/farms/{farmId}/admin/outbox" : {
       "get" : {
         "tags" : [ "outbox-admin-controller" ],
-        "operationId" : "list_13",
+        "operationId" : "list_14",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -29844,6 +30416,41 @@
           }
         }
       },
+      "VetFollowUpCloseRequest" : {
+        "required" : [ "id", "note" ],
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "note" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "VetFollowUpClosureDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "visitId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
       "PestScoutingRequest" : {
         "required" : [ "agentName", "category", "id", "scoutedAt", "severity" ],
         "type" : "object",
@@ -33569,6 +34176,516 @@
           }
         }
       },
+      "PartnershipCreateRequest" : {
+        "required" : [ "agreementCode", "assetId", "assetType", "commodityCode", "partnerId", "scheme", "startDate" ],
+        "type" : "object",
+        "properties" : {
+          "agreementCode" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "scheme" : {
+            "pattern" : "inti_plasma|gaduhan",
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "assetType" : {
+            "pattern" : "block|herd|pond",
+            "type" : "string"
+          },
+          "assetId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "commodityCode" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "endDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "buybackUnitPriceIdr" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "buybackUomCode" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "partnerProfitSharePct" : {
+            "maximum" : 100,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "partnerOffspringSharePct" : {
+            "maximum" : 100,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "offspringSplitRule" : {
+            "pattern" : "maro_50_50|mertelu_1_3|custom_pct|alternate_head",
+            "type" : "string"
+          },
+          "status" : {
+            "pattern" : "draft|active",
+            "type" : "string"
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "PartnershipDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "agreementCode" : {
+            "type" : "string"
+          },
+          "scheme" : {
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "partnerCode" : {
+            "type" : "string"
+          },
+          "partnerName" : {
+            "type" : "string"
+          },
+          "assetType" : {
+            "type" : "string"
+          },
+          "assetId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "assetCode" : {
+            "type" : "string"
+          },
+          "assetName" : {
+            "type" : "string"
+          },
+          "commodityCode" : {
+            "type" : "string"
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "endDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "buybackUnitPriceIdr" : {
+            "type" : "number"
+          },
+          "buybackUomCode" : {
+            "type" : "string"
+          },
+          "partnerProfitSharePct" : {
+            "type" : "number"
+          },
+          "partnerOffspringSharePct" : {
+            "type" : "number"
+          },
+          "offspringSplitRule" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "PartnershipSettlementCreateRequest" : {
+        "required" : [ "periodEnd", "periodStart", "settlementCode" ],
+        "type" : "object",
+        "properties" : {
+          "settlementCode" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "periodStart" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "periodEnd" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "supersedesSettlementId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "PartnershipSettlementDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "partnershipId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "settlementCode" : {
+            "type" : "string"
+          },
+          "periodStart" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "periodEnd" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "scheme" : {
+            "type" : "string"
+          },
+          "advanceCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "returnCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "unpricedItemCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalAdvancesIdr" : {
+            "type" : "number"
+          },
+          "totalGrossReturnsIdr" : {
+            "type" : "number"
+          },
+          "netProfitIdr" : {
+            "type" : "number"
+          },
+          "partnerProfitSharePct" : {
+            "type" : "number"
+          },
+          "partnerShareIdr" : {
+            "type" : "number"
+          },
+          "ownerShareIdr" : {
+            "type" : "number"
+          },
+          "netPartnerEntitlementIdr" : {
+            "type" : "number"
+          },
+          "offspringTotalHead" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "offspringPartnerHead" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "offspringOwnerHead" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "supersedesSettlementId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "PartnershipReturnCreateRequest" : {
+        "required" : [ "recordedOn", "returnCode", "returnKind" ],
+        "type" : "object",
+        "properties" : {
+          "returnCode" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "returnKind" : {
+            "pattern" : "harvest_buyback|offspring_split|profit_split",
+            "type" : "string"
+          },
+          "recordedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "productCode" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "quantity" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : true,
+            "type" : "number"
+          },
+          "uomCode" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "unitPriceIdr" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "grossValueIdr" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "offspringTotalHead" : {
+            "minimum" : 1,
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "offspringPartnerHead" : {
+            "minimum" : 0,
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "offspringOwnerHead" : {
+            "minimum" : 0,
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "voidsReturnId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "PartnershipReturnDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "partnershipId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "returnCode" : {
+            "type" : "string"
+          },
+          "returnKind" : {
+            "type" : "string"
+          },
+          "recordedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "productCode" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "uomCode" : {
+            "type" : "string"
+          },
+          "unitPriceIdr" : {
+            "type" : "number"
+          },
+          "grossValueIdr" : {
+            "type" : "number"
+          },
+          "offspringTotalHead" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "offspringPartnerHead" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "offspringOwnerHead" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "voidsReturnId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "voided" : {
+            "type" : "boolean"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "PartnershipAdvanceCreateRequest" : {
+        "required" : [ "advanceCode", "category", "issuedOn", "itemName", "quantity", "uomCode" ],
+        "type" : "object",
+        "properties" : {
+          "advanceCode" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "category" : {
+            "pattern" : "saprodi|doc_seedling|feed|vet_supply|other",
+            "type" : "string"
+          },
+          "itemName" : {
+            "maxLength" : 160,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "quantity" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : true,
+            "type" : "number"
+          },
+          "uomCode" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "unitValueIdr" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "issuedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "voidsAdvanceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "PartnershipAdvanceDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "partnershipId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "advanceCode" : {
+            "type" : "string"
+          },
+          "category" : {
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "uomCode" : {
+            "type" : "string"
+          },
+          "unitValueIdr" : {
+            "type" : "number"
+          },
+          "totalValueIdr" : {
+            "type" : "number"
+          },
+          "issuedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "voidsAdvanceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "voided" : {
+            "type" : "boolean"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
       "OrderCreateRequest" : {
         "required" : [ "counterpartyId", "direction", "lines", "orderCode", "orderDate" ],
         "type" : "object",
@@ -34085,7 +35202,7 @@
             "type" : "string"
           },
           "partyKind" : {
-            "pattern" : "customer|supplier|both",
+            "pattern" : "customer|supplier|both|partner",
             "type" : "string"
           },
           "taxId" : {
@@ -34836,6 +35953,14 @@
           },
           "areaM2" : {
             "type" : "number"
+          },
+          "ownershipMode" : {
+            "pattern" : "own|inti_plasma|gaduhan",
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },
@@ -35694,6 +36819,14 @@
           },
           "lineLengthM" : {
             "type" : "number"
+          },
+          "ownershipMode" : {
+            "pattern" : "own|inti_plasma|gaduhan",
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },
@@ -35730,6 +36863,16 @@
           },
           "active" : {
             "type" : "boolean"
+          },
+          "ownershipMode" : {
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "partnerName" : {
+            "type" : "string"
           }
         }
       },
@@ -36526,6 +37669,14 @@
           "initialHead" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "ownershipMode" : {
+            "pattern" : "own|inti_plasma|gaduhan",
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },
@@ -37120,6 +38271,58 @@
           }
         }
       },
+      "PartnershipStatusRequest" : {
+        "required" : [ "status" ],
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "pattern" : "draft|active|settled|terminated",
+            "type" : "string"
+          }
+        }
+      },
+      "AssetOwnershipUpdateRequest" : {
+        "required" : [ "ownershipMode" ],
+        "type" : "object",
+        "properties" : {
+          "ownershipMode" : {
+            "pattern" : "own|inti_plasma|gaduhan",
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "PartnerAssetOptionDto" : {
+        "type" : "object",
+        "properties" : {
+          "assetType" : {
+            "type" : "string"
+          },
+          "assetId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "ownershipMode" : {
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "partnerName" : {
+            "type" : "string"
+          }
+        }
+      },
       "CounterpartyUpdateRequest" : {
         "type" : "object",
         "properties" : {
@@ -37129,7 +38332,7 @@
             "type" : "string"
           },
           "partyKind" : {
-            "pattern" : "customer|supplier|both",
+            "pattern" : "customer|supplier|both|partner",
             "type" : "string"
           },
           "taxId" : {
@@ -38466,6 +39669,16 @@
             "type" : "string"
           },
           "name" : {
+            "type" : "string"
+          },
+          "ownershipMode" : {
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "partnerName" : {
             "type" : "string"
           }
         }
@@ -41127,6 +42340,50 @@
           },
           "placeholder" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "VetFollowUpDto" : {
+        "type" : "object",
+        "properties" : {
+          "visitId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "groupId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "groupCode" : {
+            "type" : "string"
+          },
+          "animalId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "animalTag" : {
+            "type" : "string"
+          },
+          "visitDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "followUpDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "daysOverdue" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "vetName" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "advisoryNote" : {
+            "type" : "string"
           }
         }
       },
@@ -45667,6 +46924,43 @@
           }
         }
       },
+      "PartnershipSummaryDto" : {
+        "type" : "object",
+        "properties" : {
+          "activeAgreementCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "partnerOperatedBlockCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "partnerOperatedHerdCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "partnerOperatedPondCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "settlementCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalAdvancesIdr" : {
+            "type" : "number"
+          },
+          "totalGrossReturnsIdr" : {
+            "type" : "number"
+          },
+          "netPartnerEntitlementIdr" : {
+            "type" : "number"
+          },
+          "pricesMasked" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "ColdRoomDto" : {
         "type" : "object",
         "properties" : {
@@ -46818,6 +48112,16 @@
           "withdrawalUntil" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "ownershipMode" : {
+            "type" : "string"
+          },
+          "partnerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "partnerName" : {
+            "type" : "string"
           }
         }
       },

@@ -5,7 +5,8 @@ import { downloadCsv } from '../lib/csv'
 import { fmtDate, fmtNum } from '../lib/locale'
 import { atLeast } from '../lib/roles'
 import { makeIdempotencyKey } from '../lib/wizard'
-import type { AnimalGroup, Farm, VetVisit } from '../types/api'
+import type { AnimalGroup, Farm, VetFollowUp, VetVisit } from '../types/api'
+import { canCloseFollowUps, CloseFollowUpDialog, VetFollowUpsView } from './VetFollowUps'
 import { Stethoscope } from 'lucide-react'
 import { Badge, Button, Card, EmptyState, Notice, SectionHeader, TableCard, useConfirm } from './ui'
 import { farmTodayIso } from '../lib/farmDate'
@@ -46,6 +47,7 @@ export function VetVisitsView({
               <th>{t(locale, 'health.reason')}</th>
               <th>{t(locale, 'health.stockLot')}</th>
               <th>{t(locale, 'health.withdrawalDays')}</th>
+              <th>{t(locale, 'health.followUpDate')}</th>
               {canManage && <th>{t(locale, 'health.vetCost')}</th>}
               {canManage && <th />}
             </tr>
@@ -59,6 +61,7 @@ export function VetVisitsView({
                 <td>{v.reason}{v.advisoryNote && <div className="muted text-xs">{v.advisoryNote}</div>}</td>
                 <td>{v.invLotCode ?? '—'}</td>
                 <td>{v.withdrawalDays ?? '—'}</td>
+                <td>{v.followUpDate ? fmtDate(v.followUpDate, locale) : '—'}</td>
                 {canManage && (
                   <td>
                     {v.visitCostIdr === null
@@ -82,6 +85,10 @@ export default function VetVisitsSection({ farm, locale }: { farm: Farm; locale:
   const [to, setTo] = useState(init.to)
   const [groups, setGroups] = useState<AnimalGroup[]>([])
   const [rows, setRows] = useState<VetVisit[]>([])
+  // kept with its farm, so another farm's rows are never shown while loading
+  const [followUps, setFollowUps] = useState<{ farmId: string; rows: VetFollowUp[] | null } | null>(null)
+  const due = followUps?.farmId === farm.id ? followUps : null
+  const [closing, setClosing] = useState<VetFollowUp | null>(null)
   const [groupId, setGroupId] = useState('')
   const [vetName, setVetName] = useState('')
   const [vetLicense, setVetLicense] = useState('')
@@ -97,6 +104,11 @@ export default function VetVisitsSection({ farm, locale }: { farm: Farm; locale:
   const canManage = atLeast(farm.role, 'supervisor')
 
   const load = useCallback(async () => {
+    // loaded on its own: a failure here must not blank the visits, and the reverse
+    void api.vetFollowUps(farm.id).then(
+      (rows) => setFollowUps({ farmId: farm.id, rows }),
+      () => setFollowUps({ farmId: farm.id, rows: null }),
+    )
     const [g, v] = await Promise.all([api.animalGroups(farm.id), api.vetVisits(farm.id, { from, to })])
     setGroups(g)
     setRows(v)
@@ -156,6 +168,21 @@ export default function VetVisitsSection({ farm, locale }: { farm: Farm; locale:
     }
   }
 
+  const closeFollowUp = async (note: string) => {
+    if (!closing) return
+    setBusy(true); setErr('')
+    try {
+      await api.closeVetFollowUp(farm.id, closing.visitId, { id: uid(), note }, makeIdempotencyKey())
+      setClosing(null)
+      await load()
+    } catch (ex) {
+      setClosing(null)
+      setErr(message(ex))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const exportCsv = () => {
     downloadCsv(`vet-visits-${from}-${to}.csv`, rows.map((v) => ({
       date: v.visitDate,
@@ -166,6 +193,7 @@ export default function VetVisitsSection({ farm, locale }: { farm: Farm; locale:
       advisoryNote: v.advisoryNote,
       stockLot: v.invLotCode,
       withdrawalDays: v.withdrawalDays,
+      followUpDate: v.followUpDate,
       visitCostIdr: v.visitCostIdr,
       incomplete: v.visitCostIdr === null ? 'yes' : 'no',
     })))
@@ -173,6 +201,10 @@ export default function VetVisitsSection({ farm, locale }: { farm: Farm; locale:
 
   return (
     <div className="space-y-4">
+      <VetFollowUpsView locale={locale} rows={due?.rows ?? null} failed={due !== null && due.rows === null} canManage={canCloseFollowUps(farm.role)} onClose={setClosing} />
+      {closing && (
+        <CloseFollowUpDialog locale={locale} busy={busy} onSave={(note) => void closeFollowUp(note)} onCancel={() => setClosing(null)} />
+      )}
       {canManage && (
         <Card>
           <SectionHeader title={t(locale, 'health.newVetVisit')} />
