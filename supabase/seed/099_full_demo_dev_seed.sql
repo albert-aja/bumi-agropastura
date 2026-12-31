@@ -439,3 +439,23 @@ insert into lvs_care_case_events (id, care_case_id, farm_id, status, note, recor
      'c0000000-0000-0000-0000-000000000001', 'recovering', 'Eating again.',
      'b0000000-0000-0000-0000-000000000003', now() - interval '1 day')
 on conflict do nothing;
+
+-- Care cues: a demo goat profile with a weaning age.
+-- PLACEHOLDER value for dev only; no expert has confirmed it. The profile is not assigned to a herd.
+insert into species_profiles (id, organization_id, code, name, category, species_key, purpose)
+select '99000000-0000-0000-0000-000000000b03', 'a0000000-0000-0000-0000-000000000001', 'GOAT_DEMO_WEANING',
+       'Demo goat', category, species_key, purpose
+  from species_profiles where organization_id is null and code = 'GOAT'
+on conflict do nothing;
+
+insert into species_profile_versions (id, species_profile_id, version, params, notes, tracking_mode, tracking_unit,
+                                      uses_feed, feed_mode, harvest_mode, output_types, allowed_event_types,
+                                      enabled_calc_modules, gestation_days, oestrous_cycle_days, weaning_age_days)
+select '99000000-0000-0000-0000-000000000b04', '99000000-0000-0000-0000-000000000b03', 1, v.params,
+       'PLACEHOLDER pending veterinary/husbandry review', v.tracking_mode, v.tracking_unit, v.uses_feed, v.feed_mode,
+       v.harvest_mode, v.output_types, v.allowed_event_types, v.enabled_calc_modules, v.gestation_days,
+       v.oestrous_cycle_days, 90
+  from species_profile_versions v join species_profiles p on p.id = v.species_profile_id
+ where p.organization_id is null and p.code = 'GOAT'
+ order by v.version desc limit 1
+on conflict do nothing;

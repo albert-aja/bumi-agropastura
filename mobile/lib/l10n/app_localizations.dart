@@ -10324,6 +10324,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Record a water reading'**
   String get careCueRecordWater;
+
+  /// No description provided for @careCueNewArrival.
+  ///
+  /// In en, this message translates to:
+  /// **'{heads} head arrived on {date}. Check eating, drinking and behaviour every day, and tell your supervisor about anything unusual.'**
+  String careCueNewArrival(String heads, String date);
+
+  /// No description provided for @careCuePostWeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag} reached weaning age on {date}. Raise concentrate feed slowly and watch water intake.'**
+  String careCuePostWeaning(String tag, String date);
+
+  /// No description provided for @careCuePostWeaningHerd.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} young animals are just past weaning age. Raise concentrate feed slowly and watch water intake.'**
+  String careCuePostWeaningHerd(String count);
 }
 
 class _AppLocalizationsDelegate

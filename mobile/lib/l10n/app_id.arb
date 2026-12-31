@@ -1904,5 +1904,11 @@
   "careCueReasonPh": "pH di luar batas",
   "careCueReasonSalinity": "salinitas di luar batas",
   "careCueNewerReading": "Pembacaan yang lebih baru menunggu dikirim",
-  "careCueRecordWater": "Catat pembacaan air"
+  "careCueRecordWater": "Catat pembacaan air",
+  "careCueNewArrival": "{heads} ekor tiba pada {date}. Periksa makan, minum, dan perilaku setiap hari, dan laporkan hal yang tidak biasa kepada pengawas.",
+  "@careCueNewArrival": {"placeholders": {"heads": {"type": "String"}, "date": {"type": "String"}}},
+  "careCuePostWeaning": "{tag} mencapai umur sapih pada {date}. Naikkan pakan konsentrat secara bertahap dan pantau minumnya.",
+  "@careCuePostWeaning": {"placeholders": {"tag": {"type": "String"}, "date": {"type": "String"}}},
+  "careCuePostWeaningHerd": "{count} anak ternak baru melewati umur sapih. Naikkan pakan konsentrat secara bertahap dan pantau minumnya.",
+  "@careCuePostWeaningHerd": {"placeholders": {"count": {"type": "String"}}}
 }

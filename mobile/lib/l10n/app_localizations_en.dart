@@ -5708,4 +5708,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get careCueRecordWater => 'Record a water reading';
+
+  @override
+  String careCueNewArrival(String heads, String date) {
+    return '$heads head arrived on $date. Check eating, drinking and behaviour every day, and tell your supervisor about anything unusual.';
+  }
+
+  @override
+  String careCuePostWeaning(String tag, String date) {
+    return '$tag reached weaning age on $date. Raise concentrate feed slowly and watch water intake.';
+  }
+
+  @override
+  String careCuePostWeaningHerd(String count) {
+    return '$count young animals are just past weaning age. Raise concentrate feed slowly and watch water intake.';
+  }
 }

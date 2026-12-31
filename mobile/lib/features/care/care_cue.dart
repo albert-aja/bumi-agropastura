@@ -49,10 +49,10 @@ class CareCue {
 }
 
 /// The cues whose window covers [now]: `showFrom` included, `showUntil` excluded. A pond's [subjectId] also
-/// matches the cues of its cohorts.
+/// matches the cues of its cohorts, and a herd's those of its animals.
 List<CareCue> activeCues(List<CareCue> all, DateTime now, {String? subjectId}) => [
   for (final c in all)
-    if (!now.isBefore(c.showFrom) && now.isBefore(c.showUntil) && (subjectId == null || c.subjectId == subjectId || c.params['waterUnitId'] == subjectId)) c,
+    if (!now.isBefore(c.showFrom) && now.isBefore(c.showUntil) && (subjectId == null || c.subjectId == subjectId || c.params['waterUnitId'] == subjectId || c.params['groupId'] == subjectId)) c,
 ];
 
 const reentryCaution = 'REENTRY_CAUTION';
@@ -61,6 +61,8 @@ const recentSprayNoReentry = 'RECENT_SPRAY_NO_REENTRY';
 const holdFeed = 'HOLD_FEED';
 const gradeSizes = 'GRADE_SIZES';
 const checkFeedTray = 'CHECK_FEED_TRAY';
+const newArrivalWatch = 'NEW_ARRIVAL_WATCH';
+const postWeaningWatch = 'POST_WEANING_WATCH';
 
 /// Spray cues from treatments still waiting to be sent, built like the server builds them. A refused
 /// (conflict) record gives none. [recentSprayHours] null means an untimed spray gives no cue.

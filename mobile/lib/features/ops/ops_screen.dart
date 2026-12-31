@@ -355,7 +355,7 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
             CareCueBanner(
               cues: [
                 for (final c in activeCues(work.careCues, DateTime.now(), subjectId: _values['groupId'] as String))
-                  if (c.code == holdFeed) c,
+                  if (const {holdFeed, newArrivalWatch, postWeaningWatch}.contains(c.code)) c,
               ],
               asOf: work.careCuesAt,
             ),

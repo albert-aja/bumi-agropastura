@@ -2056,5 +2056,11 @@
   "careCueReasonPh": "pH out of range",
   "careCueReasonSalinity": "salinity out of range",
   "careCueNewerReading": "A newer reading is waiting to be sent",
-  "careCueRecordWater": "Record a water reading"
+  "careCueRecordWater": "Record a water reading",
+  "careCueNewArrival": "{heads} head arrived on {date}. Check eating, drinking and behaviour every day, and tell your supervisor about anything unusual.",
+  "@careCueNewArrival": {"placeholders": {"heads": {"type": "String"}, "date": {"type": "String"}}},
+  "careCuePostWeaning": "{tag} reached weaning age on {date}. Raise concentrate feed slowly and watch water intake.",
+  "@careCuePostWeaning": {"placeholders": {"tag": {"type": "String"}, "date": {"type": "String"}}},
+  "careCuePostWeaningHerd": "{count} young animals are just past weaning age. Raise concentrate feed slowly and watch water intake.",
+  "@careCuePostWeaningHerd": {"placeholders": {"count": {"type": "String"}}}
 }

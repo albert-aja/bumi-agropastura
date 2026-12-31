@@ -18,6 +18,8 @@ export const CARE_CUE_TEXT_KEYS: Record<string, TranslationKey> = {
   BROODING_CHECK: 'careCue.brooding',
   FEED_STAGE_CHANGE: 'careCue.feedStage',
   LATE_GROWTH_HEAT: 'careCue.lateHeat',
+  NEW_ARRIVAL_WATCH: 'careCue.newArrival',
+  POST_WEANING_WATCH: 'careCue.postWeaning',
   // CHECK_FEED_TRAY has no entry: it belongs to the phone's feeding form.
 }
 
@@ -26,6 +28,7 @@ function textKey(cue: CareCue): TranslationKey {
   const reason = cue.params.reason
   if (cue.code === 'HOLD_FEED' && reason === 'slaughter') return 'careCue.holdFeed.slaughter'
   if (cue.code === 'HOLD_FEED' && reason === 'harvest') return 'careCue.holdFeed.harvest'
+  if (cue.code === 'POST_WEANING_WATCH' && cue.params.count !== undefined) return 'careCue.postWeaningHerd'
   return CARE_CUE_TEXT_KEYS[cue.code]
 }
 
@@ -37,6 +40,7 @@ const REASON_KEYS: Record<string, TranslationKey> = {
 }
 
 const TIME_PARAMS = ['reentryAllowedAt', 'readingAt']
+const DATE_PARAMS = ['plannedOn', 'arrivedOn', 'weanedOn']
 
 /** The cue's params as text: times in the reader's format, reason codes as words. */
 function textParams(cue: CareCue, locale: Locale): Record<string, string | number> {
@@ -44,7 +48,7 @@ function textParams(cue: CareCue, locale: Locale): Record<string, string | numbe
     if (TIME_PARAMS.includes(name)) {
       return [name, new Date(String(value)).toLocaleString(locale === 'id' ? 'id-ID' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })]
     }
-    if (name === 'plannedOn') {
+    if (DATE_PARAMS.includes(name)) {
       return [name, new Date(`${String(value)}T00:00:00`).toLocaleDateString(locale === 'id' ? 'id-ID' : 'en-GB', { dateStyle: 'medium' })]
     }
     if (name === 'animalTags' && Array.isArray(value)) return [name, value.join(', ')]
