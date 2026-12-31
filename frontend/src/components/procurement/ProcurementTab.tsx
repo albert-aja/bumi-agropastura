@@ -2,27 +2,37 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../api/client'
 import { t, type Locale } from '../../i18n'
 import { atLeast } from '../../lib/roles'
-import type { Farm, GoodsReceipt, InvItem, StockOrder, Supplier } from '../../types/api'
+import type { Farm, GoodsReceipt, InvItem, PurchaseRequest, PurchaseSuggestions, StockOrder, Supplier } from '../../types/api'
 import { Notice, SegmentedTabs } from '../ui'
+import PurchaseRequests from './PurchaseRequests'
 import ReceiptReview from './ReceiptReview'
 import StockOrders from './StockOrders'
+import type { OrderDraft } from './StockOrderForm'
 
-type View = 'orders' | 'receipts'
+export type ProcurementView = 'requests' | 'orders' | 'receipts'
+type Data = {
+  orders: StockOrder[]; receipts: GoodsReceipt[]; suppliers: Supplier[]
+  requests: PurchaseRequest[]; suggestions: PurchaseSuggestions
+}
+const EMPTY: Data = { orders: [], receipts: [], suppliers: [], requests: [], suggestions: { suggestions: [], unlinkedForecastLines: 0 } }
 
-export default function ProcurementTab({ farm, items, bins, onStockChanged, locale }: {
-  farm: Farm; items: InvItem[]; bins: { id: string; name: string }[]; onStockChanged: () => void; locale: Locale
+export default function ProcurementTab({ farm, items, bins, onStockChanged, initialView = 'orders', locale }: {
+  farm: Farm; items: InvItem[]; bins: { id: string; name: string }[]; onStockChanged: () => void
+  initialView?: ProcurementView; locale: Locale
 }) {
-  const [view, setView] = useState<View>('orders')
-  const [data, setData] = useState<{ orders: StockOrder[]; receipts: GoodsReceipt[]; suppliers: Supplier[] }>({ orders: [], receipts: [], suppliers: [] })
+  const [view, setView] = useState<ProcurementView>(initialView)
+  const [draft, setDraft] = useState<OrderDraft | null>(null)
+  const [data, setData] = useState<Data>(EMPTY)
   const [err, setErr] = useState('')
   const isManager = atLeast(farm.role, 'manager')
   const fail = useCallback((e: unknown) => setErr(e instanceof Error ? e.message : String(e)), [])
 
   const reload = useCallback(async () => {
-    const [orders, receipts, suppliers] = await Promise.all([
+    const [orders, receipts, suppliers, requests, suggestions] = await Promise.all([
       api.prcOrders(farm.id), api.prcReceipts(farm.id), api.prcSuppliers(farm.id),
+      api.prcRequests(farm.id), api.prcSuggestions(farm.id),
     ])
-    setData({ orders, receipts, suppliers })
+    setData({ orders, receipts, suppliers, requests, suggestions })
   }, [farm.id])
 
   useEffect(() => { setErr(''); reload().catch(fail) }, [reload, fail])
@@ -32,11 +42,19 @@ export default function ProcurementTab({ farm, items, bins, onStockChanged, loca
   return (
     <div className="space-y-3">
       {err && <Notice tone="error">{err}</Notice>}
-      <SegmentedTabs<View> label={t(locale, 'prc.tab')} value={view} onChange={setView}
-        tabs={[{ id: 'orders', label: t(locale, 'prc.orders') }, { id: 'receipts', label: t(locale, 'prc.deliveries') }]} />
+      <SegmentedTabs<ProcurementView> label={t(locale, 'prc.tab')} value={view} onChange={setView}
+        tabs={[
+          { id: 'requests', label: t(locale, 'prc.requests') },
+          { id: 'orders', label: t(locale, 'prc.orders') },
+          { id: 'receipts', label: t(locale, 'prc.deliveries') },
+        ]} />
+      {view === 'requests' && (
+        <PurchaseRequests farmId={farm.id} requests={data.requests} suggestions={data.suggestions} isManager={isManager}
+          onOrder={(next) => { setDraft(next); setView('orders') }} onChanged={changed} onError={fail} locale={locale} />
+      )}
       {view === 'orders' && (
         <StockOrders farmId={farm.id} orders={data.orders} suppliers={data.suppliers} items={items} isManager={isManager}
-          onChanged={changed} onError={fail} locale={locale} />
+          draft={draft} onDraftDone={() => setDraft(null)} onChanged={changed} onError={fail} locale={locale} />
       )}
       {view === 'receipts' && (
         <ReceiptReview farmId={farm.id} receipts={data.receipts} orders={data.orders} bins={bins} canDecide={atLeast(farm.role, 'supervisor')}

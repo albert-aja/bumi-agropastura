@@ -896,6 +896,12 @@ export const api = {
     post<import('../types/api').GoodsReceipt>(`/farms/${farmId}/procurement/receipts`, body),
   prcDecideReceipt: (farmId: string, receiptId: string, decision: 'confirm' | 'reject', body: unknown) =>
     post<import('../types/api').GoodsReceipt>(`/farms/${farmId}/procurement/receipts/${receiptId}/${decision}`, body),
+  prcSuggestions: (farmId: string) => request<import('../types/api').PurchaseSuggestions>(`/farms/${farmId}/procurement/suggestions`),
+  prcRequests: (farmId: string) => request<import('../types/api').PurchaseRequest[]>(`/farms/${farmId}/procurement/requests`),
+  prcCreateRequest: (farmId: string, body: unknown, key: string) =>
+    post<import('../types/api').PurchaseRequest>(`/farms/${farmId}/procurement/requests`, body, { 'Idempotency-Key': key }),
+  prcRequestAction: (farmId: string, requestId: string, action: 'submit' | 'approve' | 'reject' | 'cancel', body?: unknown) =>
+    post<import('../types/api').PurchaseRequest>(`/farms/${farmId}/procurement/requests/${requestId}/${action}`, body),
   attachmentContent: async (farmId: string, id: string) =>
     (await downloadBlob(`/farms/${farmId}/attachments/${id}/content`)).blob,
   equipment: (farmId: string) => request<Equipment[]>(`/farms/${farmId}/equipment`),

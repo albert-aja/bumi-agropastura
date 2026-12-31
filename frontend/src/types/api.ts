@@ -5919,3 +5919,43 @@ export interface Supplier {
   notes: string | null
   createdAt: string
 }
+
+export interface PurchaseSuggestion {
+  itemId: string
+  itemName: string
+  uomCode: string
+  suggestedQty: number
+  lowStockGap: number | null
+  forecastGap: number | null
+  incomingQty: number
+  neededBy: string | null
+  orderBy: string | null
+  reasons: string[]
+  placeholder: boolean
+}
+
+export interface PurchaseSuggestions { suggestions: PurchaseSuggestion[]; unlinkedForecastLines: number }
+
+export interface PurchaseRequestLine {
+  id: string
+  itemId: string
+  itemName: string
+  uomCode: string
+  quantity: number
+  neededBy: string | null
+  source: string
+  orderCode: string | null
+}
+
+export interface PurchaseRequest {
+  id: string
+  status: 'draft' | 'submitted' | 'approved' | 'rejected' | 'cancelled'
+  note: string | null
+  createdBy: string
+  createdAt: string
+  decidedBy: string | null
+  decidedAt: string | null
+  decisionNote: string | null
+  samePerson: boolean
+  lines: PurchaseRequestLine[]
+}

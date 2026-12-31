@@ -11,7 +11,7 @@ import { AlertTriangle, Boxes, Lock, Package, Plus, Warehouse } from 'lucide-rea
 import InventoryCostSection from './InventoryCostSection'
 import InventoryMovements from './InventoryMovements'
 import MrpForecastPanel from './MrpForecastPanel'
-import ProcurementTab from './procurement/ProcurementTab'
+import ProcurementTab, { type ProcurementView } from './procurement/ProcurementTab'
 import TransfersSection from './TransfersSection'
 import { Button, Badge, EmptyState, KpiCard, Notice, PageHeader, Progress, SegmentedTabs, SlideOverDrawer, TableCard, useConfirm } from './ui'
 
@@ -136,6 +136,7 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
   const [category, setCategory] = useState('')
   const [inventoryView, setInventoryView] = useState<InventoryView>('stock')
   const [movementRefreshKey, setMovementRefreshKey] = useState(0)
+  const [purchasingView, setPurchasingView] = useState<ProcurementView>('orders')
   const farm = farms.find((f) => f.id === (farmId || farms[0]?.id))
   const id = farm?.id ?? ''
 
@@ -359,10 +360,15 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
         <InventoryCostSection farmId={id} timeZone={farm?.timezone} refreshKey={movementRefreshKey} locale={locale} />
       )}
       {activeView === 'mrp' && canViewMrp && (
-        <MrpForecastPanel farmId={id} canViewCost={canViewCosts} locale={locale} refreshKey={movementRefreshKey} />
+        <>
+          <Button className="mb-2" onClick={() => { setPurchasingView('requests'); setInventoryView('purchasing') }}>
+            {t(locale, 'prc.toRequests')}
+          </Button>
+          <MrpForecastPanel farmId={id} canViewCost={canViewCosts} locale={locale} refreshKey={movementRefreshKey} />
+        </>
       )}
       {activeView === 'purchasing' && farm && canViewMrp && (
-        <ProcurementTab farm={farm} items={data.items} bins={data.bins.map((b) => ({ id: b.id, name: binName(b) }))} locale={locale}
+        <ProcurementTab farm={farm} initialView={purchasingView} items={data.items} bins={data.bins.map((b) => ({ id: b.id, name: binName(b) }))} locale={locale}
           onStockChanged={() => {
             setMovementRefreshKey((k) => k + 1)
             void reload(id).then(setData).catch((e) => setErr(message(e)))
