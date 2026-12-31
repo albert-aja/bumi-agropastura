@@ -991,3 +991,44 @@ begin
     insert into inv_stock_count_lines (organization_id, farm_id, count_id, item_id, lot_id, counted_qty)
     values (v_org, v_farm, v_open, v_item, v_lot, greatest(v_book - 12, 0));
 end $$;
+
+-- ---------------------------------------------------------------------
+-- Cycle scorecards: targets for the running demo pond, and one harvested pond with its saved card
+-- ---------------------------------------------------------------------
+do $$
+declare
+    v_farm   uuid := 'c0000000-0000-0000-0000-000000000001';
+    v_user   uuid := 'b0000000-0000-0000-0000-000000000001';
+    v_done   uuid := '99000000-0000-0000-0000-000000000412';
+    v_prof   uuid;
+    v_profile uuid;
+begin
+    select id, aqua_profile_id into v_prof, v_profile from aqua_profile_versions order by created_at asc limit 1;
+    if v_prof is null then
+        return;
+    end if;
+
+    insert into aqua_cohorts (id, farm_id, water_unit_id, aqua_profile_version_id, code, status, culture_mode,
+                              sub_slot_key, start_date, end_date, initial_count, initial_biomass_kg, created_by)
+    values (v_done, v_farm, '99000000-0000-0000-0000-000000000402', v_prof, 'AQ-DEMO-00', 'harvested',
+            'monoculture', 'default', date '2025-10-01', date '2025-12-30', 5000, 50, v_user)
+    on conflict do nothing;
+
+    insert into cycle_targets (id, farm_id, subject_type, subject_id, target_end_on, target_yield_kg,
+                               target_survival_pct, target_fcr, target_unit_cost_idr, set_by)
+    values ('99000000-0000-0000-0000-000000000901', v_farm, 'aqua_cohort', v_done, date '2025-12-25', 600,
+            85, 1.2, 18000, v_user),
+           ('99000000-0000-0000-0000-000000000902', v_farm, 'aqua_cohort',
+            '99000000-0000-0000-0000-000000000411', date '2026-04-30', 900, 88, 1.15, null, v_user)
+    on conflict (id) do nothing;
+
+    insert into cycle_scorecards (id, farm_id, subject_type, subject_id, subject_label, profile_kind, profile_id,
+                                  profile_version_id, revision, started_on, ended_on, metrics)
+    values ('99000000-0000-0000-0000-000000000911', v_farm, 'aqua_cohort', v_done, 'AQ-DEMO-00', 'aqua',
+            v_profile, v_prof, 1, date '2025-10-01', date '2025-12-30',
+            '[{"key":"duration_days","planned":86,"actual":91,"diff":5,"verdict":null,"missing":[]},
+              {"key":"yield_kg","planned":600,"actual":640,"diff":40,"verdict":"better","missing":[]},
+              {"key":"survival_pct","planned":85,"actual":82,"diff":-3,"verdict":"worse","missing":[]},
+              {"key":"fcr","planned":1.2,"actual":1.31,"diff":0.11,"verdict":"worse","missing":[]}]'::jsonb)
+    on conflict do nothing;
+end $$;
