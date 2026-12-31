@@ -79,7 +79,7 @@ public class StockCountController {
                                 @Valid @RequestBody StockCountRequest r) {
         Caller c = caller(auth, farmId, Role.FIELD_OPERATOR);
         return idempotency.executeAtomic(farmId, c.user(), "POST /inventory/counts", key, r, 201,
-                () -> counts.submit(farmId, c.organizationId(), c.user(), r, c.seesBook()), StockCountDto.class);
+                () -> c.priced(counts.submit(farmId, c.organizationId(), c.user(), r, c.seesBook())), StockCountDto.class);
     }
 
     @PostMapping("/counts/{countId}/post")

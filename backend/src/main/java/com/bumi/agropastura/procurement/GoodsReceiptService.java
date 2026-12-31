@@ -225,7 +225,7 @@ public class GoodsReceiptService {
                         + " coalesce((select sum(p.accepted_qty) from prc_goods_receipt_lines p"
                         + "   join prc_goods_receipts pr on pr.id = p.receipt_id"
                         + "  where p.order_line_id = rl.order_line_id and pr.status = 'confirmed' and pr.id <> r.id"
-                        + "    and pr.decided_at <= coalesce(r.decided_at, now())), 0) previous,"
+                        + "    and (r.decided_at is null or pr.decided_at <= r.decided_at)), 0) previous,"
                         + " rl.accepted_qty, rl.rejected_qty, rl.reject_reason, rl.lot_code, rl.expires_on, rl.bin_id"
                         + " from prc_goods_receipt_lines rl"
                         + " join prc_goods_receipts r on r.id = rl.receipt_id"

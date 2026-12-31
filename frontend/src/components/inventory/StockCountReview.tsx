@@ -41,12 +41,14 @@ export function CountCard({ count, showCost, busy, onPost, onReject, locale }: {
   const open = count.status === 'submitted'
   const decisions = postDecisions(count, choices)
   const set = (id: string, next: Choice) => setChoices((c) => ({ ...c, [id]: { ...c[id], ...next } }))
+  // Once posted, show what was applied rather than the raw gap.
+  const shown = (l: StockCountLine) => count.status === 'posted' ? l.correctionQty ?? difference(l) : difference(l)
   const qty = (n: number | null | undefined, l: StockCountLine) => n == null ? '—' : `${fmtNum(n, locale)} ${l.uomCode}`
 
   return (
     <article className="card space-y-2 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <strong>{count.binCode} · {fmtDate(count.countedAt.slice(0, 10), locale)}</strong>
+        <strong>{count.binCode} · {fmtDate(new Date(count.countedAt).toLocaleDateString('en-CA'), locale)}</strong>
         <Badge tone={count.status === 'posted' ? 'ok' : 'flag'}>{t(locale, `count.status.${count.status}`)}</Badge>
       </div>
       {count.notes && <p className="muted text-sm">{count.notes}</p>}
@@ -60,9 +62,9 @@ export function CountCard({ count, showCost, busy, onPost, onReject, locale }: {
         ) },
         { label: t(locale, 'count.counted'), render: (l) => qty(l.countedQty, l) },
         { label: t(locale, 'count.book'), render: (l) => qty(l.bookAtCount, l) },
-        { label: t(locale, 'count.difference'), render: (l) => qty(difference(l), l) },
+        { label: t(locale, 'count.difference'), render: (l) => qty(shown(l), l) },
         ...(showCost ? [{ label: t(locale, 'count.value'), render: (l: StockCountLine) => {
-          const d = difference(l)
+          const d = shown(l)
           return d == null || l.unitCostIdr == null ? '—' : `Rp ${fmtNum(d * l.unitCostIdr, locale)}`
         } }] : []),
         { label: t(locale, 'count.decision'), render: (l) => !open || !needsDecision(l) ? '—' : (

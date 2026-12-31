@@ -199,7 +199,8 @@ public class StockCountService {
         Timestamp countedAt = (Timestamp) count.get("counted_at");
 
         List<Line> lines = lines(farmId, id).stream().filter(l -> l.lotId() != null).toList();
-        lines.stream().map(Line::itemId).distinct().sorted().forEach(item ->
+        // Same order as a delivery confirmation, so the two cannot deadlock.
+        lines.stream().map(Line::itemId).distinct().sorted(java.util.Comparator.comparing(UUID::toString)).forEach(item ->
                 jdbc.queryForList("select id from inv_items where id = ? for update", item));
         Map<UUID, PostLineDecision> decisions = new HashMap<>();
         for (PostLineDecision d : r.lines()) decisions.put(d.lineId(), d);

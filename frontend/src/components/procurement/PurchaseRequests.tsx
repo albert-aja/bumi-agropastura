@@ -93,7 +93,7 @@ export default function PurchaseRequests({ farmId, requests, suggestions, isMana
         {requests.map((r) => (
           <article key={r.id} className="card space-y-2 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <strong>{fmtDate(r.createdAt.slice(0, 10), locale)}</strong>
+              <strong>{fmtDate(new Date(r.createdAt).toLocaleDateString('en-CA'), locale)}</strong>
               <Badge tone={r.status === 'approved' ? 'ok' : 'flag'}>{t(locale, `prc.requestStatus.${r.status}`)}</Badge>
             </div>
             <ul className="text-sm">
