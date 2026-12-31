@@ -297,7 +297,7 @@
     "/api/v1/farms/{farmId}/livestock/trips/{id}" : {
       "get" : {
         "tags" : [ "trip-controller" ],
-        "operationId" : "get_2",
+        "operationId" : "get_1",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -17137,7 +17137,7 @@
     "/api/v1/farms/{farmId}/phone-cache" : {
       "get" : {
         "tags" : [ "phone-cache-controller" ],
-        "operationId" : "get",
+        "operationId" : "phoneCache",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -17194,7 +17194,7 @@
     "/api/v1/farms/{farmId}/passport/{assetType}/{assetId}" : {
       "get" : {
         "tags" : [ "passport-controller" ],
-        "operationId" : "get_1",
+        "operationId" : "get",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",

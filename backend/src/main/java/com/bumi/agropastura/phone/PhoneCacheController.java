@@ -26,7 +26,7 @@ public class PhoneCacheController {
     private final PhoneCacheService service;
 
     @GetMapping("/farms/{farmId}/phone-cache")
-    public PhoneCacheDto get(Authentication auth, @PathVariable UUID farmId) {
+    public PhoneCacheDto phoneCache(Authentication auth, @PathVariable UUID farmId) {
         UUID user = FarmAccessGuard.userId(auth);
         guard.require(user, farmId, Role.FIELD_OPERATOR);
         Set<String> scopes = guard.effectiveScopes(user, farmId);
