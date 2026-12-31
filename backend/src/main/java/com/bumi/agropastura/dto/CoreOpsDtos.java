@@ -227,13 +227,15 @@ public final class CoreOpsDtos {
                                BigDecimal reiHours,
                                OffsetDateTime reentryAllowedAt,
                                boolean reiActive,
-                               UUID productVersionId) {
+                               UUID productVersionId,
+                               String modeOfActionGroup,
+                               com.bumi.agropastura.cropprotection.CropProtectionDtos.RotationWarningDto rotationWarning) {
         public TreatmentDto(UUID id, UUID zoneId, String productName, OffsetDateTime appliedAt,
                             java.time.LocalDate appliedDate, int phiDays, java.time.LocalDate phiUntilDate,
                             String notes, UUID invLotId, String invLotCode, UUID invLedgerId,
                             BigDecimal quantityUsed, String uomCode) {
             this(id, zoneId, productName, appliedAt, appliedDate, phiDays, phiUntilDate, notes,
-                    invLotId, invLotCode, invLedgerId, quantityUsed, uomCode, null, null, null, false, null);
+                    invLotId, invLotCode, invLedgerId, quantityUsed, uomCode, null, null, null, false, null, null, null);
         }
         public TreatmentDto(UUID id, UUID zoneId, String productName, OffsetDateTime appliedAt,
                             java.time.LocalDate appliedDate, int phiDays, java.time.LocalDate phiUntilDate,
@@ -245,7 +247,20 @@ public final class CoreOpsDtos {
                             boolean reiActive) {
             this(id, zoneId, productName, appliedAt, appliedDate, phiDays, phiUntilDate, notes,
                     invLotId, invLotCode, invLedgerId, quantityUsed, uomCode,
-                    ppeChecklist, reiHours, reentryAllowedAt, reiActive, null);
+                    ppeChecklist, reiHours, reentryAllowedAt, reiActive, null, null, null);
+        }
+        public TreatmentDto(UUID id, UUID zoneId, String productName, OffsetDateTime appliedAt,
+                            java.time.LocalDate appliedDate, int phiDays, java.time.LocalDate phiUntilDate,
+                            String notes, UUID invLotId, String invLotCode, UUID invLedgerId,
+                            BigDecimal quantityUsed, String uomCode,
+                            java.util.Map<String, Boolean> ppeChecklist,
+                            BigDecimal reiHours,
+                            OffsetDateTime reentryAllowedAt,
+                            boolean reiActive,
+                            UUID productVersionId) {
+            this(id, zoneId, productName, appliedAt, appliedDate, phiDays, phiUntilDate, notes,
+                    invLotId, invLotCode, invLedgerId, quantityUsed, uomCode,
+                    ppeChecklist, reiHours, reentryAllowedAt, reiActive, productVersionId, null, null);
         }
     }
 

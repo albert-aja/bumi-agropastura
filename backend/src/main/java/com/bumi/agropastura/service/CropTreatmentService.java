@@ -37,6 +37,7 @@ public class CropTreatmentService {
     private final IdempotencyService idempotency;
     private final com.bumi.agropastura.lots.ProductionLotService lots;
     private final com.bumi.agropastura.cropprotection.CropProtectionCatalogService catalog;
+    private final com.bumi.agropastura.cropprotection.ResistanceRotationService rotation;
     private final com.bumi.agropastura.inventory.InventoryService inventory;
     private final ObjectMapper objectMapper;
 
@@ -180,19 +181,30 @@ public class CropTreatmentService {
                     "Treatment recorded after harvest inside its pre-harvest interval (advisory)", tz);
         }
         lots.quarantineLotsForRetroactiveTreatment(farmId, zoneId, applied, until, id, user);
+        var rotationWarning = rotation.evaluateAndAlertForZoneTreatment(farmId, zoneId, applied);
+        String moa = rotationWarning != null ? rotationWarning.modeOfActionGroup() : null;
         OffsetDateTime reentryOffset = reentryAllowedTs == null ? null : reentryAllowedTs.toInstant().atOffset(ZoneOffset.UTC);
         boolean reiActive = isReiActive(reentryOffset, Instant.now());
         return new TreatmentDto(id, zoneId, r.productName().trim(), appliedAt.toInstant()
                 .atOffset(ZoneOffset.UTC), applied, effectivePhiDays, until, r.notes(),
                 effectiveInvLotId, invLotCode, effectiveInvLedgerId, r.quantityUsed(),
                 effectiveUomCode,
-                r.ppeChecklist(), effectiveReiHours, reentryOffset, reiActive, effectiveProductVersionId);
+                r.ppeChecklist(), effectiveReiHours, reentryOffset, reiActive, effectiveProductVersionId,
+                moa, rotationWarning);
     }
 
     public TreatmentListDto list(UUID farmId, UUID zoneId) {
         Instant now = Instant.now();
-        List<TreatmentDto> all = jdbc.query("select t.*, t.ppe_checklist_json::text as ppe_json_text, l.lot_code as inv_lot_code from crop_treatments t"
+        List<TreatmentDto> all = jdbc.query("select t.*, t.ppe_checklist_json::text as ppe_json_text, l.lot_code as inv_lot_code,"
+                        + " coalesce(cp_ver.mode_of_action_group, cp_item.mode_of_action_group,"
+                        + "          ii_direct.mode_of_action_group, ii_lot.mode_of_action_group) as moa_group"
+                        + " from crop_treatments t"
                         + " left join inv_lots l on l.id = t.inv_lot_id"
+                        + " left join inv_items ii_lot on ii_lot.id = l.item_id"
+                        + " left join inv_items ii_direct on ii_direct.id = t.inventory_item_id"
+                        + " left join crop_protection_products cp_item on cp_item.id = ii_direct.crop_protection_product_id"
+                        + " left join crop_protection_product_versions cpv on cpv.id = t.product_version_id"
+                        + " left join crop_protection_products cp_ver on cp_ver.id = cpv.product_id"
                         + " where t.farm_id = ? and t.zone_id = ?"
                         + " order by t.applied_at desc limit 200",
                 (rs, i) -> {
@@ -209,7 +221,9 @@ public class CropTreatmentService {
                             rs.getBigDecimal("rei_hours"),
                             reentryOffset,
                             isReiActive(reentryOffset, now),
-                            rs.getObject("product_version_id", UUID.class));
+                            rs.getObject("product_version_id", UUID.class),
+                            rs.getString("moa_group"),
+                            null);
                 },
                 farmId, zoneId);
         LocalDate today = LocalDate.now(zone(farmId));

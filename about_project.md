@@ -455,11 +455,37 @@ $$
 
 - Steps across `aqua.growth@1` weight bands ($g(w)$ in `%/day`) from the latest non-superseded `sampling` event within `max_sample_age_days` (`30` days default). Returns `missing_data` when `target_harvest_weight_g`, growth bands, or a recent sample is missing.
 
+#### 1.6.11 Backup-Power Readiness & Fuel Runtime Estimation (`BackupPowerReadinessMath`)
+
+**Inventory Fuel Conversion & Tank Estimate:**
+
+$$
+V_{\text{inv,L}} = q_{\text{avail}} \cdot f_{\text{base}} \quad (\text{volume UOM only}), \qquad V_{\text{tank,L}} = C_{\text{tank,L}} \cdot \frac{\text{clamp}(p_{\text{level}}, 0, 100)}{100}
+$$
+
+- Unusable stock (expired or held lots) and active `inv_reservations` are deducted before computing $q_{\text{avail}}$. Non-volume fuel items keep $V_{\text{inv,L}} = \text{NULL}$ (`non_volume_uom`). Missing tank capacity or missing measured `fuel_level_pct` telemetry keeps $V_{\text{tank,L}} = \text{NULL}$.
+
+**Standalone & Shared-Pool Runtime:**
+
+$$
+t_{\text{solo}} = \frac{V_{\text{eff,L}}}{b_g}, \qquad t_{\text{pool}} = \frac{V_{\text{eff,L}}}{\sum_{j \in P} b_j} \quad (b_j > 0 \text{ for all active } j \in P)
+$$
+
+- When any non-retired peer generator $j$ sharing the same `fuel_item_id` lacks a recorded burn rate ($b_j$), `sharedPoolIncomplete = true` and $t_{\text{pool}} = \text{NULL}$ rather than substituting `0`.
+
+**Connected Load Utilization:**
+
+$$
+L_{\text{known}} = \sum_{a \in \text{linked},\, L_a \neq \text{NULL}} L_a, \qquad u = \frac{L_{\text{known}}}{P_{\text{rated,kW}}} \cdot 100\%
+$$
+
+- Each linked asset uses manual `estimated_load_kw` first, falling back to `cold_room_spec_versions.installed_capacity_w / 1000` (cold rooms) or `pump_power_versions.rated_power_w / 1000` (pumps). If any linked asset lacks a kW load, `loadSumIncomplete = true` and `totalConnectedLoadKw = NULL`. Overload warnings trigger when $L_{\text{known}} > P_{\text{rated,kW}}$.
+
 <a id="s-1-7"></a>
 
 ### 1.7 Database Schema, Migrations & Seed Reference
 
-All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`127` SQL files numbered `001`–`054`, `056`–`127`, and `131`; `055` is unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
+All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`131` SQL files numbered `001`–`054`, `056`–`128`, and `131`–`134`; `055`, `129`, and `130` are unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
 
 | Migration | File | What it adds or changes |
 |---|---|---|
@@ -592,7 +618,9 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `128` | `128_weather_hourly_forecasts.sql` | `weather_hourly_forecasts`: hourly Open-Meteo precipitation, rain probability, and wind cache (48-hour look-ahead, NULL-preserving, read-only RLS for `field_operator+` or `agronomist` with `water`/`sensors` scope) powering sub-6-hour spray/fertilizer wash-off and drift timing ([§2.12](#s-2-12)). |
 | `131` | `131_org_member_invites_owner_write.sql` | Restores the owner-only insert and update policies and the no-delete policy on `org_member_invites` for `bumi_api`, which `118` had replaced with policies open to every organization member. |
 | `132` | `132_milestone_date_traits.sql` | Nullable poultry milestone day traits (`point_of_lay_days`, `peak_lay_days`, `culling_days`, `incubation_days`) on `species_profile_versions` with range/ordering checks, nullable `placed_on`/`hatch_set_on` on `animal_groups`, nullable `target_harvest_weight_g` on `aqua_profile_versions`, and appended global `PLACEHOLDER` versions for poultry profiles plus `CATFISH`, `BANDENG`, and `VANNAMEI` ([§2.59](#s-2-59)). |
-| `133` | `133_contractor_jobs.sql` | Contractor (*borongan*) job records, append-only photo-backed progress logs, supervisor sign-off decisions, `contractor_progress` attachment subject type, and sign-off-before-expense `contractor_job_id` link on `farm_expenses` and `current_farm_expenses` ([§2.60](#s-2-60)). Record-only with zero payments. |
+| `133` | `133_resistance_rotation_warning.sql` | Optional `mode_of_action_group` on `crop_protection_products` (starter FRAC/IRAC/HRAC groups on the 8 global templates) and `inv_items` (veterinary and spray stock), plus chronological treatment lookup indexes for block/zone and herd rotation checks ([§2.60](#s-2-60)). |
+| `134` | `134_backup_power_readiness.sql` | Record-only backup-power readiness tables: append-only `generator_spec_versions`, farm-scoped polymorphic `generator_asset_links` (one-way soft unlink), and append-only `generator_transfer_drills` with triggers validating generator category, fuel item/tank references, and cross-farm asset ownership, plus read-only RLS and `apply_api_policies()` ([§2.61](#s-2-61)). |
+| `133` | `135_contractor_jobs.sql` | Contractor (*borongan*) job records, append-only photo-backed progress logs, supervisor sign-off decisions, `contractor_progress` attachment subject type, and sign-off-before-expense `contractor_job_id` link on `farm_expenses` and `current_farm_expenses` ([§2.62](#s-2-62)). Record-only with zero payments. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -1428,15 +1456,15 @@ Farms track tractors, pumps, generators, vehicles, and facilities with hour-mete
 
 </details>
 
-<a id="s-2-60"></a>
+<a id="s-2-62"></a>
 
-#### §2.60 Contractor (*Borongan*) Progress Log & Sign-Off
+#### §2.62 Contractor (*Borongan*) Progress Log & Sign-Off
 
 Farms can track outsourced contractor (*borongan*) jobs such as clearing, pruning, weeding, and dredging with photo-backed progress logs and supervisor sign-off before a manager records a linked farm expense. The feature is strictly record-only, with no banking or payment execution.
 
 <details><summary>Technical detail</summary>
 
-- **Tables & migration (`133_contractor_jobs.sql`):** `contractor_jobs` (snapshots contractor code, name, and company from `crew_workers` so field operators never join supervisor-only pay rates), append-only `contractor_job_progress` (client-chosen UUIDs for offline mobile sync), and append-only `contractor_job_signoffs` (immutable `approved` or `rejected` decisions with `self_signed` flag and partial unique index on one approval per job). Extends `attachments.subject_type` with `contractor_progress` (max 5 photos per progress entry while the job is `open` or `in_progress`). Adds nullable `contractor_job_id` to `farm_expenses` and appends it to `current_farm_expenses`.
+- **Tables & migration (`135_contractor_jobs.sql`):** `contractor_jobs` (snapshots contractor code, name, and company from `crew_workers` so field operators never join supervisor-only pay rates), append-only `contractor_job_progress` (client-chosen UUIDs for offline mobile sync), and append-only `contractor_job_signoffs` (immutable `approved` or `rejected` decisions with `self_signed` flag and partial unique index on one approval per job). Extends `attachments.subject_type` with `contractor_progress` (max 5 photos per progress entry while the job is `open` or `in_progress`). Adds nullable `contractor_job_id` to `farm_expenses` and appends it to `current_farm_expenses`.
 - **Rules & invariants:**
   - `planned_quantity`, `uom_code`, `agreed_amount_idr`, `completed_quantity`, and `due_date` remain `NULL` when unrecorded (rendered as `—`).
   - `check_contractor_job_insert()` requires `crew_workers.worker_kind = 'contractor'` and farm-scoped `work_order_id`; `guard_contractor_job()` forbids deletion and locks jobs once `signed_off` or `cancelled`.
@@ -1894,6 +1922,56 @@ Provides read-only forward date estimates across four biological domains: crop h
 
 </details>
 
+<a id="s-2-61"></a>
+
+### §2.61 Backup-Power Readiness, Critical-Asset Linking & Load-Transfer Drills
+
+Farms can link cold rooms, aquaculture water units (including intensive biofloc and RAS tanks), and irrigation pumps to standby generators registered under `equipment` (`category = 'generator'`), estimate standalone and shared-pool runtime from recorded fuel inventory or bulk fuel tank sensors, track unlinked critical assets, and log append-only load-transfer drills from both web and offline mobile. The module is strictly record-only and advisory-only, with zero breaker switching, ATS automation, or generator start/stop controls.
+
+<details><summary>Technical detail</summary>
+
+- **Schema & Invariants (`134_backup_power_readiness.sql`):**
+  - `generator_spec_versions`: effective-dated, append-only (`forbid_mutation()`) generator specs (`rated_kva`, `rated_kw`, `fuel_consumption_l_per_hr`, `day_tank_capacity_l`, `fuel_item_id`, `fuel_tank_id`, `target_runtime_hours`, `drill_interval_days`). Insert trigger enforces `equipment.category = 'generator'`, org-scoped fuel inventory items, and farm-scoped `tanks.contents = 'fuel'`.
+  - `generator_asset_links`: farm-scoped polymorphic links (`cold_room`, `water_unit`, `pump`) with `backup_role` (`primary` | `secondary`), optional `estimated_load_kw`, and `transfer_priority` (`1..99`). Unique partial index prevents duplicate active links; `DELETE` is forbidden and `UPDATE` allows only a one-way `unlinked_at`/`unlinked_by` transition.
+  - `generator_transfer_drills`: append-only (`forbid_mutation()`) drill log with `outcome` (`pass` | `pass_with_issues` | `fail`), `transfer_time_sec`, `duration_min`, `load_tested_kw`, `fuel_level_before_l` / `fuel_level_after_l` (enforced `after <= before`), server-resolved `tested_assets` JSONB snapshot, and required `issues_found` when `outcome <> 'pass'`.
+  - Row-level security grants read-only `SELECT` to `authenticated` (`auth_has_farm_role(farm_id, 'field_operator')`) and routes writes through `bumi_api` via `apply_api_policies()`.
+- **Backend & Pure Math (`com.bumi.agropastura.backuppower`):**
+  - `BackupPowerReadinessMath` computes standalone and shared-fuel-pool runtime hours, volume UOM conversion, fuel tank litre estimates from `telemetry_readings` (`channel = 'fuel_level_pct'`), connected-load utilization and overload flags, drill due status (`ok`, `due_soon`, `overdue`, `issues_last`, `failed_last`, `never_drilled`), and overall readiness (`ready`, `warning`, `critical`, `retired`). Missing inputs stay `NULL` (`—`) and set explicit `incomplete` flags.
+  - `BackupPowerController` exposes 7 farm-scoped endpoints under `/api/v1/farms/{farmId}/backup-power/{overview,generators/{equipmentId}/spec-versions,links,links/{linkId}/unlink,drills}` gated by `field_ops` module + `equipment` scope (`field_operator` reads and logs drills; `supervisor+` manages specs, links, and unlinks). Zero actuator-like route words are used.
+- **Web & Mobile Surfaces:**
+  - Web adds the **Backup power** (`backupPower`) tab in **Work orders** (`FieldDataPages.tsx` → `BackupPowerPanel.tsx`) with summary KPI strip, per-generator readiness cards, spec version history, asset link/unlink dialogs, drill form, and unlinked critical assets gap list, fully localized in EN/ID.
+  - Mobile adds offline-capable `BackupPowerScreen` (`/backup-power`, reachable from `EquipmentScreen` and `FieldOpsLauncherScreen`) backed by cached `backup_power_overview` documents and an append-only `backup_power_drill` offline queue mutation (`ConflictPolicy.appendOnly`), fully localized in EN/ID ARB files.
+- **Contract Parity:** All 9 DTOs (`GeneratorSpec`, `GeneratorAssetLink`, `TestedAssetRef`, `TransferDrill`, `FuelItemOption`, `FuelTankOption`, `CriticalAssetOption`, `GeneratorReadiness`, `BackupPowerOverview`) are registered in `ContractTest.java` and mirrored in `frontend/src/types/api.ts`.
+- **Demo Seed (`099_full_demo_dev_seed.sql`):** Seeds `GEN-01` and `GEN-02`, `FUEL-SOLAR` diesel stock (`480 L`), specs, links to `CR-1`, `P-1`, and one `water_unit` (leaving `CR-2` and `P-2` unlinked), and 2 sample drills on Farm ALPHA.
+
+</details>
+
+---
+
+<a id="s-2-60"></a>
+
+### §2.60 Resistance Rotation Warning
+
+Adds an optional mode-of-action (`MoA`) group to both the crop-protection product catalog and generic inventory items (including veterinary treatments), and raises an advisory `RESISTANCE_ROTATION_WARNING` alert and inline warning notice whenever the same group is used three or more times in a row on a block (falling back to the zone when unassigned) or a herd. Warnings never block recording a treatment, and unclassified (`null`) treatments break the consecutive streak rather than guessing.
+
+<details><summary>Technical detail</summary>
+
+- **Schema & Seed (`133_resistance_rotation_warning.sql`):**
+  - Adds nullable `mode_of_action_group` (max 64 trimmed chars) to `crop_protection_products` and populates starter `FRAC`/`IRAC`/`HRAC` groups on the 8 global templates from `107` without mutating `crop_protection_product_versions`.
+  - Adds nullable `mode_of_action_group` to `inv_items` for veterinary medicines and spray stock items, plus lookup indexes on `crop_treatments (farm_id, zone_id, applied_at desc, id desc)` and `livestock_events (farm_id, group_id, observed_at desc, id desc) where event_type = 'treatment'`.
+  - `supabase/seed/099_full_demo_dev_seed.sql` adds demo veterinary item `VET-IVM-DEMO` (`Ivermectin 1%`, `Macrocyclic Lactone (ML)`).
+- **Backend (`cropprotection/`):**
+  - `ResistanceRotationMath` normalizes case/whitespace, stops consecutive counting immediately on `null` or a different group, and previews upcoming applications (`DEFAULT_THRESHOLD = 3`).
+  - `ResistanceRotationService` evaluates block-wide (or zone-wide if unassigned) crop treatments via `coalesce(cp_ver, cp_item, ii_direct, ii_lot)` and herd treatments via `coalesce(ii_direct, ii_lot, ii_ledger, ii_text)`, raising deduplicated `WARNING` system alerts (`RESISTANCE_ROTATION_WARNING`) without blocking writes.
+  - Wired into `CropProtectionCatalogService`, `InventoryService`, `CropTreatmentService`, `HerdEventService` (now also validating and persisting `livestock_events.item_id`), and `CoreOpsController` read-only preview endpoints (`GET .../zones/{zoneId}/treatments/rotation-check` and `GET .../animal-groups/{id}/treatments/rotation-check`).
+- **Web & Mobile UI (100% EN/ID Parity):**
+  - Adds optional `modeOfActionGroup` input to `ProfilesPanel.tsx` (`CropProtectionCreateForm`) and `FORMS.items` (`inventory.ts`).
+  - Shows MoA tags and inline pre-save/post-save advisory warning banners in `CropTreatmentForm.tsx` and adds an optional veterinary stock item selector with live rotation preview in `FieldDataPages.tsx`.
+  - Registers `RESISTANCE_ROTATION_WARNING` in `frontend/src/i18n/{en,id}.ts`, `mobile/lib/core/theme/enum_formatter.dart`, and `mobile/lib/l10n/app_{en,id}.arb`.
+- **Contract Parity:** `RotationWarning` and `RotationCheck` are registered in `ContractTest.java` and mirrored in `frontend/src/types/api.ts` and `frontend/src/api/client.ts`.
+
+</details>
+
 ---
 
 <a id="s-3"></a>
@@ -2011,7 +2089,6 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 - [ ] 💡 **Rain-delay tag** `S`: one-tap *Rain-delayed* mark on work orders and harvest rounds, stamped with that day's rainfall through the existing `RainGaugeLookup.java:47,58`. The work-order statuses in migration `010` have no delay reason. A missing rainfall value stays `—`.
 - [ ] 💡 **Photo and sign-off for costly losses** `S`: optional organization setting that requires a photo and supervisor sign-off before a cattle death, mass pond mortality, harvest write-off, or cold-room spoilage is final. No photo-required setting exists today.
 - [ ] 💡 **Fire and pest buffer around the boundary** `S`: hotspot alerts already use a configurable 1–50 km radius (`049_fire_settings.sql:7`), but measure from one farm point (`HotspotSyncService.java:71,96`). Measure from the estate boundary instead, and warn when pest scouting alerts appear on a neighboring block of the same farm.
-- [ ] 💡 **Backup-power readiness** `S–M`: link cold rooms, intensive ponds, and pumps to generators (`equipment` already has a `generator` category, `016`), estimate runtime from recorded fuel stock, and log load-transfer drills. Record-only, with no switching.
 - [ ] 💡 **Biosecurity gate & visitor log (`health_biosecurity`)** `M`: give the `health_biosecurity` switch an append-only gate check-in workflow (offline mobile + QR scan for feed trucks, buyers, and visitors logging vehicle plate, wheel-dip/disinfection check, and prior farm visited to reduce PMK/ASF/WSSV transmission risk; operational log only, non-diagnostic).
 - [ ] 💡 **Automatic cycle post-mortem scorecard** `M`: when a crop batch, livestock flock, or aquaculture cohort closes (`harvested`), generate an immutable comparison of planned vs realized duration, yield/survival, FCR, unit cost, and top alerts to inform next-cycle `*_profile_versions` tuning.
 
@@ -2020,7 +2097,6 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 
 #### Crops, Oil Palm, Biogas, Livestock & Aquaculture Ideas
 - [ ] 💡 **Advisory photo FFB ripeness check** `L`: advisory-only camera oil palm FFB ripeness helper (no autonomous grading overrides).
-- [ ] 💡 **Resistance rotation warning** `S`: add an optional mode-of-action group to product catalogs, which hold only `active_ingredient` and `category` (`107`, line 71), and warn when one group is used three or more times in a row on a block or herd. Needs the spray stock link in [§3.3](#s-3-3) first.
 - [ ] 💡 **Nursery culling checkpoints and mating ancestry check** `S`: 3, 6, 9, and 12-month selection checkpoints on `nursery_batches` (cull movements already exist in `062`), and a shared-ancestor notice before `LivestockService.java:243-257` records a mating.
 
 ##### Biological Care & Stage-Aware Cues

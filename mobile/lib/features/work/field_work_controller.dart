@@ -105,6 +105,7 @@ class FieldWorkState {
     this.waterUnits = const [],
     this.aquaCohorts = const [],
     this.equipment = const [],
+    this.backupPowerOverview,
     this.stock = const [],
     this.feedItems = const [],
     this.sprayItems = const [],
@@ -146,6 +147,7 @@ class FieldWorkState {
   final Map<String, Object?>? mapFeatures;
 
   final List<Map<String, Object?>> equipment;
+  final Map<String, Object?>? backupPowerOverview;
 
   /// Warehouse balance per item, as last downloaded.
   final List<Map<String, Object?>> stock;
@@ -298,6 +300,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     final waterUnits = await db.readDocs(farm.id, 'water_unit');
     final aquaCohorts = await db.readDocs(farm.id, 'aqua_cohort');
     final equipment = await db.readDocs(farm.id, 'equipment');
+    final backupPowerDocs = await db.readDocs(farm.id, 'backup_power_overview');
     final map = await db.readDocs(farm.id, 'map');
     final stock = await db.readDocs(farm.id, 'stock');
     final feedItems = await db.readDocs(farm.id, 'feed_item');
@@ -340,6 +343,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       waterUnits: waterUnits,
       aquaCohorts: aquaCohorts,
       equipment: equipment,
+      backupPowerOverview: backupPowerDocs.firstOrNull,
       stock: stock,
       feedItems: feedItems,
       sprayItems: sprayItems,
@@ -558,6 +562,16 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
             'equipment',
             await api.equipment(farm.id),
           );
+          try {
+            final overview = await api.backupPowerOverview(farm.id);
+            await db.cacheDocs(
+              farm.id,
+              'backup_power_overview',
+              [{...overview, 'id': 'overview'}],
+            );
+          } catch (_) {
+            // an older server has no backup-power endpoint yet
+          }
         }
       }),
       SyncStep('aquaculture', () async {
@@ -900,6 +914,22 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
         else
           e,
     ]);
+    await load();
+    unawaited(sync());
+  }
+
+  /// Queues an append-only backup-power load-transfer drill offline.
+  Future<void> queueBackupPowerDrill(Map<String, Object?> body) async {
+    final id = (body['id'] as String?) ?? _uuid.v4();
+    final generatorId = body['generatorEquipmentId']! as String;
+    await _enqueue(
+      backupPowerDrillType,
+      'backup_power:$generatorId',
+      '/backup-power/drills',
+      {...body, 'id': id},
+      recordId: id,
+      extra: {'holdOnRefusal': false},
+    );
     await load();
     unawaited(sync());
   }
