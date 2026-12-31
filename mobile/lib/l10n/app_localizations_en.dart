@@ -5531,4 +5531,81 @@ class AppLocalizationsEn extends AppLocalizations {
   String syncCacheFreshness(String when) {
     return 'Cached tasks, stock, equipment & alerts: $when';
   }
+
+  @override
+  String get actionHeadEvent => 'Head event';
+
+  @override
+  String get actionRecordBirth => 'Record birth';
+
+  @override
+  String get syncItemHeadEvent => 'Head event';
+
+  @override
+  String get syncItemBirth => 'Birth record';
+
+  @override
+  String get opsFieldEventType => 'Event type';
+
+  @override
+  String get opsFieldHeads => 'Head count';
+
+  @override
+  String get opsFieldDamId => 'Dam (mother)';
+
+  @override
+  String get opsFieldSireId => 'Sire (father, optional)';
+
+  @override
+  String get opsFieldBornOn => 'Birth date';
+
+  @override
+  String get opsFieldLiveBorn => 'Live born';
+
+  @override
+  String get opsFieldOffspringTag => 'Offspring tag (optional)';
+
+  @override
+  String get opsFieldOffspringSex => 'Offspring sex';
+
+  @override
+  String get opsFieldReason => 'Reason / notes';
+
+  @override
+  String get opsFieldSprayItem => 'Spray stock item';
+
+  @override
+  String get opsFieldReiHours => 'REI hours (optional)';
+
+  @override
+  String get opsFieldQuantityUsed => 'Quantity used (optional)';
+
+  @override
+  String get opsSprayNotInList => 'Not in list / manual entry';
+
+  @override
+  String get opsOptPurchase => 'Purchase';
+
+  @override
+  String get opsOptSale => 'Sale';
+
+  @override
+  String get opsOptCull => 'Cull';
+
+  @override
+  String get opsOptSexUnknown => 'Unknown';
+
+  @override
+  String get opsOptSexFemale => 'Female';
+
+  @override
+  String get opsOptSexMale => 'Male';
+
+  @override
+  String get opsReiWarningTitle => 'Re-entry warning (REI)';
+
+  @override
+  String opsReiWarningBody(String when) {
+    return 'Keep workers out until $when';
+  }
 }

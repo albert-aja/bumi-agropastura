@@ -6,7 +6,7 @@ import { t, type Locale } from '../i18n'
 import { sendOnce, type Held } from '../lib/idempotency'
 import { atLeast } from '../lib/roles'
 import { buildBody, CATEGORIES, CONSUMERS, filterBinStock, FORMS, OPERATOR_ACTIONS, UNITS, type Action, type Field } from '../lib/inventory'
-import type { Farm, InvBin, InvBinStock, InvItem, InvLot, InvReservation, InvStock, InvWarehouse, ZoneSummary } from '../types/api'
+import type { CropProtectionProduct, Farm, InvBin, InvBinStock, InvItem, InvLot, InvReservation, InvStock, InvWarehouse, ZoneSummary } from '../types/api'
 import { AlertTriangle, Boxes, Lock, Package, Plus, Warehouse } from 'lucide-react'
 import InventoryCostSection from './InventoryCostSection'
 import InventoryMovements from './InventoryMovements'
@@ -73,6 +73,7 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
   const [shown, setShown] = useState('')
   const [shownLots, setShownLots] = useState<InvLot[]>([])
   const [consumers, setConsumers] = useState<{ id: string; label: string }[]>([])
+  const [cpProducts, setCpProducts] = useState<CropProtectionProduct[]>([])
   const [busy, setBusy] = useState(false)
   // unanswered sends, one per farm and action, because the server keeps keys per farm and endpoint
   const [held, setHeld] = useState<Record<string, Held | null>>({})
@@ -105,6 +106,17 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
     if (id) reload(id).then((d) => { if (current) setData(d) }).catch((e) => { if (current) setErr(message(e)) })
     return () => { current = false }
   }, [id, reload])
+
+  useEffect(() => {
+    let current = true
+    setCpProducts([])
+    const orgId = farm?.organizationId
+    if (!orgId) return
+    api.listCropProtectionProducts(orgId)
+      .then((rows) => { if (current) setCpProducts(rows) })
+      .catch(() => { /* optional lookup */ })
+    return () => { current = false }
+  }, [farm?.organizationId])
 
   const itemId = values.itemId ?? ''
   useEffect(() => {
@@ -202,6 +214,7 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
       case 'unit': return UNITS.map((u) => [u, u])
       case 'consumerType': return CONSUMERS.map((c) => [c, t(locale, `inv.consumer.${c}`)])
       case 'consumer': return consumers.map((c) => [c.id, c.label])
+      case 'cropProtectionProduct': return cpProducts.map((p) => [p.productId, `${p.name} (${p.activeIngredient})`])
       default: return null
     }
   }

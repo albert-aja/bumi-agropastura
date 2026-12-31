@@ -46,6 +46,8 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [revision, setRevision] = useState(0)
+  const [headEventIdemp, setHeadEventIdemp] = useState<{ body: string; key: string }>({ body: '', key: '' })
+  const [birthIdemp, setBirthIdemp] = useState<{ body: string; key: string }>({ body: '', key: '' })
   const canManage = atLeast(farm.role, 'supervisor')
   const today = farmLocalDate(farm.timezone)
   const value = (key: string, fallback = '') => form[key] ?? fallback
@@ -210,6 +212,121 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
               <td>{t(locale, `livestock.sex.${animal.sex}`)}</td><td>{animal.birthDate ? fmtDate(animal.birthDate, locale) : '—'}</td>
               <td><Badge tone={animal.status === 'active' ? 'ok' : 'muted'}>{t(locale, `livestock.status.${animal.status}`)}</Badge></td></tr>)}</tbody>
           </TableCard>
+        )}
+      </Card>
+
+      <Card className="mt-4">
+        <SectionHeader title={t(locale, 'livestock.headEventAndBirth')} />
+        {canManage && groups.length > 0 && (
+          <>
+            <h4>{t(locale, 'livestock.headEventTitle')}</h4>
+            <form className="form-grid" onSubmit={(e) => {
+              const targetGroup = value('headGroup', groupId || groups[0]?.id || '')
+              const eventType = value('headEventType', 'purchase')
+              const headsNum = Number(value('headCount'))
+              const eventDate = value('headEventDate', today)
+              const reasonText = value('headReason').trim()
+              const weightRaw = value('headWeightKg').trim()
+              const combinedReason = [
+                reasonText,
+                weightRaw ? `${weightRaw} kg` : '',
+              ].filter(Boolean).join(' · ') || null
+              const payload = {
+                groupId: targetGroup,
+                animalId: value('headAnimalId') || null,
+                eventType,
+                heads: headsNum,
+                eventDate,
+                reason: combinedReason,
+              }
+              const serialized = JSON.stringify(payload)
+              const key = headEventIdemp.body === serialized && headEventIdemp.key
+                ? headEventIdemp.key
+                : makeIdempotencyKey()
+              setHeadEventIdemp({ body: serialized, key })
+              void submit(e, async () => {
+                await api.recordLivestockHeadEvent(farm.id, payload, key)
+                setHeadEventIdemp({ body: '', key: '' })
+              })
+            }}>
+              {select('headGroup', t(locale, 'livestock.groups'), groups.map((group) =>
+                <option key={group.id} value={group.id}>{group.code} · {group.name} ({group.headCount})</option>), groupId || groups[0]?.id || '')}
+              {select('headEventType', t(locale, 'livestock.headEventType'), <>
+                <option value="purchase">{t(locale, 'livestock.headEvent.purchase')}</option>
+                <option value="sale">{t(locale, 'livestock.headEvent.sale')}</option>
+                <option value="cull">{t(locale, 'livestock.headEvent.cull')}</option>
+              </>, 'purchase')}
+              {field('headCount', t(locale, 'livestock.headCount'), { type: 'number', min: 1, step: 1, required: true })}
+              {field('headWeightKg', `${t(locale, 'livestock.totalWeight')} (${t(locale, 'common.optional')})`, { type: 'number', min: 0.001, step: 'any' })}
+              {field('headEventDate', t(locale, 'livestock.eventDate'), { type: 'date', required: true, max: today }, today)}
+              {value('headEventType', 'purchase') !== 'purchase' && select('headAnimalId', t(locale, 'livestock.animalOptional'), <>
+                <option value="">{t(locale, 'livestock.wholeGroup')}</option>
+                {animals.filter((a) => a.groupId === value('headGroup', groupId || groups[0]?.id || '') && a.status === 'active')
+                  .map((a) => <option key={a.id} value={a.id}>{a.tag}</option>)}
+              </>)}
+              {field('headReason', `${t(locale, 'livestock.notes')} (${t(locale, 'common.optional')})`, { maxLength: 300 })}
+              <Button type="submit" variant="primary" disabled={busy || !value('headCount') || Number(value('headCount')) < 1}>
+                {busy ? t(locale, 'common.saving') : t(locale, 'livestock.saveHeadEvent')}
+              </Button>
+            </form>
+          </>
+        )}
+        <h4 className={canManage && groups.length > 0 ? 'mt-4' : ''}>{t(locale, 'livestock.recordBirthTitle')}</h4>
+        {mothers.length === 0 ? (
+          <EmptyState>{t(locale, 'livestock.noDamsForBirth')}</EmptyState>
+        ) : (
+          <form className="form-grid" onSubmit={(e) => {
+            const birthGroup = value('birthGroup', groupId || groups[0]?.id || '')
+            const groupDams = mothers.filter((a) => !birthGroup || a.groupId === birthGroup)
+            const damId = value('birthDamId', groupDams[0]?.id ?? mothers[0]?.id ?? '')
+            const sireId = value('birthSireId') || null
+            const bornOn = value('birthBornOn', today)
+            const liveBorn = Number(value('birthLiveBorn', '1'))
+            const offTag = value('birthOffspringTag').trim()
+            const offSex = value('birthOffspringSex', 'unknown')
+            const payload = {
+              damId,
+              sireId,
+              bornOn,
+              liveBorn,
+              offspring: offTag ? [{ tag: offTag, sex: offSex }] : null,
+            }
+            const serialized = JSON.stringify(payload)
+            const key = birthIdemp.body === serialized && birthIdemp.key
+              ? birthIdemp.key
+              : makeIdempotencyKey()
+            setBirthIdemp({ body: serialized, key })
+            void submit(e, async () => {
+              await api.recordLivestockBirth(farm.id, payload, key)
+              setBirthIdemp({ body: '', key: '' })
+            })
+          }}>
+            {groups.length > 0 && select('birthGroup', t(locale, 'livestock.groups'), groups.map((group) =>
+              <option key={group.id} value={group.id}>{group.code} · {group.name}</option>), groupId || groups[0]?.id || '')}
+            {(() => {
+              const birthGroup = value('birthGroup', groupId || groups[0]?.id || '')
+              const groupDams = mothers.filter((a) => !birthGroup || a.groupId === birthGroup)
+              const damChoices = groupDams.length > 0 ? groupDams : mothers
+              return select('birthDamId', t(locale, 'livestock.dam'),
+                damChoices.map((a) => <option key={a.id} value={a.id}>{a.tag}</option>),
+                damChoices[0]?.id ?? '')
+            })()}
+            {select('birthSireId', t(locale, 'livestock.sire'), <>
+              <option value="">{t(locale, 'common.none')}</option>
+              {sires.map((a) => <option key={a.id} value={a.id}>{a.tag}</option>)}
+            </>)}
+            {field('birthLiveBorn', t(locale, 'livestock.liveBorn'), { type: 'number', min: 1, step: 1, required: true }, '1')}
+            {field('birthBornOn', t(locale, 'livestock.birthDate'), { type: 'date', required: true, max: today }, today)}
+            {field('birthOffspringTag', `${t(locale, 'livestock.offspringTag')} (${t(locale, 'common.optional')})`, { maxLength: 60 })}
+            {value('birthOffspringTag').trim() !== '' && select('birthOffspringSex', t(locale, 'livestock.sex'), <>
+              <option value="unknown">{t(locale, 'livestock.sex.unknown')}</option>
+              <option value="female">{t(locale, 'livestock.sex.female')}</option>
+              <option value="male">{t(locale, 'livestock.sex.male')}</option>
+            </>, 'unknown')}
+            <Button type="submit" variant="primary" disabled={busy || !value('birthLiveBorn', '1') || Number(value('birthLiveBorn', '1')) < 1}>
+              {busy ? t(locale, 'common.saving') : t(locale, 'livestock.saveBirth')}
+            </Button>
+          </form>
         )}
       </Card>
 

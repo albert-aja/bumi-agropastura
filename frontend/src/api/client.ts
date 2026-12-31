@@ -734,6 +734,10 @@ export const api = {
   },
   registerLivestockAnimal: (farmId: string, body: unknown) =>
     post<{ id: string }>(`/farms/${farmId}/livestock/animals`, body),
+  recordLivestockHeadEvent: (farmId: string, body: unknown, key?: string) =>
+    post<{ id: string }>(`/farms/${farmId}/livestock/head-events`, body, key ? { 'Idempotency-Key': key } : undefined),
+  recordLivestockBirth: (farmId: string, body: unknown, key?: string) =>
+    post<{ id: string }>(`/farms/${farmId}/livestock/births`, body, key ? { 'Idempotency-Key': key } : undefined),
   vaccinationDue: (farmId: string) => request<VaccinationDue>(`/farms/${farmId}/livestock/vaccinations/due`),
   vaccinationDemandForecast: (farmId: string, days = 30) =>
     request<VaccinationDemandForecast>(`/farms/${farmId}/livestock/vaccinations/demand-forecast?days=${days}`),

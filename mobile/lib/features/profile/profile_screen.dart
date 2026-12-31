@@ -55,6 +55,8 @@ class ProfileScreen extends ConsumerWidget {
     'harvest_report' => l10n.actionHarvest,
     'palm_harvest' => l10n.actionPalmHarvest,
     'livestock_event' => l10n.fieldOpsLivestockSection,
+    'livestock_head_event' => l10n.syncItemHeadEvent,
+    'livestock_birth' => l10n.syncItemBirth,
     'equipment_log' => l10n.actionEquipment,
     consumptionType => l10n.actionConsumption,
     workOrderCreateType => l10n.syncItemWorkOrderCreate,

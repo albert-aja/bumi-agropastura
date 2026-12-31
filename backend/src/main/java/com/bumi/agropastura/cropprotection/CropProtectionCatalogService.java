@@ -238,6 +238,60 @@ public class CropProtectionCatalogService {
                 toOffsetDateTime(row.get("created_at")));
     }
 
+    public record ProductVersionResolution(
+            UUID versionId,
+            String productName,
+            String activeIngredient,
+            WaitingDaysResolution waitingDays
+    ) {
+    }
+
+    /**
+     * Resolves the latest effective version for a crop-protection product (org override preferred over global)
+     * inside {@code farmId}. Enforces tenant isolation.
+     */
+    public ProductVersionResolution resolveLatestVersionForProduct(
+            UUID farmId, UUID productId, UUID zoneId, LocalDate appliedDate) {
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "select v.id as version_id, p.name as product_name, p.active_ingredient,"
+                        + " v.default_phi_days, v.default_rei_hours, v.crop_phi_overrides::text as overrides_json,"
+                        + " v.is_placeholder, v.organization_id as version_org_id,"
+                        + " p.organization_id as product_org_id, f.organization_id as farm_org_id"
+                        + " from crop_protection_products p"
+                        + " join farms f on f.id = ?"
+                        + " join crop_protection_product_versions v on v.product_id = p.id"
+                        + "  and (v.organization_id is null or v.organization_id = f.organization_id)"
+                        + "  and v.effective_from <= ?"
+                        + " where p.id = ? and p.is_active = true"
+                        + " order by case when v.organization_id = f.organization_id then 0 else 1 end,"
+                        + "          v.effective_from desc, v.version_no desc"
+                        + " limit 1",
+                farmId, Date.valueOf(appliedDate), productId);
+        if (rows.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "unknown crop-protection product");
+        }
+        Map<String, Object> row = rows.get(0);
+        UUID farmOrgId = (UUID) row.get("farm_org_id");
+        UUID versionOrgId = (UUID) row.get("version_org_id");
+        UUID productOrgId = (UUID) row.get("product_org_id");
+        if ((versionOrgId != null && !farmOrgId.equals(versionOrgId))
+                || (productOrgId != null && !farmOrgId.equals(productOrgId))) {
+            throw new AccessDeniedException("access denied");
+        }
+        String cropCode = activeCropCodeForZone(farmId, zoneId, appliedDate);
+        WaitingDaysResolution waiting = resolveWaitingDays(
+                ((Number) row.get("default_phi_days")).intValue(),
+                row.get("default_rei_hours") == null ? null : ((Number) row.get("default_rei_hours")).intValue(),
+                parseOverrides((String) row.get("overrides_json")),
+                Boolean.TRUE.equals(row.get("is_placeholder")),
+                cropCode);
+        return new ProductVersionResolution(
+                (UUID) row.get("version_id"),
+                (String) row.get("product_name"),
+                (String) row.get("active_ingredient"),
+                waiting);
+    }
+
     /**
      * Resolves a product version for treatment recording inside {@code farmId}.
      * Enforces tenant isolation: private org versions belonging to another organization are rejected.
