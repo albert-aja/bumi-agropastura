@@ -55,6 +55,8 @@ abstract class LossApiSupport {
 
     @BeforeEach
     void enableModules() {
+        // the dev seed switches a rule on for this organization; every test starts with none
+        jdbc.update("delete from loss_rules where organization_id = ?::uuid", ORG);
         jdbc.update("update org_module_configs set enabled = true where organization_id = ?::uuid"
                 + " and module_key in ('livestock', 'inventory', 'aquaculture')", ORG);
     }

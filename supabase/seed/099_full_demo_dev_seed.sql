@@ -641,3 +641,55 @@ begin
         on conflict (id) do nothing;
     end if;
 end $$;
+
+-- ---------------------------------------------------------------------
+-- Loss sign-off (migration 136): cattle rule on, one death waiting and
+-- one approved. A herd of its own keeps the other demo head counts.
+-- ---------------------------------------------------------------------
+do $$
+declare
+    v_org      uuid := 'a0000000-0000-0000-0000-000000000001';
+    v_farm     uuid := 'c0000000-0000-0000-0000-000000000001';
+    v_manager  uuid := 'b0000000-0000-0000-0000-000000000002';
+    v_super    uuid := 'b0000000-0000-0000-0000-000000000003';
+    v_operator uuid := 'b0000000-0000-0000-0000-000000000004';
+    v_herd     uuid := '99000000-0000-0000-0000-000000000921';
+    v_waiting  uuid := '99000000-0000-0000-0000-000000000922';
+    v_signed   uuid := '99000000-0000-0000-0000-000000000923';
+    v_review   uuid := '99000000-0000-0000-0000-000000000925';
+    v_pen      uuid;
+    v_tz       text;
+begin
+    select id into v_pen from livestock_pens where farm_id = v_farm order by code asc limit 1;
+    select timezone into v_tz from farms where id = v_farm;
+    if v_pen is null then
+        return;
+    end if;
+
+    insert into loss_rules (organization_id, loss_type, enabled, min_quantity, updated_by)
+    values (v_org, 'cattle_death', true, 1, v_manager)
+    on conflict (organization_id, loss_type) do nothing;
+
+    insert into animal_groups (id, farm_id, code, name, species, pen_id, initial_head)
+    values (v_herd, v_farm, 'DMY-LOSS', 'DEV DEMO Cattle (Loss Sign-Off)', 'cattle', v_pen, 6)
+    on conflict (id) do nothing;
+
+    insert into livestock_events (id, farm_id, group_id, event_type, head, note, observed_at, recorded_by) values
+        (v_waiting, v_farm, v_herd, 'mortality', 1, 'DEV DEMO death waiting for sign-off',
+         now() - interval '1 day', v_operator),
+        (v_signed, v_farm, v_herd, 'mortality', 1, 'DEV DEMO approved death',
+         now() - interval '8 days', v_operator)
+    on conflict (id) do nothing;
+
+    insert into loss_reviews (id, farm_id, loss_type, record_id, subject_id, loss_day, quantity, recorded_by)
+    select case e.id when v_signed then v_review else '99000000-0000-0000-0000-000000000924'::uuid end,
+           v_farm, 'cattle_death', e.id, v_herd, (e.observed_at at time zone v_tz)::date, e.head, e.recorded_by
+      from livestock_events e
+     where e.id in (v_waiting, v_signed)
+    on conflict (loss_type, record_id) do nothing;
+
+    insert into loss_decisions (review_id, farm_id, decision, no_photo_reason, self_signed, decided_by)
+    select v_review, v_farm, 'approved', 'DEV DEMO: no camera at the pen', false, v_super
+     where exists (select 1 from loss_reviews where id = v_review)
+    on conflict (review_id) do nothing;
+end $$;
