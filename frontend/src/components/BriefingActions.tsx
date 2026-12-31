@@ -52,22 +52,28 @@ export default function BriefingActions({ farms, zones, queue, devices, alertsUn
   const toastApi = useToast()
   const [copied, setCopied] = useState(false)
   const [printing, setPrinting] = useState(false)
-  const [loaded, setLoaded] = useState<{ key: string; extras: BriefingExtras } | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [loaded, setLoaded] = useState<{ key: string; revision: number; extras: BriefingExtras } | null>(null)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const key = farms.map((f) => f.id).join(',')
-  // another farm's sections are never shown while this farm's are still loading
-  const current = loaded?.key === key ? loaded.extras : null
+  // another farm's sections or stale revision are never reused
+  const current = loaded?.key === key && loaded?.revision === revision ? loaded.extras : null
 
   useEffect(() => () => {
     if (timerRef.current) clearTimeout(timerRef.current)
   }, [])
 
-  useEffect(() => {
-    let live = true
-    void loadBriefingExtras(farms, zones, { modulesByFarm, scopesByFarm })
-      .then((extras) => { if (live) setLoaded({ key: farms.map((f) => f.id).join(','), extras }) })
-    return () => { live = false }
-  }, [farms, zones, modulesByFarm, scopesByFarm, revision])
+  const ensureExtras = async (): Promise<BriefingExtras> => {
+    if (current) return current
+    setLoading(true)
+    try {
+      const extras = await loadBriefingExtras(farms, zones, { modulesByFarm, scopesByFarm })
+      setLoaded({ key, revision, extras })
+      return extras
+    } finally {
+      setLoading(false)
+    }
+  }
 
   useEffect(() => {
     if (!printing) return
@@ -81,7 +87,7 @@ export default function BriefingActions({ farms, zones, queue, devices, alertsUn
     }
   }, [printing])
 
-  const input = (): MorningBriefingInput => ({
+  const input = (extras: BriefingExtras = current ?? UNLOADED_EXTRAS): MorningBriefingInput => ({
     farmName: farms.map((f) => f.name).filter(Boolean).join(', '),
     date: farmLocalDate(farms[0]?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'),
     locale,
@@ -89,11 +95,13 @@ export default function BriefingActions({ farms, zones, queue, devices, alertsUn
     queue,
     devices,
     alertsUnknown,
-    ...(current ?? UNLOADED_EXTRAS),
+    ...extras,
   })
 
   const handleCopy = async () => {
-    const ok = await copyToClipboard(formatMorningBriefing(input()))
+    if (loading) return
+    const extras = await ensureExtras()
+    const ok = await copyToClipboard(formatMorningBriefing(input(extras)))
     if (ok) {
       setCopied(true)
       toastApi.success(t(locale, 'briefing.copied'))
@@ -104,12 +112,18 @@ export default function BriefingActions({ farms, zones, queue, devices, alertsUn
     }
   }
 
+  const handlePrint = async () => {
+    if (loading) return
+    await ensureExtras()
+    setPrinting(true)
+  }
+
   return (
     <>
-      <Button icon={copied ? Check : MessageSquareShare} disabled={!current} onClick={() => void handleCopy()}>
+      <Button icon={copied ? Check : MessageSquareShare} disabled={loading} onClick={() => void handleCopy()}>
         {t(locale, copied ? 'briefing.copied' : 'briefing.copy')}
       </Button>
-      <Button icon={Printer} disabled={!current} onClick={() => setPrinting(true)}>
+      <Button icon={Printer} disabled={loading} onClick={() => void handlePrint()}>
         {t(locale, 'briefing.print')}
       </Button>
       {printing && createPortal(<>
