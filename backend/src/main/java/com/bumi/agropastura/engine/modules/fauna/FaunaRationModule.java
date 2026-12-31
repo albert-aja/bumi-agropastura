@@ -27,7 +27,13 @@ public class FaunaRationModule extends TelemetryModule {
     public enum Heat { CRITICAL, MILD, NORMAL, UNMEASURED }
 
     /** One farm-local day of the window. {@code actualKg} null = not logged or not readable ({@code note}). */
-    public record DayInput(LocalDate date, long headCount, double kgPerHead, Heat heat, Double actualKg, String note) {}
+    public record DayInput(LocalDate date, long headCount, double kgPerHead, Heat heat, Double actualKg, String note,
+                           double stageFactor) {
+        /** A day of fauna.ration@1 and @2: no pregnancy or lactation feed factor. */
+        public DayInput(LocalDate date, long headCount, double kgPerHead, Heat heat, Double actualKg, String note) {
+            this(date, headCount, kgPerHead, heat, actualKg, note, 1.0);
+        }
+    }
 
     public record Item(String itemId, String itemCode, double kgPerHeadDay) {}
 
@@ -127,7 +133,7 @@ public class FaunaRationModule extends TelemetryModule {
 
     /** Null when the day had no animals or no plan: nothing to compare the log against. */
     private Double expectedOf(DayInput d) {
-        double kg = d.headCount() * d.kgPerHead() * factorOf(d.heat());
+        double kg = d.headCount() * d.kgPerHead() * factorOf(d.heat()) * d.stageFactor();
         return kg > 0 ? kg : null;
     }
 
@@ -162,13 +168,16 @@ public class FaunaRationModule extends TelemetryModule {
             double perHead = in.items().stream().mapToDouble(Item::kgPerHeadDay).sum();
             baseKg = in.headCount() * perHead;
             factor = factorOf(today.heat());
-            expectedKg = baseKg * factor;
+            expectedKg = baseKg * factor * today.stageFactor();
             ctx.step("base_feed", "headCount · Σ kg_per_head_per_day", Map.of(
                     "headCount", value(in.headCount(), "head", "livestock_events"),
                     "kgPerHead", value(perHead, "kg/head/day", "lvs_ration_plans")), List.of(), r(baseKg), "kg");
             if (today.heat() == Heat.UNMEASURED) ctx.skipV2("pen_heat", "no fauna.thi result for the pen: factor 1.0");
-            ctx.step("expected_feed", "baseFeed · f_temp",
-                    Map.of("f_temp", value(factor, "-", "calc_config")),
+            boolean staged = today.stageFactor() != 1.0;
+            ctx.step("expected_feed", staged ? "baseFeed · f_temp · f_stage" : "baseFeed · f_temp",
+                    staged ? Map.of("f_temp", value(factor, "-", "calc_config"),
+                            "f_stage", value(today.stageFactor(), "-", "calc_config"))
+                            : Map.of("f_temp", value(factor, "-", "calc_config")),
                     today.heat() == Heat.NORMAL ? List.of() : List.of("HEAT_" + today.heat()), r(expectedKg), "kg");
         });
     }

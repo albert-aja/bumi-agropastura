@@ -204,7 +204,8 @@ class MrpForecastServiceTest {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         ModuleConfigService modules = mock(ModuleConfigService.class);
         VaccinationService vaccinations = mock(VaccinationService.class);
-        MrpForecastService service = new MrpForecastService(jdbc, modules, vaccinations);
+        MrpForecastService service = new MrpForecastService(jdbc, modules, vaccinations,
+                mock(com.bumi.agropastura.livestock.RationStageReader.class));
 
         UUID farmId = UUID.randomUUID();
         UUID orgId = UUID.randomUUID();

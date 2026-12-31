@@ -12,14 +12,14 @@
 | [**4. Todo List & Future Ideas**](#s-4) | Strictly unfinished engineering work, pre-pilot checklists, and unscheduled product ideas (`💡`) | [Pre-Pilot & Sign-Off](#s-4-1) · [Active Engineering Backlog](#s-4-2) · [Future Ideas (`💡`)](#s-4-3) |
 
 > [!IMPORTANT]
-> **Open Pre-Pilot Gates:** (1) Thirty-seven global calculation configurations and Tier 2 biological/cold-chain profile templates carry `is_placeholder = true` (`PLACEHOLDER` notes) and require domain-expert review before pilot sign-off; `water_balance@1` remains pinned by default until an agronomist approves `water_balance@2` parameters ([§3.1](#s-3-1)). (2) The restricted PostgreSQL role `bumi_api` (`BUMI_DB_RLS_ROLE`) is opt-in in `application.yml` pending a live browser and physical-phone smoke pass ([§3.2](#s-3-2)).
+> **Open Pre-Pilot Gates:** (1) Thirty-eight global calculation configurations and Tier 2 biological/cold-chain profile templates carry `is_placeholder = true` (`PLACEHOLDER` notes) and require domain-expert review before pilot sign-off; `water_balance@1` remains pinned by default until an agronomist approves `water_balance@2` parameters ([§3.1](#s-3-1)). (2) The restricted PostgreSQL role `bumi_api` (`BUMI_DB_RLS_ROLE`) is opt-in in `application.yml` pending a live browser and physical-phone smoke pass ([§3.2](#s-3-2)).
 
 ### Project in Numbers
 
 | Backend & Engine | Web Application | Mobile Application | Data & IoT Catalog |
 |---|---|---|---|
 | **555** API endpoints across **66** REST controllers (+ **2** exception advice handlers) | **34** registered views across **6** navigation groups (`menuRegistry.ts`) | **34** feature screens & **32** offline-queued mutation types | **247** PostgreSQL + PostGIS tables (+ **24** views) |
-| **28** calculation module descriptors (**26** keys; `water_balance` and `fauna.ration` `@1` & `@2`) | **4,841** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,717** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **127** SQL migration files (`001`–`054`, `056`–`123`, `125`–`129`; `055` and `124` unused) + **16** dev-only seed files |
+| **29** calculation module descriptors (**26** keys; `water_balance` `@1` & `@2`, `fauna.ration` `@1`–`@3`) | **4,842** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,717** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **128** SQL migration files (`001`–`054`, `056`–`123`, `125`–`130`; `055` and `124` unused) + **16** dev-only seed files |
 | **22** `@Scheduled` background workers | Light & dark design-token theme (`theme/colors.ts`), lazy-loaded views | Offline SQLCipher DB, Shift PIN + biometric unlock, offline Field Coach & 10-drill hub | **19** sensor & GPS tracker types; **93** seeded global crop, soil, medium, species, aqua, product, crop-protection & bioconversion profiles |
 
 ---
@@ -331,14 +331,18 @@ $$
 
 - **Variables & units:** $N_{\text{bunches},b}$ loaded bunches from block $b$, $\overline{w}_{\text{bunch},b}$ sampled average bunch weight ($\text{kg}$), $W_{\text{net}}$ weighbridge net FFB mass ($\text{kg}$), $W_{\text{deduction}}$ grading deduction mass ($\text{kg}$), $P_{\text{kg}}$ dated mill ticket price per $\text{kg}$. `harvest.block@1` allocates loads and write-offs FIFO against daily harvested bunches to flag overloaded surplus and uncollected bunches older than `uncollected_days`. *`harvest.*@1` thresholds are `PLACEHOLDER`.*
 
-#### 1.6.6 Livestock Heat Stress, Stocking, Ration & Biogas (`fauna.thi@1`, `fauna.stocking@1`, `fauna.ration@1` / `@2`)
+#### 1.6.6 Livestock Heat Stress, Stocking, Ration & Biogas (`fauna.thi@1`, `fauna.stocking@1`, `fauna.ration@1` / `@2` / `@3`)
 
 $$
 THI = (1.8\,T + 32) - (0.55 - 0.0055\,RH)(1.8\,T - 26), \qquad U_{\text{pen}} = \sum_{g} \frac{L_g}{A_{\text{pen}} \cdot \rho_{\text{max},g}}
 $$
 
 $$
-F_{\text{expected}} = N_{\text{heads}} \cdot \left(\sum_{i} r_i\right) \cdot f_{\text{heat}}, \qquad \text{Runway}_{\text{days}} = \frac{\max(0,\ S_{\text{avail,kg}})}{D_{\text{farm,kg}}}, \qquad FCR = \frac{\sum F_{\text{actual,kg}}}{(W_{\text{last}} - W_{\text{first}}) \times \overline{N}_{\text{heads}}}
+F_{\text{expected}} = N_{\text{heads}} \cdot \left(\sum_{i} r_i\right) \cdot f_{\text{heat}} \cdot f_{\text{stage}}, \qquad \text{Runway}_{\text{days}} = \frac{\max(0,\ S_{\text{avail,kg}})}{D_{\text{farm,kg}}}, \qquad FCR = \frac{\sum F_{\text{actual,kg}}}{(W_{\text{last}} - W_{\text{first}}) \times \overline{N}_{\text{heads}}}
+$$
+
+$$
+f_{\text{stage}} = \frac{n_{\text{late}} \cdot f_{\text{late}} + n_{\text{lact}} \cdot f_{\text{lact}} + (N_{\text{heads}} - n_{\text{late}} - n_{\text{lact}})}{N_{\text{heads}}}
 $$
 
 $$
@@ -355,7 +359,7 @@ $$
 
 - **Biogas value:** $p_{\text{m}^3}$, $e_{\text{m}^3}$ and $p_{\text{kWh}}$ come from the rate in force on the day. Flared gas counts as $0$. For an entry with electricity and use `generator` or none, $V_{\text{gas}}$ is taken as $0$ so the same gas is not counted twice. $\overline{V}$ averages only the days that have a reading (recent 3 days, at least 2; the 14 before, at least 7; alert at a $30\%$ drop, all `PLACEHOLDER`).
 
-- **Variables & units:** $T$ pen temperature (°C), $RH$ relative humidity ($\%$); $L_g$ group load (heads or live biomass $\text{kg}$), $A_{\text{pen}}$ pen area ($\text{m}^2$), $\rho_{\text{max},g}$ species/profile density ceiling; $r_i$ ration item rate ($\text{kg}\,\text{head}^{-1}\,\text{d}^{-1}$), $f_{\text{heat}}$ heat-stress intake factor ($-$), $S_{\text{avail,kg}}$ FEFO warehouse feed stock ($\text{kg}$), $D_{\text{farm,kg}}$ daily farm demand ($\text{kg}\,\text{d}^{-1}$). Weight-gain $FCR$ runs only for terminal/meat herds (`harvest_mode = terminal`). *`fauna.*@1` thresholds are `PLACEHOLDER`.*
+- **Variables & units:** $T$ pen temperature (°C), $RH$ relative humidity ($\%$); $L_g$ group load (heads or live biomass $\text{kg}$), $A_{\text{pen}}$ pen area ($\text{m}^2$), $\rho_{\text{max},g}$ species/profile density ceiling; $r_i$ ration item rate ($\text{kg}\,\text{head}^{-1}\,\text{d}^{-1}$), $f_{\text{heat}}$ heat-stress intake factor ($-$), $f_{\text{stage}}$ herd pregnancy and lactation feed factor ($-$), which is $1$ unless `fauna.ration@3` has a factor set; $n_{\text{late}}$ and $n_{\text{lact}}$ are late-pregnant and lactating dams, and $f_{\text{late}}$, $f_{\text{lact}}$ their factors ($1.0$–$2.0$, empty counts as $1$), $S_{\text{avail,kg}}$ FEFO warehouse feed stock ($\text{kg}$), $D_{\text{farm,kg}}$ daily farm demand ($\text{kg}\,\text{d}^{-1}$). Weight-gain $FCR$ runs only for terminal/meat herds (`harvest_mode = terminal`). *`fauna.*@1` thresholds are `PLACEHOLDER`.*
 
 #### 1.6.7 Aquaculture Growth & Emerson Ammonia (`aqua.growth@1`, `aqua.water_quality@1`)
 
@@ -425,7 +429,7 @@ $$
 
 ### 1.7 Database Schema, Migrations & Seed Reference
 
-All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`127` SQL files numbered `001`–`054`, `056`–`123` and `125`–`129`; `055` and `124` are unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
+All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`127` SQL files numbered `001`–`054`, `056`–`123` and `125`–`130`; `055` and `124` are unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
 
 | Migration | File | What it adds or changes |
 |---|---|---|
@@ -556,6 +560,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `127` | `127_flock_placement.sql` | Adds `animal_groups.placed_on` (nullable) and `placed_age_days` (`0`–`1000`, default `0`), used by the flock age reminders. Existing herds stay without a date. |
 | `128` | `128_weaning_age.sql` | Adds nullable `species_profile_versions.weaning_age_days`, used by the post-weaning watch. |
 | `129` | `129_pregnancy_checks.sql` | Adds the append-only `lvs_pregnancy_checks` table (written by `supervisor+` or `vet`), the nullable profile traits `dry_off_days_before_due`, `lactation_days` and `rebreed_after_days`, and new global cattle and goat profile versions with the mother-care traits empty. |
+| `130` | `130_ration_stage_factors.sql` | Seeds the global `PLACEHOLDER` `fauna.ration@3` configuration: the `@2` thresholds plus `late_pregnancy_factor` and `lactation_factor`, both empty. No new tables. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -1181,9 +1186,11 @@ Supervisors record the dry matter and nutrient content of each feed item, and he
 
 <details><summary>Technical detail</summary>
 
-- **Tables & module:** `feed_nutrient_specs`, `feed_mill_mix_runs`, `feed_mill_mix_inputs`, all append-only with RLS (`112`); module `fauna.ration@2` (`herd`).
+- **Tables & module:** `feed_nutrient_specs`, `feed_mill_mix_runs`, `feed_mill_mix_inputs`, all append-only with RLS (`112`); modules `fauna.ration@2` and `@3` (`herd`).
 - **Rules & invariants:**
   - A herd uses `fauna.ration@2` when any planned or fed item has a nutrient record, and `fauna.ration@1` otherwise.
+  - Managers can set `late_pregnancy_factor` and `lactation_factor` (1.0–2.0) in **Settings**. Both ship empty. When one is set, herds use `fauna.ration@3`: the `@2` checks with the planned amount also multiplied by $f_{\text{stage}}$ ([§1.6.6](#s-1-6)). A dam that is both late-pregnant (within `late_pregnancy_days` of her due date) and lactating counts once, with the higher factor. The 90-day forecast applies the same function to every day, moving a dam from late-pregnant to lactating on her due date. Feed runway, like the heat factor, is not adjusted.
+  - The setting carries the warning to leave the factors empty if the ration plan already includes the extra feed.
   - Crude protein and energy (ME or TDN) are computed on a dry-matter basis. The target is the ration plan supply multiplied by head count and the heat factor. Missing values stay `NULL`; a missing dry-matter percentage or an unlinked feeding makes the run `DATA_INCOMPLETE`.
   - `DMI_DEFICIT`, `PROTEIN_DEFICIT` and `ENERGY_DEFICIT` are raised only for a closed day, using `PLACEHOLDER` thresholds of 10%. Profiles with `uses_feed = false` and days with a recorded no-feed reason raise no deficit.
   - A transfer received into a `feed` item places the lot on `QA_HOLD` (`HOME_GROWN_FEED_QA_PENDING`). It cannot be issued or fed until a supervisor releases it.
@@ -1861,7 +1868,7 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 
 ### 4.1 Pre-Pilot, Sign-Off & Operations
 
-- [ ] **Domain-expert sign-off on `PLACEHOLDER` parameters (`A1`)** `M`: agronomist, veterinarian, aquaculture specialist, refrigeration engineer, and finance review of the 37 `PLACEHOLDER` `calc_config_versions` seeds, Tier 2 crop/soil/species/product/cold-room profiles, `crop_agronomy_param_versions`, PMK/LSD vaccine schedule drafts, oil palm harvest tolerances, and `NULL` water-quality/density limits on global `aqua_profile_versions` ([§3.1](#s-3-1)).
+- [ ] **Domain-expert sign-off on `PLACEHOLDER` parameters (`A1`)** `M`: agronomist, veterinarian, aquaculture specialist, refrigeration engineer, and finance review of the 38 `PLACEHOLDER` `calc_config_versions` seeds, Tier 2 crop/soil/species/product/cold-room profiles, `crop_agronomy_param_versions`, PMK/LSD vaccine schedule drafts, oil palm harvest tolerances, and `NULL` water-quality/density limits on global `aqua_profile_versions` ([§3.1](#s-3-1)).
 - [ ] **Manual browser + physical-phone smoke pass & `bumi_api` default flip (`S4`)** `M`: execute [docs/manual-field-test-checklist.md](docs/manual-field-test-checklist.md) against a database running `BUMI_DB_RLS_ROLE=bumi_api` (web module toggle, Audit Log, Zone diagnostics + `TraceDrawer`, fertilizer dispatch, offline mobile aquaculture reading + photo sync), then set `bumi_api` as the default in `application.yml`.
 - [ ] **Provision production Android keystore & verify iOS build on macOS (`S8`)** `S`: generate the production Android upload keystore and wire `key.properties` / CI `BUMI_KEYSTORE_*` secrets; run `pod install && flutter build ios --no-codesign` on macOS and confirm `NSURLIsExcludedFromBackupKey` on `bumi_agropastura.db` per `docs/ops/mobile-release-runbook.md`.
 - [ ] **Wire external monitoring & run staging restore drill (`R8`)** `S`: connect Prometheus/Alertmanager (or Grafana) scraping and alert rules from `docs/ops/monitoring-alerting.md`, and run `scripts/backup-restore-drill.sh` against a staging database snapshot.
@@ -1928,7 +1935,6 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 
 All cues are reminders, not diagnoses. Expert-set periods and factors start as `PLACEHOLDER` values, and a cue stays hidden when its date or stage is missing.
 
-- [ ] 💡 **Mother and newborn care tracker** `S`: pregnancy checks, mother badges, newborn links and dated reminders exist. Still missing: optional late-pregnancy and lactation feed factors in `fauna.ration` (which adjusts only for heat, `FaunaRationModule.java:57`) and the 90-day forecast.
 - [ ] 💡 **Time-since-harvest cue** `S`: show elapsed time since harvest on dispatch and truck-load cards for oil palm bunches, fresh fish and carcasses, and wet corn or cocoa. Harvest times are already stored (`014`, `041`); target windows need expert review.
 
 #### Commercial, Compliance, Mobile Ergonomics & Ecosystem Ideas

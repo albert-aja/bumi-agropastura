@@ -3864,6 +3864,7 @@ export const en = {
   'settings.action.publish': 'Publish new version',
   'settings.publishNotes': 'Review notes (optional)',
   'settings.publishJson': 'Config JSON',
+  'settings.rationStageHint': 'Leave empty if your ration plan already includes extra feed for pregnant or lactating animals. Here empty is written as null; a set factor must be between 1.0 and 2.0.',
   'settings.invalidJson': 'Config JSON must be a valid JSON object.',
   'settings.published': 'New config version published.',
   'nav.team': 'Team',

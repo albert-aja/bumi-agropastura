@@ -2,6 +2,8 @@ package com.bumi.agropastura.inventory;
 
 import com.bumi.agropastura.inventory.MrpForecastDtos.MrpDemandLineDto;
 import com.bumi.agropastura.inventory.MrpForecastDtos.MrpForecastDto;
+import com.bumi.agropastura.livestock.MotherCareReader;
+import com.bumi.agropastura.livestock.RationStageReader;
 import com.bumi.agropastura.livestock.vaccine.VaccinationDtos.DueListDto;
 import com.bumi.agropastura.livestock.vaccine.VaccinationDtos.DueRowDto;
 import com.bumi.agropastura.livestock.vaccine.VaccinationService;
@@ -45,6 +47,7 @@ public class MrpForecastService {
     private final JdbcTemplate jdbc;
     private final ModuleConfigService modules;
     private final VaccinationService vaccinations;
+    private final RationStageReader stages;
     private final ObjectMapper mapper = new ObjectMapper();
 
     record StockSnapshot(UUID itemId, String code, String name, String uomCode,
@@ -56,7 +59,13 @@ public class MrpForecastService {
     }
 
     record FeedPlanRow(UUID groupId, String groupName, UUID itemId, String itemName,
-                       String uomCode, BigDecimal kgPerHeadDay, int headCount) {
+                       String uomCode, BigDecimal kgPerHeadDay, int headCount, Double stageDays) {
+        /** No pregnancy or lactation feed factor: every horizon day counts once. */
+        FeedPlanRow(UUID groupId, String groupName, UUID itemId, String itemName, String uomCode,
+                    BigDecimal kgPerHeadDay, int headCount) {
+            this(groupId, groupName, itemId, itemName, uomCode, kgPerHeadDay, headCount, null);
+        }
+
     }
 
     record AquaFeedRow(UUID cohortId, String cohortCode, String profileCode, String profileName,
@@ -96,7 +105,9 @@ public class MrpForecastService {
             lines.addAll(projectFertilizer(loadNutrientGaps(farmId, asOf, horizonEnd), asOf));
         }
         if (livestockEnabled) {
-            lines.addAll(projectLivestockFeed(loadLivestockFeedPlans(farmId, asOf), stock, horizonDays, asOf, exposeCost));
+            lines.addAll(projectLivestockFeed(
+                    withStageFactors(loadLivestockFeedPlans(farmId, asOf), farmId, orgId, asOf, horizonDays),
+                    stock, horizonDays, asOf, exposeCost));
             lines.addAll(projectVaccines(farmId, asOf, horizonDays, stock, exposeCost));
         }
         if (aquaEnabled) {
@@ -205,11 +216,32 @@ public class MrpForecastService {
 
     // ------------------------------------------------------------------ Stream 2a: Livestock Feed
 
+    /** Adds each herd's sum of daily pregnancy and lactation factors over the horizon; unchanged when none is set. */
+    private List<FeedPlanRow> withStageFactors(List<FeedPlanRow> rows, UUID farmId, UUID orgId, LocalDate asOf,
+                                               int horizonDays) {
+        if (rows.isEmpty()) return rows;
+        RationStageReader.Factors factors = stages.factors(orgId, asOf);
+        if (!factors.any()) return rows;
+        Integer lateDays = stages.latePregnancyDays(farmId, asOf);
+        Collection<MotherCareReader.Dam> dams = stages.dams(farmId, asOf).values();
+        Map<UUID, Double> stageDays = new HashMap<>();
+        return rows.stream().map(r -> new FeedPlanRow(r.groupId(), r.groupName(), r.itemId(), r.itemName(),
+                r.uomCode(), r.kgPerHeadDay(), r.headCount(), stageDays.computeIfAbsent(r.groupId(), group -> {
+                    double sum = 0;
+                    for (int i = 0; i < horizonDays; i++) {
+                        sum += RationStageReader.stage(dams, group, r.headCount(), asOf.plusDays(i), asOf, lateDays,
+                                factors).factor();
+                    }
+                    return sum;
+                }))).toList();
+    }
+
     static List<MrpDemandLineDto> projectLivestockFeed(List<FeedPlanRow> rows,
                                                        Map<UUID, StockSnapshot> stock,
                                                        int horizonDays, LocalDate asOf,
                                                        boolean exposeCost) {
-        Map<UUID, BigDecimal> dailyByItem = new LinkedHashMap<>();
+        // kg over the whole horizon, each herd's days weighted by its feed factor
+        Map<UUID, BigDecimal> totalByItem = new LinkedHashMap<>();
         Map<UUID, String> nameByItem = new HashMap<>();
         Map<UUID, String> uomByItem = new HashMap<>();
         Map<UUID, Set<String>> sourcesByItem = new HashMap<>();
@@ -225,19 +257,21 @@ public class MrpForecastService {
                 continue;
             }
             BigDecimal daily = r.kgPerHeadDay().multiply(BigDecimal.valueOf(r.headCount()));
-            dailyByItem.merge(r.itemId(), daily, BigDecimal::add);
+            BigDecimal days = r.stageDays() == null
+                    ? BigDecimal.valueOf(horizonDays) : BigDecimal.valueOf(r.stageDays());
+            totalByItem.merge(r.itemId(), daily.multiply(days), BigDecimal::add);
         }
 
         List<MrpDemandLineDto> out = new ArrayList<>();
         for (Map.Entry<UUID, Set<String>> e : sourcesByItem.entrySet()) {
             UUID itemId = e.getKey();
             StockSnapshot s = stock.get(itemId);
-            BigDecimal daily = dailyByItem.get(itemId);
+            BigDecimal total = totalByItem.get(itemId);
             String name = s != null ? s.name() : nameByItem.get(itemId);
             String uom = s != null ? s.uomCode() : uomByItem.get(itemId);
             BigDecimal held = s != null ? scaleQty(s.heldQty()) : BigDecimal.ZERO;
 
-            if (daily == null || daily.signum() <= 0) {
+            if (total == null || total.signum() <= 0) {
                 if (missingHeadItems.contains(itemId)) {
                     out.add(new MrpDemandLineDto(CAT_FEED, itemId, name, uom, null,
                             s != null ? scaleQty(s.availableQty()) : null, held, null, null, asOf, null,
@@ -245,14 +279,15 @@ public class MrpForecastService {
                 }
                 continue;
             }
-            BigDecimal demand = scaleQty(daily.multiply(BigDecimal.valueOf(horizonDays)));
+            BigDecimal demand = scaleQty(total);
             BigDecimal avail = s != null ? scaleQty(s.availableQty()) : BigDecimal.ZERO;
             BigDecimal shortfall = demand.subtract(avail).max(BigDecimal.ZERO);
-            Integer dos = daily.signum() > 0 ? avail.divide(daily, 0, RoundingMode.FLOOR).intValue() : null;
+            // days of supply at the horizon's average daily need
+            Integer dos = avail.multiply(BigDecimal.valueOf(horizonDays)).divide(total, 0, RoundingMode.FLOOR).intValue();
             BigDecimal estCost = exposeCost && s != null && s.latestUnitCost() != null && shortfall.signum() > 0
                     ? scaleMoney(shortfall.multiply(s.latestUnitCost())) : null;
             String status = shortfall.signum() > 0 ? STATUS_SHORTFALL : STATUS_OK;
-            LocalDate needDate = dos != null ? asOf.plusDays(Math.max(0, dos)) : asOf;
+            LocalDate needDate = asOf.plusDays(Math.max(0, dos));
             out.add(new MrpDemandLineDto(CAT_FEED, itemId, name, uom, demand, avail, held,
                     scaleQty(shortfall), dos, needDate, estCost, status, false, new ArrayList<>(e.getValue())));
         }

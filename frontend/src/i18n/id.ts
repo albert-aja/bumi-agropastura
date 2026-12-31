@@ -3866,6 +3866,7 @@ export const id: Record<TranslationKey, string> = {
   'settings.action.publish': 'Terbitkan versi baru',
   'settings.publishNotes': 'Catatan tinjauan (opsional)',
   'settings.publishJson': 'JSON konfigurasi',
+  'settings.rationStageHint': 'Kosongkan jika rencana ransum sudah mencakup pakan tambahan untuk ternak bunting atau menyusui. Di sini kosong ditulis sebagai null; faktor yang diisi harus antara 1.0 dan 2.0.',
   'settings.invalidJson': 'JSON konfigurasi harus berupa objek JSON yang valid.',
   'settings.published': 'Versi konfigurasi baru diterbitkan.',
   'nav.team': 'Tim',

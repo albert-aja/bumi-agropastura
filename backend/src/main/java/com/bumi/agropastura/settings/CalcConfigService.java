@@ -30,7 +30,8 @@ public class CalcConfigService {
             "fire.dry_day",
             "livestock.calendar",
             "livestock.vaccine_drafts",
-            "care.cues"
+            "care.cues",
+            "fauna.ration"
     );
 
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
@@ -46,7 +47,7 @@ public class CalcConfigService {
             List<CalcConfigSummaryDto> rows = jdbc.query(
                     "select module, version, revision, supersedes_id, effective_from, is_placeholder, organization_id, config::text, notes, created_at"
                             + " from calc_config_versions"
-                            + " where module = ? and effective_from <= ?"
+                            + " where module = ? and effective_from <= ? and module_version = coalesce(?, module_version)"
                             + "   and (organization_id is null or organization_id = ?)"
                             + " order by effective_from desc, organization_id nulls last, revision desc, created_at desc, id desc"
                             + " limit 1",
@@ -61,7 +62,8 @@ public class CalcConfigService {
                             parseJson(rs.getString("config")),
                             rs.getString("notes"),
                             toOffsetDateTime(rs.getObject("created_at"))),
-                    module, today, orgId);
+                    // fauna.ration keeps one row per module version: only the @3 settings are edited here
+                    module, today, "fauna.ration".equals(module) ? 3 : null, orgId);
             if (!rows.isEmpty()) out.add(rows.get(0));
         }
         return out;
@@ -76,6 +78,7 @@ public class CalcConfigService {
         if (req.config() == null || req.config().isEmpty()) {
             throw new IllegalArgumentException("config must not be empty");
         }
+        if ("fauna.ration".equals(moduleKey)) requireRationStageConfig(req.config());
         Integer maxVersion = jdbc.queryForObject(
                 "select coalesce(max(version), 0) from calc_config_versions"
                         + " where module = ? and organization_id = ?",
@@ -101,7 +104,7 @@ public class CalcConfigService {
 
         return jdbc.queryForObject(
                 "insert into calc_config_versions (module, version, revision, supersedes_id, module_version, effective_from, config, notes, organization_id)"
-                        + " values (?, ?, ?, ?, 1, ?, ?::jsonb, ?, ?)"
+                        + " values (?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?)"
                         + " returning module, version, revision, supersedes_id, effective_from, is_placeholder, organization_id, config::text, notes, created_at",
                 (rs, i) -> new CalcConfigSummaryDto(
                         rs.getString("module"),
@@ -114,7 +117,20 @@ public class CalcConfigService {
                         parseJson(rs.getString("config")),
                         rs.getString("notes"),
                         toOffsetDateTime(rs.getObject("created_at"))),
-                moduleKey, nextVersion, nextRevision, supersedesId, req.effectiveFrom(), json, notes, orgId);
+                moduleKey, nextVersion, nextRevision, supersedesId, "fauna.ration".equals(moduleKey) ? 3 : 1,
+                req.effectiveFrom(), json, notes, orgId);
+    }
+
+    private static void requireRationStageConfig(Map<String, Object> config) {
+        for (String key : List.of("dmi_deficit_warn_pct", "cp_deficit_warn_pct", "energy_deficit_warn_pct")) {
+            if (!(config.get(key) instanceof Number)) throw new IllegalArgumentException(key + " must be a number");
+        }
+        for (String key : List.of("late_pregnancy_factor", "lactation_factor")) {
+            Object v = config.get(key);
+            if (v != null && !(v instanceof Number n && n.doubleValue() >= 1.0 && n.doubleValue() <= 2.0)) {
+                throw new IllegalArgumentException(key + " must be empty or between 1.0 and 2.0");
+            }
+        }
     }
 
     public OrgSettingsDto getSettings(UUID userId, UUID orgId) {
