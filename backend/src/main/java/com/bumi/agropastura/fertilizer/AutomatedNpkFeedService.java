@@ -110,14 +110,16 @@ public class AutomatedNpkFeedService {
             return Optional.empty();
         }
         BigDecimal qtyKg = qtyKgOpt.get();
-        BigDecimal nRaw = nPct == null ? BigDecimal.ZERO : qtyKg.multiply(nPct).divide(HUNDRED, 8, RoundingMode.HALF_UP);
-        BigDecimal pRaw = pPct == null ? BigDecimal.ZERO : qtyKg.multiply(pPct).divide(HUNDRED, 8, RoundingMode.HALF_UP);
-        BigDecimal kRaw = kPct == null ? BigDecimal.ZERO : qtyKg.multiply(kPct).divide(HUNDRED, 8, RoundingMode.HALF_UP);
-
+        BigDecimal nEl = nPct == null ? null
+                : scale4(qtyKg.multiply(nPct).divide(HUNDRED, 8, RoundingMode.HALF_UP));
         String basis = pkUnit == null ? "element" : pkUnit;
-        BigDecimal pEl = BigDecimal.valueOf(NutrientUnitConverter.elementalP(pRaw.doubleValue(), basis));
-        BigDecimal kEl = BigDecimal.valueOf(NutrientUnitConverter.elementalK(kRaw.doubleValue(), basis));
-        return Optional.of(new ElementalNpk(scale4(nRaw), scale4(pEl), scale4(kEl)));
+        BigDecimal pEl = pPct == null ? null
+                : scale4(BigDecimal.valueOf(NutrientUnitConverter.elementalP(
+                        qtyKg.multiply(pPct).divide(HUNDRED, 8, RoundingMode.HALF_UP).doubleValue(), basis)));
+        BigDecimal kEl = kPct == null ? null
+                : scale4(BigDecimal.valueOf(NutrientUnitConverter.elementalK(
+                        qtyKg.multiply(kPct).divide(HUNDRED, 8, RoundingMode.HALF_UP).doubleValue(), basis)));
+        return Optional.of(new ElementalNpk(nEl, pEl, kEl));
     }
 
     /**
@@ -186,6 +188,10 @@ public class AutomatedNpkFeedService {
             return FeedStatus.SKIPPED_NO_BLOCK;
         }
         ElementalNpk npk = npkOpt.get();
+        if (npk.nKg() == null || npk.pKg() == null || npk.kKg() == null) {
+            log.debug("Skipping automated NPK feed for inv_ledger {}: unmeasured nutrient percentage on item {}", ledgerId, item.code());
+            return FeedStatus.SKIPPED_INCOMPLETE_COMPOSITION;
+        }
         Map<String, Object> meta = new LinkedHashMap<>();
         meta.put("itemId", itemId.toString());
         meta.put("itemCode", item.code());

@@ -15,6 +15,7 @@ import '../../core/sync/sync_engine.dart';
 export '../../core/sync/sync_engine.dart'
     show fieldDrillBadgesType, fieldDrillSharingType;
 import '../../core/sync/sync_steps.dart';
+import '../../core/utils/photo_recovery.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../home/today_logic.dart';
 import '../ops/ops_forms.dart';
@@ -70,9 +71,18 @@ final photoCaptureProvider = Provider<Future<CapturedPhoto?> Function()>(
       maxHeight: 1600,
       imageQuality: 70,
     );
-    if (shot == null) return null;
-    final png = shot.path.toLowerCase().endsWith('.png');
-    return CapturedPhoto(shot.path, png ? 'image/png' : 'image/jpeg');
+    return shot == null ? null : _captured(shot.path);
+  },
+);
+
+CapturedPhoto _captured(String path) =>
+    CapturedPhoto(path, path.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg');
+
+/// A shot taken while Android had killed the app. Null when there is none.
+final lostPhotoProvider = Provider<Future<CapturedPhoto?> Function()>(
+  (ref) => () async {
+    final file = await recoverLostCameraPhoto();
+    return file == null ? null : _captured(file.path);
   },
 );
 
@@ -1051,6 +1061,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     GpsFix? gps,
     List<CapturedPhoto> photos = const [],
     String? pointId,
+    DateTime? at,
   }) async {
     final farm = _sessionState.activeFarm!;
     final db = await _db;
@@ -1064,7 +1075,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       '/fire/patrols/$patrolId/stops',
       {
         'id': id,
-        'at': _now(),
+        'at': at?.toUtc().toIso8601String() ?? _now(),
         if (gps != null) ...{
           'lat': gps.latitude,
           'lon': gps.longitude,

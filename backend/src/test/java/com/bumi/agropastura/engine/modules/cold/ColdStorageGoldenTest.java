@@ -100,4 +100,46 @@ class ColdStorageGoldenTest {
         assertTrue(missing.incomplete());
         assertTrue(missing.missing().contains("kwh_day"));
     }
+
+    @Test
+    void storage_unconfiguredBandSkipsOutOfBandJudgmentForFreezerAndProduceRoom() {
+        LocalDate today = LocalDate.of(2026, 12, 28);
+        // Freezer at -18 C with no configured target band -> must NOT be judged against 0-4 C
+        StorageInput freezer = new StorageInput(
+                today,
+                null, null, null,
+                ColdStorageModule.DEFAULT_DELTA_H_KJ_MOL,
+                30.0,
+                0.8,
+                false,
+                List.of(),
+                List.of(new HourlyReading(LocalTime.of(10, 0), -18.0, 80.0, 0.0)),
+                List.of());
+        StorageOutput freezerOut = ColdStorageModule.compute(freezer);
+        assertFalse(freezerOut.incomplete());
+        assertEquals(0, freezerOut.nonDefrostExcursionHours());
+        assertEquals(0, freezerOut.defrostExcursionHours());
+        assertFalse(freezerOut.flags().contains(ColdStorageModule.FLAG_TEMP_OUT_OF_BAND));
+        assertTrue(freezerOut.missing().contains("target_temp_band"));
+        assertNotNull(freezerOut.mktC());
+
+        // Produce room at 12 C with no configured target band -> must NOT be judged against 0-4 C
+        StorageInput produce = new StorageInput(
+                today,
+                null, null, null,
+                ColdStorageModule.DEFAULT_DELTA_H_KJ_MOL,
+                30.0,
+                0.8,
+                false,
+                List.of(),
+                List.of(new HourlyReading(LocalTime.of(10, 0), 12.0, 90.0, 0.0)),
+                List.of());
+        StorageOutput produceOut = ColdStorageModule.compute(produce);
+        assertFalse(produceOut.incomplete());
+        assertEquals(0, produceOut.nonDefrostExcursionHours());
+        assertEquals(0, produceOut.defrostExcursionHours());
+        assertFalse(produceOut.flags().contains(ColdStorageModule.FLAG_TEMP_OUT_OF_BAND));
+        assertTrue(produceOut.missing().contains("target_temp_band"));
+        assertNotNull(produceOut.mktC());
+    }
 }

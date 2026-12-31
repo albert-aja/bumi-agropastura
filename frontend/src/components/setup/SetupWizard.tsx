@@ -158,7 +158,9 @@ export default function SetupWizard({ organizationId, farm, locale, onChanged, o
 }) {
   const [progress, setProgress] = useState<SetupProgress | null>(null)
   const [options, setOptions] = useState<SetupOptions>({ blocks: [], soils: [], crops: [] })
-  const [network, setNetwork] = useState<WaterNetwork>({ pumps: [], manifolds: [] })
+  const [network, setNetwork] = useState<WaterNetwork>({
+    pumps: [], manifolds: [], waterSources: [], nodes: [], edges: [], zoneLinks: [],
+  })
   const [zones, setZones] = useState<ZoneSummary[]>([])
   const [error, setError] = useState('')
   const [rev, setRev] = useState(0)

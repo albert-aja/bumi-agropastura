@@ -11,6 +11,7 @@ class FormDraftStore {
   final String userId;
 
   static const _prefix = 'draft:';
+  static const _pendingPhoto = 'pending_photo';
 
   String _key(String formKey) => '$_prefix$userId:$formKey';
 
@@ -28,6 +29,18 @@ class FormDraftStore {
   }
 
   Future<void> clear(String formKey) => _db.deleteSetting(_key(formKey));
+
+  /// Android hands a photo back after killing the app without saying who asked for it.
+  Future<void> markPhotoPending(String formKey) => _db.setSetting(_key(_pendingPhoto), formKey);
+
+  /// True, once, if [formKey] is the form that opened the camera.
+  Future<bool> takePendingPhoto(String formKey) async {
+    if (await _db.getSetting(_key(_pendingPhoto)) != formKey) return false;
+    await clearPendingPhoto();
+    return true;
+  }
+
+  Future<void> clearPendingPhoto() => _db.deleteSetting(_key(_pendingPhoto));
 
   /// Everyone's drafts: nothing typed survives a sign-out or a change of person.
   static Future<void> wipeAll(LocalDatabase db) => db.deleteSettingsWithPrefix(_prefix);

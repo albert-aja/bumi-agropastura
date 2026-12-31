@@ -7,7 +7,7 @@
 | Part | Scope | Key Sections |
 |---|---|---|
 | [**1. System Overview, Architecture, Formulas & Schema**](#s-1) | Product purpose, invariants, stack, module/scope matrix, biological catalog, verified math, and migrations | [Roles](#s-1-1) · [Invariants](#s-1-2) · [Architecture](#s-1-3) · [Modules & Scopes](#s-1-4) · [Biological Catalog](#s-1-5) · [Formula Reference](#s-1-6) · [Migrations & Seeds](#s-1-7) |
-| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.55`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
+| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.56`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
 | [**3. Open Risks & Known Gaps**](#s-3) | Current scientific sign-offs, operational readiness items, server/UI gaps, open defects, and unverified hardware | [Agronomic Sign-Offs](#s-3-1) · [Operational Readiness](#s-3-2) · [Server/UI Gaps](#s-3-3) · [Known Open Issues](#s-3-4) · [Live Hardware & Services](#s-3-5) |
 | [**4. Todo List & Future Ideas**](#s-4) | Strictly unfinished engineering work, pre-pilot checklists, and unscheduled product ideas (`💡`) | [Pre-Pilot & Sign-Off](#s-4-1) · [Active Engineering Backlog](#s-4-2) · [Future Ideas (`💡`)](#s-4-3) |
 
@@ -129,7 +129,7 @@ bumi-agropastura/
 ├── frontend/                 # React + TypeScript web app (components/ui/, theme/colors.ts, i18n/{en,id}.ts, lib/menuRegistry.ts)
 ├── mobile/                   # Flutter Android/iOS app (lib/core/, lib/features/, lib/widgets/ui/, lib/l10n/app_{en,id}.arb)
 ├── supabase/
-│   ├── migrations/           # 123 ordered SQL migrations (001_v1_schema.sql .. 123_specialist_roles_and_expiry.sql)
+│   ├── migrations/           # 125 ordered SQL migrations (001_v1_schema.sql .. 125_contract_farming_kemitraan.sql)
 │   └── seed/                 # 16 repeatable LOCAL DEV / DEMO seeds (never apply to production)
 ├── docs/
 │   ├── api/openapi.json      # Generated OpenAPI 3.0 contract verified by OpenApiTest & ContractTest
@@ -160,7 +160,7 @@ Access to domain capabilities requires **both** an enabled organization module s
 | `field_ops` | Enabled (`true`) | **Active gate** | `FieldOpsController` (work orders/reports), `CrewController`, `EquipmentController`, `FireController` | `Fire`, `Work`, `Reports` |
 | `inventory` | Enabled (`true`) | **Active gate** | `InventoryController`, `FertilizerController`, `TransferController`, feeding/stock links | `Fertilizer`, `Inventory` |
 | `post_production` | **Opt-in (`false`)** | **Active gate** | `PostProductionController` (bulk storage, grading, processing runs, CoA, recall, handoffs) | `PostProd` |
-| `commerce_b2b` | **Opt-in (`false`)** | **Active gate** | `CommerceController` (counterparties, contracts, quotes, orders, weighbridge, invoices, CSV exports), commercial fertilizer sales | `Commerce` |
+| `commerce_b2b` | **Opt-in (`false`)** | **Active gate** | `CommerceController` (counterparties, contracts, quotes, orders, weighbridge, invoices, CSV exports), `PartnershipController` (kemitraan: *inti–plasma* & *titip ternak / gaduhan* agreements, input advances, returns, management settlements), commercial fertilizer sales | `Commerce` |
 | `ag_business` | Enabled (`true`) | **Active gate** | `FinanceController` (budgets, expenses, margin, `costing.batch@1`), `CompanyAnalyticsController`, `RoleDashboardService` | `Finance`, `Company` |
 | `water_iot` | Enabled (`true`) | **Active gate** | `DeviceController`, `SensorController`, `PositionController`, `PlaceController` (`tanks`, `cold-rooms`, `pumps`) | `Sensors`, `Devices`, device-health polling & quick search |
 | `health_biosecurity` | Enabled (`true`) | **Active gate** | `HealthController` (`scouting`, `vet-visits`, `audit-pack`), `CoreOpsController` quarantine endpoints (`GET`/`POST .../quarantine`, `POST .../quarantine/release`) | Pest scouting tab (`Crops`), vet visits tab (`Livestock`) |
@@ -551,6 +551,8 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `121` | `121_security_hardening_rls.sql` | Enables `security_invoker = true` on `current_block_palm_counts`, replaces blanket `true` policies from `082_api_role.sql` on `user_profiles`, `push_tokens`, `run_input_refs`, and `lvs_vaccination_animals` with explicit user-/parent-scoped policies, and updates `apply_api_policies()` to fail closed (`false`) instead of generating blanket `true` policies on tables without `farm_id`/`organization_id`. |
 | `122` | `122_work_order_checklist_farm_idx.sql` | Adds composite index `ix_work_order_checklist_items_farm_order (farm_id, work_order_id, position)` so page-scoped work-order checklist fetches avoid full-table scans. |
 | `123` | `123_specialist_roles_and_expiry.sql` | Extends `farm_memberships.role` and `org_member_invites.farm_role` CHECK constraints to allow parallel specialist roles (`vet`, `agronomist`, `role_rank = 0`), adds optional `farm_memberships.expires_at`, enforces expiry in `auth_farm_role_rank`/`auth_has_farm_scope`, adds `auth_is_farm_specialist`/`auth_has_farm_role_or_specialist` RLS helpers, configures explicit vet/agronomist RLS policies, and re-runs `apply_api_policies()`. |
+| `124` | `124_water_network_unified_model.sql` | Converges operational water tables (`pumps`, `manifolds`, `irrigation_lines`) and GIS hydraulic topology (`water_sources`, `hydraulic_nodes`, `hydraulic_edges`) non-destructively: adds soft-retire `status` columns on operational tables, adds farm-scoped link trigger `check_hydraulic_node_linked_farm()` and lookup indexes, idempotently backfills missing GIS node/edge projections with `NULL` geometry for unplaced assets, updates hydraulic RLS policies for `supervisor+` writes, and calls `apply_api_policies()`. |
+| `125` | `125_contract_farming_kemitraan.sql` | Contract farming and livestock caretaking (*kemitraan*: *inti–plasma* & *titip ternak / gaduhan*): extends `com_counterparties.party_kind` with `'partner'`, adds `ownership_mode` (`own`, `inti_plasma`, `gaduhan`) and farm-scoped `partner_id` to `blocks`, `animal_groups`, and `water_units`, creates `com_partnerships` (with farm-scoped polymorphic asset trigger `check_com_partnership_asset_farm()`) and append-only `com_partnership_advances`, `com_partnership_returns`, and `com_partnership_settlements` (management records only, zero payment columns), enables RLS, and calls `apply_api_policies()`. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -574,7 +576,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `013_soil_npk_seed.sql` | Sample block fertilizer entries, organic nutrient credits, and seasonal nutrient plans. |
 | `014_fauna_ration_seed.sql` | Sample ration plans, feed warehouse lots, and animal weighing series for `fauna.ration@1`. |
 | `015_mixed_pilot_test_seed.sql` | Mixed integrated farm test data seeder for local development and scratch PostGIS databases. |
-| `099_full_demo_dev_seed.sql` | Catch-all idempotent local dev seed supplementing `001`–`015` for newer domain tables. |
+| `099_full_demo_dev_seed.sql` | Catch-all idempotent local dev seed supplementing `001`–`015` for newer domain tables, including sample *kemitraan* (*inti–plasma* block and *gaduhan* herd) counterparties, agreements, input advances, returns/offspring splits, and management settlements. |
 
 **Local Scratch Database & OpenAPI Contract Tooling:**
 - `scripts/scratch-db.sh` provisions an ephemeral Docker `postgis/postgis:16-3.4` container, applies all files in `supabase/migrations/` in numeric order, and optionally loads `supabase/seed/*.sql` for local development or integration testing.
@@ -586,7 +588,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 
 ## 2. Features
 
-Every capability below reflects the live state of `main`, grouped into 10 functional domains (`§2.1`–`§2.55`). Each section begins with a plain-English summary followed by a single expandable technical reference covering database objects, invariants, API routes, and client surfaces.
+Every capability below reflects the live state of `main`, grouped into 10 functional domains (`§2.1`–`§2.56`). Each section begins with a plain-English summary followed by a single expandable technical reference covering database objects, invariants, API routes, and client surfaces.
 
 | Domain | Sections | Focus |
 |---|---|---|
@@ -887,13 +889,13 @@ Farms maintain versioned, projected geospatial boundaries for estates, divisions
 
 <details><summary>Technical detail</summary>
 
-- **Tables:** `spatial_hierarchy_nodes`, `spatial_assets`, `spatial_imports`, `spatial_feature_versions` (immutable geometry history), `spatial_layers`, `water_sources`, `hydraulic_nodes`, `hydraulic_edges` (`004`, `005`, `006`, `028`).
+- **Tables:** `spatial_hierarchy_nodes`, `spatial_assets`, `spatial_imports`, `spatial_feature_versions` (immutable geometry history), `spatial_layers`, `water_sources`, `hydraulic_nodes`, `hydraulic_edges` (`004`, `005`, `006`, `028`, `124`).
 - **Rules & invariants:**
   - Geometries store in WGS84 (`EPSG:4326`) and compute metric areas/lengths in the farm's local UTM SRID (`farms.srid`, e.g., `EPSG:32748`–`32750`), flagging discrepancies $> 2\%$ against declared operational area.
   - Pure-Java parsers and writers support **GeoJSON**, **KML**, **Shapefile (`.zip`)**, and **GeoPackage (`.gpkg`)** with CRS validation, topology self-intersection checks, and preview-before-commit staging.
   - Hydraulic network topology connects water sources through junctions/valves/manifolds (`hydraulic_nodes`) and directional pipe segments (`hydraulic_edges`) independently of mere polygon adjacency.
 - **API routes:** 47 endpoints under `/api/v1/farms/{farmId}/gis/*` (`GisController`, gated by `map` scope).
-- **Web & mobile surfaces:** Web **Map** view (`FarmMapView.tsx` orchestrating `MapToolbar.tsx`, `MapLayerPanel.tsx`, `MapDrawer.tsx`, `FeatureInspector.tsx`, `MeasureDrawToolbar.tsx`, `TrackerCard.tsx`, `ImportWizardModal.tsx`, `mapLayers.ts`, `useFarmMapData.ts`, `useFarmMapOverlays.ts`, `useMapDrawMeasure.ts`, and `useTrackerLayer.ts`, plus domain panels for hydraulics, terrain, satellite, and digital twin) and mobile `FarmMapScreen` (cached zone polygons, GPS location pin, and one pin per zone for its open alerts and work orders). A pin carries the number of items and the colour of the worst one, and opens a list of them. Field operators see only their own and unassigned work orders; supervisors and above see all. Items with no zone or no zone shape are counted on the zone list instead of being placed.
+- **Web & mobile surfaces:** Web **Map** view (`FarmMapView.tsx` orchestrating `MapToolbar.tsx`, `MapLayerPanel.tsx`, `MapDrawer.tsx`, `FeatureInspector.tsx`, `MeasureDrawToolbar.tsx`, `TrackerCard.tsx`, `ImportWizardModal.tsx`, `WaterNetworkPanel.tsx`, `waterNetworkGeoJson.ts`, `mapLayers.ts`, `useFarmMapData.ts`, `useFarmMapOverlays.ts`, `useMapDrawMeasure.ts`, and `useTrackerLayer.ts`, plus domain panels for hydraulics, water-network topology editing, terrain, satellite, and digital twin) and mobile `FarmMapScreen` (cached zone polygons, GPS location pin, and one pin per zone for its open alerts and work orders). A pin carries the number of items and the colour of the worst one, and opens a list of them. Field operators see only their own and unassigned work orders; supervisors and above see all. Items with no zone or no zone shape are counted on the zone list instead of being placed.
 
 </details>
 
@@ -1002,8 +1004,8 @@ Water-balance runs can automatically propose draft irrigation plans linked to th
 - **Rules & invariants:**
   - Field operators may propose plans (`pending_approval`) or log actual `irrigation_events`, while only `supervisor+` may approve, reject-and-replace (`088`), or cancel plans (`027` RLS + Java guard).
   - `hydraulics.line@1` compares metered vs expected line volume and pressure (`SUSPECT_CLOG_OR_LEAK`); `hydraulics.capacity@1` checks overlapping scheduled line flows and pump kW demand against manifold and power supply limits; `flora.salinity@1` computes leaching requirement $LR$ and flags `SALINITY_EXCESS` or `LEACHING_IMPOSSIBLE` ([§1.6.2](#s-1-6)).
-- **API routes:** `/api/v1/farms/{farmId}/irrigation-plans/*`, `/api/v1/farms/{farmId}/irrigation-events`, soil test and network attribute routes on `ApiController` and `CoreOpsController`.
-- **Web & mobile surfaces:** Web **Irrigation** view (`Irrigation`), zone hydraulic/salinity diagnostic cards, and mobile `IrrigationPlansScreen` + `irrigation_event` / `irrigation_plan` offline forms.
+- **API routes:** `/api/v1/farms/{farmId}/irrigation-plans/*`, `/api/v1/farms/{farmId}/irrigation-events`, soil test and network attribute routes on `ApiController` and `CoreOpsController`, plus unified water-network topology routes under `/api/v1/farms/{farmId}/water-network` (`WaterNetworkController`: cohesive graph read preserving `pumps`/`manifolds` compatibility for `SetupWizard`, idempotent `supervisor+` CRUD and soft-retire protection with `409 IN_USE_RETIRE_INSTEAD` for sources/nodes/edges/zone-links, append-only `spatial_feature_versions` geometry updates with UTM length calculation, and read-only `/validate` reporting cycles, orphans, disconnected zones, unplaced assets, and link drift). `SetupController`'s `POST /water-lines` bridges into the unified service so setup-created assets appear automatically in the graph with `NULL` geometry until placed on the map.
+- **Web & mobile surfaces:** Web **Irrigation** view (`Irrigation`), **Map** unified **Water network** topology editor (`WaterNetworkPanel.tsx`: read-only inspection for `field_operator+`, `supervisor+` add/place/move/draw/edit/zone-link/retire/delete modes mutually exclusive with measure/draw, unplaced-assets tray with **Place on map**, `useConfirm`-guarded soft-retire and `409 IN_USE_RETIRE_INSTEAD` fallback, searchable zone linking, and live `/validate` warning list with focus/pan), zone hydraulic/salinity diagnostic cards, and mobile `IrrigationPlansScreen` + `irrigation_event` / `irrigation_plan` offline forms.
 
 </details>
 
@@ -1525,7 +1527,7 @@ Built for plantations, pens, and ponds without cellular coverage, the Flutter ap
 - **Retry timer:** the two-minute retry runs only while a queued record or photo could still be sent. A refused record, the records it holds back in its group, and a refused photo wait for a person.
 - **Cached lists in memory:** `LocalDatabase` keeps each decoded list until a write or a wipe changes it, so reloading a screen does not decode every list again.
 - **Water advice & daily checklist (`features/home/today_logic.dart`, `today_sections.dart`):** each zone card shows soil moisture, recommended irrigation in mm, run minutes, a source badge, and shortcuts to **Log Irrigation** and **Log Reading**; unknown values read `—`, never `0`, and there are no pump controls. **Still missing today** lists zones without a reading and herds without a feeding on the farm-local date, counting cached server records and this phone's queued or accepted entries. Zones are those named by the user's open work orders, or all zones if none is named. Both are only as fresh as the last sync.
-- **Crash-safe drafts (`core/db/form_draft_store.dart`):** daily reading, irrigation, feeding, field report, work-order creation, and aquaculture forms save each change to the encrypted database under `draft:<userId>:<formKey>`, offer **Draft restored · Clear** when reopened, and are removed on save or queue. Sign-out and user switch wipe all drafts.
+- **Crash-safe drafts (`core/db/form_draft_store.dart`):** daily reading, irrigation, feeding, field report, work-order creation, aquaculture water readings, events and pond preparation, mill ticket, truck load, stock usage, and fire patrol stop forms save each change to the encrypted database under `draft:<userId>:<formKey>`, offer to clear it when reopened (**Draft restored · Clear**), and remove it on save or queue. **Discard** on the unsaved-changes dialog deletes the draft. A restored mill ticket, truck load, pond preparation, or fire stop keeps the time it was typed, and a fire stop also keeps its position (a stop drafted before the GPS fix takes the live position and time); a saved choice that is no longer offered is not sent. A camera photo that Android returns after killing the app goes only to the form that opened the camera (field report, mill ticket, fire stop). Sign-out and user switch wipe all drafts.
 - **Sent today:** the sync sheet lists the signed-in user's server-accepted entries of the farm's current day with type, target, time, and a synced badge; photo uploads are not listed.
 - **Thirty offline-queued mutation types & conflict policies (`sync_engine.dart`, `sync_sheet.dart`, `aqua_forms.dart`):**
   - *Append-only (`ConflictPolicy.appendOnly`):* `field_reading`, `irrigation_event`, `irrigation_plan`, `crop_observation`, `crop_treatment`, `harvest_report`, `palm_harvest`, `truck_load`, `mill_ticket`, `livestock_event`, `equipment_log`, `field_report`, `fire_patrol`, `fire_stop`, `fire_finish`, `work_order_create`, `soil_test`, `irrigation_line_attribute`, `power_limit`, `power_load`, `internal_transfer`, plus aquaculture water readings and cohort events (`stocking`, `sampling`, `mortality`, `feeding`, `treatment`, `partial_harvest`, `full_harvest`, `cutting_harvest`, `drying_yield`).
@@ -1745,6 +1747,31 @@ Projects 30, 90, or 180 days of upcoming fertilizer, feed, vaccine dose, and see
 
 ---
 
+<a id="s-2-56"></a>
+
+### §2.56 Contract Farming & Livestock Caretaking (*Kemitraan*: *Inti–Plasma* & *Titip Ternak / Gaduhan*)
+
+Supports partner-operated blocks, herds, and ponds alongside a farm's own assets. Organizations can track *inti–plasma* input advances (*saprodi*, DOC/seedlings, feed, veterinary supplies) netted against harvest buybacks, or *titip ternak / gaduhan* offspring splits (`maro_50_50`, `mertelu_1_3`, `custom_pct`, `alternate_head`) and profit splits. Strictly management settlement records with zero banking transfers or payment execution.
+
+<details><summary>Technical detail</summary>
+
+- **Schema & Immutability (`125_contract_farming_kemitraan.sql`):**
+  - Extends `com_counterparties.party_kind` with `'partner'`.
+  - Adds `ownership_mode` (`'own'`, `'inti_plasma'`, `'gaduhan'`, default `'own'`) and farm-scoped `partner_id` FK (`com_counterparties(id, farm_id)`) with consistency checks and partial indexes to `blocks`, `animal_groups`, and `water_units`.
+  - Creates `com_partnerships` (with farm-scoped polymorphic trigger `check_com_partnership_asset_farm()` verifying `asset_id` belongs to `farm_id` for `block`, `herd`, or `pond`).
+  - Creates append-only `com_partnership_advances`, `com_partnership_returns`, and `com_partnership_settlements` guarded by `forbid_mutation()`. Corrections use single-use void reversal rows (`voids_advance_id`, `voids_return_id` with partial unique indexes) or superseded settlement rows (`supersedes_settlement_id`).
+  - RLS grants `SELECT` to `field_operator` on partnerships, advances, and returns, and restricts `com_partnership_settlements` to `manager+`; writes flow through Java API and `apply_api_policies()`.
+- **Backend (`com.bumi.agropastura.commerce.partnership`):**
+  - `PartnershipController` mounts `/api/v1/farms/{farmId}/commerce/partnerships` (gated by `commerce_b2b` and scope `commerce`). Read endpoints mask all `*_idr` fields below `manager`; mutations and settlement routes require `manager` and support `Idempotency-Key`.
+  - `PartnershipMath` enforces zero-vs-missing semantics: any active unpriced advance or monetary return increments `unpricedItemCount` and keeps dependent totals and `netPartnerEntitlementIdr` as `null` rather than coercing to `0`. On `inti_plasma`, `netPartnerEntitlementIdr = totalGrossReturnsIdr - totalAdvancesIdr` (negative values represent carry-forward). On `gaduhan`, `netProfitIdr = totalGrossReturnsIdr - totalAdvancesIdr`, splitting positive profit by `partnerProfitSharePct` while keeping partner share `0.00` on losses.
+  - Asset creation/listing in `FarmSetupService`, `HerdEventService`, and `AquacultureService` accepts optional `ownershipMode` and `partnerId` and joins `partnerName` from `com_counterparties`. Creating or activating a partnership syncs `ownership_mode` and `partner_id` onto the linked block, herd, or pond.
+- **Web UI (`PartnershipTab.tsx`):** Added as a `Partnerships` (`Kemitraan`) tab in `CommercePanel.tsx` using `components/ui` primitives, bilingual EN/ID keys (`com.tab.partnerships`, `com.kind.partner`, `com.kemitraan.*`), record-only disclaimers, inline agreement/advance/return/settlement forms, append-only void and supersede actions, formula-safe CSV settlement export, and an asset ownership assignment table.
+- **Demo Seed:** `supabase/seed/099_full_demo_dev_seed.sql` seeds two partner counterparties, one `inti_plasma` block agreement, and one `gaduhan` herd agreement with advances, returns/offspring split, and management settlements.
+
+</details>
+
+---
+
 <a id="s-3"></a>
 
 ## 3. Open Risks & Known Gaps
@@ -1777,7 +1804,6 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 
 ### 3.3 Built on Server, Missing UI or Prepared Only
 
-- **Dual water-network schemas:** Calculation modules evaluate operational `pumps`, `manifolds`, and `irrigation_lines`, whereas GIS topology renders `water_sources`, `hydraulic_nodes`, and `hydraulic_edges`; the two representations are linked by foreign keys rather than unified into one editing model.
 - **Organization digest email:** the only mail sender is `NoOpDigestMailSender`, so scheduled digests cannot be delivered (`OrgDigestService.java:136-157`).
 - **Push sources:** only fire alerts create phone notifications (`FireNotificationHandler.java:93`).
 - **Server actions without a screen:** create grading runs and storage movements (`client.ts:1310,1315`), palm recount and replanting-plan update (`client.ts:612,622`), and edit a crew worker (`client.ts:1167`).
@@ -1795,7 +1821,7 @@ Remaining open code issues verified on `main`. File names are unique within `bac
 
 The debug build was used on an Android 14 phone against a live server, in both languages and both themes. Signing in, the PIN, the tool screens, offline work orders, reports, and readings, and the automatic upload after reconnecting work, and offline entries keep their original time.
 
-- **Remaining follow-up:** secondary screens outside `OpsScreen`/`CreateWorkOrderScreen` can still opt into `FormDraftStore` and `recoverLostCameraPhoto()` as needed (see [§4.2](#s-4-2)).
+- **Not yet checked on a device:** restoring drafts and recovering a camera photo after Android destroys the screen or kills the process. Work-order and trip photos are queued at once and are not recovered if the app is killed while the camera is open.
 
 #### Benchmark and offline map
 
@@ -1847,16 +1873,14 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **`P2` Prepare for more than one server** `M`: upload parts are staged on local disk even with remote storage (`AttachmentService.java:144-153`), digest runs have no lock (`OrgDigestScheduler.java:16`), the push lease can end before a slow batch does (`DeliveryWorker.java:27-28`), and `application.yml` does not enable graceful shutdown.
 
 #### Mobile Application
-- [ ] **`P2` Extend drafts to remaining secondary forms** `M`: `OpsScreen` and `CreateWorkOrderScreen` already use `FormDraftStore`, `UnsavedChangesGuard` (`PopScope`), and `recoverLostCameraPhoto()`. Extend draft persistence and photo recovery to any remaining secondary forms (mill ticket, truck load, fire stop, pond preparation, stock).
 - [ ] **End-to-end web & mobile flow suite** `L`: start with a small check that opens every view and tab against a seeded database and fails on any `5xx` response or crashed view, then automated end-to-end daily-operations regression tests across web and Flutter 3.47+.
 
 #### Server, Data & IoT
 - [ ] **`P1B` Connect remaining built features to screens** `M`: feed-stock triggers, phone morning briefing sources, and the smaller missing screens in [§3.3](#s-3-3).
-- [ ] **Unified water-network model & web topology editor** `L`: converge operational (`pumps`/`manifolds`/`irrigation_lines`) and GIS (`water_sources`/`hydraulic_nodes`/`hydraulic_edges`) schemas with browser node/edge editing.
 
 #### Observability & Maintainability
 - [ ] **`P2` Trace requests and worker health** `M`: add a request ID to logs and error responses, log unexpected errors in `ApiExceptionHandler.java`, and record each worker's last success, because failures in `OrgDigestScheduler.java:24`, `NightlyScheduler.java:63`, and `WeatherSyncWorker.java:57` are visible only as log lines.
-- [ ] **`P3` Smaller correctness and upkeep items** `M`: resolve costing settings by date and organization (`CostingBatchService.java:224-229`); keep unknown fertilizer percentages missing (`AutomatedNpkFeedService.java:113-115`); stop judging unspecified cold rooms against a fixed 0–4 °C (`ColdStorageService.java:441-442`); add service tests for `HarvestEnhancementService.java`; replace `any` versions in `mobile/pubspec.yaml`; and split `CommercePanel.tsx`, `field_work_controller.dart`, `farm_map_screen.dart`, `FinanceService`, and `CommerceService` when they are next changed.
+- [ ] **`P3` Split oversized files when next changed** `S`: split `CommercePanel.tsx`, `field_work_controller.dart`, `farm_map_screen.dart`, `FinanceService`, and `CommerceService` when they are next changed.
 - [ ] **`P2` Veterinary follow-up due list** `S`: `HealthService.java:47,325` stores a follow-up date that no list or alert uses.
 
 <a id="s-4-3"></a>
@@ -1877,7 +1901,6 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 - [ ] 💡 **Backup-power readiness** `S–M`: link cold rooms, intensive ponds, and pumps to generators (`equipment` already has a `generator` category, `016`), estimate runtime from recorded fuel stock, and log load-transfer drills. Record-only, with no switching.
 - [ ] 💡 **Biosecurity gate & visitor log (`health_biosecurity`)** `M`: give the `health_biosecurity` switch an append-only gate check-in workflow (offline mobile + QR scan for feed trucks, buyers, and visitors logging vehicle plate, wheel-dip/disinfection check, and prior farm visited to reduce PMK/ASF/WSSV transmission risk; operational log only, non-diagnostic).
 - [ ] 💡 **Automatic cycle post-mortem scorecard** `M`: when a crop batch, livestock flock, or aquaculture cohort closes (`harvested`), generate an immutable comparison of planned vs realized duration, yield/survival, FCR, unit cost, and top alerts to inform next-cycle `*_profile_versions` tuning.
-- [ ] 💡 **Contract farming & livestock caretaking (*kemitraan*: *inti–plasma* & *titip ternak / gaduhan*)** `L`: support partner-operated blocks, herds, and ponds (`ownership_mode`, `partner_id` -> `com_counterparties`), tracking input advances (*saprodi*, DOC, feed, vet supplies) netted against harvest buybacks (*inti–plasma*) or offspring/profit splits (*titip ternak / gaduhan*) strictly as management settlement records with zero payment execution.
 
 #### Worker Mastery & Offline Mobile Field Coach Extensions
 *(Core Mobile Field Coach, post-harvest SOPs/guides/drills, and opt-in supervisor badge sharing & Crew Readiness tab are live in [§2.43](#s-2-43).)*

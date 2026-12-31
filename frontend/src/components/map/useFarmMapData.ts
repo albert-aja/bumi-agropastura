@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../../api/client'
+import { createLatest } from '../../lib/loads'
 import type {
   DigitalTwinBenchmark,
   DigitalTwinComparison,
@@ -17,6 +18,7 @@ import type {
   SpatialLayer,
   SpatialProcessingRun,
   TerrainDataset,
+  WaterNetwork,
 } from '../../types/api'
 import type { SelectedFeatureRef } from './mapGeometry'
 
@@ -45,6 +47,11 @@ export function useFarmMapData({ farmId, selected, setError, onFarmReset }: UseF
   const [floraDate, setFloraDate] = useState('')
   const [activeTrace, setActiveTrace] = useState<HydraulicTrace | null>(null)
   const [traceDirection, setTraceDirection] = useState<'both' | 'downstream' | 'upstream'>('both')
+
+  // Unified Water-Network Model state (PR 2)
+  const [waterNetwork, setWaterNetwork] = useState<WaterNetwork | null>(null)
+  const [loadingWaterNet, setLoadingWaterNet] = useState(false)
+  const wnLatestRef = useRef(createLatest())
 
   // Phase 4: Terrain Intelligence state
   const [terrainSummary, setTerrainSummary] = useState<FarmTerrainSummary | null>(null)
@@ -112,6 +119,22 @@ export function useFarmMapData({ farmId, selected, setError, onFarmReset }: UseF
     }
   }, [setError])
 
+  const loadWaterNetwork = useCallback(async (targetFarmId: string) => {
+    if (!targetFarmId) return
+    const isLatest = wnLatestRef.current.next()
+    setLoadingWaterNet(true)
+    try {
+      const wn = await api.waterNetwork(targetFarmId)
+      if (!isLatest()) return
+      setWaterNetwork(wn)
+    } catch (e) {
+      if (!isLatest()) return
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      if (isLatest()) setLoadingWaterNet(false)
+    }
+  }, [setError])
+
   const loadTerrain = useCallback(async (targetFarmId: string, runId?: string) => {
     if (!targetFarmId) return
     setLoadingTerrain(true)
@@ -172,6 +195,7 @@ export function useFarmMapData({ farmId, selected, setError, onFarmReset }: UseF
     setHistory([])
     setPreviewVersionId(null)
     setActiveTrace(null)
+    setWaterNetwork(null)
     setTerrainRunId('')
     setSatComparison(null)
     setSatDate('')
@@ -181,10 +205,11 @@ export function useFarmMapData({ farmId, selected, setError, onFarmReset }: UseF
     onFarmReset()
     void loadFarmMeta(farmId)
     void loadHydraulics(farmId, floraDate)
+    void loadWaterNetwork(farmId)
     void loadTerrain(farmId)
     void loadSatellite(farmId, '')
     void loadTwin(farmId, '')
-  }, [farmId, loadFarmMeta, loadHydraulics, loadTerrain, loadSatellite, loadTwin]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [farmId, loadFarmMeta, loadHydraulics, loadWaterNetwork, loadTerrain, loadSatellite, loadTwin]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!farmId) return
@@ -220,12 +245,13 @@ export function useFarmMapData({ farmId, selected, setError, onFarmReset }: UseF
     if (farmId) {
       void loadFarmMeta(farmId)
       void loadHydraulics(farmId, floraDate)
+      void loadWaterNetwork(farmId)
       void loadTerrain(farmId)
     }
     if (farmId && selected) {
       void api.gisFeatureHistory(farmId, selected.subjectType, selected.subjectId).then(setHistory).catch(() => {})
     }
-  }, [farmId, loadFarmMeta, loadHydraulics, loadTerrain, floraDate, selected])
+  }, [farmId, loadFarmMeta, loadHydraulics, loadWaterNetwork, loadTerrain, floraDate, selected])
 
   const handleCompareSatellite = useCallback((dateA: string, dateB: string) => {
     if (!farmId) return
@@ -284,6 +310,9 @@ export function useFarmMapData({ farmId, selected, setError, onFarmReset }: UseF
     setActiveTrace,
     traceDirection,
     setTraceDirection,
+    waterNetwork,
+    loadingWaterNet,
+    loadWaterNetwork,
     terrainSummary,
     terrainDatasets,
     terrainRuns,

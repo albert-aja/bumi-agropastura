@@ -1,6 +1,10 @@
 package com.bumi.agropastura.setup;
 
 import com.bumi.agropastura.dto.PlaceDtos;
+import com.bumi.agropastura.gis.dto.GisDtos.WaterSourceDto;
+import com.bumi.agropastura.water.WaterNetworkDtos.WaterNetworkEdgeDto;
+import com.bumi.agropastura.water.WaterNetworkDtos.WaterNetworkNodeDto;
+import com.bumi.agropastura.water.WaterNetworkDtos.WaterNetworkZoneLinkDto;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 
@@ -27,7 +31,11 @@ public final class SetupDtos {
     public record SetupProgressDto(boolean location, int blocks, int zones, int crops, int waterLines,
                                    boolean baseline, boolean device, boolean reading) {}
 
-    public record BlockDto(UUID id, String code, String name) {}
+    public record BlockDto(UUID id, String code, String name, String ownershipMode, UUID partnerId, String partnerName) {
+        public BlockDto(UUID id, String code, String name) {
+            this(id, code, name, "own", null, null);
+        }
+    }
 
     public record SoilOption(UUID versionId, String code, String name) {}
 
@@ -37,7 +45,13 @@ public final class SetupDtos {
 
     public record BlockCreateRequest(@NotBlank @Size(max = 40) String code,
                                      @NotBlank @Size(max = 120) String name,
-                                     @Positive BigDecimal areaM2) {}
+                                     @Positive BigDecimal areaM2,
+                                     @Pattern(regexp = "own|inti_plasma|gaduhan") String ownershipMode,
+                                     UUID partnerId) {
+        public BlockCreateRequest(String code, String name, BigDecimal areaM2) {
+            this(code, name, areaM2, null, null);
+        }
+    }
 
     public record ZoneCreateRequest(@NotBlank @Size(max = 40) String code,
                                     @NotBlank @Size(max = 120) String name,
@@ -53,7 +67,14 @@ public final class SetupDtos {
 
     public record ManifoldDto(UUID id, String code, String name) {}
 
-    public record WaterNetworkDto(List<PlaceDtos.PumpDto> pumps, List<ManifoldDto> manifolds) {}
+    public record WaterNetworkDto(
+            List<PlaceDtos.PumpDto> pumps,
+            List<ManifoldDto> manifolds,
+            List<WaterSourceDto> waterSources,
+            List<WaterNetworkNodeDto> nodes,
+            List<WaterNetworkEdgeDto> edges,
+            List<WaterNetworkZoneLinkDto> zoneLinks
+    ) {}
 
     public record ZoneShare(@NotNull UUID zoneId,
                             @NotNull @DecimalMin(value = "0", inclusive = false) @DecimalMax("1") BigDecimal share) {}

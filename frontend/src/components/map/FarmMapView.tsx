@@ -19,6 +19,7 @@ import MapDrawer from './MapDrawer'
 import MapLayerPanel from './MapLayerPanel'
 import MapToolbar from './MapToolbar'
 import TrackerCard from './TrackerCard'
+import type { WaterNetworkSelection } from './WaterNetworkPanel'
 import {
   buildMapStyle,
   DEFAULT_BASEMAP,
@@ -84,6 +85,11 @@ export default function FarmMapView({
   const [styleSeq, setStyleSeq] = useState(0)
 
   const [showHydraulics, setShowHydraulics] = useState(false)
+  const [showWaterNetwork, setShowWaterNetwork] = useState(false)
+  const [wnSelected, setWnSelected] = useState<WaterNetworkSelection | null>(null)
+  const [wnPendingCoord, setWnPendingCoord] = useState<[number, number] | null>(null)
+  const [wnDraftCoords, setWnDraftCoords] = useState<[number, number][]>([])
+  const [wnMovingNodeId, setWnMovingNodeId] = useState<string | null>(null)
   const [choroplethMetric, setChoroplethMetric] = useState<FloraChoroplethMetric>('none')
   const [showTerrain, setShowTerrain] = useState(false)
   const [terrainMetric, setTerrainMetric] = useState<TerrainChoroplethMetric>('none')
@@ -111,6 +117,10 @@ export default function FarmMapView({
     setError,
     onFarmReset: () => {
       setSelected(null)
+      setWnSelected(null)
+      setWnPendingCoord(null)
+      setWnDraftCoords([])
+      setWnMovingNodeId(null)
       draw.resetOnFarmChange()
       setSearchResults([])
       setHasSearched(false)
@@ -118,6 +128,15 @@ export default function FarmMapView({
     },
   })
   refreshCallbackRef.current = data.refreshData
+
+  const wnMovingNodeIdRef = useRef<string | null>(null)
+  const wnNodesRef = useRef(data.waterNetwork?.nodes ?? [])
+  const showWaterNetRef = useRef(showWaterNetwork)
+  const farmIdRef = useRef(farmId)
+  wnMovingNodeIdRef.current = wnMovingNodeId
+  wnNodesRef.current = data.waterNetwork?.nodes ?? []
+  showWaterNetRef.current = showWaterNetwork
+  farmIdRef.current = farmId
 
   const modeRef = useRef<MapToolMode>(draw.mode)
   const drawGeomTypeRef = useRef<DrawGeomType>(draw.drawGeomType)
@@ -188,11 +207,57 @@ export default function FarmMapView({
       })
       map.on('click', (ev: MapMouseEvent) => {
         const currentMode = modeRef.current
+        if (currentMode === 'wn-place-source' || currentMode === 'wn-place-node') {
+          setWnPendingCoord([ev.lngLat.lng, ev.lngLat.lat])
+          return
+        }
+        if (currentMode === 'wn-draw-edge') {
+          setWnDraftCoords((prev) => [...prev, [ev.lngLat.lng, ev.lngLat.lat]])
+          return
+        }
+        if (currentMode === 'wn-move-node' && wnMovingNodeIdRef.current) {
+          const targetNode = wnNodesRef.current.find((n) => n.id === wnMovingNodeIdRef.current)
+          if (targetNode && farmIdRef.current) {
+            const newPt: [number, number] = [ev.lngLat.lng, ev.lngLat.lat]
+            const key = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+              ? `wn-move-${crypto.randomUUID()}` : `wn-move-${Date.now()}`
+            void api.updateWaterNetworkNode(farmIdRef.current, targetNode.id, {
+              nodeKind: targetNode.nodeKind,
+              code: targetNode.code,
+              name: targetNode.name,
+              elevationM: targetNode.elevationM,
+              ratedFlowLMin: targetNode.ratedFlowLMin,
+              status: targetNode.status,
+              geometry: { type: 'Point', coordinates: newPt },
+              changeReason: 'Repositioned on map',
+            }, key).then(() => {
+              setWnMovingNodeId(null)
+              draw.handleModeChange('inspect')
+              refreshCallbackRef.current()
+            }).catch((e) => setError(e instanceof Error ? e.message : String(e)))
+          }
+          return
+        }
         if (currentMode === 'measure-distance' || currentMode === 'measure-area' || currentMode === 'draw') {
           const pt: [number, number] = [ev.lngLat.lng, ev.lngLat.lat]
           draw.setMeasureResult(null)
           draw.setVertices((prev) => (currentMode === 'draw' && drawGeomTypeRef.current === 'Point' ? [pt] : [...prev, pt]))
           return
+        }
+        if (showWaterNetRef.current) {
+          const wnLayers = ['bumi-wn-node-circle', 'bumi-wn-edge-line'].filter((id) => Boolean(map.getLayer(id)))
+          if (wnLayers.length > 0) {
+            const wnHits = map.queryRenderedFeatures(ev.point, { layers: wnLayers })
+            if (wnHits.length > 0) {
+              const p = wnHits[0].properties ?? {}
+              const kind = String(p.wnKind ?? '')
+              const id = String(p.id ?? '')
+              if ((kind === 'node' || kind === 'edge') && id) {
+                setWnSelected({ kind, id })
+                return
+              }
+            }
+          }
         }
         const queryIds: string[] = []
         for (const l of layersRef.current) {
@@ -282,6 +347,14 @@ export default function FarmMapView({
     hydNetwork: data.hydNetwork,
     showHydraulics,
     activeTrace: data.activeTrace,
+    waterNetwork: data.waterNetwork,
+    showWaterNetwork,
+    wnSelectedNodeId: wnSelected?.kind === 'node' ? wnSelected.id : null,
+    wnSelectedEdgeId: wnSelected?.kind === 'edge' ? wnSelected.id : null,
+    wnDraftCoords: draw.mode === 'wn-place-source' || draw.mode === 'wn-place-node'
+      ? (wnPendingCoord ? [wnPendingCoord] : [])
+      : wnDraftCoords,
+    wnDraftAsLine: draw.mode === 'wn-draw-edge',
   })
 
   // Auto-fit once per loaded farm summary
@@ -377,7 +450,7 @@ export default function FarmMapView({
     return <section className="page"><EmptyState icon={MapIcon}>{t(locale, 'gis.noFarms')}</EmptyState></section>
   }
 
-  const drawerOpen = draw.mode !== 'inspect' || Boolean(selected) || showHydraulics || showTerrain || showSatellite || showTwin
+  const drawerOpen = draw.mode !== 'inspect' || Boolean(selected) || showHydraulics || showWaterNetwork || showTerrain || showSatellite || showTwin
 
   return (
     <div className={`map-shell${drawerOpen ? ' has-drawer' : ''}`}>
@@ -427,6 +500,8 @@ export default function FarmMapView({
           onToggleLayers={() => setShowLayers((v) => !v)}
           showHydraulics={showHydraulics}
           onToggleHydraulics={() => setShowHydraulics((v) => !v)}
+          showWaterNetwork={showWaterNetwork}
+          onToggleWaterNetwork={() => setShowWaterNetwork((v) => !v)}
           showTerrain={showTerrain}
           onToggleTerrain={() => setShowTerrain((v) => !v)}
           showSatellite={showSatellite}
@@ -480,6 +555,7 @@ export default function FarmMapView({
               locale={locale}
               farmId={farmId}
               canManage={canManage}
+              canEditWaterNet={canExport}
               mode={draw.mode}
               selected={selected}
               selectedZoneSummary={selectedZoneSummary}
@@ -585,6 +661,41 @@ export default function FarmMapView({
               onChangeFloraDate={data.setFloraDate}
               onFocusFloraZone={focusZone}
               onMutatedHydraulics={data.refreshData}
+              showWaterNetwork={showWaterNetwork}
+              waterNetwork={data.waterNetwork}
+              zones={zones}
+              loadingWaterNet={data.loadingWaterNet}
+              wnSelected={wnSelected}
+              wnPendingCoord={wnPendingCoord}
+              wnDraftCoords={wnDraftCoords}
+              wnMovingNodeId={wnMovingNodeId}
+              onCloseWaterNetwork={() => {
+                setShowWaterNetwork(false)
+                setWnMovingNodeId(null)
+                setWnPendingCoord(null)
+                setWnDraftCoords([])
+                if (draw.mode.startsWith('wn-')) draw.handleModeChange('inspect')
+              }}
+              onSelectWaterNet={setWnSelected}
+              onWaterNetModeChange={(m) => {
+                if (m !== 'wn-move-node') setWnMovingNodeId(null)
+                draw.handleModeChange(m)
+              }}
+              onStartMoveWaterNode={(nodeId) => {
+                setWnMovingNodeId(nodeId)
+                draw.handleModeChange('wn-move-node')
+              }}
+              onClearWnPending={() => setWnPendingCoord(null)}
+              onUndoWnVertex={() => setWnDraftCoords((prev) => prev.slice(0, -1))}
+              onClearWnVertices={() => setWnDraftCoords([])}
+              onFocusWaterCoord={(lon, lat) => {
+                if (mapRef.current) mapRef.current.flyTo({ center: [lon, lat], zoom: Math.max(mapRef.current.getZoom(), 17) })
+              }}
+              onFocusWaterZone={(zId) => {
+                const fz = data.floraSummary?.zones.find((z) => z.zoneId === zId)
+                if (fz) focusZone(fz)
+              }}
+              onMutatedWaterNet={data.refreshData}
               vertices={draw.vertices}
               measuring={draw.measuring}
               measureResult={draw.measureResult}
