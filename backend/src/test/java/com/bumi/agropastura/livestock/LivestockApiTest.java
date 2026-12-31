@@ -115,6 +115,23 @@ class LivestockApiTest {
         read(FARM_API + "/animal-groups").andExpect(jsonPath("$[?(@.id == '" + group + "')].headCount").value(heads));
     }
 
+    ResultActions placement(String user, String group, LocalDate on) throws Exception {
+        return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .patch(BASE + "/groups/" + group + "/placement").with(jwt().jwt(j -> j.subject(user)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(("{'placedOn':'" + on + "','placedAgeDays':3}").replace('\'', '"')));
+    }
+
+    @Test
+    void futurePlacement_is400() throws Exception {
+        placement(SUPERVISOR, group("poultry", 50), TODAY.plusDays(2)).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void fieldOperator_is403() throws Exception {
+        placement(OPERATOR, group("poultry", 50), TODAY).andExpect(status().isForbidden());
+    }
+
     @Test
     void livestockReadsRequireLivestockScope() throws Exception {
         jdbc.update("update farm_memberships set scopes = array['crop'] where farm_id = ?::uuid"

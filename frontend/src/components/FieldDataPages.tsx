@@ -13,6 +13,7 @@ import DrillReadinessPanel from './DrillReadiness'
 import { Badge, Button, Card, EmptyState, Notice, PageHeader, Pagination, SectionHeader, TableCard, useConfirm } from './ui'
 import { useToast } from './ui/Toast'
 import { newKey } from '../lib/idempotency'
+import { farmTodayIso } from '../lib/farmDate'
 import EquipmentCostSection from './EquipmentCostSection'
 
 const failure = (e: unknown) => e instanceof Error ? e.message : String(e)
@@ -337,6 +338,19 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
             <a href={`#/livestock?farm=${encodeURIComponent(farm.id)}`}>{t(locale, 'vaccine.openTab')}</a></p>
           <p className="muted mb-3">{t(locale, 'feed.movedHint')}{' '}
             <a href={`#/livestock?farm=${encodeURIComponent(farm.id)}`}>{t(locale, 'vaccine.openTab')}</a></p>
+          {canManage && selectedHerd.species === 'poultry' && <form key={selectedHerd.id} className="filter-row mb-3" onSubmit={(e) => {
+            e.preventDefault()
+            const data = new FormData(e.currentTarget)
+            const placedOn = String(data.get('placedOn') ?? '') || null
+            const age = String(data.get('placedAgeDays') ?? '')
+            void action(async () => {
+              await api.setGroupPlacement(farm.id, selectedHerd.id, { placedOn, placedAgeDays: age ? Number(age) : null })
+            })
+          }}>
+            <label>{t(locale, 'livestock.placedOn')}<input type="date" name="placedOn" max={farmTodayIso(farm.timezone)} defaultValue={selectedHerd.placedOn ?? ''} /></label>
+            <label>{t(locale, 'livestock.placedAgeDays')}<input type="number" name="placedAgeDays" min="0" max="1000" /></label>
+            <Button type="submit" disabled={busy}>{t(locale, 'ui.save')}</Button>
+          </form>}
           {canManage && <form className="filter-row mb-3" onSubmit={(e) => {
             e.preventDefault()
             void action(async () => {

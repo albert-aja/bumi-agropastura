@@ -5678,6 +5678,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'Check the feed tray. Molting or low appetite can leave feed uneaten.';
 
   @override
+  String get careCueBrooding =>
+      'Brooding period: check chick warmth, drinking water and behaviour.';
+
+  @override
+  String careCueFeedStage(String days) {
+    return 'Day $days: check whether this flock is due to change to grower feed.';
+  }
+
+  @override
+  String careCueLateHeat(String days) {
+    return 'Late growth, from day $days: watch for heat stress and keep water available.';
+  }
+
+  @override
   String get careCueReasonDoLow => 'low dissolved oxygen';
 
   @override

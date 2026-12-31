@@ -196,6 +196,13 @@ public class CoreOpsController {
         return new IdDto(livestock.createGroup(farmId, r));
     }
 
+    @PatchMapping("/farms/{farmId}/livestock/groups/{groupId}/placement")
+    public GroupDto setPlacement(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID groupId,
+                                 @Valid @RequestBody GroupPlacementRequest r) {
+        stock(auth, farmId, Role.SUPERVISOR);
+        return livestock.setPlacement(farmId, groupId, r);
+    }
+
     @GetMapping("/farms/{farmId}/animal-groups/{id}/events")
     public List<LivestockEventDto> events(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
         stockReadOrVet(auth, farmId);

@@ -90,7 +90,26 @@ public class HerdEventService {
         return id;
     }
 
+    /** Sets or clears when a herd was placed and how old it was then. */
+    @Transactional
+    public GroupDto setPlacement(UUID farmId, UUID groupId, GroupPlacementRequest r) {
+        requireGroup(farmId, groupId);
+        if (r.placedOn() != null && r.placedOn().isAfter(today(farmId))) {
+            throw new IllegalArgumentException("placedOn is in the future");
+        }
+        jdbc.update("update animal_groups set placed_on = ?, placed_age_days = ? where id = ?",
+                r.placedOn() == null ? null : java.sql.Date.valueOf(r.placedOn()),
+                r.placedOn() == null || r.placedAgeDays() == null ? 0 : r.placedAgeDays(), groupId);
+        return groups(farmId).stream().filter(g -> g.id().equals(groupId)).findFirst().orElseThrow();
+    }
+
+    private java.time.LocalDate today(UUID farmId) {
+        String zone = jdbc.queryForObject("select timezone from farms where id = ?", String.class, farmId);
+        return java.time.LocalDate.now(clock.withZone(java.time.ZoneId.of(zone)));
+    }
+
     public List<GroupDto> groups(UUID farmId) {
+        java.time.LocalDate today = today(farmId);
         return jdbc.query("select g.*, " + HEAD_COUNT + " as head_count,"
                         + " exists (select 1 from quarantine_holds q where q.group_id = g.id"
                         + "   and q.released_at is null) as quarantined,"
@@ -100,10 +119,14 @@ public class HerdEventService {
                         + " from animal_groups g where g.farm_id = ? order by g.code",
                 (rs, i) -> {
                     Timestamp until = rs.getTimestamp("withdrawal_until");
+                    java.sql.Date placed = rs.getDate("placed_on");
+                    java.time.LocalDate placedOn = placed == null ? null : placed.toLocalDate();
+                    Integer ageDays = placedOn == null ? null : Math.toIntExact(rs.getInt("placed_age_days")
+                            + java.time.temporal.ChronoUnit.DAYS.between(placedOn, today));
                     return new GroupDto(rs.getObject("id", UUID.class), rs.getString("code"), rs.getString("name"),
                             rs.getString("species"), rs.getObject("pen_id", UUID.class), rs.getLong("head_count"),
                             rs.getBoolean("quarantined"),
-                            until == null ? null : until.toInstant().atOffset(ZoneOffset.UTC));
+                            until == null ? null : until.toInstant().atOffset(ZoneOffset.UTC), placedOn, ageDays);
                 }, farmId);
     }
 

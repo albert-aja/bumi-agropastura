@@ -1837,6 +1837,8 @@ export interface AnimalGroup {
   headCount: number
   quarantined: boolean
   withdrawalUntil: string | null
+  placedOn: string | null
+  ageDays: number | null
 }
 
 export interface LivestockAnimal {

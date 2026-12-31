@@ -10271,6 +10271,24 @@ abstract class AppLocalizations {
   /// **'Check the feed tray. Molting or low appetite can leave feed uneaten.'**
   String get careCueFeedTray;
 
+  /// No description provided for @careCueBrooding.
+  ///
+  /// In en, this message translates to:
+  /// **'Brooding period: check chick warmth, drinking water and behaviour.'**
+  String get careCueBrooding;
+
+  /// No description provided for @careCueFeedStage.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {days}: check whether this flock is due to change to grower feed.'**
+  String careCueFeedStage(String days);
+
+  /// No description provided for @careCueLateHeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Late growth, from day {days}: watch for heat stress and keep water available.'**
+  String careCueLateHeat(String days);
+
   /// No description provided for @careCueReasonDoLow.
   ///
   /// In en, this message translates to:

@@ -6,7 +6,7 @@ import { HerdKpis, HerdsTable, HerdTimeline, PensTable, SpeciesProfileSelect } f
 
 const herd: AnimalGroup = {
   id: 'g1', code: 'DAIRY-A', name: 'Dairy A', species: 'cattle', penId: 'p1', headCount: 10, quarantined: true,
-  withdrawalUntil: null,
+  withdrawalUntil: null, placedOn: null, ageDays: null,
 }
 const row: GroupAnalytics = {
   groupId: 'g1', runId: 'r1', date: '2026-06-02', status: 'completed', expectedFeedKg: 20, actualFeedKg: null,

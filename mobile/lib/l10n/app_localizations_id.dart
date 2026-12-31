@@ -5712,6 +5712,20 @@ class AppLocalizationsId extends AppLocalizations {
       'Periksa anco. Saat ganti kulit atau nafsu makan turun, pakan bisa tersisa.';
 
   @override
+  String get careCueBrooding =>
+      'Masa brooding: periksa kehangatan, air minum, dan perilaku anak ayam.';
+
+  @override
+  String careCueFeedStage(String days) {
+    return 'Hari ke-$days: periksa apakah kawanan ini sudah waktunya ganti ke pakan grower.';
+  }
+
+  @override
+  String careCueLateHeat(String days) {
+    return 'Pertumbuhan akhir, mulai hari ke-$days: waspadai stres panas dan pastikan air minum tersedia.';
+  }
+
+  @override
   String get careCueReasonDoLow => 'oksigen terlarut rendah';
 
   @override

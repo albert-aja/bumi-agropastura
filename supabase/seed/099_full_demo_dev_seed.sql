@@ -88,6 +88,10 @@ begin
     end if;
 end $$;
 
+-- placement of the demo layer flock, for the flock age reminders
+update animal_groups set placed_on = current_date - 10
+where id = '00000000-0000-0000-0012-000000000102' and placed_on is null;
+
 -- planned harvest of the demo cohort, for the fasting reminder
 update aqua_cohorts set planned_harvest_on = current_date + 1
 where id = '99000000-0000-0000-0000-000000000411' and planned_harvest_on is null;

@@ -20886,6 +20886,51 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/livestock/groups/{groupId}/placement" : {
+      "patch" : {
+        "tags" : [ "core-ops-controller" ],
+        "operationId" : "setPlacement",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "groupId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GroupPlacementRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GroupDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/care-cues" : {
       "get" : {
         "tags" : [ "care-cue-controller" ],
@@ -46018,9 +46063,32 @@
           }
         }
       },
+      "GroupPlacementRequest" : {
+        "type" : "object",
+        "properties" : {
+          "placedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "placedAgeDays" : {
+            "maximum" : 1000,
+            "minimum" : 0,
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "GroupDto" : {
         "type" : "object",
         "properties" : {
+          "placedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "ageDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "id" : {
             "type" : "string",
             "format" : "uuid"

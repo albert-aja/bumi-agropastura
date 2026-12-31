@@ -21,6 +21,9 @@ final Map<String, CareCueText> careCueTexts = {
   holdFeed: _holdFeedText,
   gradeSizes: (l10n, cue) => l10n.careCueGradeSizes('${cue.params['ageDays'] ?? '—'}'),
   checkFeedTray: (l10n, cue) => l10n.careCueFeedTray,
+  'BROODING_CHECK': (l10n, cue) => l10n.careCueBrooding,
+  'FEED_STAGE_CHANGE': (l10n, cue) => l10n.careCueFeedStage('${cue.params['ageDays'] ?? '—'}'),
+  'LATE_GROWTH_HEAT': (l10n, cue) => l10n.careCueLateHeat('${cue.params['ageDays'] ?? '—'}'),
   pondWaterCheck: (l10n, cue) => l10n.careCuePondWater(
     [
       for (final reason in cue.params['reasons'] as List? ?? const [])

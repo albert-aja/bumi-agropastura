@@ -704,6 +704,8 @@ export const api = {
   pens: (farmId: string) => request<Pen[]>(`/farms/${farmId}/pens`),
   createPen: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/pens`, body),
   animalGroups: (farmId: string) => request<AnimalGroup[]>(`/farms/${farmId}/animal-groups`),
+  setGroupPlacement: (farmId: string, groupId: string, body: { placedOn: string | null; placedAgeDays: number | null }) =>
+    request<AnimalGroup>(`/farms/${farmId}/livestock/groups/${groupId}/placement`, { method: 'PATCH', body: JSON.stringify(body) }),
   createGroup: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/animal-groups`, body),
   groupAnalytics: (farmId: string) => request<GroupAnalytics[]>(`/farms/${farmId}/animal-groups/analytics`),
   feedNutrients: (farmId: string) =>

@@ -15,6 +15,9 @@ export const CARE_CUE_TEXT_KEYS: Record<string, TranslationKey> = {
   POND_WATER_CHECK: 'careCue.pondWater',
   HOLD_FEED: 'careCue.holdFeed.transport',
   GRADE_SIZES: 'careCue.gradeSizes',
+  BROODING_CHECK: 'careCue.brooding',
+  FEED_STAGE_CHANGE: 'careCue.feedStage',
+  LATE_GROWTH_HEAT: 'careCue.lateHeat',
   // CHECK_FEED_TRAY has no entry: it belongs to the phone's feeding form.
 }
 

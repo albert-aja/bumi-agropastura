@@ -381,6 +381,11 @@ function SetupDrawer({ farmId, timeZone, form, pens, locale, onClose, onSaved }:
           code: values.code, name: values.name, species: values.species, penId: values.penId,
           initialHead: Number(values.initialHead),
         })
+        if (values.species === 'poultry' && values.placedOn && created?.id) {
+          await api.setGroupPlacement(farmId, created.id, {
+            placedOn: values.placedOn, placedAgeDays: values.placedAgeDays ? Number(values.placedAgeDays) : null,
+          })
+        }
         if (values.profileVersionId && created?.id) {
           await api.assignHerdProfile(farmId, created.id, {
             speciesProfileVersionId: values.profileVersionId,
