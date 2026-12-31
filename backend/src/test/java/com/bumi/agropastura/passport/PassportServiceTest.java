@@ -5,8 +5,10 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import com.bumi.agropastura.entity.Farm;
+import com.bumi.agropastura.health.CareCaseService;
 import com.bumi.agropastura.mapper.FarmMapper;
 import com.bumi.agropastura.passport.PassportDtos.AssetPassportDto;
+import com.bumi.agropastura.passport.PassportDtos.PassportCareCaseSummaryDto;
 import com.bumi.agropastura.security.Role;
 import com.bumi.agropastura.service.ModuleConfigService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -29,6 +31,7 @@ class PassportServiceTest {
 
     private FarmMapper farms;
     private ModuleConfigService modules;
+    private CareCaseService careCases;
     private JdbcTemplate jdbc;
     private PassportService service;
     private UUID farmId;
@@ -38,9 +41,11 @@ class PassportServiceTest {
     void setUp() {
         farms = mock(FarmMapper.class);
         modules = mock(ModuleConfigService.class);
+        careCases = mock(CareCaseService.class);
+        when(careCases.activeSummariesForPassport(any(), any(), any())).thenReturn(List.of());
         jdbc = mock(JdbcTemplate.class);
         Clock clock = Clock.fixed(Instant.parse("2026-12-30T03:00:00Z"), ZoneOffset.UTC);
-        service = new PassportService(farms, modules, jdbc, new ObjectMapper(), clock);
+        service = new PassportService(farms, modules, careCases, jdbc, new ObjectMapper(), clock);
         farmId = UUID.randomUUID();
         orgId = UUID.randomUUID();
         Farm farm = new Farm();
@@ -102,6 +107,35 @@ class PassportServiceTest {
         assertEquals(runId, mgrOn.costRollup().runId());
         assertEquals(0, new BigDecimal("12500").compareTo(mgrOn.costRollup().unitCostPerKg()));
         assertEquals(0, new BigDecimal("2500000").compareTo(mgrOn.costRollup().totalCost()));
+    }
+
+    @Test
+    void herdPassportIncludesActiveCareCases() {
+        UUID herdId = UUID.randomUUID();
+        UUID caseId = UUID.randomUUID();
+        UUID woId = UUID.randomUUID();
+        when(jdbc.queryForList(contains("from animal_groups g"), eq(herdId), eq(farmId)))
+                .thenReturn(List.of(Map.of(
+                        "id", herdId, "code", "H-01", "name", "Cattle Lot 1",
+                        "species", "cattle", "pen_id", UUID.randomUUID(),
+                        "pen_code", "P1", "pen_name", "Pen 1")));
+        when(jdbc.queryForList(contains("from lvs_animals"), eq(farmId), eq(herdId))).thenReturn(List.of());
+        when(jdbc.queryForList(contains("from livestock_events"), any(Object[].class))).thenReturn(List.of());
+        when(jdbc.queryForList(contains("from quarantine_holds"), eq(farmId), eq(herdId))).thenReturn(List.of());
+        when(jdbc.queryForList(contains("from trace_lots"), any(Object[].class))).thenReturn(List.of());
+        when(careCases.activeSummariesForPassport(farmId, herdId, null)).thenReturn(List.of(
+                new PassportCareCaseSummaryDto(
+                        caseId, "Mastitis", "critical", "active", true,
+                        "Isolate and apply vet ointment twice daily.",
+                        LocalDate.of(2026, 12, 29), LocalDate.of(2027, 1, 5),
+                        woId, "assigned")));
+
+        AssetPassportDto dto = service.getPassport(farmId, "herd", herdId, Role.FIELD_OPERATOR);
+        assertEquals(1, dto.activeCareCases().size());
+        assertEquals("Mastitis", dto.activeCareCases().get(0).conditionName());
+        assertEquals("critical", dto.activeCareCases().get(0).severity());
+        assertTrue(dto.activeCareCases().get(0).isolationRequired());
+        assertEquals(woId, dto.activeCareCases().get(0).workOrderId());
     }
 
     @Test

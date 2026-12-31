@@ -4,6 +4,7 @@ import com.bumi.agropastura.controller.CoreOpsController;
 import com.bumi.agropastura.dto.CoreOpsDtos.QuarantineRequest;
 import com.bumi.agropastura.dto.CoreOpsDtos.ReleaseRequest;
 import com.bumi.agropastura.entity.Farm;
+import com.bumi.agropastura.health.CareCaseService;
 import com.bumi.agropastura.health.HealthController;
 import com.bumi.agropastura.health.HealthService;
 import com.bumi.agropastura.iot.DeviceController;
@@ -115,7 +116,7 @@ class ModuleSwitchGatingTest {
     @Test
     void healthBiosecuritySwitch_gatesHealthAndQuarantineEndpoints() {
         HealthController health = new HealthController(
-                guard, farms, modules, mock(HealthService.class), mock(IdempotencyService.class));
+                guard, farms, modules, mock(HealthService.class), mock(CareCaseService.class), mock(IdempotencyService.class));
         CoreOpsController coreOps = new CoreOpsController(
                 guard, modules, mock(CropOpsService.class), mock(CropTreatmentService.class),
                 mock(HerdEventService.class), mock(FaunaAnalyticsService.class), mock(FaunaRationService.class));

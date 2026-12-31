@@ -1951,5 +1951,21 @@
   "mapPackNotSetUp": "Offline maps are not set up for this server.",
   "mapPackNoShapes": "Draw the farm on the web map first.",
   "mapPackTooLarge": "This farm's map is too large to download.",
-  "mapPackUse": "Use offline map"
+  "mapPackUse": "Use offline map",
+  "needsCareTodayTitle": "Needs Care Today",
+  "needsCareTodayPlanLabel": "Vet / Supervisor Care Plan",
+  "needsCareIsolation": "Isolation required",
+  "needsCareWithdrawalUntil": "Withdrawal hold until {date}",
+  "@needsCareWithdrawalUntil": {"placeholders": {"date": {"type": "String"}}},
+  "needsCareSeverityMild": "Mild",
+  "needsCareSeverityModerate": "Moderate",
+  "needsCareSeverityCritical": "Critical",
+  "needsCareStatusActive": "Active",
+  "needsCareStatusRecovering": "Recovering",
+  "passportCareBanner": "Under Care / Sick",
+  "passportCareLabel": "Vet / Supervisor Care Plan",
+  "passportCareOpenWorkOrder": "Open Care Work Order",
+  "passportCareGuideCta": "General Care Guide",
+  "passportCareOpenedOn": "Opened {date}",
+  "@passportCareOpenedOn": {"placeholders": {"date": {"type": "String"}}}
 }

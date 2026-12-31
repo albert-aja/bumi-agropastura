@@ -12,6 +12,7 @@ import { Badge, Button, Card, EmptyState, Notice, SectionHeader, TableCard } fro
 import UnsettledFeedings from './livestock/UnsettledFeedings'
 import FeedNutrients from './livestock/FeedNutrients'
 import FeedMill from './livestock/FeedMill'
+import SickCareCasesSection from './livestock/SickCareCasesSection'
 import { makeIdempotencyKey } from '../lib/wizard'
 
 /** Whole days from one yyyy-mm-dd date to another (negative when 	o is earlier). */
@@ -387,6 +388,14 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
         )}
         {activeVisits.length > 0 && <p className="muted">{t(locale, 'livestock.activeGrazingCount', { count: activeVisits.length })}</p>}
       </Card>
+
+      <SickCareCasesSection
+        farm={farm}
+        locale={locale}
+        groups={groups}
+        animals={animals}
+        canManage={canManage}
+      />
     </section>
   )
 }

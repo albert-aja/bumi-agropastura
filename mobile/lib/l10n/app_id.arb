@@ -1799,5 +1799,21 @@
   "mapPackNotSetUp": "Peta offline belum disiapkan di server ini.",
   "mapPackNoShapes": "Gambar kebun di peta web terlebih dahulu.",
   "mapPackTooLarge": "Peta kebun ini terlalu besar untuk diunduh.",
-  "mapPackUse": "Pakai peta offline"
+  "mapPackUse": "Pakai peta offline",
+  "needsCareTodayTitle": "Perlu Perawatan Hari Ini",
+  "needsCareTodayPlanLabel": "Rencana Perawatan Dokter Hewan / Supervisor",
+  "needsCareIsolation": "Perlu isolasi",
+  "needsCareWithdrawalUntil": "Masa henti s/d {date}",
+  "@needsCareWithdrawalUntil": {"placeholders": {"date": {"type": "String"}}},
+  "needsCareSeverityMild": "Ringan",
+  "needsCareSeverityModerate": "Sedang",
+  "needsCareSeverityCritical": "Kritis",
+  "needsCareStatusActive": "Aktif",
+  "needsCareStatusRecovering": "Pemulihan",
+  "passportCareBanner": "Dalam Perawatan / Sakit",
+  "passportCareLabel": "Rencana Perawatan Dokter Hewan / Supervisor",
+  "passportCareOpenWorkOrder": "Buka Perintah Kerja Perawatan",
+  "passportCareGuideCta": "Panduan Perawatan Umum",
+  "passportCareOpenedOn": "Dibuka {date}",
+  "@passportCareOpenedOn": {"placeholders": {"date": {"type": "String"}}}
 }

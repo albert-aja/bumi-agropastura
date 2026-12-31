@@ -344,6 +344,8 @@ class HomeScreen extends ConsumerWidget {
                   onTap: () => context.push('/equipment'),
                 ),
               ),
+              if (herds.isNotEmpty && work.careCases.isNotEmpty)
+                NeedsCareTodaySection(careCases: work.careCases),
               if (waterZones.isNotEmpty)
                 WaterAdviceSection(zones: waterZones, advice: work.waterAdvice),
               if (waterZones.isNotEmpty || herds.isNotEmpty)

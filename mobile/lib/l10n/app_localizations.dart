@@ -9784,6 +9784,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use offline map'**
   String get mapPackUse;
+
+  /// No description provided for @needsCareTodayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs Care Today'**
+  String get needsCareTodayTitle;
+
+  /// No description provided for @needsCareTodayPlanLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Vet / Supervisor Care Plan'**
+  String get needsCareTodayPlanLabel;
+
+  /// No description provided for @needsCareIsolation.
+  ///
+  /// In en, this message translates to:
+  /// **'Isolation required'**
+  String get needsCareIsolation;
+
+  /// No description provided for @needsCareWithdrawalUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal hold until {date}'**
+  String needsCareWithdrawalUntil(String date);
+
+  /// No description provided for @needsCareSeverityMild.
+  ///
+  /// In en, this message translates to:
+  /// **'Mild'**
+  String get needsCareSeverityMild;
+
+  /// No description provided for @needsCareSeverityModerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderate'**
+  String get needsCareSeverityModerate;
+
+  /// No description provided for @needsCareSeverityCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical'**
+  String get needsCareSeverityCritical;
+
+  /// No description provided for @needsCareStatusActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get needsCareStatusActive;
+
+  /// No description provided for @needsCareStatusRecovering.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovering'**
+  String get needsCareStatusRecovering;
+
+  /// No description provided for @passportCareBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Under Care / Sick'**
+  String get passportCareBanner;
+
+  /// No description provided for @passportCareLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Vet / Supervisor Care Plan'**
+  String get passportCareLabel;
+
+  /// No description provided for @passportCareOpenWorkOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Care Work Order'**
+  String get passportCareOpenWorkOrder;
+
+  /// No description provided for @passportCareGuideCta.
+  ///
+  /// In en, this message translates to:
+  /// **'General Care Guide'**
+  String get passportCareGuideCta;
+
+  /// No description provided for @passportCareOpenedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened {date}'**
+  String passportCareOpenedOn(String date);
 }
 
 class _AppLocalizationsDelegate
