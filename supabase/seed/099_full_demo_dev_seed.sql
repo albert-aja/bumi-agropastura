@@ -562,6 +562,252 @@ begin
     on conflict do nothing;
 end $$;
 
+-- ---------------------------------------------------------------------
+-- Hourly weather forecasts (migration 128): 12 upcoming hours for Farm ALPHA
+-- ---------------------------------------------------------------------
+do $$
+declare
+    v_farm uuid := 'c0000000-0000-0000-0000-000000000001';
+begin
+    insert into weather_hourly_forecasts (
+        farm_id, provider, forecast_hour, fetched_at, rain_mm, rain_prob_pct, wind_kmh
+    )
+    select v_farm, 'open_meteo',
+           date_trunc('hour', now()) + make_interval(hours => h.offset_h),
+           now(),
+           h.rain_mm, h.rain_prob_pct, h.wind_kmh
+      from (values
+            (0,  0.00, 10,  7.50),
+            (1,  0.00, 10,  8.20),
+            (2,  0.00, 15,  9.00),
+            (3,  0.00, 20,  9.80),
+            (4,  0.00, 25, 10.40),
+            (5,  0.00, 25,  9.60),
+            (6,  0.20, 35, 11.00),
+            (7,  0.80, 50, 12.50),
+            (8,  1.60, 65, 14.00),
+            (9,  2.10, 75, 15.80),
+            (10, 0.50, 45, 11.20),
+            (11, 0.00, 20,  8.40)
+           ) as h(offset_h, rain_mm, rain_prob_pct, wind_kmh)
+     where exists (select 1 from farms where id = v_farm)
+    on conflict (farm_id, forecast_hour) do nothing;
+end $$;
+
+-- ---------------------------------------------------------------------
+-- Backup-power readiness demo data (migration 134): 2 generators, diesel
+-- fuel stock, specs, critical-asset links (leaving CR-2 & P-2 unlinked),
+-- and 2 load-transfer drills on Farm ALPHA.
+-- ---------------------------------------------------------------------
+do $$
+declare
+    v_org    uuid := 'a0000000-0000-0000-0000-000000000001';
+    v_farm   uuid := 'c0000000-0000-0000-0000-000000000001';
+    v_user   uuid := 'b0000000-0000-0000-0000-000000000003';
+    v_gen1   uuid := '99000000-0000-0000-0000-00000000b101';
+    v_gen2   uuid := '99000000-0000-0000-0000-00000000b102';
+    v_item   uuid := '99000000-0000-0000-0000-00000000b111';
+    v_wh     uuid := '99000000-0000-0000-0000-00000000b112';
+    v_bin    uuid := '99000000-0000-0000-0000-00000000b113';
+    v_lot    uuid := '99000000-0000-0000-0000-00000000b114';
+    v_ledger uuid := '99000000-0000-0000-0000-00000000b115';
+    v_tank   uuid;
+    v_cr1    uuid;
+    v_p1     uuid;
+    v_wu1    uuid;
+    v_cr1_c  text;
+    v_cr1_n  text;
+    v_p1_c   text;
+    v_p1_n   text;
+    v_wu1_c  text;
+    v_wu1_n  text;
+    v_assets jsonb := '[]'::jsonb;
+begin
+    if not exists (select 1 from farms where id = v_farm) then
+        return;
+    end if;
+
+    insert into equipment (id, farm_id, code, name, category, location, initial_hours) values
+        (v_gen1, v_farm, 'GEN-01', 'Main Standby Genset 60 kVA', 'generator', 'Power house', 410),
+        (v_gen2, v_farm, 'GEN-02', 'Pond Aeration Genset 25 kVA', 'generator', 'Aquaculture block', 185)
+    on conflict (id) do nothing;
+
+    insert into inv_items (id, organization_id, code, name, category, uom_code, created_by)
+    values (v_item, v_org, 'FUEL-SOLAR', 'Diesel Fuel (Solar) (DEV)', 'fuel', 'L', v_user)
+    on conflict do nothing;
+
+    -- Fall back to existing FUEL-SOLAR id if code already existed
+    select id into v_item from inv_items where organization_id = v_org and code = 'FUEL-SOLAR' limit 1;
+
+    insert into inv_warehouses (id, organization_id, farm_id, code, name, created_by)
+    values (v_wh, v_org, v_farm, 'FUEL-DEMO', 'Demo Fuel Store', v_user)
+    on conflict do nothing;
+
+    select id into v_wh from inv_warehouses where farm_id = v_farm and code = 'FUEL-DEMO' limit 1;
+
+    insert into inv_bins (id, warehouse_id, farm_id, code, created_by)
+    values (v_bin, v_wh, v_farm, 'DRUM-1', v_user)
+    on conflict do nothing;
+
+    select id into v_bin from inv_bins where warehouse_id = v_wh and code = 'DRUM-1' limit 1;
+
+    insert into inv_lots (id, organization_id, farm_id, item_id, lot_code, expires_on, created_by)
+    values (v_lot, v_org, v_farm, v_item, 'SOLAR-DEMO-1', date '2028-12-31', v_user)
+    on conflict do nothing;
+
+    select id into v_lot from inv_lots where farm_id = v_farm and item_id = v_item and lot_code = 'SOLAR-DEMO-1' limit 1;
+
+    insert into inv_ledger (id, farm_id, item_id, lot_id, bin_id, movement_type, quantity, reference_type, unit_cost_idr, total_cost_idr, recorded_by)
+    values (v_ledger, v_farm, v_item, v_lot, v_bin, 'receipt', 480, 'manual', 13500, 6480000, v_user)
+    on conflict (id) do nothing;
+
+    select id into v_tank from tanks where farm_id = v_farm and code = 'FT-1' and contents = 'fuel' limit 1;
+
+    if not exists (select 1 from generator_spec_versions where id = '99000000-0000-0000-0000-00000000b121') then
+        insert into generator_spec_versions (
+            id, farm_id, generator_equipment_id, effective_from, rated_kva, rated_kw,
+            fuel_consumption_l_per_hr, day_tank_capacity_l, fuel_item_id, fuel_tank_id,
+            target_runtime_hours, drill_interval_days, notes, created_by
+        ) values (
+            '99000000-0000-0000-0000-00000000b121', v_farm, v_gen1, date '2026-01-01', 60, 48,
+            12.5, 120, v_item, v_tank,
+            24, 30, 'DEV DEMO main standby genset spec', v_user
+        );
+    end if;
+
+    if not exists (select 1 from generator_spec_versions where id = '99000000-0000-0000-0000-00000000b122') then
+        insert into generator_spec_versions (
+            id, farm_id, generator_equipment_id, effective_from, rated_kva, rated_kw,
+            fuel_consumption_l_per_hr, day_tank_capacity_l, fuel_item_id, fuel_tank_id,
+            target_runtime_hours, drill_interval_days, notes, created_by
+        ) values (
+            '99000000-0000-0000-0000-00000000b122', v_farm, v_gen2, date '2026-01-01', 25, 20,
+            5.5, 60, v_item, null,
+            24, 30, 'DEV DEMO pond aeration genset spec', v_user
+        );
+    end if;
+
+    -- Link CR-1 and P-1 to GEN-01; leave CR-2 and P-2 unlinked on purpose
+    select id, code, name into v_cr1, v_cr1_c, v_cr1_n from cold_rooms where farm_id = v_farm and code = 'CR-1' limit 1;
+    if v_cr1 is not null then
+        insert into generator_asset_links (
+            id, farm_id, generator_equipment_id, asset_type, asset_id, backup_role,
+            estimated_load_kw, transfer_priority, notes, linked_by
+        ) values (
+            '99000000-0000-0000-0000-00000000b131', v_farm, v_gen1, 'cold_room', v_cr1, 'primary',
+            14.5, 1, 'DEV DEMO primary cold room backup', v_user
+        ) on conflict do nothing;
+        v_assets := v_assets || jsonb_build_array(jsonb_build_object(
+            'assetType', 'cold_room', 'assetId', v_cr1, 'code', v_cr1_c, 'name', v_cr1_n
+        ));
+    end if;
+
+    select id, code, name into v_p1, v_p1_c, v_p1_n from pumps where farm_id = v_farm and code = 'P-1' limit 1;
+    if v_p1 is not null then
+        insert into generator_asset_links (
+            id, farm_id, generator_equipment_id, asset_type, asset_id, backup_role,
+            estimated_load_kw, transfer_priority, notes, linked_by
+        ) values (
+            '99000000-0000-0000-0000-00000000b132', v_farm, v_gen1, 'pump', v_p1, 'primary',
+            11.0, 2, 'DEV DEMO primary irrigation pump backup', v_user
+        ) on conflict do nothing;
+        v_assets := v_assets || jsonb_build_array(jsonb_build_object(
+            'assetType', 'pump', 'assetId', v_p1, 'code', v_p1_c, 'name', v_p1_n
+        ));
+    end if;
+
+    select id, code, name into v_wu1, v_wu1_c, v_wu1_n from water_units where farm_id = v_farm and is_active = true order by code limit 1;
+    if v_wu1 is not null then
+        insert into generator_asset_links (
+            id, farm_id, generator_equipment_id, asset_type, asset_id, backup_role,
+            estimated_load_kw, transfer_priority, notes, linked_by
+        ) values (
+            '99000000-0000-0000-0000-00000000b133', v_farm, v_gen2, 'water_unit', v_wu1, 'primary',
+            8.0, 1, 'DEV DEMO pond aeration backup', v_user
+        ) on conflict do nothing;
+    end if;
+
+    insert into generator_transfer_drills (
+        id, farm_id, generator_equipment_id, drill_at, outcome, transfer_time_sec,
+        duration_min, load_tested_kw, fuel_level_before_l, fuel_level_after_l,
+        tested_assets, issues_found, notes, recorded_by
+    ) values
+        (
+            '99000000-0000-0000-0000-00000000b141', v_farm, v_gen1, now() - interval '10 days', 'pass', 42,
+            30, 25.5, 110, 103.5,
+            v_assets, null, 'DEV DEMO clean monthly load-transfer test', v_user
+        ),
+        (
+            '99000000-0000-0000-0000-00000000b142', v_farm, v_gen2, now() - interval '35 days', 'pass_with_issues', 95,
+            20, null, null, null,
+            '[]'::jsonb, 'DEV DEMO starter battery voltage dip on cold crank', 'DEV DEMO schedule battery check', v_user
+        )
+    on conflict (id) do nothing;
+end $$;
+
+-- ---------------------------------------------------------------------
+-- Milestone date estimates (migration 132): demo poultry layer flock
+-- and recent aquaculture sampling event
+-- ---------------------------------------------------------------------
+do $$
+declare
+    v_farm uuid := 'c0000000-0000-0000-0000-000000000001';
+    v_user uuid := 'b0000000-0000-0000-0000-000000000003';
+    v_pen  uuid;
+    v_flock uuid := '99000000-0000-0000-0000-000000000911';
+    v_layer_ver uuid;
+    v_cohort uuid := '99000000-0000-0000-0000-000000000411';
+begin
+    select id into v_pen from livestock_pens where farm_id = v_farm order by code asc limit 1;
+    select v.id into v_layer_ver
+      from species_profiles p
+      join species_profile_versions v on v.species_profile_id = p.id
+     where p.organization_id is null and p.code = 'POULTRY_LAYER'
+     order by v.version desc limit 1;
+
+    if v_pen is not null and v_layer_ver is not null then
+        insert into animal_groups (id, farm_id, code, name, species, pen_id, initial_head, placed_on, hatch_set_on)
+        values (v_flock, v_farm, 'LYR-MS-01', 'DEV DEMO Layer Flock (Milestones)', 'poultry', v_pen, 500,
+                current_date - 100, current_date - 7)
+        on conflict (id) do nothing;
+
+        insert into herd_profile_assignments (id, farm_id, group_id, species_profile_version_id, effective_from, created_by)
+        select '99000000-0000-0000-0000-000000000912', v_farm, v_flock, v_layer_ver, current_date - 100, v_user
+         where not exists (
+             select 1 from herd_profile_assignments where farm_id = v_farm and group_id = v_flock
+         );
+    end if;
+
+    if exists (
+        select 1 from aqua_cohorts c
+        join aqua_profile_versions v on v.id = c.aqua_profile_version_id
+        join aqua_profiles p on p.id = v.aqua_profile_id
+        where c.id = v_cohort and p.code in ('CATFISH', 'BANDENG', 'VANNAMEI')
+    ) and not exists (
+        select 1 from aqua_cohort_events where cohort_id = v_cohort and event_type = 'sampling'
+    ) then
+        insert into aqua_cohort_events (id, farm_id, cohort_id, event_at, event_type, count_qty, avg_weight_g, notes, recorded_by)
+        values ('99000000-0000-0000-0000-000000000913', v_farm, v_cohort, now() - interval '3 days',
+                'sampling', 50, 45.0, 'DEV DEMO recent sampling for target-size estimate', v_user)
+        on conflict (id) do nothing;
+    end if;
+end $$;
+
+-- ---------------------------------------------------------------------
+-- Resistance rotation warning (migration 133): demo veterinary item with MoA group
+-- ---------------------------------------------------------------------
+do $$
+declare
+    v_org uuid := 'a0000000-0000-0000-0000-000000000001';
+    v_user uuid := 'b0000000-0000-0000-0000-000000000003';
+begin
+    if exists (select 1 from organizations where id = v_org) then
+        insert into inv_items (organization_id, code, name, category, uom_code, mode_of_action_group, created_by)
+        values (v_org, 'VET-IVM-DEMO', 'Ivermectin 1%', 'veterinary', 'mL', 'Macrocyclic Lactone (ML)', v_user)
+        on conflict do nothing;
+    end if;
+end $$;
+
 -- Procurement (135-137): one supplier, a part-delivered order, two purchase requests and two stock counts.
 do $$
 declare

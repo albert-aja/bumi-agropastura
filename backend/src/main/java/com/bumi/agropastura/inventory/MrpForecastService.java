@@ -5,6 +5,8 @@ import com.bumi.agropastura.inventory.MrpForecastDtos.MrpForecastDto;
 import com.bumi.agropastura.livestock.vaccine.VaccinationDtos.DueListDto;
 import com.bumi.agropastura.livestock.vaccine.VaccinationDtos.DueRowDto;
 import com.bumi.agropastura.livestock.vaccine.VaccinationService;
+import com.bumi.agropastura.milestones.MilestoneDtos.MilestoneEstimateDto;
+import com.bumi.agropastura.milestones.MilestoneEstimatorService;
 import com.bumi.agropastura.service.ModuleConfigService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -45,6 +47,7 @@ public class MrpForecastService {
     private final JdbcTemplate jdbc;
     private final ModuleConfigService modules;
     private final VaccinationService vaccinations;
+    private final MilestoneEstimatorService milestones;
     private final ObjectMapper mapper = new ObjectMapper();
 
     record StockSnapshot(UUID itemId, String code, String name, String uomCode,
@@ -111,7 +114,8 @@ public class MrpForecastService {
             lines.addAll(projectAquaFingerlings(loadPlannedAquaCohorts(farmId, asOf, horizonEnd)));
         }
 
-        return assemble(horizonDays, asOf, lines, exposeCost);
+        List<MilestoneEstimateDto> milestoneRows = milestones.forFarmForecast(farmId, orgId, asOf, horizonDays);
+        return assemble(horizonDays, asOf, lines, milestoneRows, exposeCost);
     }
 
     static int clampHorizon(int days) {
@@ -119,6 +123,15 @@ public class MrpForecastService {
     }
 
     static MrpForecastDto assemble(int horizonDays, LocalDate asOf, List<MrpDemandLineDto> lines, boolean exposeCost) {
+        return assemble(horizonDays, asOf, lines, List.of(), exposeCost);
+    }
+
+    static MrpForecastDto assemble(
+            int horizonDays,
+            LocalDate asOf,
+            List<MrpDemandLineDto> lines,
+            List<MilestoneEstimateDto> milestones,
+            boolean exposeCost) {
         List<MrpDemandLineDto> sorted = lines.stream()
                 .sorted(Comparator
                         .comparingInt((MrpDemandLineDto l) -> statusRank(l.status()))
@@ -141,7 +154,8 @@ public class MrpForecastService {
             }
         }
         BigDecimal totalOut = exposeCost && anyCost ? scaleMoney(totalCost) : null;
-        return new MrpForecastDto(horizonDays, asOf, sorted.size(), shortfalls, unlinked, totalOut, sorted);
+        return new MrpForecastDto(horizonDays, asOf, sorted.size(), shortfalls, unlinked, totalOut, sorted,
+                milestones == null ? List.of() : milestones);
     }
 
     private static int statusRank(String status) {

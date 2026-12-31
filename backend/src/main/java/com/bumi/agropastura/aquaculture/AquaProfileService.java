@@ -38,7 +38,7 @@ public class AquaProfileService {
                     + " v.id as version_id, v.version_no, v.effective_from, v.temp_min_c, v.temp_max_c,"
                     + " v.do_min_mg_l, v.ph_min, v.ph_max, v.salinity_min_psu, v.salinity_max_psu,"
                     + " v.nh3_max_mg_l, v.stocking_unit, v.max_stocking_density, v.target_fcr,"
-                    + " v.expected_moisture_loss_pct"
+                    + " v.expected_moisture_loss_pct, v.target_harvest_weight_g"
                     + " from aqua_profiles p join aqua_profile_versions v on v.aqua_profile_id = p.id";
 
     private final JdbcTemplate jdbc;
@@ -53,7 +53,7 @@ public class AquaProfileService {
                         + " v.id as version_id, v.version_no, v.effective_from, v.temp_min_c, v.temp_max_c,"
                         + " v.do_min_mg_l, v.ph_min, v.ph_max, v.salinity_min_psu, v.salinity_max_psu,"
                         + " v.nh3_max_mg_l, v.stocking_unit, v.max_stocking_density, v.target_fcr,"
-                        + " v.expected_moisture_loss_pct"
+                        + " v.expected_moisture_loss_pct, v.target_harvest_weight_g"
                         + " from farms f join aqua_profiles p on p.organization_id is null"
                         + "   or p.organization_id = f.organization_id"
                         + " join aqua_profile_versions v on v.aqua_profile_id = p.id and v.effective_from <= ?"
@@ -102,12 +102,12 @@ public class AquaProfileService {
         jdbc.update("insert into aqua_profile_versions (id, aqua_profile_id, version_no, effective_from,"
                         + " temp_min_c, temp_max_c, do_min_mg_l, ph_min, ph_max, salinity_min_psu,"
                         + " salinity_max_psu, nh3_max_mg_l, stocking_unit, max_stocking_density,"
-                        + " target_fcr, expected_moisture_loss_pct)"
-                        + " values (?,?,1,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        + " target_fcr, expected_moisture_loss_pct, target_harvest_weight_g)"
+                        + " values (?,?,1,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 newVersionId, newProfileId, Date.valueOf(today(farmId)),
                 s.tempMinC(), s.tempMaxC(), s.doMinMgL(), s.phMin(), s.phMax(),
                 s.salinityMinPsu(), s.salinityMaxPsu(), s.nh3MaxMgL(), s.stockingUnit(),
-                s.maxStockingDensity(), s.targetFcr(), s.expectedMoistureLossPct());
+                s.maxStockingDensity(), s.targetFcr(), s.expectedMoistureLossPct(), s.targetHarvestWeightG());
         return versionById(newVersionId);
     }
 
@@ -130,12 +130,12 @@ public class AquaProfileService {
         jdbc.update("insert into aqua_profile_versions (id, aqua_profile_id, version_no, effective_from,"
                         + " temp_min_c, temp_max_c, do_min_mg_l, ph_min, ph_max, salinity_min_psu,"
                         + " salinity_max_psu, nh3_max_mg_l, stocking_unit, max_stocking_density,"
-                        + " target_fcr, expected_moisture_loss_pct)"
-                        + " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        + " target_fcr, expected_moisture_loss_pct, target_harvest_weight_g)"
+                        + " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 versionId, profileId, nextVersion, Date.valueOf(r.effectiveFrom()),
                 r.tempMinC(), r.tempMaxC(), r.doMinMgL(), r.phMin(), r.phMax(),
                 r.salinityMinPsu(), r.salinityMaxPsu(), r.nh3MaxMgL(), r.stockingUnit(),
-                r.maxStockingDensity(), r.targetFcr(), r.expectedMoistureLossPct());
+                r.maxStockingDensity(), r.targetFcr(), r.expectedMoistureLossPct(), r.targetHarvestWeightG());
         return versionById(versionId);
     }
 
@@ -228,7 +228,7 @@ public class AquaProfileService {
                 rs.getBigDecimal("salinity_min_psu"), rs.getBigDecimal("salinity_max_psu"),
                 rs.getBigDecimal("nh3_max_mg_l"), rs.getString("stocking_unit"),
                 rs.getBigDecimal("max_stocking_density"), rs.getBigDecimal("target_fcr"),
-                rs.getBigDecimal("expected_moisture_loss_pct"));
+                rs.getBigDecimal("expected_moisture_loss_pct"), rs.getBigDecimal("target_harvest_weight_g"));
     }
 
     private record CohortRef(String status, UUID versionId, String commodityGroup) {}

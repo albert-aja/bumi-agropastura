@@ -154,12 +154,18 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
         ],
         _section(context, l10n.fieldOpsResourceSection, Photos.fields),
         _grid(context, [
-          if (fieldOps && farm!.hasScope('equipment'))
+          if (fieldOps && farm!.hasScope('equipment')) ...[
             open(
               Icons.agriculture_outlined,
               l10n.actionEquipment,
               '/equipment',
             ),
+            open(
+              Icons.bolt_outlined,
+              l10n.backupPowerTitle,
+              '/backup-power',
+            ),
+          ],
           if (farm?.isModuleEnabled('inventory') ?? false) ...[
             open(Icons.warehouse_outlined, l10n.actionStockLookup, '/stock'),
             if (farm!.hasScope('inventory'))

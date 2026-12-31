@@ -34,7 +34,8 @@ ConflictPolicy policyForRecordType(String recordType) => switch (recordType) {
   'field_drill_sharing' ||
   'field_drill_badges' ||
   'goods_receipt' ||
-  'stock_count' => ConflictPolicy.appendOnly,
+  'stock_count' ||
+  'backup_power_drill' => ConflictPolicy.appendOnly,
   'task_completion' || 'alert_action' => ConflictPolicy.serverFsm,
   'consumption_intent' || 'inventory_reservation' => ConflictPolicy.stockLedger,
   'animal_movement' || 'harvest_release' => ConflictPolicy.biosecurityGate,
@@ -60,6 +61,7 @@ const reservationType = 'inventory_reservation';
 const internalTransferType = 'internal_transfer';
 const fieldDrillSharingType = 'field_drill_sharing';
 const fieldDrillBadgesType = 'field_drill_badges';
+const backupPowerDrillType = 'backup_power_drill';
 
 /// Conflict detail when the server may or may not have taken the stock; the app translates it.
 const stockUnconfirmed = 'STOCK_UNCONFIRMED';

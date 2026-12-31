@@ -5,6 +5,8 @@ import com.bumi.agropastura.inventory.MrpForecastDtos.MrpForecastDto;
 import com.bumi.agropastura.inventory.MrpForecastService.*;
 import com.bumi.agropastura.livestock.vaccine.VaccinationDtos.DueRowDto;
 import com.bumi.agropastura.livestock.vaccine.VaccinationService;
+import com.bumi.agropastura.milestones.MilestoneDtos.MilestoneEstimateDto;
+import com.bumi.agropastura.milestones.MilestoneEstimatorService;
 import com.bumi.agropastura.service.ModuleConfigService;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -204,10 +206,11 @@ class MrpForecastServiceTest {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         ModuleConfigService modules = mock(ModuleConfigService.class);
         VaccinationService vaccinations = mock(VaccinationService.class);
-        MrpForecastService service = new MrpForecastService(jdbc, modules, vaccinations);
-
+        MilestoneEstimatorService milestones = mock(MilestoneEstimatorService.class);
         UUID farmId = UUID.randomUUID();
         UUID orgId = UUID.randomUUID();
+        when(milestones.forFarmForecast(eq(farmId), eq(orgId), any(LocalDate.class), eq(90))).thenReturn(List.of());
+        MrpForecastService service = new MrpForecastService(jdbc, modules, vaccinations, milestones);
         when(jdbc.queryForObject(eq("select timezone from farms where id = ?"), eq(String.class), eq(farmId)))
                 .thenReturn("Asia/Jakarta");
         when(modules.isEnabled(orgId, "crop_plantation")).thenReturn(false);
@@ -222,6 +225,30 @@ class MrpForecastServiceTest {
         assertEquals(0, dto.unlinkedCount());
         assertNull(dto.estimatedTotalShortfallCost());
         assertTrue(dto.lines().isEmpty());
+        assertTrue(dto.milestones().isEmpty());
         verifyNoInteractions(vaccinations);
+    }
+
+    @Test
+    void forecast_includesMilestonesFromEstimator() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        ModuleConfigService modules = mock(ModuleConfigService.class);
+        VaccinationService vaccinations = mock(VaccinationService.class);
+        MilestoneEstimatorService milestones = mock(MilestoneEstimatorService.class);
+        UUID farmId = UUID.randomUUID();
+        UUID orgId = UUID.randomUUID();
+        MilestoneEstimateDto est = new MilestoneEstimateDto(
+                "oil_palm", "oil_palm_next_round", "block", UUID.randomUUID(),
+                "B-01", "North", null, AS_OF.plusDays(4), 4, "upcoming", null, true, "10d rotation");
+        when(jdbc.queryForObject(eq("select timezone from farms where id = ?"), eq(String.class), eq(farmId)))
+                .thenReturn("Asia/Jakarta");
+        when(modules.isEnabled(any(), any())).thenReturn(false);
+        when(milestones.forFarmForecast(eq(farmId), eq(orgId), any(LocalDate.class), eq(90)))
+                .thenReturn(List.of(est));
+
+        MrpForecastService service = new MrpForecastService(jdbc, modules, vaccinations, milestones);
+        MrpForecastDto dto = service.forecast(farmId, orgId, 90, false);
+        assertEquals(1, dto.milestones().size());
+        assertEquals("oil_palm_next_round", dto.milestones().get(0).milestoneCode());
     }
 }

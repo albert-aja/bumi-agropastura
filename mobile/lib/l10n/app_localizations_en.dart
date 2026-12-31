@@ -1647,6 +1647,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get sprayHeading => 'Spray and fertilizer timing';
+
+  @override
+  String get sprayGood => 'Good spray window';
+
+  @override
+  String get sprayWind => 'High wind drift risk';
+
+  @override
+  String get sprayRain => 'Rain wash-off risk';
+
+  @override
+  String get sprayNote =>
+      'Advisory, from the daily forecast for today and tomorrow.';
+
+  @override
+  String get sprayNoteHourly => 'Advisory, next 6 hours from hourly forecast.';
+
+  @override
   String get themeLabel => 'Theme';
 
   @override
@@ -2065,6 +2084,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alertRetroactiveWithdrawal => 'Produce left during withdrawal';
+
+  @override
+  String get alertResistanceRotationWarning =>
+      'Mode-of-action rotation warning';
 
   @override
   String get alertFaunaHeatMild => 'Mild heat stress risk';
@@ -5691,6 +5714,257 @@ class AppLocalizationsEn extends AppLocalizations {
   String opsReiWarningBody(String when) {
     return 'Keep workers out until $when';
   }
+
+  @override
+  String get passportMilestonesTitle => 'Harvest & Milestone Estimates';
+
+  @override
+  String get milestonePlaceholder => 'Placeholder trait';
+
+  @override
+  String get milestoneCodeCropHarvest => 'Crop harvest';
+
+  @override
+  String get milestoneCodeOilPalmNextRound => 'Next oil palm round';
+
+  @override
+  String get milestoneCodePoultryPointOfLay => 'Point of lay';
+
+  @override
+  String get milestoneCodePoultryPeakLay => 'Peak lay';
+
+  @override
+  String get milestoneCodePoultryCulling => 'Culling date';
+
+  @override
+  String get milestoneCodePoultryHatch => 'Expected hatch';
+
+  @override
+  String get milestoneCodePondTargetSize => 'Target harvest size';
+
+  @override
+  String get milestoneStatusOverdue => 'Overdue';
+
+  @override
+  String get milestoneStatusDueSoon => 'Due soon';
+
+  @override
+  String get milestoneStatusUpcoming => 'Upcoming';
+
+  @override
+  String get milestoneStatusReady => 'Ready';
+
+  @override
+  String get milestoneStatusMissingData => 'Missing data';
+
+  @override
+  String milestoneDaysOverdue(int days) {
+    return '${days}d overdue';
+  }
+
+  @override
+  String get milestoneDaysReady => 'Due today / ready';
+
+  @override
+  String milestoneDaysIn(int days) {
+    return 'In ${days}d';
+  }
+
+  @override
+  String get milestoneMissingNoHarvestGddTrait => 'Harvest GDD target not set';
+
+  @override
+  String get milestoneMissingNoRecentGdd => 'Needs recent GDD readings';
+
+  @override
+  String get milestoneMissingZeroGddRate => 'Recent GDD gain is zero';
+
+  @override
+  String get milestoneMissingNoHarvestHistory => 'No harvest history';
+
+  @override
+  String get milestoneMissingNoRotationTrait => 'Rotation interval not set';
+
+  @override
+  String get milestoneMissingPlacedOn => 'Placement date not recorded';
+
+  @override
+  String get milestoneMissingHatchSetOn => 'Incubation set date not recorded';
+
+  @override
+  String get milestoneMissingNoPoultryTrait =>
+      'Assign a poultry profile with milestone days';
+
+  @override
+  String get milestoneMissingNoRecentSample => 'Needs a recent weight sample';
+
+  @override
+  String get milestoneMissingNoTargetSizeTrait =>
+      'Target harvest weight not set';
+
+  @override
+  String get milestoneMissingNoGrowthConfig => 'Growth bands not configured';
+
+  @override
+  String get milestoneMissingHorizonExceeded =>
+      'Beyond 2-year projection window';
+
+  @override
+  String get backupPowerTitle => 'Backup power';
+
+  @override
+  String get backupPowerAdvisory =>
+      'Record-only readiness view. This app never switches breakers, starts generators, or controls pumps.';
+
+  @override
+  String get backupPowerEmpty =>
+      'No generators cached yet. Add a generator in Equipment and sync.';
+
+  @override
+  String get backupPowerUnlinkedTitle => 'Unlinked critical assets';
+
+  @override
+  String backupPowerUnlinkedCount(int count) {
+    return '$count unlinked critical assets';
+  }
+
+  @override
+  String get backupPowerStatusReady => 'Ready';
+
+  @override
+  String get backupPowerStatusWarning => 'Warning';
+
+  @override
+  String get backupPowerStatusCritical => 'Critical';
+
+  @override
+  String get backupPowerStatusRetired => 'Retired';
+
+  @override
+  String get backupPowerEqOperational => 'Operational';
+
+  @override
+  String get backupPowerEqUnderRepair => 'Under repair';
+
+  @override
+  String get backupPowerEqRetired => 'Retired';
+
+  @override
+  String get backupPowerFuelLabel => 'Fuel';
+
+  @override
+  String get backupPowerRuntimeLabel => 'Est. runtime';
+
+  @override
+  String get backupPowerSharedRuntimeLabel => 'Shared pool runtime';
+
+  @override
+  String get backupPowerSharedIncomplete =>
+      'Shared pool runtime incomplete (missing peer burn rate)';
+
+  @override
+  String backupPowerLinkedAssets(int count) {
+    return 'Linked assets ($count)';
+  }
+
+  @override
+  String get backupPowerNoLinkedAssets => 'No assets linked yet.';
+
+  @override
+  String get backupPowerLastDrill => 'Last drill';
+
+  @override
+  String get backupPowerNeverDrilled => 'Never drilled';
+
+  @override
+  String get backupPowerDrillOk => 'Drill OK';
+
+  @override
+  String get backupPowerDrillDueSoon => 'Due soon';
+
+  @override
+  String get backupPowerDrillOverdue => 'Overdue';
+
+  @override
+  String get backupPowerDrillIssues => 'Issues found';
+
+  @override
+  String get backupPowerDrillFailed => 'Failed';
+
+  @override
+  String get backupPowerOutcomePass => 'Pass';
+
+  @override
+  String get backupPowerOutcomeIssues => 'Pass with issues';
+
+  @override
+  String get backupPowerOutcomeFail => 'Fail';
+
+  @override
+  String get backupPowerLogDrill => 'Log load-transfer drill';
+
+  @override
+  String get backupPowerDrillQueued => 'Load-transfer drill queued for sync.';
+
+  @override
+  String get backupPowerPendingDrill => 'Pending sync';
+
+  @override
+  String get backupPowerTransferSec => 'Transfer time (seconds)';
+
+  @override
+  String get backupPowerDurationMin => 'Duration (minutes)';
+
+  @override
+  String get backupPowerLoadKw => 'Load tested (kW)';
+
+  @override
+  String get backupPowerFuelBefore => 'Fuel before (L)';
+
+  @override
+  String get backupPowerFuelAfter => 'Fuel after (L)';
+
+  @override
+  String get backupPowerTestedAssets => 'Assets verified';
+
+  @override
+  String get backupPowerIssuesFound => 'Issues found';
+
+  @override
+  String get backupPowerIssuesRequired =>
+      'Describe issues when outcome is not Pass.';
+
+  @override
+  String get backupPowerFuelOrderError =>
+      'Fuel after cannot exceed fuel before.';
+
+  @override
+  String get backupPowerNotes => 'Notes';
+
+  @override
+  String get backupPowerSaveDrill => 'Save drill';
+
+  @override
+  String get backupPowerAssetColdRoom => 'Cold room';
+
+  @override
+  String get backupPowerAssetWaterUnit => 'Water unit';
+
+  @override
+  String get backupPowerAssetPump => 'Pump';
+
+  @override
+  String backupPowerHoursValue(String hours) {
+    return '$hours h';
+  }
+
+  @override
+  String backupPowerLitresValue(String litres) {
+    return '$litres L';
+  }
+
+  @override
+  String get backupPowerOverload => 'Connected load exceeds rated kW capacity.';
 
   @override
   String get receiptTitle => 'Receive delivery';

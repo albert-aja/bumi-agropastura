@@ -44,7 +44,9 @@ class SprayStockLinkUnitTest {
                 .thenAnswer(inv -> ((Supplier<TreatmentDto>) inv.getArgument(6)).get());
         when(jdbc.queryForObject(eq("select timezone from farms where id = ?"), eq(String.class), eq(farmId)))
                 .thenReturn("UTC");
-        return new CropTreatmentService(jdbc, mock(AlertService.class), idempotency, lots, catalog, inventory, new ObjectMapper());
+        ResistanceRotationService rotation = mock(ResistanceRotationService.class);
+        when(rotation.evaluateAndAlertForZoneTreatment(eq(farmId), any(), any())).thenReturn(null);
+        return new CropTreatmentService(jdbc, mock(AlertService.class), idempotency, lots, catalog, rotation, inventory, new ObjectMapper());
     }
 
     @Test

@@ -36,5 +36,9 @@ public class SpeciesProfileVersion extends BaseEntity {
     private String[] enabledCalcModules;
     private Integer gestationDays;
     private Integer oestrousCycleDays;
+    private Integer pointOfLayDays;
+    private Integer peakLayDays;
+    private Integer cullingDays;
+    private Integer incubationDays;
     private OffsetDateTime createdAt;
 }

@@ -164,6 +164,11 @@ HumanizedEnum _describe(AppLocalizations l10n, String code, String upper) {
       icon: Icons.history_outlined,
       tone: Tone.critical,
     ),
+    'RESISTANCE_ROTATION_WARNING' => (
+      label: l10n.alertResistanceRotationWarning,
+      icon: Icons.sync_problem_outlined,
+      tone: Tone.warning,
+    ),
     'FAUNA_HEAT_MILD' => (
       label: l10n.alertFaunaHeatMild,
       icon: Icons.thermostat_outlined,

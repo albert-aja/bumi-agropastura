@@ -18,6 +18,7 @@ import 'features/home/home_screen.dart';
 import 'features/map/farm_map_screen.dart';
 import 'features/notifications/push_widgets.dart';
 import 'features/ops/equipment_screen.dart';
+import 'features/ops/backup_power_screen.dart';
 import 'features/ops/internal_transfer_form.dart';
 import 'features/ops/irrigation_plans_screen.dart';
 import 'features/ops/ops_forms.dart';
@@ -135,6 +136,7 @@ final _routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const InternalTransferFormScreen(),
       ),
       GoRoute(path: '/equipment', builder: (_, _) => const EquipmentScreen()),
+      GoRoute(path: '/backup-power', builder: (_, _) => const BackupPowerScreen()),
       GoRoute(path: '/irrigation-plans', builder: (_, _) => const IrrigationPlansScreen()),
       GoRoute(path: '/vaccination-due', builder: (_, _) => const VaccinationDueScreen()),
       GoRoute(path: '/aquaculture', builder: (_, _) => const AquacultureScreen()),

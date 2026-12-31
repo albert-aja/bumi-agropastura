@@ -9,12 +9,17 @@ import com.bumi.agropastura.engine.modules.flora.FloraDiseaseModule;
 import com.bumi.agropastura.engine.modules.flora.FloraGddModule;
 import com.bumi.agropastura.engine.modules.flora.FloraVpdModule;
 import com.bumi.agropastura.engine.modules.flora.FloraYieldModule;
+import com.bumi.agropastura.entity.Farm;
 import com.bumi.agropastura.entity.Zone;
+import com.bumi.agropastura.mapper.FarmMapper;
+import com.bumi.agropastura.milestones.MilestoneDtos.MilestoneEstimateDto;
+import com.bumi.agropastura.milestones.MilestoneEstimatorService;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +37,8 @@ public class FloraAgronomyService {
 
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
+    private final MilestoneEstimatorService milestones;
+    private final FarmMapper farms;
 
     public ZoneAgronomyDto summary(Zone zone) {
         UUID batchId = jdbc.query(
@@ -44,12 +51,21 @@ public class FloraAgronomyService {
                 "select exists (select 1 from crop_agronomy_param_versions where is_placeholder)",
                 Boolean.class));
 
-        GddSummaryDto gdd = batchId == null ? null : readGdd(batchId);
+        LocalDate today = farmToday(zone.getFarmId());
+        GddSummaryDto gdd = batchId == null ? null : readGdd(zone.getFarmId(), batchId, today);
         VpdSummaryDto vpd = readVpd(zone.getId());
         DiseaseSummaryDto disease = readDisease(zone.getId());
         YieldSummaryDto yield = batchId == null ? readMissingYieldV2() : readYield(batchId);
 
         return new ZoneAgronomyDto(zone.getId(), batchId, placeholder, gdd, vpd, disease, yield);
+    }
+
+    private LocalDate farmToday(UUID farmId) {
+        Farm farm = farms.selectById(farmId);
+        ZoneId tz = (farm != null && farm.getTimezone() != null && !farm.getTimezone().isBlank())
+                ? ZoneId.of(farm.getTimezone())
+                : ZoneId.of("Asia/Jakarta");
+        return LocalDate.now(tz);
     }
 
     private Map<String, Object> latestRow(String moduleKey, String subjectType, UUID subjectId) {
@@ -64,20 +80,38 @@ public class FloraAgronomyService {
         return rows.isEmpty() ? null : rows.get(0);
     }
 
-    private GddSummaryDto readGdd(UUID batchId) {
+    private GddSummaryDto readGdd(UUID farmId, UUID batchId, LocalDate today) {
         Map<String, Object> row = latestRow(FloraGddModule.KEY, FloraGddModule.SUBJECT, batchId);
         if (row == null) return null;
         Map<String, Object> out = parse((String) row.get("outputs"));
         Map<String, Object> fl = parse((String) row.get("flags"));
         Map<String, Object> cp = parse((String) row.get("completeness"));
+        BigDecimal gddCum = decimal(out.get("gddCum"));
+        Double targetGdd = out.get("targetGdd") instanceof Number n ? n.doubleValue() : null;
+        BigDecimal remainingGdd = decimal(out.get("remainingGdd"));
+        if (remainingGdd == null && targetGdd != null && gddCum != null) {
+            remainingGdd = BigDecimal.valueOf(Math.max(0.0, targetGdd - gddCum.doubleValue()))
+                    .setScale(2, java.math.RoundingMode.HALF_UP);
+        }
+        boolean skipped = Boolean.TRUE.equals(out.get("skipped"));
+        boolean incomplete = "incomplete".equals(row.get("acceptance_status"));
+        LocalDate estHarvest = null;
+        if (!skipped && !incomplete) {
+            MilestoneEstimateDto est = milestones.estimateForBatch(farmId, batchId, today);
+            if (est != null) {
+                estHarvest = est.estimatedDate();
+            }
+        }
         return new GddSummaryDto(
                 (UUID) row.get("run_id"),
                 localDate(row.get("period_start")),
-                Boolean.TRUE.equals(out.get("skipped")),
-                "incomplete".equals(row.get("acceptance_status")),
+                skipped,
+                incomplete,
                 decimal(out.get("gddDay")),
-                decimal(out.get("gddCum")),
-                out.get("targetGdd") instanceof Number n ? n.doubleValue() : null,
+                gddCum,
+                targetGdd,
+                remainingGdd,
+                estHarvest,
                 strings(fl.get("alertCodes")),
                 strings(cp.get("missing")));
     }

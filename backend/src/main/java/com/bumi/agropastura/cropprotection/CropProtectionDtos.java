@@ -25,6 +25,25 @@ public final class CropProtectionDtos {
     ) {
     }
 
+    public record RotationWarningDto(
+            String modeOfActionGroup,
+            int consecutiveCount,
+            String scopeType,
+            UUID scopeId,
+            String scopeLabel
+    ) {
+    }
+
+    public record RotationCheckDto(
+            String modeOfActionGroup,
+            int consecutiveCount,
+            boolean warned,
+            String scopeType,
+            UUID scopeId,
+            String scopeLabel
+    ) {
+    }
+
     public record CropProtectionProductDto(
             UUID productId,
             UUID versionId,
@@ -44,8 +63,20 @@ public final class CropProtectionDtos {
             Map<String, Integer> cropPhiOverrides,
             boolean isPlaceholder,
             String notes,
-            OffsetDateTime createdAt
+            OffsetDateTime createdAt,
+            String modeOfActionGroup
     ) {
+        public CropProtectionProductDto(
+                UUID productId, UUID versionId, String code, String name, String activeIngredient,
+                String category, String source, boolean overridesGlobal, int versionNo,
+                LocalDate effectiveFrom, int defaultPhiDays, Integer defaultReiHours,
+                int phiDays, Integer reiHours, boolean matchedCropOverride,
+                Map<String, Integer> cropPhiOverrides, boolean isPlaceholder,
+                String notes, OffsetDateTime createdAt) {
+            this(productId, versionId, code, name, activeIngredient, category, source, overridesGlobal,
+                    versionNo, effectiveFrom, defaultPhiDays, defaultReiHours, phiDays, reiHours,
+                    matchedCropOverride, cropPhiOverrides, isPlaceholder, notes, createdAt, null);
+        }
     }
 
     public record CreateCropProtectionProductRequest(
@@ -59,7 +90,15 @@ public final class CropProtectionDtos {
             @NotNull @Min(0) Integer defaultPhiDays,
             @Min(0) Integer defaultReiHours,
             Map<String, @Min(0) Integer> cropPhiOverrides,
-            @Size(max = 2000) String notes
+            @Size(max = 2000) String notes,
+            @Size(max = 64) String modeOfActionGroup
     ) {
+        public CreateCropProtectionProductRequest(
+                String code, String name, String activeIngredient, String category,
+                LocalDate effectiveFrom, Integer defaultPhiDays, Integer defaultReiHours,
+                Map<String, Integer> cropPhiOverrides, String notes) {
+            this(code, name, activeIngredient, category, effectiveFrom, defaultPhiDays,
+                    defaultReiHours, cropPhiOverrides, notes, null);
+        }
     }
 }

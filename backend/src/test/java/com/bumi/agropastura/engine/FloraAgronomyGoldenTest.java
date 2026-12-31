@@ -30,6 +30,8 @@ class FloraAgronomyGoldenTest {
         assertFalse(out.incomplete());
         assertEquals(14.0, out.gddDay().doubleValue(), 0.01);
         assertEquals(154.0, out.gddCum().doubleValue(), 0.01);
+        assertEquals(1150.0, out.targetGdd().doubleValue(), 0.01);
+        assertEquals(996.0, out.remainingGdd().doubleValue(), 0.01);
         assertTrue(out.flags().contains(FloraGddModule.FLAG_STAGE_DUE));
 
         // OIL_PALM omits GDD -> skipped, never incomplete.

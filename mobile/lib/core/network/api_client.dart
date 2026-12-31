@@ -278,6 +278,13 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
   Future<List<Map<String, Object?>>> equipment(String farmId) =>
       _list('/farms/$farmId/equipment');
 
+  Future<Map<String, Object?>> backupPowerOverview(String farmId) async {
+    final res = await _dio.get<Map<String, dynamic>>(
+      '/farms/$farmId/backup-power/overview',
+    );
+    return Map<String, Object?>.from(res.data!);
+  }
+
   /// Balance per item, keyed by item id for the local cache.
   Future<List<Map<String, Object?>>> stock(String farmId) async => [
         for (final s in await _list('/farms/$farmId/inventory/stock')) {...s, 'id': s['itemId']},

@@ -12,7 +12,14 @@ public final class FloraAgronomyDtos {
 
     public record GddSummaryDto(UUID runId, LocalDate date, boolean skipped, boolean incomplete,
                                 BigDecimal gddDay, BigDecimal gddCum, Double targetGdd,
-                                List<String> flags, List<String> missing) {}
+                                BigDecimal remainingGdd, LocalDate estimatedHarvestDate,
+                                List<String> flags, List<String> missing) {
+        public GddSummaryDto(UUID runId, LocalDate date, boolean skipped, boolean incomplete,
+                             BigDecimal gddDay, BigDecimal gddCum, Double targetGdd,
+                             List<String> flags, List<String> missing) {
+            this(runId, date, skipped, incomplete, gddDay, gddCum, targetGdd, null, null, flags, missing);
+        }
+    }
 
     public record VpdSummaryDto(UUID runId, LocalDate date, boolean incomplete,
                                 BigDecimal esKpa, BigDecimal eaKpa, BigDecimal vpdKpa,

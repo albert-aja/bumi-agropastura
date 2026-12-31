@@ -9,6 +9,7 @@ const data = (over: Partial<WeatherForecastResponseDto> = {}): WeatherForecastRe
   lastError: null,
   days: [{ date: '2026-03-10', rainMm: 0, rainProbPct: null, tempMaxC: 31, tempMinC: 22, rhMeanPct: 80,
     windMaxKmh: 12, et0FaoMm: null, weatherCode: 61 }],
+  hours: [],
   ...over,
 })
 const html = (d: WeatherForecastResponseDto, canRefresh = false, locale: 'en' | 'id' = 'en') =>
@@ -61,10 +62,23 @@ describe('SprayAdvisoryView', () => {
   const calm = (over: Partial<WeatherForecastResponseDto['days'][number]> = {}) =>
     ({ date: '2026-03-10', rainMm: 0, rainProbPct: 10, tempMaxC: 31, tempMinC: 22, rhMeanPct: 80, windMaxKmh: 8, et0FaoMm: 4, weatherCode: 1, ...over })
   const view = (d: WeatherForecastResponseDto, locale: 'en' | 'id' = 'en') =>
-    renderToString(<SprayAdvisoryView data={d} locale={locale} today="2026-03-10" />).replace(/<!-- -->/g, '')
+    renderToString(<SprayAdvisoryView data={d} locale={locale} today="2026-03-10" now={now} />).replace(/<!-- -->/g, '')
 
   it('shows the good window badge', () => {
     expect(view(data({ days: [calm(), calm({ date: '2026-03-11' })] }))).toContain('Good spray window')
+    expect(view(data({ days: [calm(), calm({ date: '2026-03-11' })] }))).toContain('from the daily forecast')
+  })
+  it('shows the hourly 6-hour advisory note in EN and ID when hourly slots match', () => {
+    const hours = Array.from({ length: 6 }, (_, i) => ({
+      time: new Date(Date.UTC(2026, 2, 10, 12 + i)).toISOString(),
+      rainMm: 0,
+      rainProbPct: 10,
+      windKmh: 8,
+    }))
+    const d = data({ days: [calm({ rainMm: 10, rainProbPct: 90 }), calm({ date: '2026-03-11' })], hours })
+    expect(view(d)).toContain('Good spray window')
+    expect(view(d)).toContain('Advisory, next 6 hours from hourly forecast.')
+    expect(view(d, 'id')).toContain('Saran 6 jam ke depan dari prakiraan per jam.')
   })
   it('shows wind and wash-off badges, in Indonesian too', () => {
     const d = data({ days: [calm({ windMaxKmh: 25, rainMm: 6 }), calm({ date: '2026-03-11' })] })

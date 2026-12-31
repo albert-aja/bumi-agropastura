@@ -421,11 +421,71 @@ $$
 
 - **Variables & units:** $M_i$ feedstock mass ($\text{kg}$), $f_{\text{vol,cure}}$ curing nitrogen volatilization fraction ($-$), $f_{\text{vol,field}}$ field spreading volatilization fraction ($-$; P and K conserved on elemental basis); costs and revenues in organization currency (`IDR` default), $M_{\text{primary,kg}}$ harvested primary output ($\text{kg}$; by-product revenue is reported on a separate line and never netted into $c_{\text{unit}}$). *Both `094` and `095` configs are `PLACEHOLDER`.*
 
+#### 1.6.10 Harvest & Milestone Date Estimates (`MilestoneEstimatorMath`)
+
+**Crop Harvest From Remaining Growing Degree Days (`crop_harvest`):**
+
+$$
+\text{GDD}_{\text{rem}} = \text{harvest\_window\_gdd} - \text{GDD}_{\text{cum}}, \qquad \bar{g}_{14} = \frac{1}{n} \sum_{i=1}^{n} g_i, \qquad d_{\text{est}} = d_{\text{latest}} + \left\lceil \frac{\text{GDD}_{\text{rem}}}{\bar{g}_{14}} \right\rceil
+$$
+
+- Requires $n \ge 3$ accepted `flora.gdd` daily values within 14 days of `asOf` and $\bar{g}_{14} > 0$. If $\text{GDD}_{\text{rem}} \le 0$, status is `ready` on `asOf`. Never reads `weather_forecasts`.
+
+**Oil Palm Next Harvest Round (`oil_palm_next_round`):**
+
+$$
+d_{\text{next}} = d_{\text{last}} + r_{\text{target}}, \qquad \text{daysRemaining} = d_{\text{next}} - d_{\text{asOf}}
+$$
+
+- Uses block-level `target_rotation_days` when set, otherwise `plantation.harvest_planner` config default. Returns `missing_data` when no harvest history exists.
+
+**Poultry Flock Lifecycle Milestones (`poultry_point_of_lay`, `poultry_peak_lay`, `poultry_culling`, `poultry_hatch`):**
+
+$$
+d_{\text{milestone}} = d_{\text{placed}} + T_{\text{milestone}}, \qquad d_{\text{hatch}} = d_{\text{set}} + T_{\text{incubation}}
+$$
+
+- `placed_on` never falls back to `created_at`, and unassigned poultry flocks never guess a global profile. Missing traits or dates remain `null` (`—`).
+
+**Pond Target Harvest Size (`pond_target_size`, fed cohorts only):**
+
+$$
+w_{k} = w_{k-1} \left(1 + \frac{g(w_{k-1})}{100}\right), \qquad d_{\text{target}} = d_{\text{sample}} + \min\{k \in [1, 730] : w_k \ge W_{\text{target}}\}
+$$
+
+- Steps across `aqua.growth@1` weight bands ($g(w)$ in `%/day`) from the latest non-superseded `sampling` event within `max_sample_age_days` (`30` days default). Returns `missing_data` when `target_harvest_weight_g`, growth bands, or a recent sample is missing.
+
+#### 1.6.11 Backup-Power Readiness & Fuel Runtime Estimation (`BackupPowerReadinessMath`)
+
+**Inventory Fuel Conversion & Tank Estimate:**
+
+$$
+V_{\text{inv,L}} = q_{\text{avail}} \cdot f_{\text{base}} \quad (\text{volume UOM only}), \qquad V_{\text{tank,L}} = C_{\text{tank,L}} \cdot \frac{\text{clamp}(p_{\text{level}}, 0, 100)}{100}
+$$
+
+- Unusable stock (expired or held lots) and active `inv_reservations` are deducted before computing $q_{\text{avail}}$. Non-volume fuel items keep $V_{\text{inv,L}} = \text{NULL}$ (`non_volume_uom`). Missing tank capacity or missing measured `fuel_level_pct` telemetry keeps $V_{\text{tank,L}} = \text{NULL}$.
+
+**Standalone & Shared-Pool Runtime:**
+
+$$
+t_{\text{solo}} = \frac{V_{\text{eff,L}}}{b_g}, \qquad t_{\text{pool}} = \frac{V_{\text{eff,L}}}{\sum_{j \in P} b_j} \quad (b_j > 0 \text{ for all active } j \in P)
+$$
+
+- When any non-retired peer generator $j$ sharing the same `fuel_item_id` lacks a recorded burn rate ($b_j$), `sharedPoolIncomplete = true` and $t_{\text{pool}} = \text{NULL}$ rather than substituting `0`.
+
+**Connected Load Utilization:**
+
+$$
+L_{\text{known}} = \sum_{a \in \text{linked},\, L_a \neq \text{NULL}} L_a, \qquad u = \frac{L_{\text{known}}}{P_{\text{rated,kW}}} \cdot 100\%
+$$
+
+- Each linked asset uses manual `estimated_load_kw` first, falling back to `cold_room_spec_versions.installed_capacity_w / 1000` (cold rooms) or `pump_power_versions.rated_power_w / 1000` (pumps). If any linked asset lacks a kW load, `loadSumIncomplete = true` and `totalConnectedLoadKw = NULL`. Overload warnings trigger when $L_{\text{known}} > P_{\text{rated,kW}}$.
+
 <a id="s-1-7"></a>
 
 ### 1.7 Database Schema, Migrations & Seed Reference
 
-All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`127` SQL files numbered `001`–`054`, `056`–`127`, and `131`; `055` is unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
+All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`131` SQL files numbered `001`–`054`, `056`–`128`, and `131`–`134`; `055`, `129`, and `130` are unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
 
 | Migration | File | What it adds or changes |
 |---|---|---|
@@ -555,7 +615,11 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `125` | `125_contract_farming_kemitraan.sql` | Contract farming and livestock caretaking (*kemitraan*: *inti–plasma* & *titip ternak / gaduhan*): extends `com_counterparties.party_kind` with `'partner'`, adds `ownership_mode` (`own`, `inti_plasma`, `gaduhan`) and farm-scoped `partner_id` to `blocks`, `animal_groups`, and `water_units`, creates `com_partnerships` (with farm-scoped polymorphic asset trigger `check_com_partnership_asset_farm()`) and append-only `com_partnership_advances`, `com_partnership_returns`, and `com_partnership_settlements` (management records only, zero payment columns), enables RLS, and calls `apply_api_policies()`. |
 | `126` | `126_worker_runs.sql` | `worker_runs`: one row per background worker with its last start, success, and failure ([§2.57](#s-2-57)). Updated in place; row-level security lets only the server's `bumi_api` role read it. |
 | `127` | `127_vet_follow_up_closures.sql` | `vet_follow_up_closures`: append-only record of a veterinary follow-up marked as done by hand, one per visit ([§2.58](#s-2-58)). |
+| `128` | `128_weather_hourly_forecasts.sql` | `weather_hourly_forecasts`: hourly Open-Meteo precipitation, rain probability, and wind cache (48-hour look-ahead, NULL-preserving, read-only RLS for `field_operator+` or `agronomist` with `water`/`sensors` scope) powering sub-6-hour spray/fertilizer wash-off and drift timing ([§2.12](#s-2-12)). |
 | `131` | `131_org_member_invites_owner_write.sql` | Restores the owner-only insert and update policies and the no-delete policy on `org_member_invites` for `bumi_api`, which `118` had replaced with policies open to every organization member. |
+| `132` | `132_milestone_date_traits.sql` | Nullable poultry milestone day traits (`point_of_lay_days`, `peak_lay_days`, `culling_days`, `incubation_days`) on `species_profile_versions` with range/ordering checks, nullable `placed_on`/`hatch_set_on` on `animal_groups`, nullable `target_harvest_weight_g` on `aqua_profile_versions`, and appended global `PLACEHOLDER` versions for poultry profiles plus `CATFISH`, `BANDENG`, and `VANNAMEI` ([§2.59](#s-2-59)). |
+| `133` | `133_resistance_rotation_warning.sql` | Optional `mode_of_action_group` on `crop_protection_products` (starter FRAC/IRAC/HRAC groups on the 8 global templates) and `inv_items` (veterinary and spray stock), plus chronological treatment lookup indexes for block/zone and herd rotation checks ([§2.60](#s-2-60)). |
+| `134` | `134_backup_power_readiness.sql` | Record-only backup-power readiness tables: append-only `generator_spec_versions`, farm-scoped polymorphic `generator_asset_links` (one-way soft unlink), and append-only `generator_transfer_drills` with triggers validating generator category, fuel item/tank references, and cross-farm asset ownership, plus read-only RLS and `apply_api_policies()` ([§2.61](#s-2-61)). |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -579,7 +643,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `013_soil_npk_seed.sql` | Sample block fertilizer entries, organic nutrient credits, and seasonal nutrient plans. |
 | `014_fauna_ration_seed.sql` | Sample ration plans, feed warehouse lots, and animal weighing series for `fauna.ration@1`. |
 | `015_mixed_pilot_test_seed.sql` | Mixed integrated farm test data seeder for local development and scratch PostGIS databases. |
-| `099_full_demo_dev_seed.sql` | Catch-all idempotent local dev seed supplementing `001`–`015` for newer domain tables, including sample *kemitraan* (*inti–plasma* block and *gaduhan* herd) counterparties, agreements, input advances, returns/offspring splits, and management settlements. |
+| `099_full_demo_dev_seed.sql` | Catch-all idempotent local dev seed supplementing `001`–`015` for newer domain tables, including sample *kemitraan* (*inti–plasma* block and *gaduhan* herd) counterparties, agreements, input advances, returns/offspring splits, management settlements, and 12 upcoming hours of Farm ALPHA `weather_hourly_forecasts`. |
 
 **Local Scratch Database & OpenAPI Contract Tooling:**
 - `scripts/scratch-db.sh` provisions an ephemeral Docker `postgis/postgis:16-3.4` container, applies all files in `supabase/migrations/` in numeric order, and optionally loads `supabase/seed/*.sql` for local development or integration testing.
@@ -872,15 +936,16 @@ A background weather worker polls Open-Meteo using each farm's centroid coordina
 
 <details><summary>Technical detail</summary>
 
-- **Tables:** `weather_forecasts`, `weather_sync_status`, `field_readings` (`source = 'weather_api'`, `025`), `device_attachments` (`'block'` target added in `108`).
+- **Tables:** `weather_forecasts`, `weather_hourly_forecasts` (`128`), `weather_sync_status`, `field_readings` (`source = 'weather_api'`, `025`), `device_attachments` (`'block'` target added in `108`).
 - **Rules & invariants:**
   - Forecast sync runs every `PT6H` (configurable via `bumi.weather.forecast-interval`); actuals check runs every `15 min` and imports completed farm-local days shortly after midnight farm time.
+  - **Hourly forecast sync:** `OpenMeteoWeatherProvider.fetchBundle` requests `precipitation`, `precipitation_probability`, and `wind_speed_10m` in the same HTTP call as the daily forecast, converts farm-local timestamps to UTC, keeps omitted/out-of-range values `NULL`, upserts hours within `[nowHour, nowHour + 48h]` into `weather_hourly_forecasts`, and prunes rows older than `24 h`.
   - **Rainfall precedence** (per zone, per farm-local date): zone `manual` reading > zone-attached `RAIN_GAUGE` / `WEATHER_STATION` daily total > block-attached `RAIN_GAUGE` daily total (deterministic mean of valid non-simulated per-device sums via `RainGaugeLookup`) > farm-centroid Open-Meteo `weather_api` fallback. When `AggregationService` writes or revises a daily `gauge_rain_mm` feature on a `block`, `RainGaugeLookup.applyBlockGaugeToZones` overrides `missing` or `weather_api` rainfall on active zones in that block (never overwriting `manual` or zone-level `iot_sensor` rainfall) and triggers `late_data` water-balance recalculation via `InputService.saveReading`.
   - **Daily `temp_min_c` & `rh_mean_pct` import:** `WeatherReadingMerger` merges Open-Meteo `temperature_2m_min` and `relative_humidity_2m_mean` field-by-field alongside `rainfall_mm`, `temp_max_c`, and `et0_mm`, filling only missing or earlier `weather_api` fields, preserving `NULL` for omitted provider values, and enforcing `temp_min_c <= temp_max_c`.
   - **Automatic multi-day outage backfill:** `WeatherBackfillPlanner` computes the missing completed farm-local range `[startDate, yesterday]` from `weather_sync_status.last_actuals_date`, clamped to `bumi.weather.backfill-max-days` (default `14`, multi-day backfill disabled when `<= 1`). `WeatherSyncService` fetches the missing window plus the 7-day forecast in one batched Open-Meteo `start_date`/`end_date` request, imports days chronologically with full gauge precedence, a day the provider lacks or one that fails is skipped (never stored as `0`) while later days still import, advances `last_actuals_date` only up to the first such gap so it is retried while it is inside the window, and leaves state untouched on HTTP timeout/5xx so the next run recovers the gap. Re-running on already-imported days is an idempotent no-op.
-- **API routes:** `GET /api/v1/farms/{farmId}/weather` and `POST /api/v1/farms/{farmId}/weather/sync` (`WeatherController`).
-- **Web surfaces:** 7-day weather strip and sync status banner on **Today** (`Dashboard`), **Morning round**, and **Forecasts & risk**.
-- **Spray & fertilizer timing badges:** `sprayAdvisory` (`frontend/src/lib/sprayAdvisory.ts`) derives *Good spray window*, *High wind drift risk*, and *Rain wash-off risk* from the cached daily forecast. Days are matched by farm-local `date` against today and tomorrow in the farm timezone (never by array position), so a stale cached forecast yields no good-window badge. Wind uses today's max (`>= 15 km/h`); wash-off flags today or tomorrow with `>= 1 mm` rain or `>= 60%` chance; a good window needs both days calm, dry, and under `40%` rain chance. A missing wind, rain, or probability value is never read as calm or dry, so it can only withhold the good badge. Shown on **Today** (inside the forecast card), **Crops**, and **Fertilizer** (`SprayAdvisory` fetches the farm forecast and shows nothing if it is unavailable). Thresholds are `PLACEHOLDER` guidance (`SPRAY_LIMITS`), advisory only. Daily data cannot resolve sub-6-hour wash-off windows, so no hourly sync was added.
+- **API routes:** `GET /api/v1/farms/{farmId}/weather/forecast` and `POST /api/v1/farms/{farmId}/weather/sync` (`WeatherController`). Both return daily `days` and upcoming hourly `hours` (`WeatherForecastHourDto`, `[nowHour, nowHour + 48h]`).
+- **Web & mobile surfaces:** 7-day weather strip and sync status banner on **Today** (`Dashboard`), **Morning round**, and **Forecasts & risk**, plus the offline mobile **Today** `WeatherStrip` (caching daily rows including `windMaxKmh` and hourly rows in SQLite `cached_weather_hourly`, schema version 6).
+- **Spray & fertilizer timing badges:** `sprayAdvisoryDetail` / `sprayAdvisory` (`frontend/src/lib/sprayAdvisory.ts`) and `evaluateSprayAdvisory` (`mobile/lib/features/home/spray_advisory.dart`) derive *Good spray window*, *High wind drift risk*, and *Rain wash-off risk* from cached forecasts. When exact UTC hourly slots match the next 6 hours starting at the current hour (`hourly_6h`), wind flags any hour `>= 15 km/h`, wash-off flags cumulative rain `>= 1 mm` or any hour `>= 60%` chance, and a good window requires all 6 slots complete, calm, dry, and under `40%` rain chance. When no hourly slot matches (absent or stale hourly cache), evaluation falls back to farm-local today and tomorrow (`daily`), matching by `date` (never array position). Missing wind, rain, or probability values are never treated as calm or dry, so gaps can only withhold the good badge. Shown on web **Today** (inside the forecast card), **Crops**, and **Fertilizer**, and on mobile **Today** inside `WeatherStrip` (bilingual EN/ID, showing the hourly or daily advisory note). Thresholds are `PLACEHOLDER` guidance (`SPRAY_LIMITS` / `SprayLimits`), advisory only.
 
 </details>
 
@@ -1762,7 +1827,7 @@ Provides a read-only single-page Asset Passport across backend, web, and mobile 
 - **Financial Masking & Zero-vs-Missing Integrity:** `costRollup` (latest `costing.batch@1` `unitCostPerKg`, `totalCost`, `breakevenPricePerKg`, `runId`) is strictly `null` whenever caller role is below `manager` or `ag_business` is disabled. Missing yields, ADG, curve points, or costs stay `null` and render as `—`.
 - **Web UI (`AssetPassportDrawer.tsx`):** Reusable slide-over drawer (`SlideOverDrawer` with focus trap and `Escape` close, `Badge`, `Notice`, `Card`, `Button`, `TraceButton`) using theme tokens only and `tabular-nums`, with 100% EN/ID parity in `frontend/src/i18n/{en,id}.ts`. Wired via `PassportButton` onto `ZoneList`, `HerdIntelligence`, `AquaculturePanel`, and `LabelsPanel` (`no-print`), plus hash route `#/passport/{type}/{id}` in `App.tsx`. When `activeCareCases` is non-empty on an animal or herd, renders a prominent **Active Care Plan** card at the top showing condition, severity/status badges, isolation/withdrawal pills, and verbatim supervisor/vet instructions.
 - **Mobile UI (`asset_passport_screen.dart`):** Read-only `/passport/:type/:id` screen using `BumiCard`, `BumiStatusBadge`, `context.colors`, and `FontFeature.tabularFigures()`, hiding the cost card when `costRollup` is `null` and falling back to cached local master data with an explicit offline notice when offline. When `activeCareCases` is non-empty (live or from offline `care_case` cache), renders a high-contrast **Under Care / Sick** banner at the top with isolation/withdrawal warnings, full vet/supervisor care instructions, a direct jump button to the linked open care work order (`/work/:id`), and a link to offline `CareGuideScreen`. `ScanTarget` parses `block`, `zone`, `animal`, `herd`, `water_unit`, and legacy `group` (mapped to `herd`); `ScanScreen` offers a direct **View Asset Passport** action.
-- **Contract Parity:** All 8 `Passport*` DTOs (including `PassportCareCaseSummaryDto` via `activeCareCases`) are registered in `ContractTest.java` and mirrored in `frontend/src/types/api.ts`, `frontend/src/api/client.ts`, and `mobile/lib/core/network/api_client.dart`.
+- **Contract Parity:** All 8 `Passport*` DTOs (including `PassportCareCaseSummaryDto` via `activeCareCases`) are registered in `ContractTest.java` and mirrored in `frontend/src/types/api.ts`, `frontend/src/api/client.ts`, and `mobile/lib/core/network/api_client.dart`. Forward milestone date estimates are surfaced on both Web and Mobile passports via `milestones` ([§2.59](#s-2-59)).
 
 </details>
 
@@ -1780,7 +1845,7 @@ Projects 30, 90, or 180 days of upcoming fertilizer, feed, vaccine dose, and see
 - **Bounded Set-Based Queries & Zero-vs-Missing Integrity:** Aggregates available unheld, non-expired stock (`not inv_lot_blocked(lot_id)` and `expires_on >= farmToday`) minus active `inv_reservations`, separate `heldQty`, and latest `inv_ledger.unit_cost_idr` in a single CTE. Four streams cover: (1) active `block_nutrient_plans` minus applied `purchased_input` entries and `fertilizer_nutrient_credits` surfaced as `unlinked` elemental/oxide N/P/K demand; (2) `lvs_ration_plans` × current head count (with `0` head flagged `insufficient_data`) and `aqua_cohorts` (`uses_feed = true`, skipping bivalves/macroalgae) using `aqua.growth@1` weight-band percentages (`isPlaceholder = true` when placeholder config is active); (3) vaccine doses reusing `VaccinationService.due(farmId)` matched against `lvs_vaccine_schedules.inv_item_id` and true unheld stock; (4) `replanting_plans` vs `nursery_batches`, planned crop `batches` (`insufficient_data` where seed count is unset), and planned `aqua_cohorts` `initial_count` (`unlinked`). Unknown or unlinked quantities remain `null` (rendered as `—`).
 - **Financial Masking:** `estimatedShortfallCost` and `estimatedTotalShortfallCost` are strictly `null` below `manager` or when `ag_business` is disabled.
 - **Web UI (`MrpForecastPanel.tsx`):** Added as a `90-Day Forecast (MRP)` tab inside `InventoryPanel.tsx` (`supervisor+`), featuring horizon switching (`30d` / `90d` / `180d`), category filter chips, a `Shortfalls only` toggle, KPI summary cards (procurement cost hidden below `manager`), responsive `<640px` stacked cards, `Held: X` hints, placeholder tags, `tabular-nums`, formula-injection-safe UTF-8 CSV export via `downloadCsv`, and 100% EN/ID parity in `frontend/src/i18n/{en,id}.ts`.
-- **Contract Parity:** `MrpForecast` and `MrpDemandLine` are registered in `ContractTest.java` and mirrored in `frontend/src/types/api.ts` and `frontend/src/api/client.ts`.
+- **Contract Parity:** `MrpForecast` and `MrpDemandLine` are registered in `ContractTest.java` and mirrored in `frontend/src/types/api.ts` and `frontend/src/api/client.ts`. Upcoming forward milestone dates within the selected horizon are included via `milestones` ([§2.59](#s-2-59)).
 
 </details>
 
@@ -1811,6 +1876,82 @@ Supports partner-operated blocks, herds, and ponds alongside a farm's own assets
 
 ---
 
+<a id="s-2-59"></a>
+
+### §2.59 Harvest & Milestone Date Estimates
+
+Provides read-only forward date estimates across four biological domains: crop harvest from remaining growing degree days (`flora.gdd`), the next oil palm harvest round, poultry flock lifecycle milestones (point-of-lay, peak lay, culling, and expected hatch), and aquaculture pond target harvest size. Estimates appear on **Asset Passport** (Web and Mobile), the **90-Day Forecast (Agri-MRP Lite)**, the **Harvest Round Planner**, and **Zone Agronomy**. Whenever required traits or recent samples are missing, dates remain `null` and render as `—` with an explicit reason rather than guessing.
+
+<details><summary>Technical detail</summary>
+
+- **Schema & Append-Only Traits (`132_milestone_date_traits.sql`):**
+  - Adds nullable `point_of_lay_days`, `peak_lay_days`, `culling_days`, and `incubation_days` to `species_profile_versions` with range and ordering `CHECK` constraints (`point_of_lay_days < peak_lay_days < culling_days`), and appends new global `PLACEHOLDER` version rows for `POULTRY_LAYER`, `POULTRY_BROILER`, `POULTRY_KAMPUNG`, `DUCK`, and `QUAIL` (leaving non-poultry profiles `NULL`).
+  - Adds nullable `placed_on` and `hatch_set_on` columns to `animal_groups` without backfilling from `created_at`.
+  - Adds nullable `target_harvest_weight_g` to `aqua_profile_versions` and appends new global `PLACEHOLDER` version rows only for `CATFISH`, `BANDENG`, and `VANNAMEI` (matching the three profiles with seeded `aqua.growth@1` bands in `080_aqua_growth.sql`); all other aquaculture profiles stay `NULL`.
+  - `supabase/seed/099_full_demo_dev_seed.sql` adds an idempotent demo `POULTRY_LAYER` flock with `placed_on`/`hatch_set_on` and ensures the demo aquaculture cohort has a recent `sampling` event when applicable.
+- **Backend (`milestones/`, pure math & bounded queries):**
+  - `MilestoneEstimatorMath` computes forward dates deterministically with zero DB/clock/forecast-weather dependencies ([§1.6.10](#s-1-6)). Crop harvest projects from remaining heat units divided by the recent 14-day accepted `flora.gdd` mean (minimum 3 readings); oil palm adds `target_rotation_days` to the latest harvest date; poultry adds profile milestone days to `placed_on` / `hatch_set_on` without guessing unassigned global profiles; aquaculture steps daily across `aqua.growth@1` weight bands from the newest non-superseded `sampling` event within `max_sample_age_days` (capped at 730 days, omitting non-fed species).
+  - `MilestoneEstimatorService` uses bounded set-based SQL (one query per enabled domain on the farm forecast, zero N+1 loops) and respects `org_module_configs`.
+  - Extends `HarvestRoundPlannerMath` / `HarvestPlanBlockDto` with `nextHarvestDate`, `FloraGddModule` / `GddSummaryDto` with `targetGdd`, `remainingGdd`, and `estimatedHarvestDate`, `AssetPassportDto` and `MrpForecastDto` with `milestones`, `OrgProfileService` / `HerdProfileService` / `SpeciesProfileVersion` with poultry milestone days, `CoreOpsController` (`PATCH /api/v1/farms/{farmId}/animal-groups/{id}/dates`) / `HerdEventService` / `CoreOpsDtos` with `placedOn`/`hatchSetOn`, and `AquaProfileService` / `AquacultureDtos` with `targetHarvestWeightG`.
+- **Web & Mobile UI (100% EN/ID Parity):**
+  - Web adds reusable `MilestoneList.tsx` (cards and responsive desktop-table/mobile-cards layouts, theme tokens, `tabular-nums`, placeholder badges, em-dash fallbacks), wired into `AssetPassportDrawer.tsx` and `MrpForecastPanel.tsx` (with domain filter chips). Adds the **Next round** column in `HarvestRoundPlannerCard.tsx`, remaining GDD and estimated harvest date in `ZoneAgronomyCard.tsx`, optional poultry `placedOn`/`hatchSetOn` inputs in `HerdIntelligence.tsx`, poultry milestone preview in `ProfilesPanel.tsx`, and `targetHarvestWeightG` in `ProfileLimits.tsx`.
+  - Mobile adds reusable `BumiMilestoneList` (`mobile/lib/widgets/ui/bumi_milestone_list.dart`) using `BumiCard`, `BumiStatusBadge`, `context.colors`, and `FontFeature.tabularFigures()`, wired into `asset_passport_screen.dart` with matching EN/ID ARB strings.
+- **Contract Parity:** `MilestoneEstimate` is registered in `ContractTest.java` and mirrored in `frontend/src/types/api.ts`.
+
+</details>
+
+<a id="s-2-61"></a>
+
+### §2.61 Backup-Power Readiness, Critical-Asset Linking & Load-Transfer Drills
+
+Farms can link cold rooms, aquaculture water units (including intensive biofloc and RAS tanks), and irrigation pumps to standby generators registered under `equipment` (`category = 'generator'`), estimate standalone and shared-pool runtime from recorded fuel inventory or bulk fuel tank sensors, track unlinked critical assets, and log append-only load-transfer drills from both web and offline mobile. The module is strictly record-only and advisory-only, with zero breaker switching, ATS automation, or generator start/stop controls.
+
+<details><summary>Technical detail</summary>
+
+- **Schema & Invariants (`134_backup_power_readiness.sql`):**
+  - `generator_spec_versions`: effective-dated, append-only (`forbid_mutation()`) generator specs (`rated_kva`, `rated_kw`, `fuel_consumption_l_per_hr`, `day_tank_capacity_l`, `fuel_item_id`, `fuel_tank_id`, `target_runtime_hours`, `drill_interval_days`). Insert trigger enforces `equipment.category = 'generator'`, org-scoped fuel inventory items, and farm-scoped `tanks.contents = 'fuel'`.
+  - `generator_asset_links`: farm-scoped polymorphic links (`cold_room`, `water_unit`, `pump`) with `backup_role` (`primary` | `secondary`), optional `estimated_load_kw`, and `transfer_priority` (`1..99`). Unique partial index prevents duplicate active links; `DELETE` is forbidden and `UPDATE` allows only a one-way `unlinked_at`/`unlinked_by` transition.
+  - `generator_transfer_drills`: append-only (`forbid_mutation()`) drill log with `outcome` (`pass` | `pass_with_issues` | `fail`), `transfer_time_sec`, `duration_min`, `load_tested_kw`, `fuel_level_before_l` / `fuel_level_after_l` (enforced `after <= before`), server-resolved `tested_assets` JSONB snapshot, and required `issues_found` when `outcome <> 'pass'`.
+  - Row-level security grants read-only `SELECT` to `authenticated` (`auth_has_farm_role(farm_id, 'field_operator')`) and routes writes through `bumi_api` via `apply_api_policies()`.
+- **Backend & Pure Math (`com.bumi.agropastura.backuppower`):**
+  - `BackupPowerReadinessMath` computes standalone and shared-fuel-pool runtime hours, volume UOM conversion, fuel tank litre estimates from `telemetry_readings` (`channel = 'fuel_level_pct'`), connected-load utilization and overload flags, drill due status (`ok`, `due_soon`, `overdue`, `issues_last`, `failed_last`, `never_drilled`), and overall readiness (`ready`, `warning`, `critical`, `retired`). Missing inputs stay `NULL` (`—`) and set explicit `incomplete` flags.
+  - `BackupPowerController` exposes 7 farm-scoped endpoints under `/api/v1/farms/{farmId}/backup-power/{overview,generators/{equipmentId}/spec-versions,links,links/{linkId}/unlink,drills}` gated by `field_ops` module + `equipment` scope (`field_operator` reads and logs drills; `supervisor+` manages specs, links, and unlinks). Zero actuator-like route words are used.
+- **Web & Mobile Surfaces:**
+  - Web adds the **Backup power** (`backupPower`) tab in **Work orders** (`FieldDataPages.tsx` → `BackupPowerPanel.tsx`) with summary KPI strip, per-generator readiness cards, spec version history, asset link/unlink dialogs, drill form, and unlinked critical assets gap list, fully localized in EN/ID.
+  - Mobile adds offline-capable `BackupPowerScreen` (`/backup-power`, reachable from `EquipmentScreen` and `FieldOpsLauncherScreen`) backed by cached `backup_power_overview` documents and an append-only `backup_power_drill` offline queue mutation (`ConflictPolicy.appendOnly`), fully localized in EN/ID ARB files.
+- **Contract Parity:** All 9 DTOs (`GeneratorSpec`, `GeneratorAssetLink`, `TestedAssetRef`, `TransferDrill`, `FuelItemOption`, `FuelTankOption`, `CriticalAssetOption`, `GeneratorReadiness`, `BackupPowerOverview`) are registered in `ContractTest.java` and mirrored in `frontend/src/types/api.ts`.
+- **Demo Seed (`099_full_demo_dev_seed.sql`):** Seeds `GEN-01` and `GEN-02`, `FUEL-SOLAR` diesel stock (`480 L`), specs, links to `CR-1`, `P-1`, and one `water_unit` (leaving `CR-2` and `P-2` unlinked), and 2 sample drills on Farm ALPHA.
+
+</details>
+
+---
+
+<a id="s-2-60"></a>
+
+### §2.60 Resistance Rotation Warning
+
+Adds an optional mode-of-action (`MoA`) group to both the crop-protection product catalog and generic inventory items (including veterinary treatments), and raises an advisory `RESISTANCE_ROTATION_WARNING` alert and inline warning notice whenever the same group is used three or more times in a row on a block (falling back to the zone when unassigned) or a herd. Warnings never block recording a treatment, and unclassified (`null`) treatments break the consecutive streak rather than guessing.
+
+<details><summary>Technical detail</summary>
+
+- **Schema & Seed (`133_resistance_rotation_warning.sql`):**
+  - Adds nullable `mode_of_action_group` (max 64 trimmed chars) to `crop_protection_products` and populates starter `FRAC`/`IRAC`/`HRAC` groups on the 8 global templates from `107` without mutating `crop_protection_product_versions`.
+  - Adds nullable `mode_of_action_group` to `inv_items` for veterinary medicines and spray stock items, plus lookup indexes on `crop_treatments (farm_id, zone_id, applied_at desc, id desc)` and `livestock_events (farm_id, group_id, observed_at desc, id desc) where event_type = 'treatment'`.
+  - `supabase/seed/099_full_demo_dev_seed.sql` adds demo veterinary item `VET-IVM-DEMO` (`Ivermectin 1%`, `Macrocyclic Lactone (ML)`).
+- **Backend (`cropprotection/`):**
+  - `ResistanceRotationMath` normalizes case/whitespace, stops consecutive counting immediately on `null` or a different group, and previews upcoming applications (`DEFAULT_THRESHOLD = 3`).
+  - `ResistanceRotationService` evaluates block-wide (or zone-wide if unassigned) crop treatments via `coalesce(cp_ver, cp_item, ii_direct, ii_lot)` and herd treatments via `coalesce(ii_direct, ii_lot, ii_ledger, ii_text)`, raising deduplicated `WARNING` system alerts (`RESISTANCE_ROTATION_WARNING`) without blocking writes.
+  - Wired into `CropProtectionCatalogService`, `InventoryService`, `CropTreatmentService`, `HerdEventService` (now also validating and persisting `livestock_events.item_id`), and `CoreOpsController` read-only preview endpoints (`GET .../zones/{zoneId}/treatments/rotation-check` and `GET .../animal-groups/{id}/treatments/rotation-check`).
+- **Web & Mobile UI (100% EN/ID Parity):**
+  - Adds optional `modeOfActionGroup` input to `ProfilesPanel.tsx` (`CropProtectionCreateForm`) and `FORMS.items` (`inventory.ts`).
+  - Shows MoA tags and inline pre-save/post-save advisory warning banners in `CropTreatmentForm.tsx` and adds an optional veterinary stock item selector with live rotation preview in `FieldDataPages.tsx`.
+  - Registers `RESISTANCE_ROTATION_WARNING` in `frontend/src/i18n/{en,id}.ts`, `mobile/lib/core/theme/enum_formatter.dart`, and `mobile/lib/l10n/app_{en,id}.arb`.
+- **Contract Parity:** `RotationWarning` and `RotationCheck` are registered in `ContractTest.java` and mirrored in `frontend/src/types/api.ts` and `frontend/src/api/client.ts`.
+
+</details>
+
+---
+
 <a id="s-3"></a>
 
 ## 3. Open Risks & Known Gaps
@@ -1826,7 +1967,7 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 - **Water balance v2, salinity & hydraulics:** `crop_water_param_versions`, `soil_water_param_versions`, and `irrigation_line_attribute_versions` (`water_balance@2`, `021`), `flora.salinity@1` (`022`), and `hydraulics.line@1` (`023`).
 - **Telemetry & operational risk thresholds:** `telemetry.health@1`, `telemetry.dewpoint@1`, and `telemetry.residual@1` (`015`), plus the 7 global threshold configs in `085` (`iot.sensor_limits@1`, `iot.paddock_alarm@1`, `forecast.risk@1`, `company.machine_risk@1`, `fire.dry_day@1`, `livestock.calendar@1`, and `livestock.vaccine_drafts@1` PMK/LSD schedule drafts).
 - **Crop agronomy, circular NPK & hydroponics:** `flora.npk@1` (`032`), `fertilizer_policy_versions` (`043`), `crop_agronomy_param_versions` and `flora.gdd@1` / `flora.vpd@1` / `flora.disease@1` / `flora.yield@1` (`090`), `flora.hydro_solution@1` (`091`), oil palm `age_band_rules` (`084`), `harvest.trip@1` / `harvest.block@1` reconciliation tolerances (`041`), and Tier 2 Indonesian crop/soil profiles (`086`).
-- **Livestock & aquaculture:** `fauna.thi@1` and `fauna.stocking@1` (`031`), `fauna.ration@1` (`042`) and the `fauna.ration@2` deficit thresholds (`112`), Tier 2 livestock `species_profile_versions` (`086`), `aqua.growth@1` weight-band tables (`080`), `aqua.water_quality@1` (`089`), and populating verified water-quality and stocking-density limits across global `aqua_profile_versions` (`071` and Tier 2 `TILAPIA`, `GURAME`, `PATIN`, `CARP` in `086`, which currently default to `NULL`).
+- **Livestock & aquaculture:** `fauna.thi@1` and `fauna.stocking@1` (`031`), `fauna.ration@1` (`042`) and the `fauna.ration@2` deficit thresholds (`112`), Tier 2 livestock `species_profile_versions` (`086`), poultry milestone day traits (`point_of_lay_days`, `peak_lay_days`, `culling_days`, `incubation_days`, `132`), `aqua.growth@1` weight-band tables (`080`), `aqua.water_quality@1` (`089`), aquaculture `target_harvest_weight_g` seeds (`CATFISH`, `BANDENG`, `VANNAMEI`, `132`), and populating verified water-quality and stocking-density limits across global `aqua_profile_versions` (`071` and Tier 2 `TILAPIA`, `GURAME`, `PATIN`, `CARP` in `086`, which currently default to `NULL`).
 - **Cold chain, circular compost & batch costing:** `product_profile_versions` and `meat.carcass@1` (`092`), `cold.heat_load@1` / `cold.storage@1` / `cold.unit_cost@1` (`093`), `circular.compost@1` (`094`), and `costing.batch@1` (`095`).
 
 <a id="s-3-2"></a>
@@ -1921,14 +2062,12 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 
 #### Field Operations & Estate Intelligence
 
-- [ ] 💡 **Mobile spray-window badges & hourly wash-off window** `S`: show the web spray/fertilizer timing badges on the mobile Today weather strip (needs wind added to the cached `WeatherDay`), and add hourly forecast sync if a sub-6-hour wash-off window is wanted.
 - [ ] 💡 **Loss and shrinkage signals** `M`: advisory outlier flags that compare tank and fuel records (`tanks`, `equipment_logs`) with tractor distance and engine hours, input use per hectare across similar blocks, loose-fruit ratios, and unusual mortality before holidays. Flags name places and periods, never people. No cross-check exists today.
 - [ ] 💡 **Road, bridge, and drainage access log** `M`: append-only map incidents (`road_impassable`, `bridge_weight_limit`, `canal_blocked`, `fence_breach`) that warn the harvest round planner and truck loads when a block's route is blocked. No table holds access incidents today.
 - [ ] 💡 **Rain-delay tag** `S`: one-tap *Rain-delayed* mark on work orders and harvest rounds, stamped with that day's rainfall through the existing `RainGaugeLookup.java:47,58`. The work-order statuses in migration `010` have no delay reason. A missing rainfall value stays `—`.
 - [ ] 💡 **Photo and sign-off for costly losses** `S`: optional organization setting that requires a photo and supervisor sign-off before a cattle death, mass pond mortality, harvest write-off, or cold-room spoilage is final. No photo-required setting exists today.
 - [ ] 💡 **Contractor (*borongan*) progress log** `S–M`: photo-backed progress and sign-off for outsourced clearing, pruning, weeding, or dredging before an expense is recorded. Contractor workers already exist (`058`, lines 34–35); the job record does not. Record-only, with no payments.
 - [ ] 💡 **Fire and pest buffer around the boundary** `S`: hotspot alerts already use a configurable 1–50 km radius (`049_fire_settings.sql:7`), but measure from one farm point (`HotspotSyncService.java:71,96`). Measure from the estate boundary instead, and warn when pest scouting alerts appear on a neighboring block of the same farm.
-- [ ] 💡 **Backup-power readiness** `S–M`: link cold rooms, intensive ponds, and pumps to generators (`equipment` already has a `generator` category, `016`), estimate runtime from recorded fuel stock, and log load-transfer drills. Record-only, with no switching.
 - [ ] 💡 **Biosecurity gate & visitor log (`health_biosecurity`)** `M`: give the `health_biosecurity` switch an append-only gate check-in workflow (offline mobile + QR scan for feed trucks, buyers, and visitors logging vehicle plate, wheel-dip/disinfection check, and prior farm visited to reduce PMK/ASF/WSSV transmission risk; operational log only, non-diagnostic).
 - [ ] 💡 **Automatic cycle post-mortem scorecard** `M`: when a crop batch, livestock flock, or aquaculture cohort closes (`harvested`), generate an immutable comparison of planned vs realized duration, yield/survival, FCR, unit cost, and top alerts to inform next-cycle `*_profile_versions` tuning.
 
@@ -1937,8 +2076,6 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 
 #### Crops, Oil Palm, Biogas, Livestock & Aquaculture Ideas
 - [ ] 💡 **Advisory photo FFB ripeness check** `L`: advisory-only camera oil palm FFB ripeness helper (no autonomous grading overrides).
-- [ ] 💡 **Harvest and milestone date estimates** `M`: forward dates for crop harvest from remaining heat units, the next oil palm round, poultry point-of-lay, peak, culling, and hatch, and pond target size, shown on **Asset Passport** and the 90-day forecast. Today the planner gives only overdue days (`HarvestRoundPlannerMath.java:63`) and `flora.gdd@1` gives only a harvest-window flag (`FloraGddModule.java:87`). Dates stay `—` when traits or recent samples are missing.
-- [ ] 💡 **Resistance rotation warning** `S`: add an optional mode-of-action group to product catalogs, which hold only `active_ingredient` and `category` (`107`, line 71), and warn when one group is used three or more times in a row on a block or herd. Needs the spray stock link in [§3.3](#s-3-3) first.
 - [ ] 💡 **Nursery culling checkpoints and mating ancestry check** `S`: 3, 6, 9, and 12-month selection checkpoints on `nursery_batches` (cull movements already exist in `062`), and a shared-ancestor notice before `LivestockService.java:243-257` records a mating.
 
 ##### Biological Care & Stage-Aware Cues

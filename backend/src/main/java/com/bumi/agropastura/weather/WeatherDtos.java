@@ -14,7 +14,11 @@ public final class WeatherDtos {
                                         BigDecimal tempMinC, BigDecimal rhMeanPct, BigDecimal windMaxKmh,
                                         BigDecimal et0FaoMm, Integer weatherCode) {}
 
+    public record WeatherForecastHourDto(OffsetDateTime time, BigDecimal rainMm, Integer rainProbPct,
+                                         BigDecimal windKmh) {}
+
     public record WeatherForecastResponseDto(UUID farmId, boolean hasCoordinates, String provider,
                                              OffsetDateTime fetchedAt, String lastStatus, String lastError,
-                                             List<WeatherForecastDayDto> days) {}
+                                             List<WeatherForecastDayDto> days,
+                                             List<WeatherForecastHourDto> hours) {}
 }
