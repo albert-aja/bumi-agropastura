@@ -85,7 +85,13 @@ describe('CareCueList', () => {
     expect(text).toContain('Spray information unavailable. Ask your supervisor.')
   })
 
-  it('says how many heads travel', async () => {
+  it('says when spray information is not visible to the caller, even with no reminder', async () => {
+    const { text } = await render([], { sprayVisible: false })
+
+    expect(text).toContain('Spray information is not visible to you. Ask your supervisor.')
+  })
+
+  it('says how many heads travel',async () => {
     const hold = { ...cue('HOLD_FEED', 'H1'), params: { reason: 'transport', plannedOn: '2027-01-10', heads: 5 } }
 
     expect((await render([hold])).text).toContain('Heads travelling: 5.')

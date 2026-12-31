@@ -5121,6 +5121,7 @@ export const id: Record<TranslationKey, string> = {
   'careCue.onlyAnimals': 'Hanya hewan ini: {animalTags}.',
   'careCue.heads': 'Jumlah ekor diangkut: {heads}.',
   'careCue.sprayUnavailable': 'Informasi penyemprotan tidak tersedia. Tanyakan pengawas Anda.',
+  'careCue.sprayHidden': 'Informasi penyemprotan tidak ditampilkan untuk Anda. Tanyakan pengawas Anda.',
   'careCue.gradeSizes': 'Hari ke-{ageDays} sejak tebar: periksa ukuran ikan dan lakukan sortir.',
   'careCue.brooding': 'Masa brooding: periksa kehangatan, air minum, dan perilaku anak ayam.',
   'careCue.feedStage': 'Hari ke-{ageDays}: periksa apakah kawanan ini sudah waktunya ganti ke pakan grower.',

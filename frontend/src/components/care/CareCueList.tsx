@@ -90,6 +90,7 @@ export default function CareCueList({ farms, locale }: { farms: Farm[]; locale: 
   const [rows, setRows] = useState<Row[]>([])
   const [errors, setErrors] = useState<string[]>([])
   const [noSpray, setNoSpray] = useState<Farm[]>([])
+  const [sprayHidden, setSprayHidden] = useState<Farm[]>([])
 
   useEffect(() => {
     let current = true
@@ -101,19 +102,25 @@ export default function CareCueList({ farms, locale }: { farms: Farm[]; locale: 
         .map((cue) => ({ farm, cue })))
         .sort((a, b) => Number(SPRAY_CODES.includes(b.cue.code)) - Number(SPRAY_CODES.includes(a.cue.code))))
       setNoSpray(loaded.filter(({ list }) => list.failedFamilies.includes('spray')).map(({ farm }) => farm))
+      setSprayHidden(loaded.filter(({ list }) => !list.sprayVisible).map(({ farm }) => farm))
       setErrors(failed.map(({ farm, error }) => `${t(locale, 'ui.farmFailed', { farm: farm.name })} ${loadErrorText(error, locale)}`))
     })
     return () => { current = false }
   }, [farms, locale])
 
-  if (rows.length === 0 && errors.length === 0 && noSpray.length === 0) return null
+  const sprayNotices = [
+    ...noSpray.map((farm) => ({ farm, key: 'careCue.sprayUnavailable' as const })),
+    ...sprayHidden.map((farm) => ({ farm, key: 'careCue.sprayHidden' as const })),
+  ]
+
+  if (rows.length === 0 && errors.length === 0 && sprayNotices.length === 0) return null
 
   return (
     <section className="page">
       {errors.map((error) => <Notice key={error} tone="error">{error}</Notice>)}
-      {noSpray.map((farm) => (
-        <Notice key={farm.id} tone="error">
-          {farms.length > 1 && <strong>{farm.name}: </strong>}{t(locale, 'careCue.sprayUnavailable')}
+      {sprayNotices.map(({ farm, key }) => (
+        <Notice key={`${farm.id}:${key}`} tone="error">
+          {farms.length > 1 && <strong>{farm.name}: </strong>}{t(locale, key)}
         </Notice>
       ))}
       {rows.length > 0 && (

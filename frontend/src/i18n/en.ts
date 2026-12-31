@@ -5119,6 +5119,7 @@ export const en = {
   'careCue.onlyAnimals': 'Only these animals: {animalTags}.',
   'careCue.heads': 'Heads travelling: {heads}.',
   'careCue.sprayUnavailable': 'Spray information unavailable. Ask your supervisor.',
+  'careCue.sprayHidden': 'Spray information is not visible to you. Ask your supervisor.',
   'careCue.gradeSizes': 'Day {ageDays} since stocking: check fish sizes and grade them.',
   'careCue.brooding': 'Brooding period: check chick warmth, drinking water and behaviour.',
   'careCue.feedStage': 'Day {ageDays}: check whether this flock is due to change to grower feed.',
