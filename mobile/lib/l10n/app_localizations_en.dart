@@ -5675,6 +5675,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get careCuePlaceholder => 'Not yet confirmed by an expert';
 
   @override
+  String harvestAgeOldest(String age) {
+    return 'Oldest harvest not yet loaded: $age';
+  }
+
+  @override
+  String harvestAgeHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String harvestAgeDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String harvestAgeTarget(int hours) {
+    return 'Target: within $hours hours';
+  }
+
+  @override
+  String harvestAgeOverTarget(int hours) {
+    return 'Past the $hours-hour target';
+  }
+
+  @override
   String careCueReentry(String time, String product) {
     return 'Do not enter until $time. $product was sprayed.';
   }

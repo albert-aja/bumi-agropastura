@@ -10277,6 +10277,36 @@ abstract class AppLocalizations {
   /// **'Not yet confirmed by an expert'**
   String get careCuePlaceholder;
 
+  /// No description provided for @harvestAgeOldest.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest harvest not yet loaded: {age}'**
+  String harvestAgeOldest(String age);
+
+  /// No description provided for @harvestAgeHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour} other{{count} hours}}'**
+  String harvestAgeHours(int count);
+
+  /// No description provided for @harvestAgeDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String harvestAgeDays(int count);
+
+  /// No description provided for @harvestAgeTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target: within {hours} hours'**
+  String harvestAgeTarget(int hours);
+
+  /// No description provided for @harvestAgeOverTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Past the {hours}-hour target'**
+  String harvestAgeOverTarget(int hours);
+
   /// No description provided for @careCueReentry.
   ///
   /// In en, this message translates to:

@@ -8,8 +8,8 @@ import java.util.UUID;
 /**
  * One care reminder for one subject, valid from {@code showFrom} (included) until {@code showUntil} (excluded).
  *
- * @param subjectType {@code zone}, {@code block}, {@code herd}, {@code animal}, {@code water_unit} or
- *                    {@code aqua_cohort}
+ * @param subjectType {@code zone}, {@code block}, {@code herd}, {@code animal}, {@code water_unit},
+ *                    {@code aqua_cohort} or {@code lot} (a trace lot)
  * @param placeholder true when the cue rests on settings no expert has confirmed
  */
 public record CareCueDto(String id, String code, String subjectType, UUID subjectId, String subjectLabel,

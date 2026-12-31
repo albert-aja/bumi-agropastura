@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { ClipboardList, FileSpreadsheet, Plus, Receipt, Scale, Trash2, Truck, Users } from 'lucide-react'
 import { api } from '../api/client'
+import { ageText, sinceHarvest } from '../lib/sinceHarvest'
 import { t, type Locale } from '../i18n'
 import { downloadCsv, type CsvRow } from '../lib/csv'
 import { fmtDate, fmtNum } from '../lib/locale'
@@ -31,6 +32,12 @@ export interface OrderLineDraft {
   quantity: string
   uomCode: string
   unitPriceIdr: string
+}
+
+/** Days from a lot's harvest date to `at`, as text; null when no date is recorded. */
+function lotAge(harvestedOn: string | undefined, at: Date, locale: Locale): string | null {
+  const age = harvestedOn ? sinceHarvest({ harvestedOn }, at) : null
+  return age && ageText(age, locale)
 }
 
 export function isLotHeldForDispatch(lot: ProductionLot): boolean {
@@ -120,6 +127,7 @@ export function CommerceView({
   orders,
   tickets,
   dispatches,
+  harvestDates = {},
   invoices,
   exportBatches,
   error,
@@ -143,6 +151,8 @@ export function CommerceView({
   orders: Order[]
   tickets: WeighbridgeTicket[]
   dispatches: LotDispatch[]
+  /** Harvest, slaughter or packing date per trace lot, where one is recorded. */
+  harvestDates?: Record<string, string>
   invoices: Invoice[]
   exportBatches: ExportBatch[]
   error?: string
@@ -410,6 +420,7 @@ export function CommerceView({
                   <th>{t(locale, 'com.qty')}</th>
                   <th>{t(locale, 'com.weightKg')}</th>
                   <th>{t(locale, 'com.date')}</th>
+                  <th>{t(locale, 'harvestAge.toDispatch')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -422,6 +433,7 @@ export function CommerceView({
                     <td>{fmtNum(d.quantity, locale, 2)} {d.uomCode}</td>
                     <td>{d.weightKg === null ? '—' : fmtNum(d.weightKg, locale, 2)}</td>
                     <td>{fmtDate(d.dispatchedOn, locale)}</td>
+                    <td>{lotAge(harvestDates[d.traceLotId], new Date(`${d.dispatchedOn}T00:00:00`), locale) ?? '—'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -636,6 +648,7 @@ export default function CommercePanel({ farm, locale }: { farm: Farm; locale: Lo
   const [dspTicketId, setDspTicketId] = useState('')
   const [dspLotId, setDspLotId] = useState('')
   const [dspLotSearch, setDspLotSearch] = useState('')
+  const [carcassDates, setCarcassDates] = useState<Record<string, string>>({})
   const [dspQty, setDspQty] = useState('')
   const [dspUnit, setDspUnit] = useState('kg')
   // Form states — Invoice & Export
@@ -656,16 +669,21 @@ export default function CommercePanel({ farm, locale }: { farm: Farm; locale: Lo
       setSummary(sum)
       setCounterparties(cps)
       if (isSupervisor) {
-        const [ords, tks, dsps, lotRows] = await Promise.all([
+        const [ords, tks, dsps, lotRows, cues] = await Promise.all([
           api.commerceOrders(farm.id),
           api.commerceWeighbridgeTickets(farm.id),
           api.commerceDispatches(farm.id),
           api.lots(farm.id, { limit: 200 }),
+          // carcass lots keep their date outside the lot record; the care cue carries it for a few days
+          Promise.resolve().then(() => api.careCues(farm.id)).then((list) => list.cues).catch(() => []),
         ])
         setOrders(ords)
         setTickets(tks)
         setDispatches(dsps)
         setLots(lotRows)
+        setCarcassDates(Object.fromEntries(cues
+          .filter((c) => c.code === 'SINCE_HARVEST' && c.params.commodity === 'carcass')
+          .map((c) => [String(c.params.traceLotId), String(c.params.harvestedOn)])))
       }
       if (isManager) {
         const [cts, qts, invs, exps] = await Promise.all([
@@ -949,6 +967,12 @@ export default function CommercePanel({ farm, locale }: { farm: Farm; locale: Lo
     downloadCsv(`commerce-${batch.batchCode}.csv`, batchToCsvRows({ ...batch, items }))
   }
 
+  const harvestDates: Record<string, string> = {
+    ...carcassDates,
+    ...Object.fromEntries(lots.flatMap((l) => (l.harvestedOn ? [[l.id, l.harvestedOn]] : []))),
+  }
+  const dspLotAge = lotAge(harvestDates[dspLotId], new Date(), locale)
+
   return (
     <CommerceView
       locale={locale}
@@ -962,6 +986,7 @@ export default function CommercePanel({ farm, locale }: { farm: Farm; locale: Lo
       orders={orders}
       tickets={tickets}
       dispatches={dispatches}
+      harvestDates={harvestDates}
       invoices={invoices}
       exportBatches={exportBatches}
       error={error}
@@ -1180,6 +1205,7 @@ export default function CommercePanel({ farm, locale }: { farm: Farm; locale: Lo
                   )
                 })}
               </select>
+              {dspLotAge && <p className="muted md:col-span-4">{t(locale, 'harvestAge.since', { age: dspLotAge })}</p>}
               <input className="tabular-nums" type="number" step="0.01" min="0.01" placeholder={t(locale, 'com.qty')} value={dspQty} onChange={(e) => setDspQty(e.target.value)} required />
               <input placeholder={t(locale, 'com.unit')} value={dspUnit} onChange={(e) => setDspUnit(e.target.value)} required />
               <div>

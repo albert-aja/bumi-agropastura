@@ -69,8 +69,70 @@ const birthDue = 'BIRTH_DUE';
 const dryOffDue = 'DRY_OFF_DUE';
 const weaningDue = 'WEANING_DUE';
 const rebreedDue = 'REBREED_DUE';
+const sinceHarvestCode = 'SINCE_HARVEST';
 const treeImmatureCare = 'TREE_IMMATURE_CARE';
 const treeMatureCare = 'TREE_MATURE_CARE';
+
+/// Time since the harvest in a cue's [params]: hours below 48 hours, otherwise days. A date-only source
+/// (`harvestedOn`) always gives days. Null when the params hold neither.
+({int value, bool days})? sinceHarvest(Map<String, Object?> params, DateTime now) {
+  final on = DateTime.tryParse('${params['harvestedOn']}');
+  if (on != null) {
+    final today = now.toLocal();
+    final days = DateTime.utc(today.year, today.month, today.day).difference(DateTime.utc(on.year, on.month, on.day));
+    return (value: days.inDays < 0 ? 0 : days.inDays, days: true);
+  }
+  final at = DateTime.tryParse('${params['harvestedAt']}');
+  if (at == null) return null;
+  final hours = now.difference(at).inHours;
+  if (hours >= 48) return (value: hours ~/ 24, days: true);
+  return (value: hours < 0 ? 0 : hours, days: false);
+}
+
+/// The oldest palm harvest of a block that no truck load has taken yet, counting harvests and loads still queued
+/// on this phone. [zoneIds] are the block's zones. Null when nothing is waiting.
+({DateTime harvestedAt, int? targetHours, bool placeholder})? oldestUnloadedHarvest({
+  required String blockId,
+  required Set<String> zoneIds,
+  required List<CareCue> cues,
+  required List<SyncRecord> records,
+  required DateTime now,
+}) {
+  final queued = [
+    for (final r in records)
+      if (r.syncStatus != 'synced' && r.syncStatus != 'conflict')
+        if (r.payload['body'] case final Map body) (type: r.recordType, body: body),
+  ];
+  DateTime? lastLoad;
+  for (final r in queued) {
+    final lines = r.body['lines'];
+    if (r.type != 'truck_load' || lines is! List) continue;
+    if (!lines.any((l) => l is Map && zoneIds.contains(l['zoneId']))) continue;
+    final at = DateTime.tryParse('${r.body['loadedAt']}');
+    if (at != null && (lastLoad == null || at.isAfter(lastLoad))) lastLoad = at;
+  }
+  bool waiting(DateTime at) => lastLoad == null || at.isAfter(lastLoad);
+
+  final palm = [
+    for (final c in cues)
+      if (c.code == sinceHarvestCode && c.params['commodity'] == 'palm_ffb') c,
+  ];
+  final times = <DateTime>[
+    for (final c in activeCues(palm, now, subjectId: blockId))
+      if (DateTime.tryParse('${c.params['harvestedAt']}') case final at? when waiting(at)) at,
+    for (final r in queued)
+      if (r.type == 'palm_harvest' && r.body['blockId'] == blockId)
+        if (DateTime.tryParse('${r.body['observedAt']}') case final at? when waiting(at)) at,
+  ]..sort();
+  if (times.isEmpty) return null;
+  // the target is a setting of the commodity, so any block's cue carries it
+  final target = palm.where((c) => c.params['targetHours'] is num).firstOrNull;
+  return (
+    harvestedAt: times.first,
+    targetHours: (target?.params['targetHours'] as num?)?.toInt(),
+    placeholder: target?.placeholder ?? false,
+  );
+}
 
 /// Tree cues last for years: they show on the block passport and in palm forms, not on Home.
 const treeCareCodes = {treeImmatureCare, treeMatureCare};

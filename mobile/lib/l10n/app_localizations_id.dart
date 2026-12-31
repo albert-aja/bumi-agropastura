@@ -5709,6 +5709,31 @@ class AppLocalizationsId extends AppLocalizations {
   String get careCuePlaceholder => 'Belum dikonfirmasi oleh ahli';
 
   @override
+  String harvestAgeOldest(String age) {
+    return 'Panen tertua yang belum dimuat: $age';
+  }
+
+  @override
+  String harvestAgeHours(int count) {
+    return '$count jam';
+  }
+
+  @override
+  String harvestAgeDays(int count) {
+    return '$count hari';
+  }
+
+  @override
+  String harvestAgeTarget(int hours) {
+    return 'Target: dalam $hours jam';
+  }
+
+  @override
+  String harvestAgeOverTarget(int hours) {
+    return 'Melewati target $hours jam';
+  }
+
+  @override
   String careCueReentry(String time, String product) {
     return 'Jangan masuk sampai $time. $product telah disemprotkan.';
   }

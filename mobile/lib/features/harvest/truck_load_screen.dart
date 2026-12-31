@@ -2,10 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/buttons.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_card.dart';
+import '../care/care_cue.dart';
+import '../ops/ops_forms.dart' show zonesOfBlock;
 import '../work/field_work_controller.dart';
 import 'harvest_forms.dart';
 
@@ -35,6 +38,50 @@ class _TruckLoadScreenState extends ConsumerState<TruckLoadScreen> {
 
   TextEditingController _ctrlFor(String zoneId) =>
       _zoneControllers.putIfAbsent(zoneId, TextEditingController.new);
+
+  /// How long the oldest harvest of this zone's block has been waiting, once bunches are typed for the zone.
+  List<Widget> _harvestAge(AppLocalizations l10n, FieldWorkState work, String zoneId) {
+    if (_ctrlFor(zoneId).text.trim().isEmpty) return const [];
+    for (final block in work.blocks) {
+      final blockId = block['id'] as String?;
+      final zoneIds = {for (final z in zonesOfBlock(work.blocks, blockId)) z['id']! as String};
+      if (blockId == null || !zoneIds.contains(zoneId)) continue;
+      final now = DateTime.now();
+      final oldest = oldestUnloadedHarvest(
+        blockId: blockId,
+        zoneIds: zoneIds,
+        cues: work.careCues,
+        records: work.records,
+        now: now,
+      );
+      if (oldest == null) return const [];
+      final age = sinceHarvest({'harvestedAt': oldest.harvestedAt.toIso8601String()}, now)!;
+      final target = oldest.targetHours;
+      final late = target != null && now.difference(oldest.harvestedAt).inHours >= target;
+      return [
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.harvestAgeOldest(age.days ? l10n.harvestAgeDays(age.value) : l10n.harvestAgeHours(age.value)),
+                style: TextStyle(color: late ? context.colors.warningDark : null),
+              ),
+              if (target != null)
+                Text(
+                  late ? l10n.harvestAgeOverTarget(target) : l10n.harvestAgeTarget(target),
+                  style: TextStyle(fontSize: 12, color: late ? context.colors.warningDark : context.colors.muted),
+                ),
+              if (oldest.placeholder)
+                Text(l10n.careCuePlaceholder, style: TextStyle(fontSize: 12, color: context.colors.muted)),
+            ],
+          ),
+        ),
+      ];
+    }
+    return const [];
+  }
 
   Map<String, Object?>? _build() => buildTruckLoad(
     id: _uuid.v4(),
@@ -110,6 +157,7 @@ class _TruckLoadScreenState extends ConsumerState<TruckLoadScreen> {
                     ),
                     onChanged: (_) => setState(() {}),
                   ),
+                  ..._harvestAge(l10n, work, z['id']! as String),
                   const SizedBox(height: 8),
                 ],
               ],
