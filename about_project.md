@@ -1911,7 +1911,7 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **End-to-end web & mobile flow suite** `L`: start with a small check that opens every view and tab against a seeded database and fails on any `5xx` response or crashed view, then automated end-to-end daily-operations regression tests across web and Flutter 3.47+.
 
 #### Observability & Maintainability
-- [ ] **`P3` Split oversized files when next changed** `S`: split `CommercePanel.tsx`, `field_work_controller.dart`, `farm_map_screen.dart`, `FinanceService`, and `CommerceService` when they are next changed.
+- [ ] **`P3` Split oversized files when next changed** `S`: split `CommercePanel.tsx` and `field_work_controller.dart` when they are next changed.
 
 <a id="s-4-3"></a>
 
