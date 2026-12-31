@@ -7,7 +7,7 @@
 | Part | Scope | Key Sections |
 |---|---|---|
 | [**1. System Overview, Architecture, Formulas & Schema**](#s-1) | Product purpose, invariants, stack, module/scope matrix, biological catalog, verified math, and migrations | [Roles](#s-1-1) · [Invariants](#s-1-2) · [Architecture](#s-1-3) · [Modules & Scopes](#s-1-4) · [Biological Catalog](#s-1-5) · [Formula Reference](#s-1-6) · [Migrations & Seeds](#s-1-7) |
-| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.54`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
+| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.55`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
 | [**3. Open Risks & Known Gaps**](#s-3) | Current scientific sign-offs, operational readiness items, server/UI gaps, open defects, and unverified hardware | [Agronomic Sign-Offs](#s-3-1) · [Operational Readiness](#s-3-2) · [Server/UI Gaps](#s-3-3) · [Known Open Issues](#s-3-4) · [Live Hardware & Services](#s-3-5) |
 | [**4. Todo List & Future Ideas**](#s-4) | Strictly unfinished engineering work, pre-pilot checklists, and unscheduled product ideas (`💡`) | [Pre-Pilot & Sign-Off](#s-4-1) · [Active Engineering Backlog](#s-4-2) · [Future Ideas (`💡`)](#s-4-3) |
 
@@ -18,8 +18,8 @@
 
 | Backend & Engine | Web Application | Mobile Application | Data & IoT Catalog |
 |---|---|---|---|
-| **545** API endpoints across **63** REST controllers (+ **2** exception advice handlers) | **34** registered views across **6** navigation groups (`menuRegistry.ts`) | **34** feature screens & **32** offline-queued mutation types | **246** PostgreSQL + PostGIS tables (+ **24** views) |
-| **28** calculation module descriptors (**26** keys; `water_balance` and `fauna.ration` `@1` & `@2`) | **4,624** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,568** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **115** SQL migration files (`001`–`054`, `056`–`116`; `055` unused) + **16** dev-only seed files |
+| **547** API endpoints across **64** REST controllers (+ **2** exception advice handlers) | **34** registered views across **6** navigation groups (`menuRegistry.ts`) | **34** feature screens & **32** offline-queued mutation types | **246** PostgreSQL + PostGIS tables (+ **24** views) |
+| **28** calculation module descriptors (**26** keys; `water_balance` and `fauna.ration` `@1` & `@2`) | **4,624** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,607** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **116** SQL migration files (`001`–`054`, `056`–`117`; `055` unused) + **16** dev-only seed files |
 | **22** `@Scheduled` background workers | Light & dark design-token theme (`theme/colors.ts`), lazy-loaded views | Offline SQLCipher DB, Shift PIN + biometric unlock, offline Field Coach & 10-drill hub | **19** sensor & GPS tracker types; **93** seeded global crop, soil, medium, species, aqua, product, crop-protection & bioconversion profiles |
 
 ---
@@ -129,7 +129,7 @@ bumi-agropastura/
 ├── frontend/                 # React + TypeScript web app (components/ui/, theme/colors.ts, i18n/{en,id}.ts, lib/menuRegistry.ts)
 ├── mobile/                   # Flutter Android/iOS app (lib/core/, lib/features/, lib/widgets/ui/, lib/l10n/app_{en,id}.arb)
 ├── supabase/
-│   ├── migrations/           # 115 ordered SQL migrations (001_v1_schema.sql .. 116_field_drill_sharing.sql)
+│   ├── migrations/           # 116 ordered SQL migrations (001_v1_schema.sql .. 117_attachment_supabase_provider.sql)
 │   └── seed/                 # 16 repeatable LOCAL DEV / DEMO seeds (never apply to production)
 ├── docs/
 │   ├── api/openapi.json      # Generated OpenAPI 3.0 contract verified by OpenApiTest & ContractTest
@@ -141,6 +141,7 @@ bumi-agropastura/
 **Key Runtime Configuration (`backend/src/main/resources/application.yml`):**
 - **Database & RLS:** `SUPABASE_DB_URL` (requires `?stringtype=unspecified` for JSONB binding), `SUPABASE_DB_USER`, `SUPABASE_DB_PASSWORD`, and `BUMI_DB_RLS_ROLE` (optional restricted role such as `bumi_api` for per-transaction `SET LOCAL ROLE` enforcement; blank by default).
 - **Authentication, Bootstrap & CORS:** `SUPABASE_JWKS_URI` or `SUPABASE_JWT_SECRET` (startup fails closed if both are blank); `SUPABASE_URL` and `SUPABASE_ANON_KEY` (powering `/api/v1/auth/*` so neither web nor mobile clients talk directly to Supabase); `BUMI_BOOTSTRAP_KEY` (blank by default, disabling `/api/v1/admin/bootstrap/**` with `503`); `BUMI_ALLOWED_ORIGINS` (default `http://localhost:5173`). SMS sign-in also needs the phone provider and an SMS sender enabled in Supabase Auth.
+- **Offline Map Packs:** `BUMI_MAP_PACKS_SOURCE` (blank by default, feature off), `BUMI_MAP_PACKS_DIR`, `BUMI_MAP_PACKS_TOOL`, `BUMI_MAP_PACKS_MAX_BYTES` ([§2.55](#s-2-55)).
 - **Attachments, Rate Limits & Quotas:** `BUMI_ATTACHMENTS_BACKEND` (`local` default, `supabase`, or `s3`), `BUMI_ATTACHMENTS_DIR` (`data/attachments`), `BUMI_ATTACHMENTS_SUPABASE_URL` / `BUMI_ATTACHMENTS_SUPABASE_SERVICE_KEY` / `BUMI_ATTACHMENTS_SUPABASE_BUCKET` (`bumi-attachments`), `BUMI_ATTACHMENTS_DAILY_MAX_COUNT` (`300`), `BUMI_ATTACHMENTS_DAILY_MAX_BYTES` (`1 GiB`), `BUMI_LIMIT_USER_PER_MINUTE` (`600`), `BUMI_LIMIT_DEVICE_PER_MINUTE` (`120`).
 - **Health, Retention, External Feeds & Docs:** Spring Boot Actuator exposes `/actuator/health` (with liveness/readiness probes and `show-details: when-authorized`); `BUMI_TELEMETRY_RETENTION_DAYS` (`180` default; `<= 0` disables nightly batched purging of aged raw `telemetry_readings` and `device_positions`); `BUMI_FIRMS_MAP_KEY` (enables NASA FIRMS hotspot polling when set), `BUMI_FCM_PROJECT` / `BUMI_FCM_CREDENTIALS` (enables Firebase Cloud Messaging push dispatch), and `BUMI_API_DOCS` (`false` by default; setting `true` exposes `/v3/api-docs` and `/swagger-ui.html`, used to regenerate `docs/api/openapi.json`).
 
@@ -424,7 +425,7 @@ $$
 
 ### 1.7 Database Schema, Migrations & Seed Reference
 
-All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`112` SQL files numbered `001`–`054` and `056`–`113`; `055` is unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
+All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`116` SQL files numbered `001`–`054` and `056`–`117`; `055` is unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
 
 | Migration | File | What it adds or changes |
 |---|---|---|
@@ -543,6 +544,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `114` | `114_bioconversion_substrate.sql` | Adds opt-in module `bioconversion_substrate` (default `false`), farm/invite scope token `bioconversion` (13 scopes), `inv_ledger` reference type `bioconversion_batch`, `bioconversion_profiles`, immutable `bioconversion_profile_versions` (3 global v1 `PLACEHOLDER` seeds: `BSF_MAGGOT`, `JAMUR_TIRAM`, `JAMUR_MERANG`), `substrate_units`, `bioconversion_batches`, append-only `bioconversion_events`, and append-only `substrate_climate_readings` (SELECT-only RLS on append-only tables, direct writes revoked); runs `call public.apply_api_policies();`. |
 | `115` | `115_checklist_item_hints.sql` | Optional `watch_out` common-mistake hint (1–200 characters) on `work_order_checklist_items`. |
 | `116` | `116_field_drill_sharing.sql` | Adds opt-in `field_drill_shares` and `field_drill_badges` (`on delete cascade` when sharing is turned off) with RLS (`user_id = auth.uid()` or `supervisor+`); runs `call public.apply_api_policies();`. |
+| `117` | `117_attachment_supabase_provider.sql` | Allows `supabase` as an `attachments.storage_provider`, so photo uploads work with Supabase Storage. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -578,7 +580,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 
 ## 2. Features
 
-Every capability below reflects the live state of `main`, grouped into 10 functional domains (`§2.1`–`§2.53`). Each section begins with a plain-English summary followed by a single expandable technical reference covering database objects, invariants, API routes, and client surfaces.
+Every capability below reflects the live state of `main`, grouped into 10 functional domains (`§2.1`–`§2.55`). Each section begins with a plain-English summary followed by a single expandable technical reference covering database objects, invariants, API routes, and client surfaces.
 
 | Domain | Sections | Focus |
 |---|---|---|
@@ -806,6 +808,7 @@ Farms register sensors, meters, and probes across 19 standardized device types, 
   - `TelemetryRetentionWorker` runs nightly to purge raw `telemetry_readings` and `device_positions` older than `bumi.telemetry.retention-days` (default `180`, disabled when `<= 0`) in small `REQUIRES_NEW` batches using a session-local trigger gate (`bumi.telemetry_retention_purge = 'on'`), while keeping `UPDATE` and ad-hoc `DELETE` strictly forbidden (`097`).
 - **API routes:** `POST /api/v1/ingest/telemetry` (`IngestController`, device-key authenticated); `/api/v1/farms/{farmId}/devices/*` (`DeviceController`, including `GET /api/v1/farms/{farmId}/devices/{id}/attachments` for full attachment history covering `active`, `ended`, and `cancelled` empty-range moves), `/api/v1/farms/{farmId}/places/*` (`PlaceController`), `/api/v1/farms/{farmId}/sensors/*` (`SensorController`).
 - **Web & mobile surfaces:** Web **Sensors** (`SensorsPage.tsx`, `SensorDrawer.tsx`) and **Devices** (`DevicesPanel.tsx`, `DeviceAdmin.tsx`, `DeviceDetailDrawer.tsx`) with direct `ANIMAL_COLLAR` (active animals) and `TRACTOR_TRACKER` (active non-retired tractor/vehicle equipment, respecting `409 EQUIPMENT_RETIRED`) attachment and a full attachment-history timeline/table preserving active, ended, and cancelled moves; mobile `SensorsScreen` and `SensorDetailScreen`.
+- **Phone device health:** `DeviceHealthScreen`, opened from the Sensors screen with the `water_iot` module and `sensors` scope, lists devices needing battery service first, then silent ones, then the rest, with battery voltage, days left and the simulated label. A saved copy more than three minutes old no longer shows "Reporting".
 
 </details>
 
@@ -881,7 +884,7 @@ Farms maintain versioned, projected geospatial boundaries for estates, divisions
   - Pure-Java parsers and writers support **GeoJSON**, **KML**, **Shapefile (`.zip`)**, and **GeoPackage (`.gpkg`)** with CRS validation, topology self-intersection checks, and preview-before-commit staging.
   - Hydraulic network topology connects water sources through junctions/valves/manifolds (`hydraulic_nodes`) and directional pipe segments (`hydraulic_edges`) independently of mere polygon adjacency.
 - **API routes:** 47 endpoints under `/api/v1/farms/{farmId}/gis/*` (`GisController`, gated by `map` scope).
-- **Web & mobile surfaces:** Web **Map** view (`FarmMapView.tsx` orchestrating `MapToolbar.tsx`, `MapLayerPanel.tsx`, `MapDrawer.tsx`, `FeatureInspector.tsx`, `MeasureDrawToolbar.tsx`, `TrackerCard.tsx`, `ImportWizardModal.tsx`, `mapLayers.ts`, `useFarmMapData.ts`, `useFarmMapOverlays.ts`, `useMapDrawMeasure.ts`, and `useTrackerLayer.ts`, plus domain panels for hydraulics, terrain, satellite, and digital twin) and mobile `FarmMapScreen` (cached zone polygons and GPS location pin).
+- **Web & mobile surfaces:** Web **Map** view (`FarmMapView.tsx` orchestrating `MapToolbar.tsx`, `MapLayerPanel.tsx`, `MapDrawer.tsx`, `FeatureInspector.tsx`, `MeasureDrawToolbar.tsx`, `TrackerCard.tsx`, `ImportWizardModal.tsx`, `mapLayers.ts`, `useFarmMapData.ts`, `useFarmMapOverlays.ts`, `useMapDrawMeasure.ts`, and `useTrackerLayer.ts`, plus domain panels for hydraulics, terrain, satellite, and digital twin) and mobile `FarmMapScreen` (cached zone polygons, GPS location pin, and one pin per zone for its open alerts and work orders). A pin carries the number of items and the colour of the worst one, and opens a list of them. Field operators see only their own and unassigned work orders; supervisors and above see all. Items with no zone or no zone shape are counted on the zone list instead of being placed.
 
 </details>
 
@@ -900,6 +903,7 @@ Background geospatial workers derive per-zone elevation, slope, aspect, and Topo
   - Multi-farm benchmark (`FarmBenchmarkService`, `FarmBenchmarkDao`) uses set-based PostgreSQL CTEs and `GROUP BY farm_id` (`ANY(?::uuid[])`) to execute in constant database round-trips across all farms accessible to the caller (including estates with $> 25$ farms), normalizing active alerts per 100 mapped hectares, stressed-zone share, sensor staleness, and water-balance completeness while keeping zero-denominator values `NULL`.
   - All web header and view photography is bundled locally under `frontend/src/assets/` with zero runtime dependency on external stock image URLs.
 - **API routes:** Terrain, satellite, and digital-twin endpoints on `GisController`; `GET /api/v1/farms/benchmark` and `GET /api/v1/farms/benchmark/trends?granularity=weekly|seasonal&weeks=12` (`FarmBenchmarkController`).
+- **Phone comparison:** `FarmCompareScreen`, opened from Profile by a supervisor or above with more than one farm, shows one card per farm, ordered by name: open alerts, alerts per 100 ha, zones short of water, sensors not reporting and water data completeness. Missing figures show a dash. The last answer is kept for use without a connection.
 - **Web surfaces:** Zone Digital Twin drawer and terrain/satellite history panels inside **Map** (`TerrainIntelligencePanel.tsx`, `SatelliteIntelligencePanel.tsx`), and **Compare farms** (`Compare`) view under **Land & water** hosting `FarmBenchmarkPanel.tsx` with a **Weekly / Seasonal** trend toggle, Recharts trend chart, and RFC 4180 formula-injection-safe CSV export (`benchmarkCsv.ts`).
 
 </details>
@@ -935,6 +939,21 @@ GPS trackers attached to individual livestock (`ANIMAL_COLLAR`) or machinery (`T
   - `PaddockAlarmService` runs every `5 min`, intersecting latest non-stale collar fixes against the active grazing paddock polygon (with accuracy/buffer tolerance from `iot.paddock_alarm@1`), opening a farm-level alert on exit and resolving it upon confirmed return.
 - **API routes:** `POST /api/v1/ingest/positions` (`IngestController`), `GET /api/v1/farms/{farmId}/positions`, trail queries, and `GET /api/v1/farms/{farmId}/positions/{deviceId}/paddock-alerts` (`PositionController`, returning active and historical resolved `PADDOCK_EXIT` alerts with `openedAt`, `resolvedAt`, `resolutionReason`, and `autoResolved`).
 - **Web surfaces:** Live collar and tractor trail overlays on **Map** (`FarmMapView.tsx`), tracker status and direct collar/tracker attachment on **Devices**, and a **Paddock-exit history** table inside `DeviceDetailDrawer.tsx` for `ANIMAL_COLLAR` devices showing active and resolved alerts (auto-resolved vs. manual reason).
+
+</details>
+
+---
+
+<a id="s-2-55"></a>
+#### §2.55 Offline Farm Map on the Phone
+
+A field worker can download a street map of one farm and use it without a connection, with their own position, the farm shapes and the pins drawn on top. The server cuts the file from a regional map that the operator provides; the feature is off until then.
+
+<details><summary>Technical detail</summary>
+
+- **Server (`gis/`):** `GET /api/v1/farms/{farmId}/map-pack` returns `{available, reason, version, byteSize, sha256}` and `GET .../map-pack/{version}/content` returns the file, both for farm members from `field_operator` up. `MapPackService` pads the farm's current shapes by 2 km and runs `pmtiles extract` to zoom 15 (argument list, 60-second limit, two farms at most at once, a failed cut retried after 5 minutes). The version comes from the bounds and the source file, so a changed farm or a new source gives a new file and removes the old one.
+- **Settings:** `BUMI_MAP_PACKS_SOURCE` (blank turns the feature off), `BUMI_MAP_PACKS_DIR` (`data/map-packs`), `BUMI_MAP_PACKS_TOOL` (`pmtiles`), `BUMI_MAP_PACKS_MAX_BYTES` (100 MB). Runbook: `docs/ops/offline-map-packs.md`.
+- **Phone:** the map's layer sheet offers download (with the size, asking again on mobile data), update and delete. A download replaces the earlier map only after its checksum matches. The offline basemap draws the saved file with bundled label glyphs and shows the OpenStreetMap credit; if the connection drops with the map open, a button switches to it. Signing out removes the files.
 
 </details>
 
@@ -1499,6 +1518,7 @@ Built for plantations, pens, and ponds without cellular coverage, the Flutter ap
   - *Biosecurity / compliance gate (`ConflictPolicy.biosecurityGate`):* `animal_movement`, `harvest_release` (surfaces side-by-side conflict details if a retroactive PHI or withdrawal hold landed while offline).
   - *Stock ledger (`ConflictPolicy.stockLedger`):* `consumption_intent` and `inventory_reservation` send their persisted `Idempotency-Key` header and retry automatically with exponential backoff on transient network drops, timeouts, or `5xx` responses, while stopping immediately on genuine `409` conflicts or `400`/`403`/`404`/`422` server refusals without infinite retry loops.
 - **UI & localization:** Reusable primitives in `mobile/lib/widgets/ui/` using light/dark tokens from `app_colors.dart` (zero raw hex) and `1,360` matching EN/ID keys in `mobile/lib/l10n/app_{en,id}.arb`.
+- **Typefaces:** the phone app bundles Plus Jakarta Sans for all text and Fraunces for the sign-in headline, the same families as the web, so it looks the same without a connection.
 - **Outdoor legibility guardrails (`mobile/test/typography_contrast_test.dart`):** no text is smaller than `12px`, including theme label styles. Tested text token pairs meet `4.5:1` and icon or accent colors meet `3:1` in both themes; status colors used as text take their dark variants, and the light `muted`, `ok`, and `warning` tokens are tuned separately from the web palette. The tappable sync pill is `48dp` high.
 
 </details>
@@ -1757,7 +1777,7 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 
 ### 3.4 Known Open Code Issues
 
-Unless an item says otherwise, these defects were reproduced on a local system with the full migration chain, the demo data, and `BUMI_DB_RLS_ROLE=bumi_api`. `D14`, `D16`, and `D19` were found by reading the code only. The phone items `D15`, `D17`, and `D20` were reproduced by running the app code in a test runner, not on a device. The `D` codes are used by the fix list in [§4.2](#s-4-2). File names are unique within `backend/src/main/java`, `frontend/src`, `mobile/lib`, or `supabase/migrations`.
+Unless an item says otherwise, these defects were reproduced on a local system with the full migration chain, the demo data, and `BUMI_DB_RLS_ROLE=bumi_api`. `D14` and `D19` were found by reading the code only. The phone items `D15` and `D17` were reproduced by running the app code in a test runner, not on a device; `D16`, `D20`, and `D39`–`D45` were seen on a physical phone. The `D` codes are used by the fix list in [§4.2](#s-4-2). File names are unique within `backend/src/main/java`, `frontend/src`, `mobile/lib`, or `supabase/migrations`.
 
 #### Broken or misleading features
 
@@ -1765,7 +1785,7 @@ Unless an item says otherwise, these defects were reproduced on a local system w
 - **D2 — Batch costing reports partial cost as full cost (`P0`):** `CostingBatchService.java:163-168` sets stock, labor, equipment, transfer, cold-room, and overhead cost to `0.0` without querying them or listing them as missing. Only direct expenses are real, and those are not read for lots or aquaculture cohorts (`:123-127`). A lot therefore shows a total cost and break-even price of `0` as if complete, and the break-even warning cannot fire for it. The response says `incomplete: false` with an empty `missing` list.
 - **D3 — Queries that name missing columns or tables (`P1`):** `blocks.is_active` does not exist, which breaks `GET /plantation/harvest-plan` (`HarvestRoundPlannerService.java:93`) and `GET /livestock/paddock-rest` (`LivestockCurvesService.java:136`; the group list in `LivestockInsightsCard.tsx:143` fails with it). `animal_groups.head_count` does not exist, which breaks the production curve and the sale plan of a group (`LivestockCurvesService.java:44`). Each of these requests returns `500`. `inv_lots.lot_id` does not exist, which breaks the bioconversion batch event list (`BioconversionSubstrateService.java:256`). `OrgDigestService.java:231-232` reads a table named `alerts` instead of `anomaly_alerts`, so no organization digest can be built, and one due schedule rolls back the run for every organization.
 - **D4 — Passport cost is always blank (`P1`):** `PassportService.java:690-692` reads `unit_cost_per_kg`, `total_cost`, and `breakeven_price_per_kg`, while `CostingBatchModule.java:194-196` writes camel-case keys. The test supplies the wrong key style, so it passes.
-- **D5 — Lists stop at 200 rows without saying so (`P1`):** the server does report `X-Has-More: true`, but no client reads further pages. `WorkOrderService.java:64` sorts by oldest due date with completed orders included, and `PageResponse.java:20` caps the page at 200. The web (`client.ts:767`) and phone (`api_client.dart:89`) read one page only, so on a farm with more than 200 orders the newest and undated ones disappear. The animal list has the same cap (`LivestockService.java:103`, `api_client.dart:151`). The compliance CSV exports only the 200 loaded rows (`CompliancePanel.tsx:226,243`), and the lot list stops at 100 (`LotsPanel.tsx:334`).
+- **D5 — Lists stop at 200 rows without saying so (`P1`):** the server does report `X-Has-More: true`, but no client reads further pages. `WorkOrderService.java:64` sorts by oldest due date with completed orders included, and `PageResponse.java:20` caps the page at 200. The web (`client.ts:767`) and phone (`api_client.dart:89`) read one page only, so on a farm with more than 200 orders the newest and undated ones disappear, also from the map pins on the phone. The animal list has the same cap (`LivestockService.java:103`, `api_client.dart:164`). The compliance CSV exports only the 200 loaded rows (`CompliancePanel.tsx:226,243`), and the lot list stops at 100 (`LotsPanel.tsx:334`).
 - **D6 — QR labels print as a blank page (`P1`):** the print rule at `style.css:163` hides every page in `.content` except the morning sheet, which includes `LabelsPanel.tsx:85` and the manure label in `ManurePanel.tsx:73`. The label case prints one empty page; the manure case follows from the same rule and was not printed. The morning sheet itself prints correctly.
 - **D7 — Morning round loses values and their source (`P1`):** after a partial save, `onChanged()` refreshes `zones`, and the effect at `DailyAndComparison.tsx:55-64` clears both the unsaved values and the error naming the failed zones, which stays visible for less than a second. The screen also accepts any number, for example a maximum temperature of 999 °C, without a question. The same screen saves every value as `manual` / `measured` (`:79-87`), including untouched values that came from the weather service.
 
@@ -1832,6 +1852,11 @@ The debug build was used on an Android 14 phone against a live server, in both l
 - **D44 — Technical and English text on the phone (`P3`):** a failed entry shows the network library's own sentence (*The connection errored: Connection refused...*, `api_client.dart:316`). The Indonesian app shows report categories such as `pest` and `leak`, some alert titles, and *Belum dicatat (missing)* in English. Alerts name raw fields (*rainfall mm, et0 mm*), and forms show dates as `2026-12-31`.
 - **D45 — Small touch target and misleading hints (`P3`):** the farm picker in the top bar is 24 dp high instead of 48 dp. The irrigation form says *nothing cached yet. Connect once* when only the zone has not been chosen (`opsNoChoices`). The badge stays *Online* until a sync has failed.
 
+#### Benchmark and offline map
+
+- **Farm benchmark counts morning readings as silent.** `FarmBenchmarkDao` takes the 24-hour silence cutoff from the end of the current UTC day, so a device that has not sent since 00:00 UTC (07:00 WIB) counts as not reporting. "Sensors not reporting" on the web and phone comparisons can be far too high early in the day.
+- **Offline map limits.** A farm with one shape drawn far away makes a very large cut before the size limit refuses it. A place name using letters outside the two bundled glyph ranges, or a label file left half written, can leave that part of the offline map blank. An interrupted download starts again from the beginning. A server shutdown during a cut can leave the `pmtiles` program running. When a cut fails or the server is busy, the phone says "Download failed" even if the person had not asked for one.
+
 <a id="s-3-5"></a>
 
 ### 3.5 Not Yet Verified on Live Hardware or External Services
@@ -1842,6 +1867,7 @@ The debug build was used on an Android 14 phone against a live server, in both l
 - Parts of the phone app that the pass on a physical Android phone did not cover ([§3.4](#s-3-4), `D39`–`D45`): photos, GPS, QR and NFC scanning, biometric unlock, large system text, refused and conflicting entries, manager and owner accounts, a release build, and saving the livestock, aquaculture, harvest, and stock forms.
 - SMS code sign-in against a live Supabase project and SMS provider, and a browser and phone pass of the new sign-in and display-name screens.
 - Physical MQTT broker and live field hardware (soil probes, flow meters, pen climate sensors, aquaculture water-quality probes, animal GPS collars, tractor trackers).
+- Offline maps: the licence for copying map extracts to phones is not confirmed and the feature must not be released until it is; the full Indonesia cut, its size and cut time, and iOS have not been tried.
 - Production S3 object storage for attachments, Firebase Cloud Messaging / APNs push delivery, and a live NASA FIRMS API map key.
 
 ---
@@ -1895,11 +1921,11 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **`P2` Reduce phone sync traffic** `M`: `field_work_controller.dart:403-431` makes two requests per zone, plus one per herd and one per trip, after every save. Replace them with a batch endpoint, stop refused records from forcing a sync every two minutes (`mobile_shell.dart:83`), and avoid decoding every cached list on each save (`field_work_controller.dart:248-320`).
 - [ ] **`P2` Shrink the first web load** `M`: `App.tsx:22-31` and `i18n/index.ts` put several pages, charts, the care encyclopedia, and both languages in the main bundle, and the sign-in photo `plant-soil.jpg` is 3.2 MB (`Login.tsx:14`).
 - [ ] **`P2` Free database connections sooner** `S`: `RainSyncService.java:43-49,90` holds a connection and a lock during a weather request. `application.yml` keeps the default pool of 10 connections for 22 workers plus all users, with no statement timeout.
-- [ ] **`P2` Remove old technical rows** `S`: `calc_jobs`, `api_idempotency_keys`, `domain_events_outbox`, and `notification_deliveries` are never cleaned, telemetry cleanup stops at 100,000 rows per table per night without a log (`TelemetryRetentionWorker.java:41`), and accepted phone records are kept forever (`local_database.dart:651,851`).
+- [ ] **`P2` Remove old technical rows** `S`: `calc_jobs`, `api_idempotency_keys`, `domain_events_outbox`, and `notification_deliveries` are never cleaned, telemetry cleanup stops at 100,000 rows per table per night without a log (`TelemetryRetentionWorker.java:41`), and accepted phone records are kept forever (`local_database.dart:651,854`).
 - [ ] **`P3` Bound and batch heavy queries** `M`: work-order pages load every checklist item of the farm, and that table has no `farm_id` index (`WorkOrderService.java:59-62`); eight commerce lists have no limit (`CommerceService.java:131,183,233,281,385,422,478,550`); role and company dashboards query once per farm and machine (`RoleDashboardService.java:214-250`, `CompanyAnalyticsService.java:361-368`).
 
 #### Reliability & Concurrency
-- [ ] **`P2` Harden phone retries** `S`: let users remove a stuck record (`D17`), stop the queue when there is no connection or the session has expired (`api_client.dart:283-292`), share one token refresh between callers (`farm_context_provider.dart:295-319`), send waiting entries at once when the user asks for a sync (`D42`), and treat a photo-limit `409` as final (`attachment_uploader.dart:71`).
+- [ ] **`P2` Harden phone retries** `S`: let users remove a stuck record (`D17`), stop the queue when there is no connection or the session has expired (`api_client.dart:314-323`), share one token refresh between callers (`farm_context_provider.dart:295-319`), send waiting entries at once when the user asks for a sync (`D42`), and treat a photo-limit `409` as final (`attachment_uploader.dart:71`).
 - [ ] **`P2` Make retries safe on the server** `S`: honor the key for work orders, soil tests, and bioconversion outputs (`D18`), recover interrupted map jobs (`D21`), and validate order status changes (`D22`).
 - [ ] **`P2` Prepare for more than one server** `M`: upload parts are staged on local disk even with remote storage (`AttachmentService.java:144-153`), digest runs have no lock (`OrgDigestScheduler.java:16`), the push lease can end before a slow batch does (`DeliveryWorker.java:27-28`), and `application.yml` does not enable graceful shutdown.
 
@@ -1913,10 +1939,9 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **`P3` Finish language and number formatting** `S`: add the missing text keys and a test that every key used in code exists (`D30`), translate the technical and English phone text (`D44`), move hardcoded text from `TripPrint.tsx:7,25,42-65`, `LivestockOperations.tsx:338`, and `OperationsPages.tsx:424` into the language files, and use the app language for numbers in `CrewsPanel.tsx:25` and `HarvestEnhancementsSection.tsx:39`.
 
 #### Mobile Application
-- [ ] **`P1` Edit and resend refused entries** `M`: `sync_sheet.dart:193-227` offers only compare or discard. Open the refused entry in its form, show the reason in the user's language from the stable error code (`api_client.dart:285` shows English server text), and label every queue type (`sync_sheet.dart:58`, `profile_screen.dart:43-61`).
+- [ ] **`P1` Edit and resend refused entries** `M`: `sync_sheet.dart:193-227` offers only compare or discard. Open the refused entry in its form, show the reason in the user's language from the stable error code (`api_client.dart:316` shows English server text), and label every queue type (`sync_sheet.dart:58`, `profile_screen.dart:44-62`).
 - [ ] **`P2` Extend drafts and warn before leaving** `M`: drafts cover five areas (`ops_screen.dart:69-73`). Add palm harvest, spray, vaccination, scouting, mill ticket, truck load, fire stop, pond preparation, and stock forms; include the farm in the work-order draft (`D19`); confirm before Back discards input; and recover a photo after Android closes the app.
 - [ ] **`P2` Clear offline and outdoor display** `S`: replace the endless skeleton (`D20`), give the home top bar a solid background when scrolled (`D43`), enlarge the farm picker and correct the hints (`D45`), show the date and age of cached stock, tasks, and equipment (`sync_sheet.dart:149-156`), report failed local saves (`ops_screen.dart:198-221`, `mill_ticket_screen.dart:90-102`), and raise field and checkbox borders from a computed 1.47:1 to at least 3:1 (`app_theme.dart:206,222-223`).
-- [ ] **Offline map packs, map pins & remaining mobile polish** `L`: downloadable per-farm offline vector/tile packs, alert and work-order pins on `FarmMapScreen`, compact device-health and farm-comparison screens, and bundled Plus Jakarta Sans / Fraunces fonts.
 - [ ] **End-to-end web & mobile flow suite** `L`: start with a small check that opens every view and tab against a seeded database and fails on any `5xx` response or crashed view, then automated end-to-end daily-operations regression tests across web and Flutter 3.47+.
 
 #### Server, Data & IoT

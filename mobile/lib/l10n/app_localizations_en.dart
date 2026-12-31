@@ -989,7 +989,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loginHeadline =>
-      'Plan the estate. Record the field. Trace every batch.';
+      'Plan the estate.\nRecord the field.\nTrace every batch.';
 
   @override
   String get navMap => 'Map';
@@ -5299,4 +5299,100 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportUnknownForm => 'Unknown form';
+
+  @override
+  String get mapPinsLayer => 'Tasks & alerts';
+
+  @override
+  String mapPinsWithoutPlace(int count) {
+    return '$count item(s) have no place on the map';
+  }
+
+  @override
+  String get mapPinEmpty => 'Nothing is open on this field now.';
+
+  @override
+  String get deviceHealthTitle => 'Device health';
+
+  @override
+  String get deviceHealthEmpty => 'No devices on this farm.';
+
+  @override
+  String get deviceServiceDue => 'Battery service due';
+
+  @override
+  String get deviceSilent => 'Not reporting';
+
+  @override
+  String get deviceReporting => 'Reporting';
+
+  @override
+  String get deviceNeverSeen => 'Never seen';
+
+  @override
+  String get deviceSimulated => 'Simulated';
+
+  @override
+  String deviceBatteryDays(int days) {
+    return 'About $days days left';
+  }
+
+  @override
+  String get compareFarmsTitle => 'Compare farms';
+
+  @override
+  String get compareAlertsPer100Ha => 'Alerts per 100 ha';
+
+  @override
+  String get compareWaterStress => 'Zones short of water';
+
+  @override
+  String get compareSilentSensors => 'Sensors not reporting';
+
+  @override
+  String get compareCompleteness => 'Water data complete';
+
+  @override
+  String get compareLoadFailed => 'Could not load the comparison.';
+
+  @override
+  String get mapPackTitle => 'Offline map';
+
+  @override
+  String mapPackDownload(String size) {
+    return 'Download ($size MB)';
+  }
+
+  @override
+  String mapPackUpdate(String size) {
+    return 'Update ($size MB)';
+  }
+
+  @override
+  String get mapPackDelete => 'Delete offline map';
+
+  @override
+  String mapPackSaved(String date) {
+    return 'Saved $date';
+  }
+
+  @override
+  String mapPackMobileData(String size) {
+    return 'You are on mobile data. Download $size MB?';
+  }
+
+  @override
+  String get mapPackFailed => 'Download failed. Your earlier map is unchanged.';
+
+  @override
+  String get mapPackNotSetUp => 'Offline maps are not set up for this server.';
+
+  @override
+  String get mapPackNoShapes => 'Draw the farm on the web map first.';
+
+  @override
+  String get mapPackTooLarge => 'This farm\'s map is too large to download.';
+
+  @override
+  String get mapPackUse => 'Use offline map';
 }

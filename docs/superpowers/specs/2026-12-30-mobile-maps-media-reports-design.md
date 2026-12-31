@@ -81,3 +81,7 @@ The Protomaps pages we read do not specifically discuss copying extracts to phon
 ## Left to the builder
 
 Card layout, icon choice and animation, within the existing `Bumi*` widgets.
+
+## Licence status
+
+Protomaps documentation allows cutting regional extracts with its command line tool and asks users to host their own copy; OpenStreetMap attribution is required and the data is under ODbL. It does not say whether copying extracts to phones is allowed. The owner decided to build the feature and to confirm this before release.

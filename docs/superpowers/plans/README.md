@@ -25,7 +25,6 @@ Checkboxes inside the plans are not reliable: finished plans were never ticked. 
 | [Aquaculture, phases 2 to 4](2026-12-27-aquaculture-next-phases.md) | Phase 1 on `main` (`071`); 0 of 8 in phases 2–4 | all in phases 2–4 (Task 2 absorbed into Slice 2 below) | `076` to `080` | owner's go; task 4 waits for the feeding plan, task 8 for expert figures |
 | [F4–F7 calculations and irrigation planner](2026-12-28-f4-f7-and-irrigation-planner.md) | **approved 28 Dec 2026**; 0 of 8 slices | Slices 1, 2, 3A, 3B, 4A, 4B, 5A, 5B (1 worktree/PR per slice) | `086`+ (next free on `main`) | ready to start Slice 1 on owner trigger |
 | [Field Coach extensions](2026-12-30-field-coach-extensions.md) | slice A (tasks 1 and 2 of 7) | slices B (post-harvest packs) and C (badge sharing) | `115` used; slice C takes the next free one | owner's go; expert review of slice B text |
-| [Mobile maps, media and reports](2026-12-30-mobile-maps-media-reports.md) | slice 1 (tasks 1 and 2 of 10) | slices 2 to 5 | none | owner's go; a phone and a licence check for slice 5 |
 
 ## 2. Plans already built
 
@@ -35,6 +34,7 @@ Code is in `main`; leftovers are in §4.
 - Phone: [phase 2](2026-12-23-mobile-phase2-field-ops.md), [phase 3](2026-12-23-mobile-phase3-core-ops.md), [phase 4](2026-12-23-mobile-phase4-equipment.md), [UI revamp](2026-12-24-mobile-ui-revamp.md)
 - Web: [UI revamp part 1](2026-12-24-web-ui-revamp-part1.md)
 - Sensors: [simulator part 1](2026-12-24-iot-simulator-part1.md), [part 2 screens](2026-12-24-iot-part2-sensor-screens.md), [part 3 GPS](2026-12-25-iot-simulator-part3-gps.md)
+- [Mobile maps, media and reports](2026-12-30-mobile-maps-media-reports.md): offline map waits for a licence check, never run against a real server
 - [Unify ops](2026-12-25-unify-ops-backend.md), [fire watch](2026-12-25-fire-watch.md)
 - [Fertilizer follow-ups](2026-12-26-fertilizer-follow-ups.md): last tests were written but never run
 - [Vaccination part A](2026-12-26-vaccination-part-a.md): never run on a database

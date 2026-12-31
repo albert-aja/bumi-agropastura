@@ -100,6 +100,12 @@ bumi:
       project-id: ${BUMI_FCM_PROJECT:}
       # service account JSON file; keep it on the server only, never in the repository
       credentials-file: ${BUMI_FCM_CREDENTIALS:}
+  map-packs:
+    # Offline phone maps. Blank source = feature off. See docs/ops/offline-map-packs.md.
+    source: ${BUMI_MAP_PACKS_SOURCE:}
+    dir: ${BUMI_MAP_PACKS_DIR:data/map-packs}
+    tool: ${BUMI_MAP_PACKS_TOOL:pmtiles}
+    max-bytes: ${BUMI_MAP_PACKS_MAX_BYTES:104857600}
   attachments:
     # where chunks are staged, and where photos stay when storage is local
     dir: ${BUMI_ATTACHMENTS_DIR:data/attachments}

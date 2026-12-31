@@ -42,4 +42,20 @@ void main() {
     expect(await cached.exists(), isFalse);
     expect(await old.exists(), isFalse);
   });
+
+  test('clearCaches removes map_packs', () async {
+    final dir = await Directory.systemTemp.createTemp('bumi_wipe');
+    addTearDown(() => dir.delete(recursive: true));
+    final db = await LocalDatabase.open(
+      factory: databaseFactoryFfi,
+      pathOverride: p.join(dir.path, 'test.db'),
+    );
+    addTearDown(db.close);
+    final pack = File(p.join(dir.path, 'map_packs', 'a-v1.pmtiles'));
+    await pack.create(recursive: true);
+
+    await db.clearCaches();
+
+    expect(await pack.exists(), isFalse);
+  });
 }

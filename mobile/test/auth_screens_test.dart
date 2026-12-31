@@ -39,7 +39,7 @@ void main() {
       await _open(tester, '/login');
       expect(find.bySemanticsLabel('Bumi Agropastura'), findsOneWidget);
       expect(
-        find.text('Plan the estate. Record the field. Trace every batch.'),
+        find.text('Plan the estate.\nRecord the field.\nTrace every batch.'),
         findsOneWidget,
       );
       expect(find.byType(TextField), findsNWidgets(2));

@@ -30,11 +30,11 @@ List<RouteBase> get _shell => [
 ];
 
 void main() {
-  // Real glyph widths: the test font is far wider than Inter.
+  // Real glyph widths: the test font is far wider than Plus Jakarta Sans.
   setUpAll(() async {
-    final bytes = File('assets/fonts/Inter-Variable.ttf').readAsBytesSync();
+    final bytes = File('assets/fonts/PlusJakartaSans-Variable.ttf').readAsBytesSync();
     await (FontLoader(
-      'Inter',
+      'PlusJakartaSans',
     )..addFont(Future.value(ByteData.view(bytes.buffer)))).load();
   });
 

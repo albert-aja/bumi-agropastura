@@ -995,7 +995,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get loginHeadline =>
-      'Rencanakan kebun. Catat di lapangan. Lacak setiap batch.';
+      'Rencanakan kebun.\nCatat di lapangan.\nLacak setiap batch.';
 
   @override
   String get navMap => 'Peta';
@@ -5332,4 +5332,100 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get reportUnknownForm => 'Formulir tidak dikenal';
+
+  @override
+  String get mapPinsLayer => 'Tugas & peringatan';
+
+  @override
+  String mapPinsWithoutPlace(int count) {
+    return '$count item tidak punya lokasi di peta';
+  }
+
+  @override
+  String get mapPinEmpty => 'Tidak ada yang terbuka di lahan ini sekarang.';
+
+  @override
+  String get deviceHealthTitle => 'Kondisi perangkat';
+
+  @override
+  String get deviceHealthEmpty => 'Belum ada perangkat di kebun ini.';
+
+  @override
+  String get deviceServiceDue => 'Baterai perlu diservis';
+
+  @override
+  String get deviceSilent => 'Tidak mengirim data';
+
+  @override
+  String get deviceReporting => 'Mengirim data';
+
+  @override
+  String get deviceNeverSeen => 'Belum pernah terhubung';
+
+  @override
+  String get deviceSimulated => 'Simulasi';
+
+  @override
+  String deviceBatteryDays(int days) {
+    return 'Sisa sekitar $days hari';
+  }
+
+  @override
+  String get compareFarmsTitle => 'Bandingkan kebun';
+
+  @override
+  String get compareAlertsPer100Ha => 'Peringatan per 100 ha';
+
+  @override
+  String get compareWaterStress => 'Zona kekurangan air';
+
+  @override
+  String get compareSilentSensors => 'Sensor tidak mengirim data';
+
+  @override
+  String get compareCompleteness => 'Kelengkapan data air';
+
+  @override
+  String get compareLoadFailed => 'Perbandingan tidak bisa dimuat.';
+
+  @override
+  String get mapPackTitle => 'Peta offline';
+
+  @override
+  String mapPackDownload(String size) {
+    return 'Unduh ($size MB)';
+  }
+
+  @override
+  String mapPackUpdate(String size) {
+    return 'Perbarui ($size MB)';
+  }
+
+  @override
+  String get mapPackDelete => 'Hapus peta offline';
+
+  @override
+  String mapPackSaved(String date) {
+    return 'Disimpan $date';
+  }
+
+  @override
+  String mapPackMobileData(String size) {
+    return 'Anda memakai data seluler. Unduh $size MB?';
+  }
+
+  @override
+  String get mapPackFailed => 'Unduhan gagal. Peta sebelumnya tidak berubah.';
+
+  @override
+  String get mapPackNotSetUp => 'Peta offline belum disiapkan di server ini.';
+
+  @override
+  String get mapPackNoShapes => 'Gambar kebun di peta web terlebih dahulu.';
+
+  @override
+  String get mapPackTooLarge => 'Peta kebun ini terlalu besar untuk diunduh.';
+
+  @override
+  String get mapPackUse => 'Pakai peta offline';
 }

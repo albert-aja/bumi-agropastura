@@ -22,8 +22,8 @@ abstract final class BumiTheme {
 
   /// Editorial serif headline reserved strictly for Login / Splash hero copy.
   static TextStyle editorialHeadline(BuildContext context) => TextStyle(
-    fontFamily: 'Georgia',
-    fontFamilyFallback: ['Noto Serif', 'Times New Roman', 'serif'],
+    fontFamily: 'Fraunces',
+    fontFamilyFallback: ['Georgia', 'Noto Serif', 'Times New Roman', 'serif'],
     fontSize: 30,
     fontWeight: FontWeight.w600,
     height: 1.15,
@@ -62,7 +62,7 @@ abstract final class BumiTheme {
       useMaterial3: true,
       colorScheme: scheme,
       extensions: [c],
-      fontFamily: 'Inter',
+      fontFamily: 'PlusJakartaSans',
     );
 
     TextStyle? tabular(TextStyle? s, {FontWeight? weight, Color? color}) =>
@@ -106,7 +106,7 @@ abstract final class BumiTheme {
 
     const buttonSize = Size(64, 52);
     const buttonText = TextStyle(
-      fontFamily: 'Inter',
+      fontFamily: 'PlusJakartaSans',
       fontSize: 15,
       fontWeight: FontWeight.w600,
       fontFeatures: tabularFigures,

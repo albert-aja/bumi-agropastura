@@ -89,6 +89,19 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
   Future<List<Map<String, Object?>>> workOrders(String farmId) =>
       _list('/farms/$farmId/work-orders');
 
+  Future<List<Map<String, Object?>>> deviceHealth(String farmId) =>
+      _list('/farms/$farmId/devices/health');
+
+  /// Every farm this person can open, each row stamped with the day it describes.
+  Future<List<Map<String, Object?>>> farmsBenchmark() async {
+    final res = await _dio.get<Map<String, dynamic>>('/farms/benchmark');
+    final asOf = res.data?['asOfDate'];
+    return [
+      for (final row in res.data?['farms'] as List<dynamic>? ?? const [])
+        {...Map<String, Object?>.from(row as Map), 'id': row['farmId'], 'asOfDate': asOf},
+    ];
+  }
+
   Future<List<Map<String, Object?>>> reportTemplates(String farmId) =>
       _list('/farms/$farmId/report-templates');
 
@@ -189,6 +202,24 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
       options: Options(responseType: ResponseType.bytes),
     );
     return res.data ?? const [];
+  }
+
+  /// The server may cut the file on this request, so it gets longer than usual.
+  Future<Map<String, Object?>> mapPack(String farmId) async {
+    final res = await _dio.get<Map<String, dynamic>>(
+      '/farms/$farmId/map-pack',
+      options: Options(receiveTimeout: const Duration(seconds: 75)),
+    );
+    return Map<String, Object?>.from(res.data!);
+  }
+
+  Future<Stream<List<int>>> mapPackContent(String farmId, String version, CancelToken? cancel) async {
+    final res = await _dio.get<ResponseBody>(
+      '/farms/$farmId/map-pack/$version/content',
+      options: Options(responseType: ResponseType.stream),
+      cancelToken: cancel,
+    );
+    return res.data!.stream;
   }
 
   Future<List<Map<String, Object?>>> equipment(String farmId) =>

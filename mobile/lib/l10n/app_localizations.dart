@@ -9616,6 +9616,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unknown form'**
   String get reportUnknownForm;
+
+  /// No description provided for @mapPinsLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks & alerts'**
+  String get mapPinsLayer;
+
+  /// No description provided for @mapPinsWithoutPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} item(s) have no place on the map'**
+  String mapPinsWithoutPlace(int count);
+
+  /// No description provided for @mapPinEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is open on this field now.'**
+  String get mapPinEmpty;
+
+  /// No description provided for @deviceHealthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Device health'**
+  String get deviceHealthTitle;
+
+  /// No description provided for @deviceHealthEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No devices on this farm.'**
+  String get deviceHealthEmpty;
+
+  /// No description provided for @deviceServiceDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery service due'**
+  String get deviceServiceDue;
+
+  /// No description provided for @deviceSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'Not reporting'**
+  String get deviceSilent;
+
+  /// No description provided for @deviceReporting.
+  ///
+  /// In en, this message translates to:
+  /// **'Reporting'**
+  String get deviceReporting;
+
+  /// No description provided for @deviceNeverSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Never seen'**
+  String get deviceNeverSeen;
+
+  /// No description provided for @deviceSimulated.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulated'**
+  String get deviceSimulated;
+
+  /// No description provided for @deviceBatteryDays.
+  ///
+  /// In en, this message translates to:
+  /// **'About {days} days left'**
+  String deviceBatteryDays(int days);
+
+  /// No description provided for @compareFarmsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare farms'**
+  String get compareFarmsTitle;
+
+  /// No description provided for @compareAlertsPer100Ha.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts per 100 ha'**
+  String get compareAlertsPer100Ha;
+
+  /// No description provided for @compareWaterStress.
+  ///
+  /// In en, this message translates to:
+  /// **'Zones short of water'**
+  String get compareWaterStress;
+
+  /// No description provided for @compareSilentSensors.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensors not reporting'**
+  String get compareSilentSensors;
+
+  /// No description provided for @compareCompleteness.
+  ///
+  /// In en, this message translates to:
+  /// **'Water data complete'**
+  String get compareCompleteness;
+
+  /// No description provided for @compareLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the comparison.'**
+  String get compareLoadFailed;
+
+  /// No description provided for @mapPackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline map'**
+  String get mapPackTitle;
+
+  /// No description provided for @mapPackDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download ({size} MB)'**
+  String mapPackDownload(String size);
+
+  /// No description provided for @mapPackUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update ({size} MB)'**
+  String mapPackUpdate(String size);
+
+  /// No description provided for @mapPackDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete offline map'**
+  String get mapPackDelete;
+
+  /// No description provided for @mapPackSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {date}'**
+  String mapPackSaved(String date);
+
+  /// No description provided for @mapPackMobileData.
+  ///
+  /// In en, this message translates to:
+  /// **'You are on mobile data. Download {size} MB?'**
+  String mapPackMobileData(String size);
+
+  /// No description provided for @mapPackFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Download failed. Your earlier map is unchanged.'**
+  String get mapPackFailed;
+
+  /// No description provided for @mapPackNotSetUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline maps are not set up for this server.'**
+  String get mapPackNotSetUp;
+
+  /// No description provided for @mapPackNoShapes.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw the farm on the web map first.'**
+  String get mapPackNoShapes;
+
+  /// No description provided for @mapPackTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This farm\'s map is too large to download.'**
+  String get mapPackTooLarge;
+
+  /// No description provided for @mapPackUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use offline map'**
+  String get mapPackUse;
 }
 
 class _AppLocalizationsDelegate

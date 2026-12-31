@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -99,8 +100,20 @@ class _SensorsScreenState extends ConsumerState<SensorsScreen> with WidgetsBindi
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final farm = ref.watch(sessionControllerProvider.select((s) => s.activeFarm));
+    final devices = farm != null && farm.isModuleEnabled('water_iot') && farm.hasScope('sensors');
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.sensorsTitle)),
+      appBar: AppBar(
+        title: Text(l10n.sensorsTitle),
+        actions: [
+          if (devices)
+            IconButton(
+              tooltip: l10n.deviceHealthTitle,
+              icon: const Icon(Icons.router_outlined),
+              onPressed: () => context.push('/sensors/devices'),
+            ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(

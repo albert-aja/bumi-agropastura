@@ -821,6 +821,9 @@ class LocalDatabase {
     );
   }
 
+  /// The folder the database is in; downloaded files sit beside it.
+  String get directory => p.dirname(_db.path);
+
   /// Drops what was downloaded. Queued records, photos and open patrols stay for their owner.
   Future<void> clearCaches() async {
     await _db.transaction((txn) async {
@@ -839,8 +842,8 @@ class LocalDatabase {
     // Next to the database file, so the folder follows the factory that opened it.
     if (_db.path == inMemoryDatabasePath) return;
     // trip_photos is where an older version of the app kept them
-    for (final name in ['attachment_cache', 'trip_photos']) {
-      final dir = Directory(p.join(p.dirname(_db.path), name));
+    for (final name in ['attachment_cache', 'trip_photos', 'map_packs']) {
+      final dir = Directory(p.join(directory, name));
       if (await dir.exists()) await dir.delete(recursive: true);
     }
   }
