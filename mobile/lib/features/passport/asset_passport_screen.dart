@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
@@ -85,16 +86,34 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
     final hit = switch (norm) {
       'zone' => find(work.zones),
       'herd' => find(work.groups),
+      'animal' => find(work.animals),
       _ => null,
     };
-    if (hit == null) return null;
+    final cachedCare = work.careCases
+        .where((c) =>
+            (norm == 'animal' && c['animalId'] == widget.assetId) ||
+            (norm == 'herd' && c['groupId'] == widget.assetId))
+        .map((c) => {
+              'caseId': c['id'],
+              'conditionName': c['conditionName'],
+              'severity': c['severity'],
+              'status': c['status'],
+              'isolationRequired': c['isolationRequired'],
+              'careInstructions': c['careInstructions'],
+              'openedOn': c['openedOn'],
+              'withdrawalUntilDate': c['withdrawalUntilDate'],
+              'workOrderId': c['workOrderId'],
+              'workOrderStatus': c['workOrderStatus'],
+            })
+        .toList();
+    if (hit == null && cachedCare.isEmpty) return null;
     return {
       'assetType': norm,
       'assetId': widget.assetId,
-      'code': hit['code'],
-      'name': hit['name'],
+      'code': hit?['code'] ?? hit?['tag'],
+      'name': hit?['name'] ?? hit?['tag'],
       'status': 'active',
-      'activeProfileName': hit['species'] ?? hit['cropCode'],
+      'activeProfileName': hit?['species'] ?? hit?['cropCode'],
       'isPlaceholder': false,
       'farmLocalTime': '',
       'lineage': const <dynamic>[],
@@ -103,6 +122,7 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
       'activeHolds': const <dynamic>[],
       'costRollup': null,
       'linkedLots': const <dynamic>[],
+      'activeCareCases': cachedCare,
     };
   }
 
@@ -161,6 +181,7 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
   ) {
     final colors = context.colors;
     final holds = (data['activeHolds'] as List?) ?? const [];
+    final careCases = (data['activeCareCases'] as List?) ?? const [];
     final curve = (data['growthCurve'] as List?) ?? const [];
     final lots = (data['linkedLots'] as List?) ?? const [];
     final events = (data['recentEvents'] as List?) ?? const [];
@@ -190,6 +211,10 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
               ],
             ),
           ),
+          const SizedBox(height: 12),
+        ],
+        if (careCases.isNotEmpty) ...[
+          _ActiveCareBanner(careCases: careCases),
           const SizedBox(height: 12),
         ],
         // 1. Header & hold status
@@ -505,6 +530,169 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
               fontFeatures: _tabular,
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// High-contrast read-only care banner displayed when an animal/herd has active care plans.
+class _ActiveCareBanner extends StatelessWidget {
+  const _ActiveCareBanner({required this.careCases});
+
+  final List<dynamic> careCases;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final colors = context.colors;
+    final hasCritical = careCases.any(
+      (c) => c is Map && c['severity'] == 'critical',
+    );
+    final accent = hasCritical ? colors.critical : colors.warningDark;
+    final tint = hasCritical ? colors.criticalTint : colors.warningTint;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: tint,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: accent, width: 2),
+      ),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.warning_amber_rounded, color: accent, size: 22),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  l10n.passportCareBanner,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: accent,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            l10n.passportCareLabel,
+            style: TextStyle(fontSize: 12, color: colors.muted),
+          ),
+          const SizedBox(height: 10),
+          for (final raw in careCases)
+            if (raw is Map) ...[
+              _CareBannerItem(item: raw, l10n: l10n),
+              const SizedBox(height: 8),
+            ],
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: () => context.push('/care-guide'),
+              icon: const Icon(Icons.menu_book_outlined, size: 18),
+              label: Text(l10n.passportCareGuideCta),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CareBannerItem extends StatelessWidget {
+  const _CareBannerItem({required this.item, required this.l10n});
+
+  final Map<dynamic, dynamic> item;
+  final AppLocalizations l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final condition = (item['conditionName'] as String?) ?? '—';
+    final severity = (item['severity'] as String?) ?? 'mild';
+    final status = (item['status'] as String?) ?? 'active';
+    final isolation = item['isolationRequired'] == true;
+    final instructions = (item['careInstructions'] as String?) ?? '—';
+    final openedOn = item['openedOn'] as String?;
+    final withdrawalUntil = item['withdrawalUntilDate'] as String?;
+    final workOrderId = item['workOrderId'] as String?;
+    final (sevLabel, sevTone) = switch (severity) {
+      'critical' => (l10n.needsCareSeverityCritical, Tone.critical),
+      'moderate' => (l10n.needsCareSeverityModerate, Tone.warning),
+      _ => (l10n.needsCareSeverityMild, Tone.neutral),
+    };
+    final statusLabel = status == 'recovering'
+        ? l10n.needsCareStatusRecovering
+        : l10n.needsCareStatusActive;
+
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                condition,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: colors.text,
+                ),
+              ),
+              BumiStatusBadge(label: sevLabel, tone: sevTone),
+              BumiStatusBadge(label: statusLabel, tone: Tone.info),
+            ],
+          ),
+          if (isolation || withdrawalUntil != null || openedOn != null) ...[
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                if (isolation)
+                  BumiStatusBadge(
+                    label: l10n.needsCareIsolation,
+                    tone: Tone.critical,
+                  ),
+                if (withdrawalUntil != null && withdrawalUntil.isNotEmpty)
+                  BumiStatusBadge(
+                    label: l10n.needsCareWithdrawalUntil(withdrawalUntil),
+                    tone: Tone.warning,
+                  ),
+                if (openedOn != null && openedOn.isNotEmpty)
+                  Text(
+                    l10n.passportCareOpenedOn(openedOn),
+                    style: TextStyle(fontSize: 12, color: colors.muted),
+                  ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 8),
+          Text(
+            instructions,
+            style: TextStyle(fontSize: 14, color: colors.text, height: 1.35),
+          ),
+          if (workOrderId != null && workOrderId.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () => context.push('/work/$workOrderId'),
+              icon: const Icon(Icons.assignment_outlined, size: 18),
+              label: Text(l10n.passportCareOpenWorkOrder),
+            ),
+          ],
         ],
       ),
     );

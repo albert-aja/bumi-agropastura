@@ -5428,4 +5428,51 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get mapPackUse => 'Pakai peta offline';
+
+  @override
+  String get needsCareTodayTitle => 'Perlu Perawatan Hari Ini';
+
+  @override
+  String get needsCareTodayPlanLabel =>
+      'Rencana Perawatan Dokter Hewan / Supervisor';
+
+  @override
+  String get needsCareIsolation => 'Perlu isolasi';
+
+  @override
+  String needsCareWithdrawalUntil(String date) {
+    return 'Masa henti s/d $date';
+  }
+
+  @override
+  String get needsCareSeverityMild => 'Ringan';
+
+  @override
+  String get needsCareSeverityModerate => 'Sedang';
+
+  @override
+  String get needsCareSeverityCritical => 'Kritis';
+
+  @override
+  String get needsCareStatusActive => 'Aktif';
+
+  @override
+  String get needsCareStatusRecovering => 'Pemulihan';
+
+  @override
+  String get passportCareBanner => 'Dalam Perawatan / Sakit';
+
+  @override
+  String get passportCareLabel => 'Rencana Perawatan Dokter Hewan / Supervisor';
+
+  @override
+  String get passportCareOpenWorkOrder => 'Buka Perintah Kerja Perawatan';
+
+  @override
+  String get passportCareGuideCta => 'Panduan Perawatan Umum';
+
+  @override
+  String passportCareOpenedOn(String date) {
+    return 'Dibuka $date';
+  }
 }

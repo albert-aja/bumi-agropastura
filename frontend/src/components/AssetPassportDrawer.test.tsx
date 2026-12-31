@@ -52,6 +52,34 @@ describe('AssetPassportBody', () => {
     expect(html).toContain('Herbicide A')
   })
 
+  it('renders active care plan banner and vet instructions when activeCareCases is non-empty', () => {
+    const withCare: AssetPassport = {
+      ...basePassport,
+      assetType: 'animal',
+      code: 'TAG-CARE-01',
+      activeCareCases: [
+        {
+          caseId: '00000000-0000-0000-0000-000000000011',
+          conditionName: 'Mastitis',
+          severity: 'critical',
+          status: 'active',
+          isolationRequired: true,
+          careInstructions: 'Apply vet ointment twice daily.',
+          openedOn: '2026-12-29',
+          withdrawalUntilDate: '2027-01-05',
+          workOrderId: null,
+          workOrderStatus: null,
+        },
+      ],
+    }
+    const html = renderToStaticMarkup(<AssetPassportBody passport={withCare} locale="en" />)
+    expect(html).toContain('Active Care Plan')
+    expect(html).toContain('Under Care / Sick')
+    expect(html).toContain('Mastitis')
+    expect(html).toContain('Isolation required')
+    expect(html).toContain('Apply vet ointment twice daily.')
+  })
+
   it('renders cost rollup and trace button when costRollup is present', () => {
     const withCost: AssetPassport = {
       ...basePassport,

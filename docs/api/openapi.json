@@ -7331,6 +7331,153 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/health/care-cases" : {
+      "get" : {
+        "tags" : [ "health-controller" ],
+        "operationId" : "listCareCases",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "animalId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "groupId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CareCaseDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "health-controller" ],
+        "operationId" : "createCareCase",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CareCaseCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CareCaseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/health/care-cases/{caseId}/events" : {
+      "post" : {
+        "tags" : [ "health-controller" ],
+        "operationId" : "appendCareCaseEvent",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "caseId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CareCaseEventRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CareCaseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/harvest/settlements" : {
       "get" : {
         "tags" : [ "harvest-enhancement-controller" ],
@@ -28821,6 +28968,223 @@
           }
         }
       },
+      "CareCaseCreateRequest" : {
+        "required" : [ "careInstructions", "conditionName", "severity" ],
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "animalId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "groupId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "conditionName" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "severity" : {
+            "pattern" : "mild|moderate|critical",
+            "type" : "string"
+          },
+          "careInstructions" : {
+            "maxLength" : 4000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "isolationRequired" : {
+            "type" : "boolean"
+          },
+          "vetVisitId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quarantineHoldId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "openedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "createWorkOrder" : {
+            "type" : "boolean"
+          },
+          "assignedTo" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "checklistItems" : {
+            "maxItems" : 30,
+            "minItems" : 0,
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CareChecklistStepRequest"
+            }
+          }
+        }
+      },
+      "CareChecklistStepRequest" : {
+        "required" : [ "label" ],
+        "type" : "object",
+        "properties" : {
+          "label" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "required" : {
+            "type" : "boolean"
+          },
+          "watchOut" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "CareCaseDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "animalId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "animalTag" : {
+            "type" : "string"
+          },
+          "groupId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "groupCode" : {
+            "type" : "string"
+          },
+          "groupName" : {
+            "type" : "string"
+          },
+          "penName" : {
+            "type" : "string"
+          },
+          "conditionName" : {
+            "type" : "string"
+          },
+          "severity" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "careInstructions" : {
+            "type" : "string"
+          },
+          "isolationRequired" : {
+            "type" : "boolean"
+          },
+          "quarantineActive" : {
+            "type" : "boolean"
+          },
+          "withdrawalUntilDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "vetVisitId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quarantineHoldId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "workOrderId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "workOrderStatus" : {
+            "type" : "string"
+          },
+          "openedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "openedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "latestNote" : {
+            "type" : "string"
+          },
+          "lastRecordedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "CareCaseEventRequest" : {
+        "required" : [ "status" ],
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "pattern" : "active|recovering|cleared|deceased",
+            "type" : "string"
+          },
+          "note" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "updatedInstructions" : {
+            "maxLength" : 4000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "createWorkOrder" : {
+            "type" : "boolean"
+          },
+          "assignedTo" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "dueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "checklistItems" : {
+            "maxItems" : 30,
+            "minItems" : 0,
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CareChecklistStepRequest"
+            }
+          }
+        }
+      },
       "SettlementMatchRequest" : {
         "required" : [ "bankReference", "millTicketId", "receivedIdr", "settledOn" ],
         "type" : "object",
@@ -37900,6 +38264,51 @@
             "items" : {
               "$ref" : "#/components/schemas/PassportLotDto"
             }
+          },
+          "activeCareCases" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PassportCareCaseSummaryDto"
+            }
+          }
+        }
+      },
+      "PassportCareCaseSummaryDto" : {
+        "type" : "object",
+        "properties" : {
+          "caseId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "conditionName" : {
+            "type" : "string"
+          },
+          "severity" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "isolationRequired" : {
+            "type" : "boolean"
+          },
+          "careInstructions" : {
+            "type" : "string"
+          },
+          "openedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "withdrawalUntilDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "workOrderId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "workOrderStatus" : {
+            "type" : "string"
           }
         }
       },

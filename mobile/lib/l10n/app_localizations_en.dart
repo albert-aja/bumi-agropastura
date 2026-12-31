@@ -5395,4 +5395,50 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mapPackUse => 'Use offline map';
+
+  @override
+  String get needsCareTodayTitle => 'Needs Care Today';
+
+  @override
+  String get needsCareTodayPlanLabel => 'Vet / Supervisor Care Plan';
+
+  @override
+  String get needsCareIsolation => 'Isolation required';
+
+  @override
+  String needsCareWithdrawalUntil(String date) {
+    return 'Withdrawal hold until $date';
+  }
+
+  @override
+  String get needsCareSeverityMild => 'Mild';
+
+  @override
+  String get needsCareSeverityModerate => 'Moderate';
+
+  @override
+  String get needsCareSeverityCritical => 'Critical';
+
+  @override
+  String get needsCareStatusActive => 'Active';
+
+  @override
+  String get needsCareStatusRecovering => 'Recovering';
+
+  @override
+  String get passportCareBanner => 'Under Care / Sick';
+
+  @override
+  String get passportCareLabel => 'Vet / Supervisor Care Plan';
+
+  @override
+  String get passportCareOpenWorkOrder => 'Open Care Work Order';
+
+  @override
+  String get passportCareGuideCta => 'General Care Guide';
+
+  @override
+  String passportCareOpenedOn(String date) {
+    return 'Opened $date';
+  }
 }

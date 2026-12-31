@@ -106,6 +106,7 @@ class FieldWorkState {
     this.activePatrol,
     this.waterAdvice = const [],
     this.herdFed = const [],
+    this.careCases = const [],
     this.sent = const [],
   });
 
@@ -114,6 +115,9 @@ class FieldWorkState {
 
   /// Herds the server showed a feeding for on the day in `date`.
   final List<Map<String, Object?>> herdFed;
+
+  /// Active/recovering sick animal care plans cached for offline Home & Passport access.
+  final List<Map<String, Object?>> careCases;
 
   /// This person's mutations the server accepted in the last two days.
   final List<SyncRecord> sent;
@@ -282,6 +286,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     final patrol = await db.readDocs(farm.id, _patrolKind);
     final waterAdvice = await db.readDocs(farm.id, 'water_advice');
     final herdFed = await db.readDocs(farm.id, 'herd_fed');
+    final careCases = await db.readDocs(farm.id, 'care_case');
     final sent = await db.syncedRecords(
       since: DateTime.now().subtract(const Duration(days: 2)),
     );
@@ -315,6 +320,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       activePatrol: patrol.firstOrNull,
       waterAdvice: waterAdvice,
       herdFed: herdFed,
+      careCases: careCases,
       sent: sent,
     );
   }
@@ -462,6 +468,15 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
             await api.animalGroups(farm.id),
           );
           await db.cacheDocs(farm.id, 'animal', await api.animals(farm.id));
+          try {
+            await db.cacheDocs(
+              farm.id,
+              'care_case',
+              await api.fetchCareCases(farm.id),
+            );
+          } catch (_) {
+            // an older server has no care-cases endpoint: keep cached list
+          }
           try {
             final today = farmLocalDate(DateTime.now(), farm.timezone);
             final fed = <Map<String, Object?>>[];

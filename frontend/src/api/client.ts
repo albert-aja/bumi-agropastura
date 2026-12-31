@@ -628,6 +628,18 @@ export const api = {
     post<VetVisit>(`/farms/${farmId}/health/vet-visits`, body, { 'Idempotency-Key': key }),
   healthAuditPack: (farmId: string, from: string, to: string) =>
     request<AuditEvidencePack>(`/farms/${farmId}/health/audit-pack?from=${from}&to=${to}`),
+  careCases: (farmId: string, params: { status?: string; animalId?: string; groupId?: string } = {}) => {
+    const q = new URLSearchParams()
+    if (params.status) q.set('status', params.status)
+    if (params.animalId) q.set('animalId', params.animalId)
+    if (params.groupId) q.set('groupId', params.groupId)
+    const suffix = q.toString() ? `?${q}` : ''
+    return request<import('../types/api').CareCase[]>(`/farms/${farmId}/health/care-cases${suffix}`)
+  },
+  createCareCase: (farmId: string, body: unknown, key: string) =>
+    post<import('../types/api').CareCase>(`/farms/${farmId}/health/care-cases`, body, { 'Idempotency-Key': key }),
+  appendCareCaseEvent: (farmId: string, caseId: string, body: unknown, key: string) =>
+    post<import('../types/api').CareCase>(`/farms/${farmId}/health/care-cases/${caseId}/events`, body, { 'Idempotency-Key': key }),
   plantationStands: (farmId: string) => request<PlantationStand[]>(`/farms/${farmId}/plantation/stands`),
   createPlantationStand: (farmId: string, body: unknown, key: string) =>
     post<PlantationStand>(`/farms/${farmId}/plantation/stands`, body, { 'Idempotency-Key': key }),

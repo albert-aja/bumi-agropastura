@@ -1,6 +1,7 @@
 package com.bumi.agropastura.health;
 
 import com.bumi.agropastura.entity.Farm;
+import com.bumi.agropastura.health.CareCaseDtos.*;
 import com.bumi.agropastura.health.HealthDtos.*;
 import com.bumi.agropastura.mapper.FarmMapper;
 import com.bumi.agropastura.security.FarmAccessGuard;
@@ -26,11 +27,13 @@ import java.util.UUID;
 public class HealthController {
 
     private static final String HEALTH_BIOSECURITY = "health_biosecurity";
+    private static final String LIVESTOCK = "livestock";
 
     private final FarmAccessGuard guard;
     private final FarmMapper farms;
     private final ModuleConfigService modules;
     private final HealthService health;
+    private final CareCaseService careCases;
     private final IdempotencyService idempotency;
 
     private Role requireHealth(UUID user, UUID farmId, Role min, String... scopes) {
@@ -38,6 +41,14 @@ public class HealthController {
         Farm farm = farms.selectById(farmId);
         if (farm == null) throw new AccessDeniedException("access denied");
         modules.requireEnabled(farm.getOrganizationId(), HEALTH_BIOSECURITY);
+        return role;
+    }
+
+    private Role requireLivestockCare(UUID user, UUID farmId, Role min) {
+        Role role = guard.requireAnyScope(user, farmId, min, "livestock");
+        Farm farm = farms.selectById(farmId);
+        if (farm == null) throw new AccessDeniedException("access denied");
+        modules.requireEnabled(farm.getOrganizationId(), LIVESTOCK);
         return role;
     }
 
@@ -98,5 +109,40 @@ public class HealthController {
         requireHealth(FarmAccessGuard.userId(auth), farmId, Role.MANAGER,
                 "compliance", "crop", "livestock");
         return health.auditPack(farmId, from, to);
+    }
+
+    @GetMapping("/care-cases")
+    public List<CareCaseDto> listCareCases(
+            Authentication auth, @PathVariable UUID farmId,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) UUID animalId,
+            @RequestParam(required = false) UUID groupId) {
+        requireLivestockCare(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        return careCases.list(farmId, status, animalId, groupId);
+    }
+
+    @PostMapping("/care-cases")
+    @ResponseStatus(HttpStatus.CREATED)
+    public CareCaseDto createCareCase(
+            Authentication auth, @PathVariable UUID farmId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key,
+            @Valid @RequestBody CareCaseCreateRequest req) {
+        UUID user = FarmAccessGuard.userId(auth);
+        requireLivestockCare(user, farmId, Role.SUPERVISOR);
+        return idempotency.executeAtomic(farmId, user, "POST /health/care-cases", key, req, 201,
+                () -> careCases.create(farmId, req, user), CareCaseDto.class);
+    }
+
+    @PostMapping("/care-cases/{caseId}/events")
+    @ResponseStatus(HttpStatus.CREATED)
+    public CareCaseDto appendCareCaseEvent(
+            Authentication auth, @PathVariable UUID farmId,
+            @PathVariable UUID caseId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key,
+            @Valid @RequestBody CareCaseEventRequest req) {
+        UUID user = FarmAccessGuard.userId(auth);
+        requireLivestockCare(user, farmId, Role.SUPERVISOR);
+        return idempotency.executeAtomic(farmId, user, "POST /health/care-cases/" + caseId + "/events", key, req, 201,
+                () -> careCases.appendEvent(farmId, caseId, req, user), CareCaseDto.class);
     }
 }

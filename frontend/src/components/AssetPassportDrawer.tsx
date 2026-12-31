@@ -53,6 +53,7 @@ export function AssetPassportBody({
   locale: Locale
 }) {
   const holdCount = passport.activeHolds.length
+  const careCases = passport.activeCareCases ?? []
   const curve = passport.growthCurve
   const latestPoint = curve.length > 0 ? curve[curve.length - 1] : null
 
@@ -98,6 +99,50 @@ export function AssetPassportBody({
           {passport.farmLocalTime ? passport.farmLocalTime.slice(0, 16).replace('T', ' ') : '—'}
         </span>
       </div>
+
+      {careCases.length > 0 && (
+        <Card className="border-danger">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h4 className="m-0 flex items-center gap-1.5">
+              <AlertTriangle size={15} aria-hidden />
+              {t(locale, 'passport.careTitle')}
+            </h4>
+            <Badge tone={careCases.some((c) => c.severity === 'critical') ? 'CRITICAL' : 'WARNING'}>
+              {t(locale, 'passport.careBanner')}
+            </Badge>
+          </div>
+          <p className="text-xs muted mt-0 mb-2">{t(locale, 'passport.careLabel')}</p>
+          <div className="flex flex-col gap-3">
+            {careCases.map((c) => (
+              <div key={c.caseId} className="rounded-[10px] border border-line p-2.5 flex flex-col gap-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <strong>{c.conditionName}</strong>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge tone={c.severity === 'critical' ? 'CRITICAL' : c.severity === 'moderate' ? 'WARNING' : 'neutral'}>
+                      {t(locale, `careCases.severity.${c.severity}` as TranslationKey)}
+                    </Badge>
+                    <Badge tone={c.status === 'recovering' ? 'OK' : 'WARNING'}>
+                      {t(locale, `careCases.status.${c.status}` as TranslationKey)}
+                    </Badge>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-xs muted tabular-nums">
+                  <span>{t(locale, 'passport.careOpened', { date: fmtDate(c.openedOn, locale) })}</span>
+                  {c.isolationRequired && (
+                    <Badge tone="CRITICAL">{t(locale, 'passport.careIsolation')}</Badge>
+                  )}
+                  {c.withdrawalUntilDate && (
+                    <Badge tone="WARNING">
+                      {t(locale, 'passport.careWithdrawal', { date: fmtDate(c.withdrawalUntilDate, locale) })}
+                    </Badge>
+                  )}
+                </div>
+                <p className="m-0 text-sm whitespace-pre-wrap">{c.careInstructions}</p>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
 
       {holdCount > 0 && (
         <Notice tone="error">

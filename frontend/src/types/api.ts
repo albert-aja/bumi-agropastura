@@ -5463,6 +5463,55 @@ export interface PassportLot {
   createdAt: string | null
 }
 
+export interface PassportCareCaseSummary {
+  caseId: string
+  conditionName: string
+  severity: 'mild' | 'moderate' | 'critical' | string
+  status: 'active' | 'recovering' | 'cleared' | 'deceased' | string
+  isolationRequired: boolean
+  careInstructions: string
+  openedOn: string
+  withdrawalUntilDate: string | null
+  workOrderId: string | null
+  workOrderStatus: string | null
+}
+
+export type CareCaseSeverity = 'mild' | 'moderate' | 'critical'
+export type CareCaseStatus = 'active' | 'recovering' | 'cleared' | 'deceased'
+
+export interface CareCase {
+  id: string
+  farmId: string
+  animalId: string | null
+  animalTag: string | null
+  groupId: string | null
+  groupCode: string | null
+  groupName: string | null
+  penName: string | null
+  conditionName: string
+  severity: CareCaseSeverity
+  status: CareCaseStatus
+  careInstructions: string
+  isolationRequired: boolean
+  quarantineActive: boolean
+  withdrawalUntilDate: string | null
+  vetVisitId: string | null
+  quarantineHoldId: string | null
+  workOrderId: string | null
+  workOrderStatus: string | null
+  openedOn: string
+  openedBy: string
+  latestNote: string | null
+  lastRecordedAt: string
+  createdAt: string
+}
+
+export interface CareChecklistStepInput {
+  label: string
+  required?: boolean
+  watchOut?: string
+}
+
 export interface AssetPassport {
   assetType: PassportAssetType
   assetId: string
@@ -5479,6 +5528,7 @@ export interface AssetPassport {
   activeHolds: PassportHold[]
   costRollup: PassportCostRollup | null
   linkedLots: PassportLot[]
+  activeCareCases?: PassportCareCaseSummary[]
 }
 
 export interface DrillBadge {

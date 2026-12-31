@@ -185,3 +185,107 @@ class StillMissingSection extends StatelessWidget {
     );
   }
 }
+
+/// Compact read-only Home card listing active/recovering sick animal care plans.
+/// Tapping a row opens the animal or herd Asset Passport directly.
+class NeedsCareTodaySection extends StatelessWidget {
+  const NeedsCareTodaySection({super.key, required this.careCases});
+
+  final List<Map<String, Object?>> careCases;
+
+  @override
+  Widget build(BuildContext context) {
+    if (careCases.isEmpty) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context)!;
+    final colors = context.colors;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(l10n.needsCareTodayTitle),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.needsCareTodayPlanLabel,
+                style: TextStyle(fontSize: 12, color: colors.muted),
+              ),
+              const SizedBox(height: 6),
+              for (final c in careCases) ...[
+                _CareCaseRow(careCase: c, l10n: l10n),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CareCaseRow extends StatelessWidget {
+  const _CareCaseRow({required this.careCase, required this.l10n});
+
+  final Map<String, Object?> careCase;
+  final AppLocalizations l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final animalId = careCase['animalId'] as String?;
+    final groupId = careCase['groupId'] as String?;
+    final tag = careCase['animalTag'] as String?;
+    final groupCode = careCase['groupCode'] as String?;
+    final penName = careCase['penName'] as String?;
+    final condition = (careCase['conditionName'] as String?) ?? '—';
+    final severity = (careCase['severity'] as String?) ?? 'mild';
+    final isolation = careCase['isolationRequired'] == true;
+    final withdrawalUntil = careCase['withdrawalUntilDate'] as String?;
+
+    final title = tag ?? groupCode ?? '—';
+    final subtitleParts = <String>[
+      condition,
+      if (penName != null && penName.isNotEmpty) penName,
+      if (isolation) l10n.needsCareIsolation,
+      if (withdrawalUntil != null && withdrawalUntil.isNotEmpty)
+        l10n.needsCareWithdrawalUntil(withdrawalUntil),
+    ];
+    final (sevLabel, sevTone) = switch (severity) {
+      'critical' => (l10n.needsCareSeverityCritical, Tone.critical),
+      'moderate' => (l10n.needsCareSeverityModerate, Tone.warning),
+      _ => (l10n.needsCareSeverityMild, Tone.neutral),
+    };
+    final targetRoute = animalId != null && animalId.isNotEmpty
+        ? '/passport/animal/$animalId'
+        : (groupId != null && groupId.isNotEmpty ? '/passport/herd/$groupId' : null);
+
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      minTileHeight: 48,
+      leading: Icon(
+        Icons.medical_services_outlined,
+        color: severity == 'critical' ? colors.critical : colors.warningDark,
+      ),
+      title: Row(
+        children: [
+          Flexible(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 8),
+          StatusChip(label: sevLabel, tone: sevTone),
+        ],
+      ),
+      subtitle: Text(
+        subtitleParts.join(' · '),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: targetRoute != null ? const Icon(Icons.chevron_right) : null,
+      onTap: targetRoute != null ? () => context.push(targetRoute) : null,
+    );
+  }
+}

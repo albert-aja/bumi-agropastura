@@ -26,7 +26,8 @@ public final class PassportDtos {
             List<PassportCurvePointDto> growthCurve,
             List<PassportHoldDto> activeHolds,
             PassportCostRollupDto costRollup,
-            List<PassportLotDto> linkedLots) {}
+            List<PassportLotDto> linkedLots,
+            List<PassportCareCaseSummaryDto> activeCareCases) {}
 
     public record PassportLineageNodeDto(
             String nodeType,
@@ -70,5 +71,17 @@ public final class PassportDtos {
             BigDecimal quantity,
             String uomCode,
             Instant createdAt) {}
+
+    public record PassportCareCaseSummaryDto(
+            UUID caseId,
+            String conditionName,
+            String severity,
+            String status,
+            boolean isolationRequired,
+            String careInstructions,
+            LocalDate openedOn,
+            LocalDate withdrawalUntilDate,
+            UUID workOrderId,
+            String workOrderStatus) {}
 }
 
