@@ -14,7 +14,7 @@ import type {
   PieceRate,
   ZoneSummary,
 } from '../types/api'
-import { Button, Card, EmptyState, Notice, SegmentedTabs, TableCard, useConfirm } from './ui'
+import { Badge, Button, Card, EmptyState, Notice, SegmentedTabs, TableCard, useConfirm } from './ui'
 
 export type CrewsTab = 'roster' | 'attendance' | 'piece' | 'earnings'
 
@@ -46,6 +46,7 @@ export function CrewsView({
   onExportCsv,
   onAddCrew,
   onAddWorker,
+  onUpdateWorker,
   onAddRate,
   onLogAttendance,
   onVoidAttendance,
@@ -79,6 +80,13 @@ export function CrewsView({
     contractorCompany?: string
     payBasis: string
     dailyRateIdr?: number
+  }) => void
+  onUpdateWorker?: (workerId: string, body: {
+    crewId?: string
+    contractorCompany?: string
+    payBasis?: string
+    dailyRateIdr?: number
+    active?: boolean
   }) => void
   onAddRate: (body: {
     crewId?: string
@@ -140,6 +148,48 @@ export function CrewsView({
     uomCode: 'bunch',
     zoneId: '',
   })
+  const [editingWorker, setEditingWorker] = useState<CrewWorker | null>(null)
+  const [editWorkerForm, setEditWorkerForm] = useState({
+    crewId: '',
+    contractorCompany: '',
+    payBasis: 'daily',
+    dailyRateIdr: '',
+    active: true,
+  })
+
+  const startEditWorker = (w: CrewWorker) => {
+    setEditingWorker(w)
+    setEditWorkerForm({
+      crewId: w.crewId ?? '',
+      contractorCompany: w.contractorCompany ?? '',
+      payBasis: w.payBasis,
+      dailyRateIdr: w.dailyRateIdr == null ? '' : String(w.dailyRateIdr),
+      active: w.active,
+    })
+  }
+
+  const submitEditWorker = (e: FormEvent) => {
+    e.preventDefault()
+    if (!editingWorker || !onUpdateWorker) return
+    const body: {
+      crewId?: string
+      contractorCompany?: string
+      payBasis?: string
+      dailyRateIdr?: number
+      active?: boolean
+    } = {
+      contractorCompany: editWorkerForm.contractorCompany.trim(),
+      payBasis: editWorkerForm.payBasis,
+      active: editWorkerForm.active,
+    }
+    if (editWorkerForm.crewId) body.crewId = editWorkerForm.crewId
+    if (editWorkerForm.dailyRateIdr.trim() !== '') {
+      const rate = Number(editWorkerForm.dailyRateIdr)
+      if (Number.isFinite(rate) && rate >= 0) body.dailyRateIdr = rate
+    }
+    onUpdateWorker(editingWorker.id, body)
+    setEditingWorker(null)
+  }
 
   const tabs: { id: CrewsTab; label: string }[] = [
     { id: 'roster', label: t(locale, 'crews.tab.roster') },
@@ -312,6 +362,47 @@ export function CrewsView({
             </form>
           </Card>
 
+          {canManageRates && onUpdateWorker && editingWorker && (
+            <Card className="space-y-3">
+              <strong className="block text-sm">
+                {t(locale, 'crews.editWorkerTitle', { code: editingWorker.code, name: editingWorker.name })}
+              </strong>
+              <form className="grid gap-3 md:grid-cols-4 items-end" onSubmit={submitEditWorker}>
+                <label className="block space-y-1">
+                  <span>{t(locale, 'crews.crew')}</span>
+                  <select value={editWorkerForm.crewId} onChange={(e) => setEditWorkerForm({ ...editWorkerForm, crewId: e.target.value })}>
+                    {!editingWorker.crewId && <option value="">{t(locale, 'crews.noCrewChange')}</option>}
+                    {crews.map((c) => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}
+                  </select>
+                </label>
+                <label className="block space-y-1">
+                  <span>{t(locale, 'crews.company')}</span>
+                  <input maxLength={120} value={editWorkerForm.contractorCompany} onChange={(e) => setEditWorkerForm({ ...editWorkerForm, contractorCompany: e.target.value })} />
+                </label>
+                <label className="block space-y-1">
+                  <span>{t(locale, 'crews.payBasis')}</span>
+                  <select value={editWorkerForm.payBasis} onChange={(e) => setEditWorkerForm({ ...editWorkerForm, payBasis: e.target.value })}>
+                    <option value="daily">{t(locale, 'crews.basis.daily')}</option>
+                    <option value="piece">{t(locale, 'crews.basis.piece')}</option>
+                    <option value="mixed">{t(locale, 'crews.basis.mixed')}</option>
+                  </select>
+                </label>
+                <label className="block space-y-1">
+                  <span>{t(locale, 'crews.dailyRate')}</span>
+                  <input type="number" min="0" step="any" value={editWorkerForm.dailyRateIdr} onChange={(e) => setEditWorkerForm({ ...editWorkerForm, dailyRateIdr: e.target.value })} />
+                </label>
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" checked={editWorkerForm.active} onChange={(e) => setEditWorkerForm({ ...editWorkerForm, active: e.target.checked })} />
+                  <span>{t(locale, 'crews.active')}</span>
+                </label>
+                <div className="flex gap-2">
+                  <Button type="submit" variant="primary" disabled={busy}>{t(locale, 'ui.save')}</Button>
+                  <Button type="button" variant="secondary" disabled={busy} onClick={() => setEditingWorker(null)}>{t(locale, 'ui.cancel')}</Button>
+                </div>
+              </form>
+            </Card>
+          )}
+
           {workers.length === 0 ? (
             <EmptyState>{t(locale, 'crews.emptyWorkers')}</EmptyState>
           ) : (
@@ -324,7 +415,9 @@ export function CrewsView({
                   <th>{t(locale, 'crews.crew')}</th>
                   <th>{t(locale, 'crews.company')}</th>
                   <th>{t(locale, 'crews.payBasis')}</th>
+                  <th>{t(locale, 'crews.activeStatus')}</th>
                   {canManageRates && <th>{t(locale, 'crews.dailyRate')}</th>}
+                  {canManageRates && onUpdateWorker && <th />}
                 </tr>
               </thead>
               <tbody>
@@ -336,7 +429,15 @@ export function CrewsView({
                     <td>{w.crewCode ?? '—'}</td>
                     <td>{w.contractorCompany ?? '—'}</td>
                     <td>{t(locale, `crews.basis.${w.payBasis}`)}</td>
+                    <td><Badge tone={w.active ? 'ok' : 'warn'}>{t(locale, w.active ? 'crews.active' : 'crews.inactive')}</Badge></td>
                     {canManageRates && <td>{fmtMoney(w.dailyRateIdr)}</td>}
+                    {canManageRates && onUpdateWorker && (
+                      <td>
+                        <Button type="button" variant="secondary" disabled={busy} onClick={() => startEditWorker(w)}>
+                          {t(locale, 'crews.editWorker')}
+                        </Button>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -694,6 +795,7 @@ export default function CrewsPanel({ farm, zones, locale }: { farm: Farm; zones:
       onExportCsv={exportCsv}
       onAddCrew={(body) => void act(() => api.createCrew(farm.id, body, makeIdempotencyKey()))}
       onAddWorker={(body) => void act(() => api.createCrewWorker(farm.id, body, makeIdempotencyKey()))}
+      onUpdateWorker={canManageRates ? (workerId, body) => void act(() => api.updateCrewWorker(farm.id, workerId, body)) : undefined}
       onAddRate={(body) => void act(() => api.createCrewPieceRate(farm.id, body, makeIdempotencyKey()))}
       onLogAttendance={(body) => void act(() => api.recordCrewAttendance(farm.id, { ...body, id: makeIdempotencyKey() }, makeIdempotencyKey()))}
       onVoidAttendance={async (row) => {

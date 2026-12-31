@@ -8577,6 +8577,113 @@ abstract class AppLocalizations {
   /// **'Info'**
   String get briefingSeverityInfo;
 
+  /// No description provided for @briefingPlanLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{zone}: {date}, {depth}, {status}'**
+  String briefingPlanLine(
+    String zone,
+    String date,
+    String depth,
+    String status,
+  );
+
+  /// No description provided for @briefingPlanStatusSuggested.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested'**
+  String get briefingPlanStatusSuggested;
+
+  /// No description provided for @briefingPlanStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending approval'**
+  String get briefingPlanStatusPending;
+
+  /// No description provided for @briefingFeedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: requested {requested}, issued {issued}'**
+  String briefingFeedLine(String name, String requested, String issued);
+
+  /// No description provided for @briefingShiftMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning'**
+  String get briefingShiftMorning;
+
+  /// No description provided for @briefingShiftAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Afternoon'**
+  String get briefingShiftAfternoon;
+
+  /// No description provided for @briefingShiftNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get briefingShiftNight;
+
+  /// No description provided for @briefingShiftDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get briefingShiftDaily;
+
+  /// No description provided for @briefingDomainAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All areas'**
+  String get briefingDomainAll;
+
+  /// No description provided for @briefingDomainCrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Crops'**
+  String get briefingDomainCrop;
+
+  /// No description provided for @briefingDomainLivestock.
+  ///
+  /// In en, this message translates to:
+  /// **'Livestock'**
+  String get briefingDomainLivestock;
+
+  /// No description provided for @briefingDomainAquaculture.
+  ///
+  /// In en, this message translates to:
+  /// **'Aquaculture'**
+  String get briefingDomainAquaculture;
+
+  /// No description provided for @briefingDomainWater.
+  ///
+  /// In en, this message translates to:
+  /// **'Water'**
+  String get briefingDomainWater;
+
+  /// No description provided for @briefingDomainInventory.
+  ///
+  /// In en, this message translates to:
+  /// **'Inventory'**
+  String get briefingDomainInventory;
+
+  /// No description provided for @briefingDomainEquipment.
+  ///
+  /// In en, this message translates to:
+  /// **'Equipment'**
+  String get briefingDomainEquipment;
+
+  /// No description provided for @briefingDomainFieldOps.
+  ///
+  /// In en, this message translates to:
+  /// **'Field operations'**
+  String get briefingDomainFieldOps;
+
+  /// No description provided for @briefingUnnamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unnamed'**
+  String get briefingUnnamed;
+
   /// No description provided for @loginMethodEmail.
   ///
   /// In en, this message translates to:

@@ -4748,6 +4748,66 @@ class AppLocalizationsEn extends AppLocalizations {
   String get briefingSeverityInfo => 'Info';
 
   @override
+  String briefingPlanLine(
+    String zone,
+    String date,
+    String depth,
+    String status,
+  ) {
+    return '$zone: $date, $depth, $status';
+  }
+
+  @override
+  String get briefingPlanStatusSuggested => 'Suggested';
+
+  @override
+  String get briefingPlanStatusPending => 'Pending approval';
+
+  @override
+  String briefingFeedLine(String name, String requested, String issued) {
+    return '$name: requested $requested, issued $issued';
+  }
+
+  @override
+  String get briefingShiftMorning => 'Morning';
+
+  @override
+  String get briefingShiftAfternoon => 'Afternoon';
+
+  @override
+  String get briefingShiftNight => 'Night';
+
+  @override
+  String get briefingShiftDaily => 'Daily';
+
+  @override
+  String get briefingDomainAll => 'All areas';
+
+  @override
+  String get briefingDomainCrop => 'Crops';
+
+  @override
+  String get briefingDomainLivestock => 'Livestock';
+
+  @override
+  String get briefingDomainAquaculture => 'Aquaculture';
+
+  @override
+  String get briefingDomainWater => 'Water';
+
+  @override
+  String get briefingDomainInventory => 'Inventory';
+
+  @override
+  String get briefingDomainEquipment => 'Equipment';
+
+  @override
+  String get briefingDomainFieldOps => 'Field operations';
+
+  @override
+  String get briefingUnnamed => 'Unnamed';
+
+  @override
   String get loginMethodEmail => 'Email';
 
   @override

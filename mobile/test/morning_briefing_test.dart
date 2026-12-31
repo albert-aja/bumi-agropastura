@@ -102,26 +102,99 @@ void main() {
     expect(input.handovers, isNull);
   });
 
-  test('synced briefing populates cached plans, feed shortfalls, and handovers', () {
+  test('synced briefing formats real DTO shapes in EN and ID without raw UUIDs or enums', () {
     final input = briefingInput(
-      farm: farm(modules: const {'field_ops': true, 'crop_plantation': true, 'livestock': true}),
+      farm: farm(
+        role: 'supervisor',
+        modules: const {'field_ops': true, 'crop_plantation': true, 'livestock': true, 'aquaculture': true},
+      ),
       session: session().copyWith(dataAsOf: DateTime(2026, 12, 29, 6)),
       work: const FieldWorkState(
+        zones: [
+          {'id': 'z1', 'code': 'A1'},
+        ],
         pendingPlans: [
-          {'zoneCode': 'Z1', 'planDate': '2026-12-29', 'plannedDepthMm': 12},
+          {'id': 'p1', 'zoneId': 'z1', 'planDate': '2026-12-29', 'plannedDepthMm': 12.5, 'status': 'suggested'},
+          {'id': 'p2', 'zoneId': 'z1', 'planDate': '2026-12-30', 'plannedDepthMm': null, 'status': 'pending_approval'},
         ],
         feedShortfalls: [
-          {'label': 'H1 · Silage', 'stockStatus': 'short'},
+          {'name': 'Cattle A', 'code': 'H1', 'requestedKg': 50, 'issuedKg': 20.5},
+          {'name': 'COH-01', 'code': 'COH-01', 'requestedKg': 10, 'issuedKg': null},
         ],
         handovers: [
-          {'shiftLabel': 'Morning', 'note': 'Pump 2 checked'},
+          {
+            'shiftLabel': 'morning',
+            'domain': 'all',
+            'recordedByName': 'Budi',
+            'createdAt': '2026-12-29T06:00:00Z',
+            'note': 'Pump 2 checked',
+          },
         ],
       ),
       now: DateTime(2026, 12, 29, 7),
     );
-    expect(input.pendingPlans, ['Z1 · 2026-12-29 (12 mm)']);
-    expect(input.feedShortfalls, ['H1 · Silage (short)']);
-    expect(input.handovers, ['Morning: Pump 2 checked']);
+    final outEn = formatMorningBriefing(en, input);
+    expect(outEn, contains('- A1: 29 Dec 2026, 12.5 mm, Suggested'));
+    expect(outEn, contains('- A1: 30 Dec 2026, —, Pending approval'));
+    expect(outEn, isNot(contains('z1')));
+    expect(outEn, isNot(contains('pending_approval')));
+    expect(outEn, isNot(contains('suggested')));
+    expect(outEn, contains('- Cattle A (H1): requested 50 kg, issued 20.5 kg'));
+    expect(outEn, contains('- COH-01: requested 10 kg, issued —'));
+    expect(outEn, contains('- Morning, All areas, Budi, 29 Dec 2026'));
+    expect(outEn, contains('- Pump 2 checked'));
+
+    final outId = formatMorningBriefing(id, input);
+    expect(outId, contains('12,5 mm, Disarankan'));
+    expect(outId, contains('—, Menunggu persetujuan'));
+    expect(outId, contains('Cattle A (H1): diminta 50 kg, dikeluarkan 20,5 kg'));
+    expect(outId, contains('Pagi, Semua bidang, Budi'));
+  });
+
+  test('briefing enforces supervisor and full-scope gating for feed shortfalls and no field_ops gate on handovers', () {
+    const cachedWork = FieldWorkState(
+      feedShortfalls: [
+        {'name': 'Cattle A', 'code': 'H1', 'requestedKg': 50, 'issuedKg': 20},
+      ],
+      handovers: [
+        {
+          'shiftLabel': 'afternoon',
+          'domain': 'livestock',
+          'recordedByName': null,
+          'createdAt': '2026-12-29T15:00:00Z',
+          'note': 'Checked trough',
+        },
+      ],
+    );
+
+    final opInput = briefingInput(
+      farm: farm(
+        role: 'field_operator',
+        scopes: const ['livestock'],
+        modules: const {'livestock': true},
+      ),
+      session: session().copyWith(dataAsOf: DateTime(2026, 12, 29, 6)),
+      work: cachedWork,
+      now: DateTime(2026, 12, 29, 7),
+    );
+    expect(opInput.feedShortfalls, isNull);
+    expect(opInput.handovers, isNotNull);
+    final opOut = formatMorningBriefing(id, opInput);
+    expect(opOut, contains('*${id.briefingFeedHeading}*\n- ${id.briefingUnavailable}'));
+    expect(opOut, contains('Sore, Peternakan, Tanpa nama'));
+    expect(opOut, contains('Checked trough'));
+
+    final partialScopeInput = briefingInput(
+      farm: farm(
+        role: 'supervisor',
+        scopes: const ['livestock'],
+        modules: const {'livestock': true, 'aquaculture': true},
+      ),
+      session: session().copyWith(dataAsOf: DateTime(2026, 12, 29, 6)),
+      work: cachedWork,
+      now: DateTime(2026, 12, 29, 7),
+    );
+    expect(partialScopeInput.feedShortfalls, isNull);
   });
 
   testWidgets('HomeScreen copies the briefing and confirms', (tester) async {

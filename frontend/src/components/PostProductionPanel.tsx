@@ -25,9 +25,31 @@ import { farmTodayIso } from '../lib/farmDate'
 export type PostProdTab = 'storage' | 'processing' | 'coa' | 'recall' | 'handoffs'
 
 const UNIT_KINDS = ['silo', 'tank', 'cold_room', 'warehouse_bay'] as const
+const MOVE_TYPES = ['deposit', 'withdraw', 'transfer_in', 'transfer_out', 'loss', 'adjustment'] as const
+const CONTAINERS = ['loose', 'sack', 'drum', 'tanker', 'ibc_tote', 'crate', 'bin', 'other'] as const
 const PROCESS_TYPES = ['milling', 'drying', 'extraction', 'sorting', 'fermentation', 'other'] as const
 const COA_STATUSES = ['pass', 'fail', 'pending'] as const
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
+
+interface GradingLineDraft {
+  grade: string
+  containerType: string
+  packageCount: string
+  quantityKg: string
+}
+
+export function isGradingBalanced(inputKg: string, rejectedKg: string, outputs: GradingLineDraft[]): boolean {
+  const inp = Number(inputKg)
+  const rej = rejectedKg.trim() === '' ? 0 : Number(rejectedKg)
+  if (!Number.isFinite(inp) || inp <= 0 || !Number.isFinite(rej) || rej < 0 || outputs.length === 0) return false
+  let sum = 0
+  for (const line of outputs) {
+    const qty = Number(line.quantityKg)
+    if (!line.grade.trim() || !Number.isFinite(qty) || qty <= 0) return false
+    sum += qty
+  }
+  return Math.abs(inp - (sum + rej)) <= 0.001
+}
 
 /** Pure presentational view exported for SSR tests. */
 export function PostProductionView({
@@ -304,6 +326,28 @@ export default function PostProductionPanel({ farm, locale }: { farm: Farm; loca
   const [busy, setBusy] = useState(false)
 
   const [unitForm, setUnitForm] = useState({ code: '', name: '', unitKind: 'silo', capacityKg: '' })
+  const [moveForm, setMoveForm] = useState({
+    unitId: '', traceLotId: '', movementType: 'deposit', quantityKg: '', note: '',
+  })
+  const [gradingForm, setGradingForm] = useState<{
+    runCode: string
+    sourceLotId: string
+    storageUnitId: string
+    gradedOn: string
+    inputKg: string
+    rejectedKg: string
+    notes: string
+    outputs: GradingLineDraft[]
+  }>({
+    runCode: '',
+    sourceLotId: '',
+    storageUnitId: '',
+    gradedOn: farmTodayIso(farm.timezone),
+    inputKg: '',
+    rejectedKg: '0',
+    notes: '',
+    outputs: [{ grade: '', containerType: 'sack', packageCount: '', quantityKg: '' }],
+  })
   const [procForm, setProcForm] = useState({
     runCode: '', processType: 'milling', inputLotId: '', inputKg: '', productCode: 'CPO', grade: 'A', outputKg: '', lossKg: '', storageUnitId: '',
   })
@@ -344,6 +388,60 @@ export default function PostProductionPanel({ farm, locale }: { farm: Farm; loca
         capacityKg: unitForm.capacityKg ? Number(unitForm.capacityKg) : null,
       }, makeIdempotencyKey())
       setUnitForm({ code: '', name: '', unitKind: 'silo', capacityKg: '' })
+      await load()
+    } catch (err) { setError(message(err)) } finally { setBusy(false) }
+  }
+
+  const submitMovement = async (e: FormEvent) => {
+    e.preventDefault()
+    const targetUnitId = moveForm.unitId || units[0]?.id || ''
+    const qty = Number(moveForm.quantityKg)
+    if (!targetUnitId || !moveForm.traceLotId.trim() || !Number.isFinite(qty) || qty === 0) return
+    setBusy(true); setError('')
+    try {
+      await api.recordPpStorageMovement(farm.id, targetUnitId, {
+        traceLotId: moveForm.traceLotId.trim(),
+        movementType: moveForm.movementType,
+        quantityKg: qty,
+        note: moveForm.note.trim() || null,
+      }, makeIdempotencyKey())
+      setMoveForm((cur) => ({ ...cur, traceLotId: '', quantityKg: '', note: '' }))
+      await load()
+    } catch (err) { setError(message(err)) } finally { setBusy(false) }
+  }
+
+  const gradingBalanced = isGradingBalanced(gradingForm.inputKg, gradingForm.rejectedKg, gradingForm.outputs)
+
+  const submitGrading = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!gradingBalanced || !gradingForm.runCode.trim() || !gradingForm.sourceLotId.trim()) return
+    setBusy(true); setError('')
+    try {
+      await api.createPpGradingRun(farm.id, {
+        runCode: gradingForm.runCode.trim(),
+        sourceLotId: gradingForm.sourceLotId.trim(),
+        storageUnitId: gradingForm.storageUnitId || null,
+        gradedOn: gradingForm.gradedOn,
+        inputKg: Number(gradingForm.inputKg),
+        rejectedKg: gradingForm.rejectedKg.trim() === '' ? 0 : Number(gradingForm.rejectedKg),
+        outputs: gradingForm.outputs.map((line) => ({
+          grade: line.grade.trim(),
+          containerType: line.containerType,
+          packageCount: line.packageCount.trim() === '' ? null : Number(line.packageCount),
+          quantityKg: Number(line.quantityKg),
+        })),
+        notes: gradingForm.notes.trim() || null,
+      }, makeIdempotencyKey())
+      setGradingForm({
+        runCode: '',
+        sourceLotId: '',
+        storageUnitId: '',
+        gradedOn: farmTodayIso(farm.timezone),
+        inputKg: '',
+        rejectedKg: '0',
+        notes: '',
+        outputs: [{ grade: '', containerType: 'sack', packageCount: '', quantityKg: '' }],
+      })
       await load()
     } catch (err) { setError(message(err)) } finally { setBusy(false) }
   }
@@ -509,6 +607,119 @@ export default function PostProductionPanel({ farm, locale }: { farm: Farm; loca
             </select></label>
             <label>{t(locale, 'pp.capacityKg')}<input type="number" min="0.001" step="any" value={unitForm.capacityKg} onChange={(e) => setUnitForm((v) => ({ ...v, capacityKg: e.target.value }))} /></label>
             <Button type="submit" variant="primary" disabled={busy}>{t(locale, 'ui.save')}</Button>
+          </form>
+        </Card>
+      )}
+
+      {tab === 'storage' && canSupervise && units.length > 0 && (
+        <Card>
+          <SectionHeader title={t(locale, 'pp.addMovement')} />
+          <form className="form-grid" onSubmit={(e) => void submitMovement(e)}>
+            <label>{t(locale, 'pp.storageUnit')}
+              <select required value={moveForm.unitId || units[0]?.id || ''} onChange={(e) => setMoveForm((v) => ({ ...v, unitId: e.target.value }))}>
+                {units.map((u) => <option key={u.id} value={u.id}>{u.code} · {u.name}</option>)}
+              </select>
+            </label>
+            <LotCodePicker
+              lots={lots}
+              value={moveForm.traceLotId}
+              onChange={(traceLotId) => setMoveForm((v) => ({ ...v, traceLotId }))}
+              label={t(locale, 'pp.lotId')}
+              locale={locale}
+              required
+              idPrefix="pp-move-lot"
+            />
+            <label>{t(locale, 'pp.moveType')}
+              <select value={moveForm.movementType} onChange={(e) => setMoveForm((v) => ({ ...v, movementType: e.target.value }))}>
+                {MOVE_TYPES.map((k) => <option key={k} value={k}>{t(locale, `pp.moveType.${k}`)}</option>)}
+              </select>
+            </label>
+            <label>{t(locale, 'pp.quantityKg')}
+              <input
+                type="number"
+                step="any"
+                min={moveForm.movementType === 'adjustment' ? undefined : '0.001'}
+                required
+                value={moveForm.quantityKg}
+                onChange={(e) => setMoveForm((v) => ({ ...v, quantityKg: e.target.value }))}
+              />
+              {moveForm.movementType === 'adjustment' && <span className="muted text-xs">{t(locale, 'pp.moveAdjustHint')}</span>}
+            </label>
+            <label>{t(locale, 'pp.note')}<input maxLength={1000} value={moveForm.note} onChange={(e) => setMoveForm((v) => ({ ...v, note: e.target.value }))} /></label>
+            <Button type="submit" variant="primary" disabled={busy}>{t(locale, 'ui.save')}</Button>
+          </form>
+        </Card>
+      )}
+
+      {tab === 'storage' && canSupervise && (
+        <Card className="space-y-3">
+          <SectionHeader title={t(locale, 'pp.addGrading')} />
+          <form className="space-y-3" onSubmit={(e) => void submitGrading(e)}>
+            <div className="form-grid">
+              <label>{t(locale, 'pp.runCode')}<input required maxLength={40} value={gradingForm.runCode} onChange={(e) => setGradingForm((v) => ({ ...v, runCode: e.target.value }))} /></label>
+              <label>{t(locale, 'pp.gradedOn')}<input type="date" required value={gradingForm.gradedOn} onChange={(e) => setGradingForm((v) => ({ ...v, gradedOn: e.target.value }))} /></label>
+              <LotCodePicker
+                lots={lots}
+                value={gradingForm.sourceLotId}
+                onChange={(sourceLotId) => setGradingForm((v) => ({ ...v, sourceLotId }))}
+                label={t(locale, 'pp.sourceLot')}
+                locale={locale}
+                required
+                idPrefix="pp-grading-lot"
+              />
+              <label>{t(locale, 'pp.storageUnit')}
+                <select value={gradingForm.storageUnitId} onChange={(e) => setGradingForm((v) => ({ ...v, storageUnitId: e.target.value }))}>
+                  <option value="">{t(locale, 'common.none')}</option>
+                  {units.map((u) => <option key={u.id} value={u.id}>{u.code} · {u.name}</option>)}
+                </select>
+              </label>
+              <label>{t(locale, 'pp.inputKg')}<input type="number" min="0.001" step="any" required value={gradingForm.inputKg} onChange={(e) => setGradingForm((v) => ({ ...v, inputKg: e.target.value }))} /></label>
+              <label>{t(locale, 'pp.rejectedKg')}<input type="number" min="0" step="any" value={gradingForm.rejectedKg} onChange={(e) => setGradingForm((v) => ({ ...v, rejectedKg: e.target.value }))} /></label>
+              <label>{t(locale, 'pp.note')}<input maxLength={1000} value={gradingForm.notes} onChange={(e) => setGradingForm((v) => ({ ...v, notes: e.target.value }))} /></label>
+            </div>
+            <div className="space-y-2">
+              <strong className="block text-sm">{t(locale, 'pp.outputsTitle')}</strong>
+              {gradingForm.outputs.map((line, idx) => (
+                <div key={idx} className="form-grid">
+                  <label>{t(locale, 'pp.grade')}<input required maxLength={40} value={line.grade} onChange={(e) => setGradingForm((v) => ({
+                    ...v,
+                    outputs: v.outputs.map((item, i) => (i === idx ? { ...item, grade: e.target.value } : item)),
+                  }))} /></label>
+                  <label>{t(locale, 'pp.container')}
+                    <select value={line.containerType} onChange={(e) => setGradingForm((v) => ({
+                      ...v,
+                      outputs: v.outputs.map((item, i) => (i === idx ? { ...item, containerType: e.target.value } : item)),
+                    }))}>
+                      {CONTAINERS.map((c) => <option key={c} value={c}>{t(locale, `pp.container.${c}`)}</option>)}
+                    </select>
+                  </label>
+                  <label>{t(locale, 'pp.packageCount')}<input type="number" min="1" step="1" value={line.packageCount} onChange={(e) => setGradingForm((v) => ({
+                    ...v,
+                    outputs: v.outputs.map((item, i) => (i === idx ? { ...item, packageCount: e.target.value } : item)),
+                  }))} /></label>
+                  <label>{t(locale, 'pp.quantityKg')}<input type="number" min="0.001" step="any" required value={line.quantityKg} onChange={(e) => setGradingForm((v) => ({
+                    ...v,
+                    outputs: v.outputs.map((item, i) => (i === idx ? { ...item, quantityKg: e.target.value } : item)),
+                  }))} /></label>
+                  {gradingForm.outputs.length > 1 && (
+                    <Button type="button" variant="secondary" onClick={() => setGradingForm((v) => ({
+                      ...v,
+                      outputs: v.outputs.filter((_, i) => i !== idx),
+                    }))}>{t(locale, 'pp.removeOutputLine')}</Button>
+                  )}
+                </div>
+              ))}
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="button" variant="secondary" onClick={() => setGradingForm((v) => ({
+                  ...v,
+                  outputs: [...v.outputs, { grade: '', containerType: 'sack', packageCount: '', quantityKg: '' }],
+                }))}>{t(locale, 'pp.addOutputLine')}</Button>
+                {gradingForm.inputKg && (
+                  <Badge tone={gradingBalanced ? 'ok' : 'bad'}>{t(locale, gradingBalanced ? 'pp.balanceOk' : 'pp.balanceBad')}</Badge>
+                )}
+                <Button type="submit" variant="primary" disabled={busy || !gradingBalanced}>{t(locale, 'ui.save')}</Button>
+              </div>
+            </div>
           </form>
         </Card>
       )}

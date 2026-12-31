@@ -461,6 +461,9 @@ public class InventoryService {
                         + " needed_by, created_by) values (?,?,?,?,?,?,?) returning id",
                 UUID.class, farmId, r.itemId(), r.quantity(), r.referenceType(), r.referenceId(),
                 r.neededBy(), user);
+        events.publish(farmId, DomainEventPublisher.INVENTORY_CHANGED, "inv_reservation", id,
+                Map.of("itemId", r.itemId(), "reservationId", id,
+                        "movementType", "reservation", "quantity", r.quantity()));
         return new ReservationDto(id, r.itemId(), r.quantity(), BigDecimal.ZERO,
                 r.referenceType(), r.referenceId(), "active");
     }
@@ -479,6 +482,9 @@ public class InventoryService {
         }
         if ("active".equals(current.status())) {
             jdbc.update("update inv_reservations set status = 'released', updated_at = now() where id = ?", id);
+            events.publish(farmId, DomainEventPublisher.INVENTORY_CHANGED, "inv_reservation", id,
+                    Map.of("itemId", items.get(0), "reservationId", id,
+                            "movementType", "reservation_release"));
             return reservation(farmId, id);
         }
         return current;

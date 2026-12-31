@@ -1065,7 +1065,7 @@ Oil palm estates manage perennial block stands, palm stand counts, pre-/main-nur
   - `harvest.block@1` tracks FIFO waiting bunches per block/zone to flag overloaded surplus or uncollected fruit left at the TPH beyond `uncollected_days`.
   - Mill grading deductions (`unripe`, `overripe`, `empty_bunch`, `wet_dirt`, `long_stalk`) compute payable FFB weight and expected settlement value (management record only; zero payment execution).
 - **API routes:** `/api/v1/farms/{farmId}/plantation/*` (`PlantationController`), `/api/v1/farms/{farmId}/palm-harvest/*` (`PalmHarvestController`), `/api/v1/farms/{farmId}/harvest-reconciliation/*` (`HarvestController`), `/api/v1/farms/{farmId}/deliveries/*` (`DeliveryController`).
-- **Web & mobile surfaces:** Web **Palm harvest** (`Palm`: harvest rounds, stands & age bands, nursery, replanting) and **Harvest check** (`Harvest`: loads, tickets, FIFO waiting bunches, grading & expected payout, supervisor+); mobile `palm_harvest`, `TruckLoadScreen`, `MillTicketScreen`, and offline *Fraksi 00–5* visual ripeness guide.
+- **Web & mobile surfaces:** Web **Palm harvest** (`Palm`: harvest rounds, stands & age bands with palm count/recount logging for census/infill/mortality/cull/replant clear, nursery, replanting with manager-level plan updates) and **Harvest check** (`Harvest`: loads, tickets, FIFO waiting bunches, grading & expected payout, supervisor+); mobile `palm_harvest`, `TruckLoadScreen`, `MillTicketScreen`, and offline *Fraksi 00–5* visual ripeness guide.
 
 </details>
 
@@ -1124,7 +1124,7 @@ Scheduled fauna analytics evaluate pen Temperature-Humidity Index ($THI$) and mu
   - When a pen has no active `PEN_CLIMATE` attachment for the evaluated day, `fauna.thi@1` skips stale readings, records `sensorAttached = false` and `DATA_INCOMPLETE`, and reports no evaluated alert codes so `FAUNA_HEAT_*` alerts are never falsely raised, escalated, or auto-resolved.
   - On read, `FaunaAnalyticsService.analytics` evaluates cached `weather_forecasts` for farm-local `today + 1` and `today + 2` without mutating calculation runs, emitting an advisory `PEN_HEAT_FORECAST_WARN` (`WARNING` or `CRITICAL`) when fresh forecasts exceed the pen's active threshold; stale (>36 h) or incomplete forecasts (`NULL` temperature/humidity) are skipped cleanly.
   - `fauna.stocking@1` sums head- or biomass-based utilization across all groups occupying a pen (`OVERCROWDING_WARN`, `PEN_SPLIT_RECOMMENDED`).
-  - `fauna.ration@1` detects consecutive appetite drops (`APPETITE_DROP_ALERT`), computes warehouse feed runway days, and skips weight-gain $FCR$ cleanly on non-terminal (`dairy` / `eggs`) herds ([§1.6.6](#s-1-6)).
+  - `fauna.ration@1` detects consecutive appetite drops (`APPETITE_DROP_ALERT`), computes warehouse feed runway days, and skips weight-gain $FCR$ cleanly on non-terminal (`dairy` / `eggs`) herds ([§1.6.6](#s-1-6)). `FaunaRationTrigger` refreshes affected active herds (computing live head count from `initial_head` and `livestock_head_delta`) whenever feed inventory is issued, received, adjusted, reserved, released, or put on/off lot hold (`INVENTORY_ISSUED`, `INVENTORY_CHANGED`, `INVENTORY_LOT_HOLD_CHANGED`).
   - `FeedingService` (`072`) records what animals actually ate even if warehouse stock has not yet been booked: FEFO lots are deducted immediately up to available unheld quantity, any unbacked balance is tracked as an unsettled shortfall, and subsequent stock receipts can settle shortfalls idempotently without double-counting intake.
 - **API routes:** Pen analytics and ration endpoints on `LivestockController`; `GET` / `POST /api/v1/farms/{farmId}/livestock/feedings/*` (`FeedingController`).
 - **Web & mobile surfaces:** Pen THI/crowding cards (including detached-sensor pills and day-ahead `PEN_HEAT_FORECAST_WARN` badges), ration efficiency charts, and unsettled feed-shortfall settlement drawer in Web **Livestock**; mobile `OpsScreen` feeding form with offline Ration Split Helper.
@@ -1305,7 +1305,7 @@ Opt-in post-production operations manage silos and bulk storage rooms, multi-gra
   - Grading and processing runs verify conservation of mass: output mass plus declared moisture/process loss (`shrink_kg` / `waste_kg`) cannot exceed input lot mass, and every output mints child `trace_lots` linked via `trace_lot_edges`.
   - Failed CoA parameters (`pass = false`) or recall triggers traverse `trace_lot_edges` to list every affected storage unit, warehouse bin, bulk handoff, and B2B customer dispatch.
 - **API routes:** 15 endpoints under `/api/v1/farms/{farmId}/post-production/*` (`PostProductionController`).
-- **Web surfaces:** **Post-production** (`PostProd`) view covering storage balances, grading/processing wizards, CoA registry, recall simulation, and bulk handoff sheets.
+- **Web surfaces:** **Post-production** (`PostProd`) view covering storage balances, storage movements (deposit, withdraw, transfer, loss, adjustment), multi-grade grading runs with live mass-balance checks, processing wizards, CoA registry, recall simulation, and bulk handoff sheets.
 
 </details>
 
@@ -1385,7 +1385,7 @@ Farms track tractors, pumps, generators, vehicles, and facilities with hour-mete
   - Logging fuel consumption on an `equipment_log` atomically issues fuel from `inv_ledger` via FEFO and attaches valued machine cost to the target block, zone, batch, or work order.
   - Crew attendance and piecework logs capture operational labor hours and piece earnings for batch/block costing without executing payroll disbursements.
 - **API routes:** 7 endpoints under `/api/v1/farms/{farmId}/equipment/*` (`EquipmentController`) and 12 endpoints under `/api/v1/farms/{farmId}/crews/*` (`CrewController`).
-- **Web & mobile surfaces:** Crew, attendance, piecework, and equipment tabs inside Web **Work orders** (`Work`) and **Company** machine-risk summaries; mobile `EquipmentScreen` and `equipment_log` offline form.
+- **Web & mobile surfaces:** Crew, attendance, piecework, and equipment tabs inside Web **Work orders** (`Work`)—including inline manager editing of worker crew assignment, contractor company, pay basis, daily rate, and active status—and **Company** machine-risk summaries; mobile `EquipmentScreen` and `equipment_log` offline form.
 
 </details>
 
@@ -1441,7 +1441,7 @@ Operational finance and executive analytics combine seasonal farm budgets, direc
 - **Tables & module:** `finance_allocation_policies`, `farm_budgets`, `farm_expenses`, `farm_income`; module `costing.batch@1` (`064`, `095`).
 - **Rules & invariants:**
   - Gated by `ag_business` module switch and `manager+` role for financial figures (`RoleDashboardController` adapts cards to `owner`, `manager`, and `supervisor`).
-  - `costing.batch@1` queries all seven cost buckets across `batch`, `herd`, `lot`, and `aqua_cohort` subjects (stock issues from `inv_ledger` with unsettled feeding checks, crew labor attendance, equipment logs and internal transfers excluding `inv_ledger_id IS NOT NULL` to prevent double-counting, cold-room holding cost from accepted `cold.unit_cost` runs, direct expenses from `current_farm_expenses`, and overhead allocation via `finance_allocation_policies`). Missing, unpriced, unsettled, or unallocated buckets remain `null` and report `incomplete: true` with explicit `missing` keys instead of coercing to `0`.
+  - `costing.batch@1` queries all seven cost buckets across `batch`, `herd`, `lot`, and `aqua_cohort` subjects (stock issues from `inv_ledger` with unsettled feeding checks, crew labor attendance, equipment logs and internal transfers excluding `inv_ledger_id IS NOT NULL` to prevent double-counting, cold-room holding cost from accepted `cold.unit_cost` runs, direct expenses from `current_farm_expenses`, and overhead allocation via `finance_allocation_policies`). Missing, unpriced, unsettled, or unallocated buckets remain `null` and report `incomplete: true` with explicit `missing` keys instead of coercing to `0`. `CostingBatchTrigger` enqueues idempotent recalculations across all four subject types via multi-subject `ModuleRunner` dispatch when inventory issues, internal transfers, harvests, post-production processing runs, or livestock events occur.
   - Asset Passport (`PassportService`) reads the camelCase `costing.batch` output keys (`unitCostPerKg`, `totalCost`, `breakevenPricePerKg`, with snake_case fallback for legacy rows) and exposes `costRollup` strictly to `manager+` roles with `ag_business` enabled.
   - Primary output unit cost ($c_{\text{unit}}$) and target-margin break-even price ($P_{\text{breakeven}}$) keep by-product income (such as manure or cull sales) on a separate reporting line, with `QUOTE_BELOW_BREAKEVEN` and `NEGATIVE_MARGIN` flags when a supplied quote or realized price falls short. `POST /api/v1/farms/{farmId}/commerce/quotes` returns a non-blocking `QUOTE_BELOW_BREAKEVEN` advisory warning when a sale quote's unit price falls below the linked lot's latest accepted break-even price and `ag_business` is enabled.
 - **API routes:** 13 endpoints under `/api/v1/farms/{farmId}/finance/*` (`FinanceController`), `RoleDashboardController` (3 routes), `ForecastController` (1 route), and `CompanyAnalyticsController` (4 routes).
@@ -1609,7 +1609,7 @@ The web **Today** and **Morning round** pages offer **Copy for WhatsApp** (*Sali
   - The handover's stored snapshot counts are not repeated, because the server stores `0` for areas it could not count.
 - **Data (`frontend/src/lib/briefingData.ts`):** `loadBriefingExtras` fetches the extra sections from existing endpoints according to each farm's modules, scopes, and role. One failed or out-of-scope source makes that whole section unavailable, so a partial list is never shown.
 - **Web UI (`components/BriefingActions.tsx`, `MorningBriefingPrint.tsx`, `briefingPrint.css`):** Both buttons stay disabled until the sections have loaded. Printing mounts a monochrome A4 portrait sheet (12 mm margins, page-break guards, advisory footer) that is never visible on screen. Logging a handover on Today refreshes the sections.
-- **Mobile (`mobile/lib/features/home/morning_briefing_formatter.dart`):** A pure formatter builds the same text from cached alerts, zone water advice, overdue work orders, and the zones and herds still missing today's entry. Before the first full download every section is unknown. Pending irrigation plans, feed shortfalls, and shift handovers are not cached on the phone and read *Unavailable*.
+- **Mobile (`mobile/lib/features/home/morning_briefing_formatter.dart`):** A pure formatter builds the same localized EN/ID text from cached alerts, zone water advice, overdue work orders, zones and herds still missing today's entry, pending irrigation approvals (`suggested` / `pending_approval`), unsettled feed shortfalls (fetched together for all enabled livestock/aquaculture domains for `supervisor+` accounts with matching scopes, never partially cached), and the latest shift handover note (available to all farm roles without a `field_ops` scope gate). Raw UUIDs and enum codes are resolved to zone codes and localized labels; before the first full download every section is unknown.
 - **Tests:** `morningBriefing.test.ts`, `briefingData.test.ts`, `MorningBriefingPrint.test.tsx`, and `mobile/test/morning_briefing_test.dart`.
 
 </details>
@@ -1844,7 +1844,6 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 
 - **Organization digest email:** the only mail sender is `NoOpDigestMailSender`, so scheduled digests cannot be delivered (`OrgDigestService.java:136-157`).
 - **Push sources:** only fire alerts create phone notifications (`FireNotificationHandler.java:93`).
-- **Server actions without a screen:** create grading runs and storage movements (`client.ts:1310,1315`), palm recount and replanting-plan update (`client.ts:612,622`), and edit a crew worker (`client.ts:1167`).
 - **Overlapping bioconversion routes:** the older lot and organization-profile endpoints (`BioconversionController.java:21-78`) have no client and overlap the batch API.
 
 <a id="s-3-4"></a>
@@ -1904,17 +1903,11 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 
 `P0`–`P3` show priority. `D` codes refer to the evidence in [§3.4](#s-3-4).
 
-#### Priority Fixes
-- [ ] **`P1B` Connect remaining built features to screens** `M`: feed-stock triggers, phone morning briefing sources, and the smaller missing screens in [§3.3](#s-3-3).
-
 #### Reliability & Concurrency
 - [ ] **`P2` Prepare for more than one server** `M`: upload parts are staged on local disk even with remote storage (`AttachmentService.java:144-153`), digest runs have no lock (`OrgDigestScheduler.java:16`), the push lease can end before a slow batch does (`DeliveryWorker.java:27-28`), and `application.yml` does not enable graceful shutdown.
 
 #### Mobile Application
 - [ ] **End-to-end web & mobile flow suite** `L`: start with a small check that opens every view and tab against a seeded database and fails on any `5xx` response or crashed view, then automated end-to-end daily-operations regression tests across web and Flutter 3.47+.
-
-#### Server, Data & IoT
-- [ ] **`P1B` Connect remaining built features to screens** `M`: feed-stock triggers, phone morning briefing sources, and the smaller missing screens in [§3.3](#s-3-3).
 
 #### Observability & Maintainability
 - [ ] **`P3` Split oversized files when next changed** `S`: split `CommercePanel.tsx`, `field_work_controller.dart`, `farm_map_screen.dart`, `FinanceService`, and `CommerceService` when they are next changed.
