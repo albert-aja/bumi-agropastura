@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
@@ -348,7 +349,7 @@ class LocalDatabase {
       return db;
     }
 
-    if (await File(path).exists() && await _isPlainFile(path)) {
+    if (await File(path).exists() && await isPlainFile(path)) {
       await _encryptInPlace(path, key);
     }
     try {
@@ -361,17 +362,18 @@ class LocalDatabase {
     }
   }
 
-  /// An encrypted file cannot be read without the key; a plain one can.
-  static Future<bool> _isPlainFile(String path) async {
-    Database? db;
+  /// A plain SQLite file starts with this text; an encrypted one starts with
+  /// random salt. Read the bytes rather than opening the file: after Back the
+  /// process keeps the old connection, and the plugin hands it to any new open
+  /// of the same path, so a read "without a key" would succeed.
+  @visibleForTesting
+  static Future<bool> isPlainFile(String path) async {
+    const header = 'SQLite format 3\u0000';
+    final file = await File(path).open();
     try {
-      db = await cipher.openDatabase(path, readOnly: true);
-      await db.rawQuery('SELECT count(*) FROM sqlite_master');
-      return true;
-    } on DatabaseException {
-      return false;
+      return listEquals(await file.read(header.length), header.codeUnits);
     } finally {
-      await db?.close();
+      await file.close();
     }
   }
 

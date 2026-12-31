@@ -1,5 +1,9 @@
+import '../../widgets/ui/sheet_text_controller.dart';
+
 import 'package:material_ui/material_ui.dart';
+
 import '../../core/format.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -65,89 +69,91 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
     final canUseHours = unit['category'] != 'facility';
     final result = await showDialog<(String, String?)>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: Text(l10n.equipmentServiceSettings),
-          content: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DropdownButtonFormField<String>(
-                  initialValue: cadence,
-                  decoration: InputDecoration(
-                    labelText: l10n.equipmentServiceInterval,
-                  ),
-                  items: [
-                    if (canUseHours)
-                      DropdownMenuItem(
-                        value: 'hours',
-                        child: Text(l10n.equipmentServiceHoursOption),
-                      ),
-                    DropdownMenuItem(
-                      value: 'days',
-                      child: Text(l10n.equipmentServiceDaysOption),
-                    ),
-                    DropdownMenuItem(
-                      value: 'none',
-                      child: Text(l10n.equipmentServiceNoInterval),
-                    ),
-                  ],
-                  onChanged: (value) {
-                    if (value != null) setDialogState(() => cadence = value);
-                  },
-                ),
-                if (cadence != 'none') ...[
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: controller,
-                    keyboardType: TextInputType.numberWithOptions(
-                      decimal: cadence == 'hours',
-                    ),
+      builder: (dialogContext) => SheetTextController(
+        controller: controller,
+        child: StatefulBuilder(
+          builder: (dialogContext, setDialogState) => AlertDialog(
+            title: Text(l10n.equipmentServiceSettings),
+            content: Form(
+              key: formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DropdownButtonFormField<String>(
+                    initialValue: cadence,
                     decoration: InputDecoration(
-                      labelText: cadence == 'hours'
-                          ? l10n.equipmentServiceHoursOption
-                          : l10n.equipmentServiceDaysOption,
+                      labelText: l10n.equipmentServiceInterval,
                     ),
-                    validator: (value) {
-                      final number = num.tryParse(value?.trim() ?? '');
-                      if (number == null || !number.isFinite || number <= 0) {
-                        return l10n.equipmentServiceInvalidInterval;
-                      }
-                      if (cadence == 'days' &&
-                          number != number.roundToDouble()) {
-                        return l10n.equipmentServiceInvalidInterval;
-                      }
-                      if (cadence == 'hours' &&
-                          number * 10 != (number * 10).roundToDouble()) {
-                        return l10n.equipmentServiceInvalidInterval;
-                      }
-                      return null;
+                    items: [
+                      if (canUseHours)
+                        DropdownMenuItem(
+                          value: 'hours',
+                          child: Text(l10n.equipmentServiceHoursOption),
+                        ),
+                      DropdownMenuItem(
+                        value: 'days',
+                        child: Text(l10n.equipmentServiceDaysOption),
+                      ),
+                      DropdownMenuItem(
+                        value: 'none',
+                        child: Text(l10n.equipmentServiceNoInterval),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) setDialogState(() => cadence = value);
                     },
                   ),
+                  if (cadence != 'none') ...[
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: controller,
+                      keyboardType: TextInputType.numberWithOptions(
+                        decimal: cadence == 'hours',
+                      ),
+                      decoration: InputDecoration(
+                        labelText: cadence == 'hours'
+                            ? l10n.equipmentServiceHoursOption
+                            : l10n.equipmentServiceDaysOption,
+                      ),
+                      validator: (value) {
+                        final number = num.tryParse(value?.trim() ?? '');
+                        if (number == null || !number.isFinite || number <= 0) {
+                          return l10n.equipmentServiceInvalidInterval;
+                        }
+                        if (cadence == 'days' &&
+                            number != number.roundToDouble()) {
+                          return l10n.equipmentServiceInvalidInterval;
+                        }
+                        if (cadence == 'hours' &&
+                            number * 10 != (number * 10).roundToDouble()) {
+                          return l10n.equipmentServiceInvalidInterval;
+                        }
+                        return null;
+                      },
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: Text(l10n.commonCancel),
+              ),
+              FilledButton(
+                onPressed: () {
+                  if (cadence != 'none' && !formKey.currentState!.validate()) {
+                    return;
+                  }
+                  Navigator.of(dialogContext).pop((cadence, controller.text));
+                },
+                child: Text(l10n.equipmentServiceSave),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(l10n.commonCancel),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (cadence != 'none' && !formKey.currentState!.validate()) {
-                  return;
-                }
-                Navigator.of(dialogContext).pop((cadence, controller.text));
-              },
-              child: Text(l10n.equipmentServiceSave),
-            ),
-          ],
         ),
       ),
     );
-    controller.dispose();
     if (result == null || !mounted) return;
     await ref
         .read(fieldWorkProvider.notifier)
@@ -157,9 +163,8 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
           intervalDays: result.$1 == 'days' ? int.parse(result.$2!) : null,
         );
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(l10n.equipmentServiceSaved)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.equipmentServiceSaved)));
   }
 
   void _actions(Map<String, Object?> unit) {

@@ -1,6 +1,10 @@
 import 'alert_text.dart';
+import '../../widgets/ui/sheet_text_controller.dart';
+
 import 'package:material_ui/material_ui.dart';
+
 import '../../core/format.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -74,39 +78,43 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
 
     final reason = await showBumiSheet<String>(
       context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocalState) => BumiBottomSheet(
-          title: l10n.alertsResolveDialogTitle,
-          subtitle: formatEnumLabel(l10n, alert.code),
-          footer: _actions(ctx, [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text(l10n.commonCancel),
-            ),
-            FilledButton(
-              onPressed: () {
-                final text = ctrl.text.trim();
-                if (text.isEmpty) {
-                  setLocalState(() => error = l10n.alertsResolveReasonRequired);
-                  return;
-                }
-                Navigator.of(ctx).pop(text);
-              },
-              child: Text(l10n.alertsActionSubmit),
-            ),
-          ]),
-          child: TextField(
-            controller: ctrl,
-            maxLines: 3,
-            decoration: InputDecoration(
-              labelText: l10n.alertsResolveReasonLabel,
-              errorText: error,
+      builder: (ctx) => SheetTextController(
+        controller: ctrl,
+        child: StatefulBuilder(
+          builder: (ctx, setLocalState) => BumiBottomSheet(
+            title: l10n.alertsResolveDialogTitle,
+            subtitle: formatEnumLabel(l10n, alert.code),
+            footer: _actions(ctx, [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: Text(l10n.commonCancel),
+              ),
+              FilledButton(
+                onPressed: () {
+                  final text = ctrl.text.trim();
+                  if (text.isEmpty) {
+                    setLocalState(
+                      () => error = l10n.alertsResolveReasonRequired,
+                    );
+                    return;
+                  }
+                  Navigator.of(ctx).pop(text);
+                },
+                child: Text(l10n.alertsActionSubmit),
+              ),
+            ]),
+            child: TextField(
+              controller: ctrl,
+              maxLines: 3,
+              decoration: InputDecoration(
+                labelText: l10n.alertsResolveReasonLabel,
+                errorText: error,
+              ),
             ),
           ),
         ),
       ),
     );
-    ctrl.dispose();
     if (reason != null && mounted) {
       await _act(
         () => ref
@@ -123,9 +131,9 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
     } catch (e) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(problemText(l10n, problemOf(e)))),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(problemText(l10n, problemOf(e)))));
     }
   }
 
@@ -134,27 +142,29 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
     final ctrl = TextEditingController();
     final note = await showBumiSheet<String>(
       context,
-      builder: (ctx) => BumiBottomSheet(
-        title: l10n.alertsAckDialogTitle,
-        subtitle: formatEnumLabel(l10n, alert.code),
-        footer: _actions(ctx, [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(l10n.commonCancel),
+      builder: (ctx) => SheetTextController(
+        controller: ctrl,
+        child: BumiBottomSheet(
+          title: l10n.alertsAckDialogTitle,
+          subtitle: formatEnumLabel(l10n, alert.code),
+          footer: _actions(ctx, [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
+              child: Text(l10n.alertsActionSubmit),
+            ),
+          ]),
+          child: TextField(
+            controller: ctrl,
+            maxLines: 2,
+            decoration: InputDecoration(labelText: l10n.alertsAckNoteLabel),
           ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
-            child: Text(l10n.alertsActionSubmit),
-          ),
-        ]),
-        child: TextField(
-          controller: ctrl,
-          maxLines: 2,
-          decoration: InputDecoration(labelText: l10n.alertsAckNoteLabel),
         ),
       ),
     );
-    ctrl.dispose();
     if (note != null && mounted) {
       await _act(
         () => ref
