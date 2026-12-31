@@ -211,17 +211,38 @@ public class RoleDashboardService {
         boolean anyIncomplete = false;
         String currency = "IDR";
 
+        UUID[] orgFarmIds = orgFarms.stream().map(Farm::getId).toArray(UUID[]::new);
+        Map<UUID, int[]> lotsCountByFarm = new HashMap<>();
+        Map<UUID, BigDecimal> lotsKgByFarm = new HashMap<>();
+        if (orgFarmIds.length > 0) {
+            jdbc.query(con -> {
+                var ps = con.prepareStatement("""
+                        select farm_id,
+                               count(*) filter (where harvested_on between ? and ?) as n,
+                               coalesce(sum(weight_kg) filter (where harvested_on between ? and ?), 0) as kg,
+                               count(*) filter (where quarantine_reason is not null and quarantine_released_at is null) as q_n
+                          from trace_lots
+                         where farm_id = any(?) and voided_at is null
+                         group by farm_id
+                        """);
+                ps.setDate(1, Date.valueOf(from));
+                ps.setDate(2, Date.valueOf(to));
+                ps.setDate(3, Date.valueOf(from));
+                ps.setDate(4, Date.valueOf(to));
+                ps.setArray(5, con.createArrayOf("uuid", orgFarmIds));
+                return ps;
+            }, rs -> {
+                UUID fid = rs.getObject("farm_id", UUID.class);
+                lotsCountByFarm.put(fid, new int[]{rs.getInt("n"), rs.getInt("q_n")});
+                lotsKgByFarm.put(fid, scale2(rs.getBigDecimal("kg")));
+            });
+        }
+
         for (Farm f : orgFarms) {
-            Map<String, Object> lots = jdbc.queryForMap("""
-                    select count(*) filter (where harvested_on between ? and ?) as n,
-                           coalesce(sum(weight_kg) filter (where harvested_on between ? and ?), 0) as kg,
-                           count(*) filter (where quarantine_reason is not null and quarantine_released_at is null) as q_n
-                      from trace_lots
-                     where farm_id = ? and voided_at is null
-                    """, Date.valueOf(from), Date.valueOf(to), Date.valueOf(from), Date.valueOf(to), f.getId());
-            int lotsN = ((Number) lots.get("n")).intValue();
-            BigDecimal lotsKg = scale2((BigDecimal) lots.get("kg"));
-            int qLots = ((Number) lots.get("q_n")).intValue();
+            int[] lc = lotsCountByFarm.getOrDefault(f.getId(), new int[]{0, 0});
+            int lotsN = lc[0];
+            BigDecimal lotsKg = lotsKgByFarm.getOrDefault(f.getId(), BigDecimal.ZERO.setScale(2));
+            int qLots = lc[1];
             int[] alerts = alertCounts(f.getId());
             int heatPens = (int) penHeatCards(f).stream().filter(PenHeatCardDto::heatAlertActive).count();
 

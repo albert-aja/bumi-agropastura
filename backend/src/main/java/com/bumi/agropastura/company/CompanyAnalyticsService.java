@@ -355,19 +355,28 @@ public class CompanyAnalyticsService {
                 """, farmId);
 
         com.bumi.agropastura.settings.RuntimeCalcConfig.MachineRiskConfig riskCfg = resolveMachineRiskConfig(farmId, asOf);
+        // Batch all equipment logs for the window in a single query instead of N+1 per machine.
+        Map<UUID, List<Map<String, Object>>> logsByEquipment = new HashMap<>();
+        if (!units.isEmpty()) {
+            jdbc.queryForList("""
+                    select equipment_id, log_type, engine_hours, back_in_service, observed_at
+                      from equipment_logs
+                     where farm_id = ?
+                       and observed_at >= ? and observed_at < ?
+                     order by equipment_id, observed_at asc, created_at asc
+                    """, farmId, Timestamp.from(winStart), Timestamp.from(winEnd))
+                    .forEach(row -> logsByEquipment
+                            .computeIfAbsent((UUID) row.get("equipment_id"), k -> new ArrayList<>())
+                            .add(row));
+        }
+
         List<MachineRiskItemDto> items = new ArrayList<>();
         int highCount = 0, medCount = 0, downCount = 0, insuffCount = 0;
 
         for (Map<String, Object> u : units) {
             UUID eqId = (UUID) u.get("id");
             BigDecimal initialHours = nz((BigDecimal) u.get("initial_hours"));
-            List<Map<String, Object>> logs = jdbc.queryForList("""
-                    select log_type, engine_hours, back_in_service, observed_at
-                      from equipment_logs
-                     where farm_id = ? and equipment_id = ?
-                       and observed_at >= ? and observed_at < ?
-                     order by observed_at asc, created_at asc
-                    """, farmId, eqId, Timestamp.from(winStart), Timestamp.from(winEnd));
+            List<Map<String, Object>> logs = logsByEquipment.getOrDefault(eqId, List.of());
 
             int logCount = logs.size();
             int spanDays = 0;

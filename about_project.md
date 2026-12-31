@@ -1797,7 +1797,6 @@ The debug build was used on an Android 14 phone against a live server, in both l
 
 #### Benchmark and offline map
 
-- **Farm benchmark counts morning readings as silent.** `FarmBenchmarkDao` takes the 24-hour silence cutoff from the end of the current UTC day, so a device that has not sent since 00:00 UTC (07:00 WIB) counts as not reporting. "Sensors not reporting" on the web and phone comparisons can be far too high early in the day.
 - **Offline map limits.** A farm with one shape drawn far away makes a very large cut before the size limit refuses it. A place name using letters outside the two bundled glyph ranges, or a label file left half written, can leave that part of the offline map blank. An interrupted download starts again from the beginning. A server shutdown during a cut can leave the `pmtiles` program running. When a cut fails or the server is busy, the phone says "Download failed" even if the person had not asked for one.
 
 <a id="s-3-5"></a>
@@ -1842,11 +1841,10 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **`P1` Connect built features to screens** `M`: start with livestock purchase, sale, cull, and birth, and the spray stock link; then feed-stock triggers, phone briefing sources, and the smaller missing screens in [§3.3](#s-3-3).
 
 #### Performance & Scalability
-- [ ] **`P2` Collapse **Today** dashboard fan-out and benchmark** `M`: consolidate the ~18 concurrent requests fired by **Today** onto `GET /api/v1/farms/{farmId}/overview` and measure 1-user vs. 8-user latency (`D31`; HikariCP pool sizing, `statement_timeout`, and batched `TenantAwareDataSourceConfig` GUC setup are already configured).
+- [ ] **`P2` Collapse **Today** dashboard fan-out and benchmark** `M`: consolidate the ~18 concurrent requests fired by **Today** onto `GET /api/v1/farms/{farmId}/overview` and measure 1-user vs. 8-user latency (`D31`; HikariCP pool sizing, `statement_timeout`, batched `TenantAwareDataSourceConfig` GUC setup, and dashboard N+1 batching in `RoleDashboardService` / `CompanyAnalyticsService` are done).
 - [ ] **`P2` Reduce phone sync traffic** `M`: `field_work_controller.dart:403-431` makes two requests per zone, plus one per herd and one per trip, after every save. Replace them with a batch endpoint, stop refused records from forcing a sync every two minutes (`mobile_shell.dart:83`), and avoid decoding every cached list on each save (`field_work_controller.dart:248-320`).
 - [ ] **`P2` Shrink the first web load** `M`: `App.tsx:22-31` and `i18n/index.ts` put several pages, charts, the care encyclopedia, and both languages in the main bundle, and the sign-in photo `plant-soil.jpg` is 3.2 MB (`Login.tsx:14`).
 - [ ] **`P2` Remove old technical rows** `S`: `calc_jobs`, `api_idempotency_keys`, `domain_events_outbox`, and `notification_deliveries` are never cleaned, telemetry cleanup stops at 100,000 rows per table per night without a log (`TelemetryRetentionWorker.java:41`), and accepted phone records are kept forever (`local_database.dart:653,856`).
-- [ ] **`P3` Eliminate remaining dashboard N+1 loops** `M`: batch per-farm and per-machine loops in `RoleDashboardService.java:214-250` and `CompanyAnalyticsService.java:361-368` (work-order checklist scoping + index `122` and `LIMIT 500` commerce bounds are done).
 
 #### Reliability & Concurrency
 - [ ] **`P2` Prepare for more than one server** `M`: upload parts are staged on local disk even with remote storage (`AttachmentService.java:144-153`), digest runs have no lock (`OrgDigestScheduler.java:16`), the push lease can end before a slow batch does (`DeliveryWorker.java:27-28`), and `application.yml` does not enable graceful shutdown.
