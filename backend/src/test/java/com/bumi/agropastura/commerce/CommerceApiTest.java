@@ -228,4 +228,15 @@ class CommerceApiTest {
                 {"batchCode":"EXP-02","invoiceIds":["%s"]}
                 """.formatted(invId)).andExpect(status().isConflict());
     }
+
+    @Test
+    void updateUnknownCounterparty_returns404NotFound() throws Exception {
+        enableCommerce();
+        mvc.perform(patch("/api/v1/farms/" + farmId + "/commerce/counterparties/" + UUID.randomUUID())
+                        .with(jwt().jwt(j -> j.subject(manager.toString())))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Ghost Buyer\"}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+    }
 }

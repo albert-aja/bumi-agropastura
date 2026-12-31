@@ -129,7 +129,7 @@ bumi-agropastura/
 ├── frontend/                 # React + TypeScript web app (components/ui/, theme/colors.ts, i18n/{en,id}.ts, lib/menuRegistry.ts)
 ├── mobile/                   # Flutter Android/iOS app (lib/core/, lib/features/, lib/widgets/ui/, lib/l10n/app_{en,id}.arb)
 ├── supabase/
-│   ├── migrations/           # 118 ordered SQL migrations (001_v1_schema.sql .. 119_animal_care_cases.sql)
+│   ├── migrations/           # 120 ordered SQL migrations (001_v1_schema.sql .. 120_cold_room_nullable_inputs.sql)
 │   └── seed/                 # 16 repeatable LOCAL DEV / DEMO seeds (never apply to production)
 ├── docs/
 │   ├── api/openapi.json      # Generated OpenAPI 3.0 contract verified by OpenApiTest & ContractTest
@@ -547,6 +547,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `117` | `117_attachment_supabase_provider.sql` | Allows `supabase` as an `attachments.storage_provider`, so photo uploads work with Supabase Storage. |
 | `118` | `118_org_wide_api_policies.sql` | Updates `public.apply_api_policies()` so tables with both `organization_id` and nullable `farm_id` (such as `org_digest_schedules`, `biogas_energy_rates`, and `domain_events_outbox`) allow `bumi_api` reads and writes when `farm_id IS NULL` for authorized organization members while keeping strict farm-level isolation when `farm_id IS NOT NULL`; upgrades previously generated `*_api_*` policies and runs `call public.apply_api_policies();`. |
 | `119` | `119_animal_care_cases.sql` | Adds append-only `lvs_care_cases` and `lvs_care_case_events` (both protected by `forbid_mutation()`) plus `security_invoker` view `current_lvs_care_cases` joining latest status, effective vet/supervisor instructions, ear tag, pen name, active quarantine, active withdrawal end date, and linked work order status. |
+| `120` | `120_cold_room_nullable_inputs.sql` | Drops `NOT NULL` and `DEFAULT 0` on `cold_room_spec_versions` (`ach_per_day`, `equip_load_w`, `defrost_heat_kwh_day`) and `cold_room_rate_versions` (`maintenance_per_day`, `labor_per_day`) so blank unrecorded cold-room inputs remain `NULL` instead of being coerced to `0`. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
