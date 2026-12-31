@@ -58,9 +58,19 @@ public class ApiController {
     private final com.bumi.agropastura.setup.CompanyService companies;
     private final com.bumi.agropastura.team.OrgTeamService orgTeam;
 
+    private static final java.util.Set<Role> AGRONOMIST_ONLY = java.util.Set.of(Role.AGRONOMIST);
+    private static final java.util.Set<Role> BOTH_SPECIALISTS = java.util.Set.of(Role.VET, Role.AGRONOMIST);
+
     private UUID requireScope(Authentication auth, UUID farmId, Role min, String scope) {
         UUID user = FarmAccessGuard.userId(auth);
         guard.requireScope(user, farmId, min, scope);
+        return user;
+    }
+
+    private UUID requireScopeOrSpecialist(Authentication auth, UUID farmId, Role min,
+                                          java.util.Set<Role> specialists, String... scopes) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.requireRoleOrSpecialist(user, farmId, min, specialists, scopes);
         return user;
     }
 
@@ -109,7 +119,7 @@ public class ApiController {
 
     @GetMapping("/farms/{farmId}/zones")
     public List<ZoneSummaryDto> zones(Authentication auth, @PathVariable UUID farmId) {
-        requireScope(auth, farmId, Role.FIELD_OPERATOR, "map");
+        requireScopeOrSpecialist(auth, farmId, Role.FIELD_OPERATOR, AGRONOMIST_ONLY, "map", "crop", "water");
         Farm farm = guard.accessibleFarms(FarmAccessGuard.userId(auth)).stream()
                 .filter(f -> f.getId().equals(farmId)).findFirst()
                 .orElseThrow(() -> new AccessDeniedException("access denied"));
@@ -122,7 +132,8 @@ public class ApiController {
      */
     @GetMapping("/farms/{farmId}/overview")
     public FarmOverviewDto overview(Authentication auth, @PathVariable UUID farmId) {
-        UUID user = requireScope(auth, farmId, Role.FIELD_OPERATOR, "map");
+        UUID user = requireScopeOrSpecialist(auth, farmId, Role.FIELD_OPERATOR, BOTH_SPECIALISTS,
+                "map", "crop", "water", "livestock");
         Farm farm = guard.accessibleFarms(user).stream()
                 .filter(f -> f.getId().equals(farmId)).findFirst()
                 .orElseThrow(() -> new AccessDeniedException("access denied"));
@@ -131,7 +142,8 @@ public class ApiController {
 
         List<AnomalyAlertDto> alerts = null;
         if (scopes.contains("all") || scopes.contains("field_ops")) {
-            boolean harvest = guard.require(user, farmId, Role.FIELD_OPERATOR).atLeast(Role.SUPERVISOR);
+            Role role = guard.effectiveRole(user, farmId).orElse(null);
+            boolean harvest = role != null && role.atLeast(Role.SUPERVISOR);
             alerts = new java.util.ArrayList<>();
             List<AnomalyAlertDto> page;
             do {
@@ -160,8 +172,8 @@ public class ApiController {
     public List<SnapshotDto> zoneSnapshots(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID zoneId,
                                            @RequestParam(defaultValue = "30") int limit,
                                            @RequestParam(defaultValue = "0") int offset) {
-        UUID user = requireScope(auth, farmId, Role.FIELD_OPERATOR, "water");
-        guard.requireZoneInFarm(user, farmId, zoneId, Role.FIELD_OPERATOR);
+        UUID user = requireScopeOrSpecialist(auth, farmId, Role.FIELD_OPERATOR, AGRONOMIST_ONLY, "water", "crop");
+        guard.requireRoleOrSpecialistZone(user, farmId, zoneId, Role.FIELD_OPERATOR, AGRONOMIST_ONLY, "water", "crop");
         return queries.zoneSnapshots(zoneId, limit, offset);
     }
 
@@ -170,8 +182,8 @@ public class ApiController {
     public ResponseEntity<ReadingRequest> reading(Authentication auth, @PathVariable UUID farmId,
                                                   @PathVariable UUID zoneId,
                                                   @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        UUID user = requireScope(auth, farmId, Role.FIELD_OPERATOR, "water");
-        guard.requireZoneInFarm(user, farmId, zoneId, Role.FIELD_OPERATOR);
+        UUID user = requireScopeOrSpecialist(auth, farmId, Role.FIELD_OPERATOR, AGRONOMIST_ONLY, "water", "crop");
+        guard.requireRoleOrSpecialistZone(user, farmId, zoneId, Role.FIELD_OPERATOR, AGRONOMIST_ONLY, "water", "crop");
         FieldReading r = inputs.current(zoneId, date);
         if (r == null) return ResponseEntity.noContent().build();
         return ResponseEntity.ok(new ReadingRequest(zoneId, date,
@@ -206,7 +218,7 @@ public class ApiController {
 
     @GetMapping("/farms/{farmId}/snapshots/{id}")
     public SnapshotDto snapshot(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
-        requireScope(auth, farmId, Role.FIELD_OPERATOR, "water");
+        requireScopeOrSpecialist(auth, farmId, Role.FIELD_OPERATOR, AGRONOMIST_ONLY, "water", "crop");
         WaterBalanceSnapshot s = queries.snapshot(id);
         if (!farmId.equals(s.getFarmId())) throw new AccessDeniedException("access denied");
         return RunService.toDto(s);
@@ -214,13 +226,13 @@ public class ApiController {
 
     @GetMapping("/farms/{farmId}/unconfirmed-modules")
     public List<String> unconfirmedModules(Authentication auth, @PathVariable UUID farmId) {
-        guard.require(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR);
+        guard.requireRoleOrSpecialist(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR, BOTH_SPECIALISTS);
         return unconfirmedValues.modulesToday(farmId);
     }
 
     @GetMapping("/farms/{farmId}/calculations/runs/{runId}")
     public RunDetailDto runDetail(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID runId) {
-        UUID user = requireScope(auth, farmId, Role.FIELD_OPERATOR, "water");
+        UUID user = requireScopeOrSpecialist(auth, farmId, Role.FIELD_OPERATOR, AGRONOMIST_ONLY, "water", "crop");
         RunDetailDto detail = queries.runDetail(farmId, runId);
         String moduleKey = detail.moduleKey();
         if (moduleKey != null && moduleKey.startsWith("harvest.")) {

@@ -1741,6 +1741,13 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "requestBody" : {
           "content" : {
@@ -2379,6 +2386,13 @@
           "schema" : {
             "type" : "string",
             "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
           }
         } ],
         "requestBody" : {
@@ -13713,6 +13727,13 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "requestBody" : {
           "content" : {
@@ -21628,6 +21649,10 @@
           },
           "active" : {
             "type" : "boolean"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },
@@ -22421,6 +22446,10 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },
@@ -26382,6 +26411,9 @@
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "invHeld" : {
+            "type" : "boolean"
           }
         }
       },
@@ -32604,6 +32636,12 @@
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "warning" : {
+            "type" : "string"
+          },
+          "breakevenPricePerKg" : {
+            "type" : "number"
           }
         }
       },
@@ -36258,6 +36296,10 @@
           },
           "active" : {
             "type" : "boolean"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },

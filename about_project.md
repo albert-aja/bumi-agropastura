@@ -46,7 +46,7 @@ Agricultural estates and integrated livestock or aquaculture operations frequent
 | `manager` | Estate or operations manager | Web | All `supervisor` actions, plus configure devices, edit GIS layers, clone/publish organization profiles, schedule calculation config versions, release commercial fertilizer batches, and access finance, margin, and batch costing views. Default locale: English (`en`). |
 | `owner` | Organization executive | Web | Unrestricted organization-wide access across all farms, plus owner-only **Team** membership/invite administration and **Modules** feature-switch management. Default locale: English (`en`). |
 
-Roles form a strict hierarchy (`field_operator < supervisor < manager < owner`). Within a farm, access is further intersected with explicit **farm scopes** and organization-level **module switches** ([§1.4](#s-1-4)).
+Roles form a strict 4-tier ladder (`field_operator < supervisor < manager < owner`) alongside two non-hierarchical parallel specialist roles (`vet`, `agronomist`) that never inherit ladder access. Within a farm, access is further intersected with explicit **farm scopes**, optional membership expiry (`expires_at`), and organization-level **module switches** ([§1.4](#s-1-4)).
 
 <a id="s-1-2"></a>
 
@@ -129,7 +129,7 @@ bumi-agropastura/
 ├── frontend/                 # React + TypeScript web app (components/ui/, theme/colors.ts, i18n/{en,id}.ts, lib/menuRegistry.ts)
 ├── mobile/                   # Flutter Android/iOS app (lib/core/, lib/features/, lib/widgets/ui/, lib/l10n/app_{en,id}.arb)
 ├── supabase/
-│   ├── migrations/           # 122 ordered SQL migrations (001_v1_schema.sql .. 122_work_order_checklist_farm_idx.sql)
+│   ├── migrations/           # 123 ordered SQL migrations (001_v1_schema.sql .. 123_specialist_roles_and_expiry.sql)
 │   └── seed/                 # 16 repeatable LOCAL DEV / DEMO seeds (never apply to production)
 ├── docs/
 │   ├── api/openapi.json      # Generated OpenAPI 3.0 contract verified by OpenApiTest & ContractTest
@@ -550,6 +550,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `120` | `120_cold_room_nullable_inputs.sql` | Drops `NOT NULL` and `DEFAULT 0` on `cold_room_spec_versions` (`ach_per_day`, `equip_load_w`, `defrost_heat_kwh_day`) and `cold_room_rate_versions` (`maintenance_per_day`, `labor_per_day`) so blank unrecorded cold-room inputs remain `NULL` instead of being coerced to `0`. |
 | `121` | `121_security_hardening_rls.sql` | Enables `security_invoker = true` on `current_block_palm_counts`, replaces blanket `true` policies from `082_api_role.sql` on `user_profiles`, `push_tokens`, `run_input_refs`, and `lvs_vaccination_animals` with explicit user-/parent-scoped policies, and updates `apply_api_policies()` to fail closed (`false`) instead of generating blanket `true` policies on tables without `farm_id`/`organization_id`. |
 | `122` | `122_work_order_checklist_farm_idx.sql` | Adds composite index `ix_work_order_checklist_items_farm_order (farm_id, work_order_id, position)` so page-scoped work-order checklist fetches avoid full-table scans. |
+| `123` | `123_specialist_roles_and_expiry.sql` | Extends `farm_memberships.role` and `org_member_invites.farm_role` CHECK constraints to allow parallel specialist roles (`vet`, `agronomist`, `role_rank = 0`), adds optional `farm_memberships.expires_at`, enforces expiry in `auth_farm_role_rank`/`auth_has_farm_scope`, adds `auth_is_farm_specialist`/`auth_has_farm_role_or_specialist` RLS helpers, configures explicit vet/agronomist RLS policies, and re-runs `apply_api_policies()`. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -616,7 +617,8 @@ Every user signs in through the backend auth proxy (`/api/v1/auth/*`, which issu
 
 - **Tables & security objects:** `organizations`, `organization_memberships`, `farms` (with IANA `timezone` and UTM `srid`), `farm_memberships` (`role`, `scopes` constrained by `ck_fm_scopes`, `revoked_at`), `user_profiles`, `api_idempotency_keys`, and non-superuser PostgreSQL role `bumi_api` managed by `apply_api_policies()` (`001`, `009`, `026`, `048`, `071`, `082`, `083`, `087`).
 - **Rules & invariants:**
-  - Ranked roles: `field_operator < supervisor < manager < owner`. Organization `owner` membership implicitly grants owner privileges across every farm in that organization.
+  - Ranked ladder roles: `field_operator < supervisor < manager < owner`. Organization `owner` membership implicitly grants owner privileges across every farm in that organization.
+- Parallel specialist roles (`vet`, `agronomist`, `role_rank = 0`) are assignable only on `farm_memberships` (with optional `expires_at` timestamp). They never satisfy generic `minRole >= field_operator` or `minRole >= supervisor` checks and are authorized only on explicit specialist-enabled endpoints and RLS policies with matching domain scopes (`livestock` for `vet`, `crop`/`water`/`sensors` for `agronomist`).
   - Twelve scope tokens (`all`, `water`, `sensors`, `map`, `crop`, `livestock`, `aquaculture`, `field_ops`, `inventory`, `equipment`, `post_production`, `commerce`). New tokens never auto-append to explicit member scope arrays.
   - `RateLimitFilter` enforces in-memory token buckets (`600 req/min` per authenticated user; `120 req/min` per IoT device key).
   - `IdempotencyService.execute` claims `(farm_id, idempotency_key)` atomically inside the business transaction; reusing a key with a different payload returns `409 Conflict` (`IDEMPOTENCY_KEY_REUSED`).
@@ -1909,7 +1911,7 @@ All cues are reminders, not diagnoses. Expert-set periods and factors start as `
 - [ ] 💡 **Nutrient plan to stock item mapping** `S`: let managers choose a preferred fertilizer item for each nutrient so the 90-day forecast shows kilograms and sacks. `inv_items` already stores N, P, and K percentages (`111`, lines 43–50), but `MrpForecastService.java:190-200` leaves these lines `unlinked`.
 - [ ] 💡 **Trace-to-passport link and setup presets** `S`: passports already open `TraceDrawer`, and alert playbooks already pre-fill work orders with checklist hints. Still missing: a link from `TraceDrawer` back to the passport, and setup templates (*Oil Palm + Cattle*, *Aquaculture*, *Horticulture*) that suggest module switches (`SetupWizard.tsx` has no module step).
 - [ ] 💡 **EUDR plot and land-legality export** `M`: for each dispatched lot, bundle origin-block GeoJSON with six-decimal WGS84 coordinates, a polygon validity check for plots over 4 ha, and land-title type (`HGU`, `SHM`, `SKT`, `STDB`). Topology checks (`GeoMath.java:81`) and GeoJSON export (`GisController.java:237`) can be reused; land-title fields do not exist. The certification packs below stay separate.
-- [ ] 💡 **Time-limited advisor access** `S–M`: read-only access for 7–30 days for visiting agronomists, veterinarians, and auditors. `farm_memberships` (`001`, lines 54–61) has no end date, and its lowest role can write.
+- [x] **Time-limited specialist access** *(implemented via `123_specialist_roles_and_expiry.sql`)*: optional `farm_memberships.expires_at` plus parallel `vet` and `agronomist` roles enforced in both `FarmAccessGuard` and PostgreSQL RLS. (Read-only auditor role remains an open enhancement.)
 - [ ] 💡 **Certification audit packs, carbon/circularity ledger & agrifinance dossiers** `M`: one-click auditor evidence bundles for ISPO, RSPO, IndoGAP, Halal, and NKV (lot genealogy, PHI/withdrawal logs, vaccinations, CoAs, land/permit document store with expiry reminders, workplace safety incident logs); biogas and organic-fertilizer emissions/circularity summary; and read-only yield/herd/weather export dossiers for KUR or parametric weather insurance claims (export records only; zero lending or banking).
 - [ ] 💡 **Shared-space / polyculture cost splitting & self-calibrating profile diffs** `M`: explicit area or biomass cost-allocation rules for silvopasture (cattle under oil palm), *mina padi*, and polyculture ponds, plus manager-approved advisory diffs proposing a new immutable `*_profile_version` when realized outcomes persistently diverge from predictions.
 - [ ] 💡 **Web productivity & mobile field ergonomics** `M`: unified monthly operations calendar, create-from-`Ctrl+K` quick actions, shareable saved filter views, office wallboard mode, bulk Excel onboarding import with preview, one-click training demo farm, non-destructive block/zone/line rename & retirement UI, auto-activation of scheduled `planned` batches, supervisor NDEF NFC tag writer on mobile, one-tap *"Repeat yesterday's entry"*, offline voice notes, high-contrast one-hand glove mode, multi-crew shared-phone PIN switching, camera/RFID ear-tag scanning, and common sticker-sheet sizes for QR labels.

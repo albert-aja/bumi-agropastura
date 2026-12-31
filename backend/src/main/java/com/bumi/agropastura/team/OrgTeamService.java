@@ -27,7 +27,7 @@ import java.util.*;
 public class OrgTeamService {
 
     public static final Set<String> ORG_ROLES = Set.of("owner", "manager", "supervisor", "field_operator");
-    public static final Set<String> FARM_ROLES = Set.of("manager", "supervisor", "field_operator");
+    public static final Set<String> FARM_ROLES = Set.of("manager", "supervisor", "field_operator", "vet", "agronomist");
 
     private final JdbcTemplate jdbc;
 
@@ -47,20 +47,25 @@ public class OrgTeamService {
                 orgId);
 
         Map<UUID, List<MemberFarmAssignmentDto>> byUser = new LinkedHashMap<>();
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
         jdbc.query(
-                "select fm.user_id, fm.farm_id, f.name as farm_name, fm.role, fm.scopes, fm.revoked_at"
+                "select fm.user_id, fm.farm_id, f.name as farm_name, fm.role, fm.scopes, fm.revoked_at, fm.expires_at"
                         + " from farm_memberships fm"
                         + " join farms f on f.id = fm.farm_id"
                         + " where f.organization_id = ?"
                         + " order by f.name, f.code",
                 (rs, i) -> {
                     UUID uid = rs.getObject("user_id", UUID.class);
+                    OffsetDateTime revokedAt = toOffsetDateTime(rs.getObject("revoked_at"));
+                    OffsetDateTime expiresAt = toOffsetDateTime(rs.getObject("expires_at"));
+                    boolean active = revokedAt == null && (expiresAt == null || expiresAt.isAfter(now));
                     byUser.computeIfAbsent(uid, k -> new ArrayList<>()).add(new MemberFarmAssignmentDto(
                             rs.getObject("farm_id", UUID.class),
                             rs.getString("farm_name"),
                             rs.getString("role"),
                             toScopes(rs.getArray("scopes")),
-                            toOffsetDateTime(rs.getObject("revoked_at")) == null));
+                            active,
+                            expiresAt));
                     return null;
                 },
                 orgId);
@@ -111,7 +116,7 @@ public class OrgTeamService {
         requireOrgOwner(callerId, orgId);
         String email = normalizeEmail(req.email());
         String orgRole = validateOrgRole(req.orgRole());
-        List<String> scopes = normalizeScopes(req.scopes());
+        OffsetDateTime expiresAt = validateExpiresAt(req.expiresAt());
         String farmRole = null;
         if (req.farmId() != null) {
             requireFarmInOrg(req.farmId(), orgId);
@@ -120,6 +125,7 @@ public class OrgTeamService {
                     : req.farmRole().trim();
             farmRole = validateFarmRole(candidate);
         }
+        List<String> scopes = normalizeScopesForRole(req.scopes(), farmRole);
 
         // Check if an existing user profile matches this email (DB-only, no Auth Admin API)
         List<UUID> existingUsers = jdbc.queryForList(
@@ -129,7 +135,7 @@ public class OrgTeamService {
             UUID targetUserId = existingUsers.get(0);
             upsertOrgMembership(orgId, targetUserId, orgRole);
             if (req.farmId() != null) {
-                upsertFarmMembership(req.farmId(), targetUserId, farmRole, scopes, true, callerId);
+                upsertFarmMembership(req.farmId(), targetUserId, farmRole, scopes, true, expiresAt, callerId);
             }
             return new InviteOutcomeDto("added_existing_user", targetUserId, null);
         }
@@ -210,7 +216,8 @@ public class OrgTeamService {
         requireOrgOwner(callerId, orgId);
         requireFarmInOrg(farmId, orgId);
         String role = validateFarmRole(req.role());
-        List<String> scopes = normalizeScopes(req.scopes());
+        OffsetDateTime expiresAt = validateExpiresAt(req.expiresAt());
+        List<String> scopes = normalizeScopesForRole(req.scopes(), role);
 
         List<Map<String, Object>> memberRows = jdbc.queryForList(
                 "select 1 from organization_memberships where organization_id = ? and user_id = ?",
@@ -218,7 +225,7 @@ public class OrgTeamService {
         if (memberRows.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "member not found in organization");
         }
-        upsertFarmMembership(farmId, targetUserId, role, scopes, Boolean.TRUE.equals(req.active()), callerId);
+        upsertFarmMembership(farmId, targetUserId, role, scopes, Boolean.TRUE.equals(req.active()), expiresAt, callerId);
     }
 
     /**
@@ -251,7 +258,7 @@ public class OrgTeamService {
                 String effectiveFarmRole = (farmRole != null && FARM_ROLES.contains(farmRole))
                         ? farmRole
                         : (FARM_ROLES.contains(orgRole) ? orgRole : "manager");
-                upsertFarmMembership(farmId, userId, effectiveFarmRole, scopes, true, userId);
+                upsertFarmMembership(farmId, userId, effectiveFarmRole, scopes, true, null, userId);
             }
             jdbc.update(
                     "update org_member_invites set status = 'accepted', accepted_at = now(), accepted_by = ?"
@@ -287,23 +294,40 @@ public class OrgTeamService {
                 orgId, userId, orgRole);
     }
 
-    private void upsertFarmMembership(UUID farmId, UUID userId, String role, List<String> scopes, boolean active, UUID actorId) {
+    private void upsertFarmMembership(UUID farmId, UUID userId, String role, List<String> scopes, boolean active,
+                                      OffsetDateTime expiresAt, UUID actorId) {
         String scopesLit = String.join(",", scopes);
         if (active) {
-            jdbc.update("insert into farm_memberships (farm_id, user_id, role, scopes)"
-                            + " values (?, ?, ?, string_to_array(?, ','))"
+            jdbc.update("insert into farm_memberships (farm_id, user_id, role, scopes, expires_at)"
+                            + " values (?, ?, ?, string_to_array(?, ','), ?)"
                             + " on conflict (farm_id, user_id)"
                             + " do update set role = excluded.role, scopes = excluded.scopes,"
-                            + " revoked_at = null, revoked_by = null",
-                    farmId, userId, role, scopesLit);
+                            + " expires_at = excluded.expires_at, revoked_at = null, revoked_by = null",
+                    farmId, userId, role, scopesLit, expiresAt);
         } else {
-            jdbc.update("insert into farm_memberships (farm_id, user_id, role, scopes, revoked_at, revoked_by)"
-                            + " values (?, ?, ?, string_to_array(?, ','), now(), ?)"
+            jdbc.update("insert into farm_memberships (farm_id, user_id, role, scopes, expires_at, revoked_at, revoked_by)"
+                            + " values (?, ?, ?, string_to_array(?, ','), ?, now(), ?)"
                             + " on conflict (farm_id, user_id)"
                             + " do update set role = excluded.role, scopes = excluded.scopes,"
-                            + " revoked_at = now(), revoked_by = excluded.revoked_by",
-                    farmId, userId, role, scopesLit, actorId);
+                            + " expires_at = excluded.expires_at, revoked_at = now(), revoked_by = excluded.revoked_by",
+                    farmId, userId, role, scopesLit, expiresAt, actorId);
         }
+    }
+
+    static OffsetDateTime validateExpiresAt(OffsetDateTime expiresAt) {
+        if (expiresAt != null && !expiresAt.isAfter(OffsetDateTime.now())) {
+            throw new IllegalArgumentException("expiresAt must be in the future");
+        }
+        return expiresAt;
+    }
+
+    static List<String> normalizeScopesForRole(List<String> raw, String farmRole) {
+        boolean empty = raw == null || raw.stream().filter(Objects::nonNull).map(String::trim).allMatch(String::isEmpty);
+        if (empty) {
+            if ("vet".equals(farmRole)) return List.of("livestock");
+            if ("agronomist".equals(farmRole)) return List.of("crop", "water");
+        }
+        return normalizeScopes(raw);
     }
 
     static String normalizeEmail(String raw) {

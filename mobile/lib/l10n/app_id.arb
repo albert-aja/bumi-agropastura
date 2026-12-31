@@ -61,6 +61,8 @@
   "roleManager": "Manajer",
   "roleSupervisor": "Supervisor",
   "roleFieldOperator": "Operator Lapangan",
+  "roleVet": "Dokter Hewan",
+  "roleAgronomist": "Agronomis",
   "languageToggleLabel": "EN / ID",
   "logoutMenu": "Keluar",
   "logoutSafeTitle": "Keluar dari akun?",

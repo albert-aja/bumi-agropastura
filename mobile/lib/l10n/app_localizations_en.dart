@@ -144,6 +144,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roleFieldOperator => 'Field Operator';
 
   @override
+  String get roleVet => 'Veterinarian';
+
+  @override
+  String get roleAgronomist => 'Agronomist';
+
+  @override
   String get languageToggleLabel => 'EN / ID';
 
   @override

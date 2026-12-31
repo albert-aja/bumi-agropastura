@@ -48,7 +48,7 @@ public class LivestockController {
 
     private Caller reader(Authentication auth, UUID farmId) {
         UUID user = FarmAccessGuard.userId(auth);
-        guard.requireScope(user, farmId, Role.FIELD_OPERATOR, LIVESTOCK);
+        guard.requireRoleOrSpecialist(user, farmId, Role.FIELD_OPERATOR, Set.of(Role.VET), LIVESTOCK);
         return caller(user, farmId);
     }
 

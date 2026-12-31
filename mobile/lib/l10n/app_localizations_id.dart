@@ -145,6 +145,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get roleFieldOperator => 'Operator Lapangan';
 
   @override
+  String get roleVet => 'Dokter Hewan';
+
+  @override
+  String get roleAgronomist => 'Agronomis';
+
+  @override
   String get languageToggleLabel => 'EN / ID';
 
   @override

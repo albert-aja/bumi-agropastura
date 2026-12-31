@@ -13,6 +13,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -25,6 +26,7 @@ import java.util.UUID;
 public class VaccinationController {
 
     private static final String LIVESTOCK = "livestock";
+    private static final Set<Role> VET_ONLY = Set.of(Role.VET);
 
     private final FarmAccessGuard guard;
     private final FarmMapper farms;
@@ -33,13 +35,13 @@ public class VaccinationController {
     private final VaccineScheduleService schedules;
 
     private void reader(Authentication auth, UUID farmId) {
-        guard.requireScope(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR, LIVESTOCK);
+        guard.requireRoleOrSpecialist(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR, VET_ONLY, LIVESTOCK);
         requireModule(farmId);
     }
 
     private UUID writer(Authentication auth, UUID farmId, Role min) {
         UUID user = FarmAccessGuard.userId(auth);
-        guard.requireScope(user, farmId, min, LIVESTOCK);
+        guard.requireRoleOrSpecialist(user, farmId, min, VET_ONLY, LIVESTOCK);
         requireModule(farmId);
         return user;
     }

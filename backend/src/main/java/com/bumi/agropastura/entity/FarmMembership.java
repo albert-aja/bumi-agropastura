@@ -21,4 +21,5 @@ public class FarmMembership extends BaseEntity {
     private OffsetDateTime createdAt;
     private OffsetDateTime revokedAt;
     private UUID revokedBy;
+    private OffsetDateTime expiresAt;
 }

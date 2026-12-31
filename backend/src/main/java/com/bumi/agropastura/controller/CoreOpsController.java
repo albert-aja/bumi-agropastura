@@ -15,6 +15,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /** Mobile Phase 3. Each handler checks role, domain scope and tenant module first. */
@@ -22,6 +23,9 @@ import java.util.UUID;
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
 public class CoreOpsController {
+
+    private static final Set<Role> VET_ONLY = Set.of(Role.VET);
+    private static final Set<Role> AGRONOMIST_ONLY = Set.of(Role.AGRONOMIST);
 
     private final FarmAccessGuard guard;
     private final ModuleConfigService modules;
@@ -31,9 +35,9 @@ public class CoreOpsController {
     private final com.bumi.agropastura.service.FaunaAnalyticsService fauna;
     private final com.bumi.agropastura.service.FaunaRationService rations;
 
-    private UUID require(Authentication auth, UUID farmId, Role min, String scope, String... anyModule) {
+    private UUID require(Authentication auth, UUID farmId, Role min, Set<Role> specialists, String scope, String... anyModule) {
         UUID user = FarmAccessGuard.userId(auth);
-        guard.requireScope(user, farmId, min, scope);
+        guard.requireRoleOrSpecialist(user, farmId, min, specialists, scope);
         UUID org = guard.accessibleFarms(user).stream()
                 .filter(f -> f.getId().equals(farmId)).findFirst()
                 .orElseThrow(() -> new AccessDeniedException("access denied"))
@@ -44,16 +48,24 @@ public class CoreOpsController {
         throw new AccessDeniedException("module not enabled: " + anyModule[0]);
     }
 
+    private UUID require(Authentication auth, UUID farmId, Role min, String scope, String... anyModule) {
+        return require(auth, farmId, min, Set.of(), scope, anyModule);
+    }
+
     private UUID crop(Authentication auth, UUID farmId) {
-        return require(auth, farmId, Role.FIELD_OPERATOR, "crop", "crop_plantation", "horticulture_hydroponics");
+        return require(auth, farmId, Role.FIELD_OPERATOR, AGRONOMIST_ONLY, "crop", "crop_plantation", "horticulture_hydroponics");
     }
 
     private UUID stock(Authentication auth, UUID farmId, Role min) {
         return require(auth, farmId, min, "livestock", "livestock");
     }
 
+    private UUID stockReadOrVet(Authentication auth, UUID farmId) {
+        return require(auth, farmId, Role.FIELD_OPERATOR, VET_ONLY, "livestock", "livestock");
+    }
+
     private UUID quarantineAccess(Authentication auth, UUID farmId, Role min) {
-        UUID user = stock(auth, farmId, min);
+        UUID user = require(auth, farmId, min, VET_ONLY, "livestock", "livestock");
         UUID org = guard.accessibleFarms(user).stream()
                 .filter(f -> f.getId().equals(farmId)).findFirst()
                 .orElseThrow(() -> new AccessDeniedException("access denied"))
@@ -67,7 +79,7 @@ public class CoreOpsController {
     @ResponseStatus(HttpStatus.CREATED)
     public IdDto observe(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody ObservationRequest r) {
         UUID user = crop(auth, farmId);
-        guard.requireZoneInFarm(user, farmId, r.zoneId(), Role.FIELD_OPERATOR);
+        guard.requireRoleOrSpecialistZone(user, farmId, r.zoneId(), Role.FIELD_OPERATOR, AGRONOMIST_ONLY, "crop");
         return new IdDto(crops.observe(farmId, r, user));
     }
 
@@ -89,14 +101,14 @@ public class CoreOpsController {
                               @RequestHeader(value = "Idempotency-Key", required = false) String key,
                               @Valid @RequestBody TreatmentRequest r) {
         UUID user = crop(auth, farmId);
-        guard.requireZoneInFarm(user, farmId, zoneId, Role.FIELD_OPERATOR);
+        guard.requireRoleOrSpecialistZone(user, farmId, zoneId, Role.FIELD_OPERATOR, AGRONOMIST_ONLY, "crop");
         return treatments.record(farmId, zoneId, r, user, key);
     }
 
     @GetMapping("/farms/{farmId}/zones/{zoneId}/treatments")
     public TreatmentListDto treatments(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID zoneId) {
         UUID user = crop(auth, farmId);
-        guard.requireZoneInFarm(user, farmId, zoneId, Role.FIELD_OPERATOR);
+        guard.requireRoleOrSpecialistZone(user, farmId, zoneId, Role.FIELD_OPERATOR, AGRONOMIST_ONLY, "crop");
         return treatments.list(farmId, zoneId);
     }
 
@@ -141,7 +153,7 @@ public class CoreOpsController {
     // ---------------------------------------------------------------- livestock
     @GetMapping("/farms/{farmId}/pens")
     public List<PenDto> pens(Authentication auth, @PathVariable UUID farmId) {
-        stock(auth, farmId, Role.FIELD_OPERATOR);
+        stockReadOrVet(auth, farmId);
         return livestock.pens(farmId);
     }
 
@@ -167,7 +179,7 @@ public class CoreOpsController {
 
     @GetMapping("/farms/{farmId}/animal-groups")
     public List<GroupDto> groups(Authentication auth, @PathVariable UUID farmId) {
-        stock(auth, farmId, Role.FIELD_OPERATOR);
+        stockReadOrVet(auth, farmId);
         return livestock.groups(farmId);
     }
 
@@ -186,7 +198,7 @@ public class CoreOpsController {
 
     @GetMapping("/farms/{farmId}/animal-groups/{id}/events")
     public List<LivestockEventDto> events(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
-        stock(auth, farmId, Role.FIELD_OPERATOR);
+        stockReadOrVet(auth, farmId);
         return livestock.events(farmId, id);
     }
 

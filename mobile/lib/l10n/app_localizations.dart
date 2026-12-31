@@ -336,6 +336,18 @@ abstract class AppLocalizations {
   /// **'Field Operator'**
   String get roleFieldOperator;
 
+  /// No description provided for @roleVet.
+  ///
+  /// In en, this message translates to:
+  /// **'Veterinarian'**
+  String get roleVet;
+
+  /// No description provided for @roleAgronomist.
+  ///
+  /// In en, this message translates to:
+  /// **'Agronomist'**
+  String get roleAgronomist;
+
   /// No description provided for @languageToggleLabel.
   ///
   /// In en, this message translates to:
