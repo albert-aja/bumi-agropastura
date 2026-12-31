@@ -265,6 +265,7 @@ class _CreateWorkOrderScreenState extends ConsumerState<CreateWorkOrderScreen> {
             _checklist.isNotEmpty);
     return UnsavedChangesGuard(
       isDirty: dirty,
+      onDiscard: _clearDraft,
       child: Scaffold(
       appBar: AppBar(title: Text(l10n.woCreateTitle)),
       body: !canSubmit

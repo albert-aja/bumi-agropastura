@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +10,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/tri_state_number_field.dart';
 import '../../l10n/app_localizations.dart';
 import '../farm_context/farm_context_provider.dart';
+import 'field_work_controller.dart';
 
 /// Saves a form's input on every change and puts it back when the form reopens.
 mixin FormDraftMixin<T extends ConsumerStatefulWidget> on ConsumerState<T> {
@@ -31,6 +33,27 @@ mixin FormDraftMixin<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   void applyDraft(Map<String, Object?> data);
 
   void resetForm();
+
+  /// Forms that take photos put one recovered from a killed app back here.
+  void applyRecoveredPhoto(CapturedPhoto photo) {}
+
+  /// Takes a photo, remembering this form asked in case Android kills the app meanwhile.
+  Future<CapturedPhoto?> captureDraftPhoto() async {
+    final store = _store, key = _formKey;
+    try {
+      if (key != null) await store?.markPhotoPending(key);
+    } catch (_) {
+      // Recovery is a convenience: the camera must open without it.
+    }
+    try {
+      return await ref.read(photoCaptureProvider)();
+    } finally {
+      // Still set only if the app died before getting here.
+      try {
+        await store?.clearPendingPhoto();
+      } catch (_) {}
+    }
+  }
 
   @override
   void initState() {
@@ -60,6 +83,10 @@ mixin FormDraftMixin<T extends ConsumerStatefulWidget> on ConsumerState<T> {
         });
       } else {
         saveDraft();
+      }
+      if (await store.takePendingPhoto(key) && mounted) {
+        final photo = await ref.read(lostPhotoProvider)();
+        if (photo != null && mounted) setState(() => applyRecoveredPhoto(photo));
       }
     } catch (_) {
       // A draft is a convenience: the form must open without it.
@@ -96,6 +123,20 @@ mixin FormDraftMixin<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     draftGeneration++;
   });
 }
+
+Map<String, Object?> encodePhoto(CapturedPhoto photo) => {
+  'path': photo.path,
+  'mimeType': photo.mimeType,
+};
+
+/// Null if malformed, or the OS has emptied the camera cache since.
+CapturedPhoto? decodePhoto(Object? value) =>
+    value is Map &&
+        value['path'] is String &&
+        value['mimeType'] is String &&
+        File(value['path'] as String).existsSync()
+    ? CapturedPhoto(value['path'] as String, value['mimeType'] as String)
+    : null;
 
 /// JSON form of a tri-state value; null when nothing was recorded.
 Object? encodeTriState(TriStateReadingValue v) =>

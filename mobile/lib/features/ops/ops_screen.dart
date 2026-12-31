@@ -333,6 +333,7 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
     final dirty = !_busy && draftData().isNotEmpty;
     return UnsavedChangesGuard(
       isDirty: dirty,
+      onDiscard: finishDraft,
       child: Scaffold(
       appBar: AppBar(title: Text(opsTitle(l10n, widget.action))),
       body: ListView(
