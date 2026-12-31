@@ -129,7 +129,7 @@ bumi-agropastura/
 ├── frontend/                 # React + TypeScript web app (components/ui/, theme/colors.ts, i18n/{en,id}.ts, lib/menuRegistry.ts)
 ├── mobile/                   # Flutter Android/iOS app (lib/core/, lib/features/, lib/widgets/ui/, lib/l10n/app_{en,id}.arb)
 ├── supabase/
-│   ├── migrations/           # 123 ordered SQL migrations (001_v1_schema.sql .. 123_specialist_roles_and_expiry.sql)
+│   ├── migrations/           # 124 ordered SQL migrations (001_v1_schema.sql .. 124_water_network_unified_model.sql)
 │   └── seed/                 # 16 repeatable LOCAL DEV / DEMO seeds (never apply to production)
 ├── docs/
 │   ├── api/openapi.json      # Generated OpenAPI 3.0 contract verified by OpenApiTest & ContractTest
@@ -551,6 +551,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `121` | `121_security_hardening_rls.sql` | Enables `security_invoker = true` on `current_block_palm_counts`, replaces blanket `true` policies from `082_api_role.sql` on `user_profiles`, `push_tokens`, `run_input_refs`, and `lvs_vaccination_animals` with explicit user-/parent-scoped policies, and updates `apply_api_policies()` to fail closed (`false`) instead of generating blanket `true` policies on tables without `farm_id`/`organization_id`. |
 | `122` | `122_work_order_checklist_farm_idx.sql` | Adds composite index `ix_work_order_checklist_items_farm_order (farm_id, work_order_id, position)` so page-scoped work-order checklist fetches avoid full-table scans. |
 | `123` | `123_specialist_roles_and_expiry.sql` | Extends `farm_memberships.role` and `org_member_invites.farm_role` CHECK constraints to allow parallel specialist roles (`vet`, `agronomist`, `role_rank = 0`), adds optional `farm_memberships.expires_at`, enforces expiry in `auth_farm_role_rank`/`auth_has_farm_scope`, adds `auth_is_farm_specialist`/`auth_has_farm_role_or_specialist` RLS helpers, configures explicit vet/agronomist RLS policies, and re-runs `apply_api_policies()`. |
+| `124` | `124_water_network_unified_model.sql` | Converges operational water tables (`pumps`, `manifolds`, `irrigation_lines`) and GIS hydraulic topology (`water_sources`, `hydraulic_nodes`, `hydraulic_edges`) non-destructively: adds soft-retire `status` columns on operational tables, adds farm-scoped link trigger `check_hydraulic_node_linked_farm()` and lookup indexes, idempotently backfills missing GIS node/edge projections with `NULL` geometry for unplaced assets, updates hydraulic RLS policies for `supervisor+` writes, and calls `apply_api_policies()`. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -887,7 +888,7 @@ Farms maintain versioned, projected geospatial boundaries for estates, divisions
 
 <details><summary>Technical detail</summary>
 
-- **Tables:** `spatial_hierarchy_nodes`, `spatial_assets`, `spatial_imports`, `spatial_feature_versions` (immutable geometry history), `spatial_layers`, `water_sources`, `hydraulic_nodes`, `hydraulic_edges` (`004`, `005`, `006`, `028`).
+- **Tables:** `spatial_hierarchy_nodes`, `spatial_assets`, `spatial_imports`, `spatial_feature_versions` (immutable geometry history), `spatial_layers`, `water_sources`, `hydraulic_nodes`, `hydraulic_edges` (`004`, `005`, `006`, `028`, `124`).
 - **Rules & invariants:**
   - Geometries store in WGS84 (`EPSG:4326`) and compute metric areas/lengths in the farm's local UTM SRID (`farms.srid`, e.g., `EPSG:32748`–`32750`), flagging discrepancies $> 2\%$ against declared operational area.
   - Pure-Java parsers and writers support **GeoJSON**, **KML**, **Shapefile (`.zip`)**, and **GeoPackage (`.gpkg`)** with CRS validation, topology self-intersection checks, and preview-before-commit staging.
@@ -1002,7 +1003,7 @@ Water-balance runs can automatically propose draft irrigation plans linked to th
 - **Rules & invariants:**
   - Field operators may propose plans (`pending_approval`) or log actual `irrigation_events`, while only `supervisor+` may approve, reject-and-replace (`088`), or cancel plans (`027` RLS + Java guard).
   - `hydraulics.line@1` compares metered vs expected line volume and pressure (`SUSPECT_CLOG_OR_LEAK`); `hydraulics.capacity@1` checks overlapping scheduled line flows and pump kW demand against manifold and power supply limits; `flora.salinity@1` computes leaching requirement $LR$ and flags `SALINITY_EXCESS` or `LEACHING_IMPOSSIBLE` ([§1.6.2](#s-1-6)).
-- **API routes:** `/api/v1/farms/{farmId}/irrigation-plans/*`, `/api/v1/farms/{farmId}/irrigation-events`, soil test and network attribute routes on `ApiController` and `CoreOpsController`.
+- **API routes:** `/api/v1/farms/{farmId}/irrigation-plans/*`, `/api/v1/farms/{farmId}/irrigation-events`, soil test and network attribute routes on `ApiController` and `CoreOpsController`, plus unified water-network topology routes under `/api/v1/farms/{farmId}/water-network` (`WaterNetworkController`: cohesive graph read preserving `pumps`/`manifolds` compatibility for `SetupWizard`, idempotent `supervisor+` CRUD and soft-retire protection with `409 IN_USE_RETIRE_INSTEAD` for sources/nodes/edges/zone-links, append-only `spatial_feature_versions` geometry updates with UTM length calculation, and read-only `/validate` reporting cycles, orphans, disconnected zones, unplaced assets, and link drift). `SetupController`'s `POST /water-lines` bridges into the unified service so setup-created assets appear automatically in the graph with `NULL` geometry until placed on the map.
 - **Web & mobile surfaces:** Web **Irrigation** view (`Irrigation`), zone hydraulic/salinity diagnostic cards, and mobile `IrrigationPlansScreen` + `irrigation_event` / `irrigation_plan` offline forms.
 
 </details>
@@ -1773,7 +1774,7 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 
 ### 3.3 Built on Server, Missing UI or Prepared Only
 
-- **Dual water-network schemas:** Calculation modules evaluate operational `pumps`, `manifolds`, and `irrigation_lines`, whereas GIS topology renders `water_sources`, `hydraulic_nodes`, and `hydraulic_edges`; the two representations are linked by foreign keys rather than unified into one editing model.
+- **Web topology editor UI (PR 2):** The backend unified water-network model (`124_water_network_unified_model.sql`, `WaterNetworkUnifiedService`, `WaterNetworkController`) and frontend API types/client are in place; interactive MapLibre drag/draw node and edge editing UI is still pending.
 - **Organization digest email:** the only mail sender is `NoOpDigestMailSender`, so scheduled digests cannot be delivered (`OrgDigestService.java:136-157`).
 - **Push sources:** only fire alerts create phone notifications (`FireNotificationHandler.java:93`).
 - **Server actions without a screen:** create grading runs and storage movements (`client.ts:1310,1315`), palm recount and replanting-plan update (`client.ts:612,622`), and edit a crew worker (`client.ts:1167`).
@@ -1851,7 +1852,7 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 
 #### Server, Data & IoT
 - [ ] **`P1B` Connect remaining built features to screens** `M`: feed-stock triggers, phone morning briefing sources, and the smaller missing screens in [§3.3](#s-3-3).
-- [ ] **Unified water-network model & web topology editor** `L`: converge operational (`pumps`/`manifolds`/`irrigation_lines`) and GIS (`water_sources`/`hydraulic_nodes`/`hydraulic_edges`) schemas with browser node/edge editing.
+- [ ] **Web water-network topology editor UI** `M`: build the interactive MapLibre drag/draw editor for water sources, hydraulic nodes, edges, and zone links on top of `/api/v1/farms/{farmId}/water-network` (backend convergence and API client complete).
 
 #### Observability & Maintainability
 - [ ] **`P2` Trace requests and worker health** `M`: add a request ID to logs and error responses, log unexpected errors in `ApiExceptionHandler.java`, and record each worker's last success, because failures in `OrgDigestScheduler.java:24`, `NightlyScheduler.java:63`, and `WeatherSyncWorker.java:57` are visible only as log lines.

@@ -1,6 +1,10 @@
 package com.bumi.agropastura.setup;
 
 import com.bumi.agropastura.dto.PlaceDtos;
+import com.bumi.agropastura.gis.dto.GisDtos.WaterSourceDto;
+import com.bumi.agropastura.water.WaterNetworkDtos.WaterNetworkEdgeDto;
+import com.bumi.agropastura.water.WaterNetworkDtos.WaterNetworkNodeDto;
+import com.bumi.agropastura.water.WaterNetworkDtos.WaterNetworkZoneLinkDto;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 
@@ -53,7 +57,14 @@ public final class SetupDtos {
 
     public record ManifoldDto(UUID id, String code, String name) {}
 
-    public record WaterNetworkDto(List<PlaceDtos.PumpDto> pumps, List<ManifoldDto> manifolds) {}
+    public record WaterNetworkDto(
+            List<PlaceDtos.PumpDto> pumps,
+            List<ManifoldDto> manifolds,
+            List<WaterSourceDto> waterSources,
+            List<WaterNetworkNodeDto> nodes,
+            List<WaterNetworkEdgeDto> edges,
+            List<WaterNetworkZoneLinkDto> zoneLinks
+    ) {}
 
     public record ZoneShare(@NotNull UUID zoneId,
                             @NotNull @DecimalMin(value = "0", inclusive = false) @DecimalMax("1") BigDecimal share) {}

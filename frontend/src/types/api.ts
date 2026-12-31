@@ -3143,9 +3143,151 @@ export interface Manifold {
   name: string
 }
 
+export interface WaterNetworkNode {
+  id: string
+  farmId: string
+  nodeKind: string
+  code: string
+  name: string
+  linkedTable: string | null
+  linkedId: string | null
+  spatialAssetId: string | null
+  elevationM: number | null
+  status: string
+  operationalStatus: string | null
+  ratedFlowLMin: number | null
+  ratedPowerW: number | null
+  powerSupplyId: string | null
+  geometry: Record<string, unknown> | null
+  centroidLon: number | null
+  centroidLat: number | null
+  metadata: Record<string, unknown>
+}
+
+export interface WaterNetworkEdge {
+  id: string
+  farmId: string
+  code: string
+  name: string
+  edgeKind: string
+  fromNodeId: string
+  toNodeId: string
+  linkedIrrigationLineId: string | null
+  linkedLineCode: string | null
+  linkedLineName: string | null
+  lineFlowRateLMin: number | null
+  nominalPressureKpa: number | null
+  spatialAssetId: string | null
+  diameterMm: number | null
+  ratedFlowLMin: number | null
+  allocationFraction: number | null
+  status: string
+  operationalStatus: string | null
+  geometry: Record<string, unknown> | null
+  lengthM: number | null
+  metadata: Record<string, unknown>
+}
+
+export interface WaterNetworkZoneLink {
+  id: string
+  farmId: string
+  zoneId: string
+  zoneCode: string
+  zoneName: string
+  irrigationLineId: string
+  lineCode: string
+  lineName: string
+  allocationFraction: number
+}
+
+export interface WaterNetworkValidationIssue {
+  code: string
+  severity: string
+  entityType: string
+  entityId: string
+  message: string
+}
+
+export interface WaterNetworkValidation {
+  farmId: string
+  waterSourceCount: number
+  nodeCount: number
+  edgeCount: number
+  zoneLinkCount: number
+  cycleCount: number
+  orphanNodeCount: number
+  orphanLineCount: number
+  disconnectedZoneCount: number
+  unplacedAssetCount: number
+  driftCount: number
+  issues: WaterNetworkValidationIssue[]
+}
+
+export interface WaterSourceWriteRequest {
+  code: string
+  name: string
+  sourceType: string
+  capacityM3?: number | null
+  reliableFlowLMin?: number | null
+  status?: string | null
+  geometry?: Record<string, unknown> | null
+  sourceSrid?: number | null
+  changeReason?: string | null
+  metadata?: Record<string, unknown> | null
+}
+
+export interface WaterNodeWriteRequest {
+  nodeKind: string
+  code: string
+  name: string
+  linkedTable?: string | null
+  linkedId?: string | null
+  elevationM?: number | null
+  ratedFlowLMin?: number | null
+  status?: string | null
+  geometry?: Record<string, unknown> | null
+  sourceSrid?: number | null
+  changeReason?: string | null
+  metadata?: Record<string, unknown> | null
+}
+
+export interface WaterEdgeWriteRequest {
+  code: string
+  name: string
+  edgeKind: string
+  fromNodeId: string
+  toNodeId: string
+  linkedIrrigationLineId?: string | null
+  createIrrigationLine?: boolean | null
+  diameterMm?: number | null
+  ratedFlowLMin?: number | null
+  allocationFraction?: number | null
+  status?: string | null
+  geometry?: Record<string, unknown> | null
+  sourceSrid?: number | null
+  changeReason?: string | null
+  metadata?: Record<string, unknown> | null
+}
+
+export interface WaterZoneLinkWriteRequest {
+  zoneId: string
+  irrigationLineId: string
+  allocationFraction: number
+}
+
+export interface WaterDeleteResult {
+  id: string
+  action: string
+  status: string
+}
+
 export interface WaterNetwork {
   pumps: Pump[]
   manifolds: Manifold[]
+  waterSources: WaterSource[]
+  nodes: WaterNetworkNode[]
+  edges: WaterNetworkEdge[]
+  zoneLinks: WaterNetworkZoneLink[]
 }
 
 export interface FarmCreateRequest {
