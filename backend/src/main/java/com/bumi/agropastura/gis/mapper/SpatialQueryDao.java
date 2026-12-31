@@ -735,7 +735,7 @@ public class SpatialQueryDao {
                  where pipeline_key = 'terrain_zonal_v1'
                    and (
                        status = 'queued'
-                       or (status = 'running' and coalesce(started_at, updated_at, created_at) < now() - interval '15 minutes')
+                       or (status = 'running' and coalesce(started_at, created_at) < now() - interval '15 minutes')
                    )
                    and attempt_count < max_attempts
                  order by created_at asc
@@ -775,7 +775,7 @@ public class SpatialQueryDao {
                  where pipeline_key = 'sentinel2_indices_v1'
                    and (
                        status = 'queued'
-                       or (status = 'running' and coalesce(started_at, updated_at, created_at) < now() - interval '15 minutes')
+                       or (status = 'running' and coalesce(started_at, created_at) < now() - interval '15 minutes')
                    )
                    and attempt_count < max_attempts
                  order by created_at asc

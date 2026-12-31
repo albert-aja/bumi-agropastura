@@ -51,6 +51,15 @@ class WorkerResiliencePrBTest {
     @Autowired SatelliteWorker satelliteWorker;
     @Autowired TelemetryRetentionWorker retentionWorker;
 
+    /** The workers hand the run to the raster executor, so the result is not there when the poll returns. */
+    private void awaitFinished(UUID runId) {
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
+        while (System.nanoTime() < deadline && jdbc.queryForObject("select status in ('queued', 'running')"
+                + " from spatial_processing_runs where id = ?", Boolean.class, runId)) {
+            java.util.concurrent.locks.LockSupport.parkNanos(50_000_000);
+        }
+    }
+
     @Test
     void terrainWorker_preservesAttemptCountAndRecordsFailure_onUncaughtException() {
         UUID runId = UUID.randomUUID();
@@ -61,6 +70,7 @@ class WorkerResiliencePrBTest {
                 values (?, ?, 'terrain_zonal_v1', 'queued', ?, 0, 3, ?, ?)
                 """, runId, FARM, missingDataset, "prb-ter-" + runId, MANAGER);
         terrainWorker.pollAndExecuteOne();
+        awaitFinished(runId);
 
         Map<String, Object> row = jdbc.queryForMap(
                 "select status, attempt_count, error_detail from spatial_processing_runs where id = ?", runId);
@@ -79,6 +89,7 @@ class WorkerResiliencePrBTest {
                 values (?, ?, 'sentinel2_indices_v1', 'queued', ?, 0, 3, ?, ?)
                 """, runId, FARM, missingObs, "prb-sat-" + runId, MANAGER);
         satelliteWorker.pollAndExecuteOne();
+        awaitFinished(runId);
 
         Map<String, Object> row = jdbc.queryForMap(
                 "select status, attempt_count, error_detail from spatial_processing_runs where id = ?", runId);
