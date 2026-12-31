@@ -249,7 +249,16 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
         .toList();
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.actionEquipment)),
+      appBar: AppBar(
+        title: Text(l10n.actionEquipment),
+        actions: [
+          IconButton(
+            tooltip: l10n.backupPowerTitle,
+            icon: const Icon(Icons.bolt_outlined),
+            onPressed: () => context.push('/backup-power'),
+          ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: () => ref.read(fieldWorkProvider.notifier).sync(),
         child: ListView(

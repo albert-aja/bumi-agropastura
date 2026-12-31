@@ -10531,6 +10531,294 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Beyond 2-year projection window'**
   String get milestoneMissingHorizonExceeded;
+
+  /// No description provided for @backupPowerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup power'**
+  String get backupPowerTitle;
+
+  /// No description provided for @backupPowerAdvisory.
+  ///
+  /// In en, this message translates to:
+  /// **'Record-only readiness view. This app never switches breakers, starts generators, or controls pumps.'**
+  String get backupPowerAdvisory;
+
+  /// No description provided for @backupPowerEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No generators cached yet. Add a generator in Equipment and sync.'**
+  String get backupPowerEmpty;
+
+  /// No description provided for @backupPowerUnlinkedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlinked critical assets'**
+  String get backupPowerUnlinkedTitle;
+
+  /// No description provided for @backupPowerUnlinkedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} unlinked critical assets'**
+  String backupPowerUnlinkedCount(int count);
+
+  /// No description provided for @backupPowerStatusReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get backupPowerStatusReady;
+
+  /// No description provided for @backupPowerStatusWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning'**
+  String get backupPowerStatusWarning;
+
+  /// No description provided for @backupPowerStatusCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical'**
+  String get backupPowerStatusCritical;
+
+  /// No description provided for @backupPowerStatusRetired.
+  ///
+  /// In en, this message translates to:
+  /// **'Retired'**
+  String get backupPowerStatusRetired;
+
+  /// No description provided for @backupPowerEqOperational.
+  ///
+  /// In en, this message translates to:
+  /// **'Operational'**
+  String get backupPowerEqOperational;
+
+  /// No description provided for @backupPowerEqUnderRepair.
+  ///
+  /// In en, this message translates to:
+  /// **'Under repair'**
+  String get backupPowerEqUnderRepair;
+
+  /// No description provided for @backupPowerEqRetired.
+  ///
+  /// In en, this message translates to:
+  /// **'Retired'**
+  String get backupPowerEqRetired;
+
+  /// No description provided for @backupPowerFuelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel'**
+  String get backupPowerFuelLabel;
+
+  /// No description provided for @backupPowerRuntimeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Est. runtime'**
+  String get backupPowerRuntimeLabel;
+
+  /// No description provided for @backupPowerSharedRuntimeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared pool runtime'**
+  String get backupPowerSharedRuntimeLabel;
+
+  /// No description provided for @backupPowerSharedIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared pool runtime incomplete (missing peer burn rate)'**
+  String get backupPowerSharedIncomplete;
+
+  /// No description provided for @backupPowerLinkedAssets.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked assets ({count})'**
+  String backupPowerLinkedAssets(int count);
+
+  /// No description provided for @backupPowerNoLinkedAssets.
+  ///
+  /// In en, this message translates to:
+  /// **'No assets linked yet.'**
+  String get backupPowerNoLinkedAssets;
+
+  /// No description provided for @backupPowerLastDrill.
+  ///
+  /// In en, this message translates to:
+  /// **'Last drill'**
+  String get backupPowerLastDrill;
+
+  /// No description provided for @backupPowerNeverDrilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Never drilled'**
+  String get backupPowerNeverDrilled;
+
+  /// No description provided for @backupPowerDrillOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Drill OK'**
+  String get backupPowerDrillOk;
+
+  /// No description provided for @backupPowerDrillDueSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Due soon'**
+  String get backupPowerDrillDueSoon;
+
+  /// No description provided for @backupPowerDrillOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get backupPowerDrillOverdue;
+
+  /// No description provided for @backupPowerDrillIssues.
+  ///
+  /// In en, this message translates to:
+  /// **'Issues found'**
+  String get backupPowerDrillIssues;
+
+  /// No description provided for @backupPowerDrillFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get backupPowerDrillFailed;
+
+  /// No description provided for @backupPowerOutcomePass.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass'**
+  String get backupPowerOutcomePass;
+
+  /// No description provided for @backupPowerOutcomeIssues.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass with issues'**
+  String get backupPowerOutcomeIssues;
+
+  /// No description provided for @backupPowerOutcomeFail.
+  ///
+  /// In en, this message translates to:
+  /// **'Fail'**
+  String get backupPowerOutcomeFail;
+
+  /// No description provided for @backupPowerLogDrill.
+  ///
+  /// In en, this message translates to:
+  /// **'Log load-transfer drill'**
+  String get backupPowerLogDrill;
+
+  /// No description provided for @backupPowerDrillQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Load-transfer drill queued for sync.'**
+  String get backupPowerDrillQueued;
+
+  /// No description provided for @backupPowerPendingDrill.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending sync'**
+  String get backupPowerPendingDrill;
+
+  /// No description provided for @backupPowerTransferSec.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer time (seconds)'**
+  String get backupPowerTransferSec;
+
+  /// No description provided for @backupPowerDurationMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration (minutes)'**
+  String get backupPowerDurationMin;
+
+  /// No description provided for @backupPowerLoadKw.
+  ///
+  /// In en, this message translates to:
+  /// **'Load tested (kW)'**
+  String get backupPowerLoadKw;
+
+  /// No description provided for @backupPowerFuelBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel before (L)'**
+  String get backupPowerFuelBefore;
+
+  /// No description provided for @backupPowerFuelAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel after (L)'**
+  String get backupPowerFuelAfter;
+
+  /// No description provided for @backupPowerTestedAssets.
+  ///
+  /// In en, this message translates to:
+  /// **'Assets verified'**
+  String get backupPowerTestedAssets;
+
+  /// No description provided for @backupPowerIssuesFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Issues found'**
+  String get backupPowerIssuesFound;
+
+  /// No description provided for @backupPowerIssuesRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe issues when outcome is not Pass.'**
+  String get backupPowerIssuesRequired;
+
+  /// No description provided for @backupPowerFuelOrderError.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel after cannot exceed fuel before.'**
+  String get backupPowerFuelOrderError;
+
+  /// No description provided for @backupPowerNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get backupPowerNotes;
+
+  /// No description provided for @backupPowerSaveDrill.
+  ///
+  /// In en, this message translates to:
+  /// **'Save drill'**
+  String get backupPowerSaveDrill;
+
+  /// No description provided for @backupPowerAssetColdRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Cold room'**
+  String get backupPowerAssetColdRoom;
+
+  /// No description provided for @backupPowerAssetWaterUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Water unit'**
+  String get backupPowerAssetWaterUnit;
+
+  /// No description provided for @backupPowerAssetPump.
+  ///
+  /// In en, this message translates to:
+  /// **'Pump'**
+  String get backupPowerAssetPump;
+
+  /// No description provided for @backupPowerHoursValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String backupPowerHoursValue(String hours);
+
+  /// No description provided for @backupPowerLitresValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{litres} L'**
+  String backupPowerLitresValue(String litres);
+
+  /// No description provided for @backupPowerOverload.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected load exceeds rated kW capacity.'**
+  String get backupPowerOverload;
 }
 
 class _AppLocalizationsDelegate

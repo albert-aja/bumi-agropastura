@@ -14,11 +14,12 @@ import { Badge, Button, Card, EmptyState, Notice, PageHeader, Pagination, Sectio
 import { useToast } from './ui/Toast'
 import { newKey } from '../lib/idempotency'
 import EquipmentCostSection from './EquipmentCostSection'
+import BackupPowerPanel from './BackupPowerPanel'
 
 const failure = (e: unknown) => e instanceof Error ? e.message : String(e)
 const now = () => new Date().toISOString()
 
-type WorkTab = 'orders' | 'crews' | 'readiness' | 'equipment' | 'livestock'
+type WorkTab = 'orders' | 'crews' | 'readiness' | 'equipment' | 'backupPower' | 'livestock'
 
 export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSummary[]; locale: Locale }) {
   const [ask, dialog] = useConfirm(locale)
@@ -130,10 +131,10 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
       <PageHeader title={t(locale, 'work.heading')} />
       {error && <Notice tone="error">{error}</Notice>}
       <div className="segmented mb-4" role="group" aria-label={t(locale, 'work.heading')}>
-        {(['orders', ...(canManage ? ['crews' as const, 'readiness' as const] : []), 'equipment', 'livestock'] as const).map((value) => (
+        {(['orders', ...(canManage ? ['crews' as const, 'readiness' as const] : []), 'equipment', 'backupPower', 'livestock'] as const).map((value) => (
           <button key={value} type="button" className={tab === value ? 'on' : ''} aria-pressed={tab === value}
             onClick={() => setTab(value)}>
-            {t(locale, value === 'orders' ? 'work.orders' : value === 'crews' ? 'work.crews' : value === 'readiness' ? 'work.readiness' : value === 'equipment' ? 'work.equipment' : 'nav.livestock')}
+            {t(locale, value === 'orders' ? 'work.orders' : value === 'crews' ? 'work.crews' : value === 'readiness' ? 'work.readiness' : value === 'equipment' ? 'work.equipment' : value === 'backupPower' ? 'work.backupPower' : 'nav.livestock')}
           </button>
         ))}
       </div>
@@ -284,6 +285,8 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
           <EquipmentCostSection farmId={farm.id} timeZone={farm.timezone} locale={locale} revision={revision} />
         )}
       </>}
+
+      {tab === 'backupPower' && <BackupPowerPanel farm={farm} locale={locale} revision={revision} />}
 
       {tab === 'livestock' && <>
         <div className="split-cards">

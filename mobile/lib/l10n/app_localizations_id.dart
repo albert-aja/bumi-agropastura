@@ -5844,4 +5844,163 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get milestoneMissingHorizonExceeded =>
       'Melebihi jendela proyeksi 2 tahun';
+
+  @override
+  String get backupPowerTitle => 'Daya cadangan';
+
+  @override
+  String get backupPowerAdvisory =>
+      'Tampilan kesiapan saja. Aplikasi ini tidak pernah memindahkan sakelar, menyalakan genset, atau mengontrol pompa.';
+
+  @override
+  String get backupPowerEmpty =>
+      'Belum ada genset tersimpan. Tambahkan genset di Peralatan lalu sinkronkan.';
+
+  @override
+  String get backupPowerUnlinkedTitle => 'Aset kritis belum tertaut';
+
+  @override
+  String backupPowerUnlinkedCount(int count) {
+    return '$count aset kritis belum tertaut';
+  }
+
+  @override
+  String get backupPowerStatusReady => 'Siap';
+
+  @override
+  String get backupPowerStatusWarning => 'Peringatan';
+
+  @override
+  String get backupPowerStatusCritical => 'Kritis';
+
+  @override
+  String get backupPowerStatusRetired => 'Pensiun';
+
+  @override
+  String get backupPowerEqOperational => 'Beroperasi';
+
+  @override
+  String get backupPowerEqUnderRepair => 'Dalam perbaikan';
+
+  @override
+  String get backupPowerEqRetired => 'Pensiun';
+
+  @override
+  String get backupPowerFuelLabel => 'BBM';
+
+  @override
+  String get backupPowerRuntimeLabel => 'Est. durasi';
+
+  @override
+  String get backupPowerSharedRuntimeLabel => 'Durasi bersama';
+
+  @override
+  String get backupPowerSharedIncomplete =>
+      'Durasi bersama belum lengkap (konsumsi genset lain kosong)';
+
+  @override
+  String backupPowerLinkedAssets(int count) {
+    return 'Aset tertaut ($count)';
+  }
+
+  @override
+  String get backupPowerNoLinkedAssets => 'Belum ada aset tertaut.';
+
+  @override
+  String get backupPowerLastDrill => 'Latihan terakhir';
+
+  @override
+  String get backupPowerNeverDrilled => 'Belum pernah latihan';
+
+  @override
+  String get backupPowerDrillOk => 'Sesuai jadwal';
+
+  @override
+  String get backupPowerDrillDueSoon => 'Segera jatuh tempo';
+
+  @override
+  String get backupPowerDrillOverdue => 'Terlambat';
+
+  @override
+  String get backupPowerDrillIssues => 'Ada kendala';
+
+  @override
+  String get backupPowerDrillFailed => 'Gagal';
+
+  @override
+  String get backupPowerOutcomePass => 'Lulus';
+
+  @override
+  String get backupPowerOutcomeIssues => 'Lulus dengan kendala';
+
+  @override
+  String get backupPowerOutcomeFail => 'Gagal';
+
+  @override
+  String get backupPowerLogDrill => 'Catat latihan transfer beban';
+
+  @override
+  String get backupPowerDrillQueued =>
+      'Latihan transfer beban masuk antrean sinkronisasi.';
+
+  @override
+  String get backupPowerPendingDrill => 'Menunggu sinkron';
+
+  @override
+  String get backupPowerTransferSec => 'Waktu transfer (detik)';
+
+  @override
+  String get backupPowerDurationMin => 'Durasi (menit)';
+
+  @override
+  String get backupPowerLoadKw => 'Beban diuji (kW)';
+
+  @override
+  String get backupPowerFuelBefore => 'BBM sebelum (L)';
+
+  @override
+  String get backupPowerFuelAfter => 'BBM sesudah (L)';
+
+  @override
+  String get backupPowerTestedAssets => 'Aset diverifikasi';
+
+  @override
+  String get backupPowerIssuesFound => 'Kendala yang ditemukan';
+
+  @override
+  String get backupPowerIssuesRequired =>
+      'Jelaskan kendala jika hasil bukan Lulus.';
+
+  @override
+  String get backupPowerFuelOrderError =>
+      'BBM sesudah tidak boleh melebihi BBM sebelum.';
+
+  @override
+  String get backupPowerNotes => 'Catatan';
+
+  @override
+  String get backupPowerSaveDrill => 'Simpan latihan';
+
+  @override
+  String get backupPowerAssetColdRoom => 'Ruang dingin';
+
+  @override
+  String get backupPowerAssetWaterUnit => 'Kolam / tangki';
+
+  @override
+  String get backupPowerAssetPump => 'Pompa';
+
+  @override
+  String backupPowerHoursValue(String hours) {
+    return '$hours j';
+  }
+
+  @override
+  String backupPowerLitresValue(String litres) {
+    return '$litres L';
+  }
+
+  @override
+  String get backupPowerOverload =>
+      'Beban terhubung melebihi kapasitas kW terukur.';
 }
