@@ -2290,6 +2290,21 @@ export interface VetVisit {
   createdAt: string
 }
 
+export interface VetFollowUp {
+  visitId: string
+  groupId: string | null
+  groupCode: string | null
+  animalId: string | null
+  animalTag: string | null
+  visitDate: string
+  followUpDate: string
+  /** Negative before the due date. */
+  daysOverdue: number
+  vetName: string
+  reason: string
+  advisoryNote: string | null
+}
+
 export interface AuditTreatmentItem {
   id: string
   domain: string

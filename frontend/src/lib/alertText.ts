@@ -43,6 +43,8 @@ export function alertText(alert: AlertLike, locale: Locale): string {
 
   if (key === 'FIRE_PATROL_SMOKE' && d.note) key = 'FIRE_PATROL_SMOKE_NOTE'
 
+  if (key === 'VET_FOLLOW_UP_DUE' && !d.target) key = 'VET_FOLLOW_UP_DUE_NO_TARGET'
+
   const template = t(locale, `alertMsg.${key}`)
   if (template === `alertMsg.${key}`) return alert.message
   let complete = true

@@ -45,4 +45,24 @@ describe('toApiError', () => {
     ))
     expect(err.message).toContain('Lot code already exists on this farm')
   })
+
+  it('adds the reference to a 5xx message', async () => {
+    const err = await toApiError(jsonResponse({ code: 'INTERNAL_ERROR', requestId: 'req-12345678' }, 500))
+    expect(err.requestId).toBe('req-12345678')
+    expect(err.message).toContain('Reference: req-12345678')
+  })
+
+  it('keeps a 4xx message unchanged', async () => {
+    const body = { code: 'CONFLICT', detail: 'only 4 untagged head in this group' }
+    const plain = await toApiError(jsonResponse(body, 409))
+    const traced = await toApiError(jsonResponse({ ...body, requestId: 'req-12345678' }, 409))
+    expect(traced.requestId).toBe('req-12345678')
+    expect(traced.message).toBe(plain.message)
+  })
+
+  it('works without a requestId', async () => {
+    const err = await toApiError(jsonResponse({ code: 'INTERNAL_ERROR' }, 500))
+    expect(err.requestId).toBeUndefined()
+    expect(err.message).not.toContain('Reference')
+  })
 })

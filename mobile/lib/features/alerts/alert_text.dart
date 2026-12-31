@@ -37,6 +37,7 @@ String? alertTitle(AppLocalizations l, String code) => switch (code) {
   'SUSPECT_CLOG_OR_LEAK' => l.alertTitleSuspectClogOrLeak,
   'TELEMETRY_STALE' => l.alertTitleTelemetryStale,
   'VACCINATION_DUE' => l.alertTitleVaccinationDue,
+  'VET_FOLLOW_UP_DUE' => l.alertTitleVetFollowUpDue,
   'WATERLOGGING_RISK' => l.alertTitleWaterloggingRisk,
   'WATER_STRESS' => l.alertTitleWaterStress,
   _ => null,
@@ -99,6 +100,10 @@ String alertText(AppLocalizations l, AlertItem alert) {
 
   if (key == 'FIRE_PATROL_SMOKE' && d['note'] != null) {
     key = 'FIRE_PATROL_SMOKE_NOTE';
+  }
+
+  if (key == 'VET_FOLLOW_UP_DUE' && d['target'] == null) {
+    key = 'VET_FOLLOW_UP_DUE_NO_TARGET';
   }
 
   if (key == 'NUTRIENT_PLAN_SHORT') {
@@ -252,6 +257,15 @@ String alertText(AppLocalizations l, AlertItem alert) {
         v('overdue'),
         v('dueSoon'),
         v('partlyDone'),
+      ),
+      'VET_FOLLOW_UP_DUE' => l.alertMsgVetFollowUpDue(
+        v('target'),
+        v('followUpDate'),
+        v('reason'),
+      ),
+      'VET_FOLLOW_UP_DUE_NO_TARGET' => l.alertMsgVetFollowUpDueNoTarget(
+        v('followUpDate'),
+        v('reason'),
       ),
       'WATERLOGGING_RISK' => l.alertMsgWaterloggingRisk(v('surplusMm')),
       _ => null,

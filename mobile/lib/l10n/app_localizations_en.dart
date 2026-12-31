@@ -1784,6 +1784,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertTitleVaccinationDue => 'Vaccination due';
 
   @override
+  String get alertTitleVetFollowUpDue => 'Vet follow-up due';
+
+  @override
   String get alertTitleWaterloggingRisk => 'Waterlogging Risk';
 
   @override
@@ -1997,6 +2000,20 @@ class AppLocalizationsEn extends AppLocalizations {
     String partlyDone,
   ) {
     return '$disease vaccination in $groupName: $overdue overdue, $dueSoon due within 14 days, $partlyDone partly done.';
+  }
+
+  @override
+  String alertMsgVetFollowUpDue(
+    String target,
+    String followUpDate,
+    String reason,
+  ) {
+    return 'Follow-up for $target was due on $followUpDate: $reason.';
+  }
+
+  @override
+  String alertMsgVetFollowUpDueNoTarget(String followUpDate, String reason) {
+    return 'A vet follow-up was due on $followUpDate: $reason.';
   }
 
   @override

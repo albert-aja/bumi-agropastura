@@ -21,3 +21,18 @@ describe('nutrient plan shortfall alert', () => {
     expect(alertText({ ...alert, details: { blockCode: 'B1', season: '2027 A' } }, 'en')).toBe('server fallback')
   })
 })
+
+describe('vet follow-up alert text', () => {
+  const alert = { code: 'VET_FOLLOW_UP_DUE', message: 'server fallback', details: { followUpDate: '2026-12-29', reason: 'Lameness' } }
+
+  it('names the animal or herd when there is one', () => {
+    const text = alertText({ ...alert, details: { ...alert.details, target: 'DAIRY-A' } }, 'en')
+    expect(text).toContain('Follow-up for DAIRY-A was due on')
+    expect(text).toContain('Lameness')
+  })
+
+  it('has wording for a visit without one', () => {
+    expect(alertText(alert, 'en')).toContain('A vet follow-up was due on')
+    expect(alertText(alert, 'id')).toContain('Tindak lanjut dokter hewan jatuh tempo pada')
+  })
+})

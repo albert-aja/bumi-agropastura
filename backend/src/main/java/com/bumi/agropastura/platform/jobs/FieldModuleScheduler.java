@@ -1,5 +1,6 @@
 package com.bumi.agropastura.platform.jobs;
 
+import com.bumi.agropastura.ops.WorkerRun;
 import com.bumi.agropastura.engine.modules.harvest.BlockModule;
 import com.bumi.agropastura.engine.modules.harvest.TripModule;
 import com.bumi.agropastura.entity.Farm;
@@ -71,6 +72,7 @@ public class FieldModuleScheduler {
             try {
                 count += tickFarm(farm);
             } catch (RuntimeException e) {
+                WorkerRun.failed(e);
                 log.error("field modules of farm {} failed", farm.getId(), e);
             }
         }
