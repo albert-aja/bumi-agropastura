@@ -30,10 +30,14 @@ public class PurchaseSuggestionService {
     private final JdbcTemplate jdbc;
     private final InventoryService inventory;
     private final MrpForecastService forecast;
+    private final SupplierScorecardService scorecards;
 
-    /** One item's facts. {@code threshold} is null when no reorder level is set. */
+    /**
+     * One item's facts. {@code threshold} is null when no reorder level is set, and {@code leadDays}
+     * when the supplier last used has too little history.
+     */
     public record ItemFacts(UUID itemId, String name, String uomCode, BigDecimal threshold, BigDecimal available,
-                            BigDecimal incoming) {
+                            BigDecimal incoming, Integer leadDays) {
     }
 
     /**
@@ -80,7 +84,8 @@ public class PurchaseSuggestionService {
             BigDecimal suggested = gap.subtract(item.incoming());
             if (suggested.signum() <= 0) continue;
             out.add(new SuggestionDto(item.itemId(), item.name(), item.uomCode(), suggested,
-                    positive(lowGap), positive(forecastGap), item.incoming(), neededBy, null,
+                    positive(lowGap), positive(forecastGap), item.incoming(), neededBy,
+                    neededBy == null || item.leadDays() == null ? null : neededBy.minusDays(item.leadDays()),
                     List.copyOf(reasons), placeholder));
         }
         out.sort(Comparator.comparing(SuggestionDto::itemName));
@@ -97,14 +102,34 @@ public class PurchaseSuggestionService {
         for (StockDto s : inventory.stock(farmId, orgId)) stock.put(s.itemId(), s);
         Map<UUID, BigDecimal> incoming = incoming(farmId);
 
+        Map<UUID, Integer> leadDays = leadDays(farmId);
+
         List<ItemFacts> facts = new ArrayList<>();
         for (ItemDto item : inventory.items(orgId, farmId)) {
             StockDto s = stock.get(item.id());
             facts.add(new ItemFacts(item.id(), item.name(), item.uomCode(), item.reorderThreshold(),
-                    s == null ? BigDecimal.ZERO : s.available(), incoming.getOrDefault(item.id(), BigDecimal.ZERO)));
+                    s == null ? BigDecimal.ZERO : s.available(), incoming.getOrDefault(item.id(), BigDecimal.ZERO),
+                    leadDays.get(item.id())));
         }
         int unlinked = (int) lines.stream().filter(l -> l.itemId() == null).count();
         return new SuggestionsDto(suggest(facts, lines), unlinked);
+    }
+
+    /** Median lead time of the supplier last ordered from, per item. */
+    private Map<UUID, Integer> leadDays(UUID farmId) {
+        Map<UUID, Integer> bySupplier = new HashMap<>();
+        scorecards.scorecards(farmId, 24).forEach(s -> {
+            if (s.enoughData() && s.medianLeadDays() != null) bySupplier.put(s.supplierId(), s.medianLeadDays());
+        });
+        Map<UUID, Integer> out = new HashMap<>();
+        jdbc.query("select distinct on (l.inv_item_id) l.inv_item_id, o.counterparty_id from com_order_lines l"
+                + " join com_orders o on o.id = l.order_id where l.farm_id = ? and l.inv_item_id is not null"
+                + " and o.direction = 'purchase' and o.status not in ('draft', 'cancelled')"
+                + " order by l.inv_item_id, o.order_date desc, o.created_at desc", rs -> {
+            Integer days = bySupplier.get(rs.getObject("counterparty_id", UUID.class));
+            if (days != null) out.put(rs.getObject("inv_item_id", UUID.class), days);
+        }, farmId);
+        return out;
     }
 
     /** Still to arrive on confirmed orders, plus request lines that are not on a confirmed order yet. */

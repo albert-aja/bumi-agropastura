@@ -33,6 +33,7 @@ public class ProcurementController {
     private final GoodsReceiptService receipts;
     private final PurchaseSuggestionService suggestions;
     private final PurchaseRequestService requests;
+    private final SupplierScorecardService scorecards;
 
     private record Caller(UUID user, UUID organizationId, Role role) {
         boolean prices() {
@@ -54,6 +55,13 @@ public class ProcurementController {
     public List<CounterpartyDto> suppliers(Authentication auth, @PathVariable UUID farmId) {
         Caller c = caller(auth, farmId, Role.FIELD_OPERATOR);
         return orders.suppliers(farmId, c.role().atLeast(Role.SUPERVISOR));
+    }
+
+    @GetMapping("/suppliers/scorecards")
+    public List<ScorecardDto> scorecards(Authentication auth, @PathVariable UUID farmId,
+                                         @RequestParam(defaultValue = "12") int months) {
+        caller(auth, farmId, Role.SUPERVISOR);
+        return scorecards.scorecards(farmId, months);
     }
 
     @PostMapping("/suppliers")

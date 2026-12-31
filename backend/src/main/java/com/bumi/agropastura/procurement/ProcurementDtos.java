@@ -123,6 +123,22 @@ public final class ProcurementDtos {
             String orderCode) {
     }
 
+    // ------------------------------------------------------------------ scorecards
+
+    /** A measure without a sample is null, never zero. */
+    public record ScorecardDto(
+            UUID supplierId,
+            String supplierName,
+            int finishedOrders,
+            Integer medianLeadDays,
+            BigDecimal onTimePct,
+            int onTimeSample,
+            BigDecimal fillPct,
+            BigDecimal rejectedLinePct,
+            int overdueOpenOrders,
+            boolean enoughData) {
+    }
+
     // ------------------------------------------------------------------ deliveries
 
     public record GoodsReceiptRequest(
