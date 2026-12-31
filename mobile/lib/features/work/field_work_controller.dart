@@ -846,7 +846,8 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     extra: {'holdOnRefusal': false},
   );
 
-  Future<void> queueAquaEvent(
+  /// False when a photo could not be saved; the event itself is queued either way.
+  Future<bool> queueAquaEvent(
     String cohortId,
     Map<String, Object?> body, {
     required bool holdOnRefusal,
@@ -862,16 +863,36 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       extra: {'holdOnRefusal': holdOnRefusal},
       recordId: id,
     );
-    for (final photo in photos) {
-      await queuePhoto('aqua_event', id, photo);
-    }
+    return _queueLossPhotos('aqua_event', id, photos);
   }
 
-  /// [photos] belong to a herd event, such as a death.
+  /// Runs after the record is queued, so a failure here must not look like the record was not
+  /// saved: saving the form again would record the loss twice.
+  Future<bool> _queueLossPhotos(
+    String subjectType,
+    String subjectId,
+    List<CapturedPhoto> photos,
+  ) async {
+    var saved = true;
+    for (final photo in photos) {
+      try {
+        await queuePhoto(subjectType, subjectId, photo);
+      } catch (_) {
+        saved = false;
+      }
+    }
+    return saved;
+  }
+
+  /// [photos] belong to a herd event, such as a death. [replaceLocalId] is the refused entry this
+  /// one is sent instead of; its waiting photos move here. [onPhotoFailed] is called when a photo
+  /// could not be saved although the entry was.
   Future<String?> submitOp(
     OpsAction action,
     Map<String, Object?> values, {
     List<CapturedPhoto> photos = const [],
+    String? replaceLocalId,
+    void Function()? onPhotoFailed,
   }) async {
     final id = _uuid.v4();
     final r = buildRequest(action, values, id: id, now: DateTime.now());
@@ -883,9 +904,18 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       extra: {'holdOnRefusal': r.holdOnRefusal},
       recordId: id,
     );
+    var photosKept = true;
+    if (replaceLocalId != null) {
+      try {
+        await (await _db).moveAttachments(replaceLocalId, id);
+        await load();
+      } catch (_) {
+        photosKept = false;
+      }
+    }
     // after the record, so the uploader always knows the photo still waits for it
-    for (final photo in photos) {
-      await queuePhoto('livestock_event', id, photo);
+    if (!await _queueLossPhotos('livestock_event', id, photos) || !photosKept) {
+      onPhotoFailed?.call();
     }
     return deterministicLotCode(action, r.body);
   }
@@ -1229,11 +1259,17 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     await load();
   }
 
-  Future<void> discardRecord(String localId) async {
+  /// [keepPhotos] is set when the entry is sent again and its photos have moved on.
+  Future<void> discardRecord(String localId, {bool keepPhotos = false}) async {
     final db = await _db;
+    Future<SyncRecord?> find() async =>
+        (await db.unsyncedRecords()).where((r) => r.localId == localId).firstOrNull;
+    // Only a refused entry is known not to be on the server: after a lost reply it may be there,
+    // and then its photo still has a record to go to.
+    final refused = (await find())?.syncStatus == 'conflict';
     await db.discardRecord(localId);
-    // a photo of a discarded death has no record to wait for and would be retried for ever
-    if (!(await db.unsyncedRecords()).any((r) => r.localId == localId)) {
+    // a photo of a refused loss has no record to wait for and would be retried for ever
+    if (!keepPhotos && refused && await find() == null) {
       for (final a in await db.pendingAttachments()) {
         if (a.subjectId == localId && const {'livestock_event', 'aqua_event'}.contains(a.subjectType)) {
           await discardAttachment(a);

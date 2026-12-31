@@ -70,7 +70,18 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
   @override
   void initState() {
     super.initState();
-    for (final key in const ['zoneId', 'groupId', 'equipmentId', 'toPenId', 'lotId']) {
+    for (final key in const [
+      'zoneId',
+      'groupId',
+      'equipmentId',
+      'toPenId',
+      'lotId',
+      // a refused death or birth that is sent again
+      'type',
+      'animalId',
+      'head',
+      'note',
+    ]) {
       if (widget.initial[key] != null) _values[key] = widget.initial[key];
     }
     final today = farmTodayIso(
@@ -99,7 +110,9 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
       OpsAction.birth ||
       OpsAction.birthDeath ||
       OpsAction.scouting =>
-        'ops:$farmId:${widget.action.name}:${widget.initial['zoneId'] ?? widget.initial['groupId'] ?? ''}',
+        'ops:$farmId:${widget.action.name}:${widget.initial['zoneId'] ?? widget.initial['groupId'] ?? ''}'
+            // an entry being corrected keeps its own draft, so an older one cannot mix into it
+            '${widget.replaceLocalId == null ? '' : ':${widget.replaceLocalId}'}',
       _ => null,
     };
   }
@@ -262,19 +275,27 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
       }
     }
     try {
+      // a photo taken before the type was changed to birth has no death to go to
+      var photoLost = !_isDeathEntry && _photos.isNotEmpty;
       final lotCode = await controller.submitOp(
         widget.action,
         bodyValues,
         photos: _isDeathEntry ? _photos : const [],
+        replaceLocalId: widget.replaceLocalId,
+        onPhotoFailed: () => photoLost = true,
       );
       if (widget.replaceLocalId != null) {
-        await controller.discardRecord(widget.replaceLocalId!);
+        await controller.discardRecord(widget.replaceLocalId!, keepPhotos: true);
       }
       await finishDraft();
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            lotCode == null ? l10n.opsSaved : l10n.opsSavedWithLot(lotCode),
+            photoLost
+                ? l10n.lossPhotoNotSaved
+                : lotCode == null
+                ? l10n.opsSaved
+                : l10n.opsSavedWithLot(lotCode),
           ),
         ),
       );

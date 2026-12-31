@@ -765,6 +765,16 @@ class LocalDatabase {
     return records + photos;
   }
 
+  /// Photos of a record that is sent again under a new id follow it.
+  Future<void> moveAttachments(String fromSubjectId, String toSubjectId) async {
+    await _db.update(
+      'attachment_queue',
+      {'parent_local_id': toSubjectId},
+      where: 'parent_local_id = ?',
+      whereArgs: [fromSubjectId],
+    );
+  }
+
   Future<void> discardAttachment(String id) async {
     await _db.delete('attachment_queue', where: 'local_attachment_id = ?', whereArgs: [id]);
   }

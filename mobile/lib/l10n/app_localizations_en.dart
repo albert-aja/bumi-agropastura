@@ -1338,6 +1338,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'A large loss needs a photo and a supervisor\'s sign-off. Add a photo if you can. You can save without one.';
 
   @override
+  String get lossPhotoNotSaved => 'Saved, but the photo could not be saved.';
+
+  @override
   String get photoRemove => 'Remove photo';
 
   @override

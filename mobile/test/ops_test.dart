@@ -45,6 +45,8 @@ class _Work extends FieldWorkController {
     OpsAction action,
     Map<String, Object?> values, {
     List<CapturedPhoto> photos = const [],
+    String? replaceLocalId,
+    void Function()? onPhotoFailed,
   }) async {
     saved.add(Map.of(values));
     return null;

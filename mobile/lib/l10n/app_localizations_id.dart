@@ -1346,6 +1346,9 @@ class AppLocalizationsId extends AppLocalizations {
       'Kehilangan besar perlu foto dan persetujuan pengawas. Tambahkan foto jika bisa. Data tetap bisa disimpan tanpa foto.';
 
   @override
+  String get lossPhotoNotSaved => 'Data tersimpan, tetapi foto gagal disimpan.';
+
+  @override
   String get photoRemove => 'Hapus foto';
 
   @override

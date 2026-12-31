@@ -9,6 +9,7 @@ import 'package:bumi_mobile/features/farm_context/farm_context_provider.dart';
 import 'package:bumi_mobile/features/ops/ops_forms.dart';
 import 'package:bumi_mobile/features/ops/ops_screen.dart';
 import 'package:bumi_mobile/features/work/field_work_controller.dart';
+import 'package:bumi_mobile/features/work/sync_sheet.dart';
 import 'package:bumi_mobile/l10n/bumi_localizations.dart';
 import 'package:bumi_mobile/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -150,6 +151,171 @@ void main() {
     expect(await db.pendingAttachments(), isEmpty);
   });
 
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 12; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pumpAndSettle();
+    }
+  }
+
+  Future<LocalDatabase> openForm(
+    WidgetTester tester,
+    Widget form, {
+    List<Map<String, Object?>> rules = _rules,
+    Map<String, Object?>? draft,
+    String draftKey = '',
+    CapturedPhoto? lost,
+    bool photoPending = false,
+    LocalDatabase? db,
+  }) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final store = db ?? (await tester.runAsync(openDb))!;
+    if (draft != null) {
+      await tester.runAsync(() => FormDraftStore(store, 'me').save(draftKey, draft));
+    }
+    if (photoPending) {
+      await tester.runAsync(() => FormDraftStore(store, 'me').markPhotoPending(draftKey));
+    }
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        localDatabaseProvider.overrideWith((ref) async => store),
+        sessionControllerProvider.overrideWith((ref) => FakeSession(ref, session())),
+        fieldWorkProvider.overrideWith(
+          (ref) => FakeWork(ref, FieldWorkState(groups: _herds, lossRules: rules)),
+        ),
+        photoCaptureProvider.overrideWithValue(() async => shot),
+        lostPhotoProvider.overrideWithValue(() async => lost),
+      ],
+      child: MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: bumiLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        // a form that closes on save needs a page under it, where its message shows
+        home: form is! OpsScreen
+            ? form
+            : Builder(
+                builder: (context) => Scaffold(
+                  body: TextButton(
+                    onPressed: () =>
+                        Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => form)),
+                    child: const Text('Open'),
+                  ),
+                ),
+              ),
+      ),
+    ));
+    if (form is OpsScreen) await tester.tap(find.text('Open'));
+    await settle(tester);
+    return store;
+  }
+
+  Future<void> refuse(LocalDatabase db, String localId) => db.markConflict(
+    localId: localId,
+    conflictStatus: 'server_rejected',
+    detail: 'no',
+    now: DateTime.now().toUtc(),
+  );
+
+  const gone = CapturedPhoto('/no/such/photo.jpg', 'image/jpeg');
+
+  test('a photo that cannot be saved leaves the death saved once', () async {
+    final db = await openDb();
+    var warned = 0;
+    await controller(db).submitOp(
+      OpsAction.birthDeath,
+      {'groupId': 'g1', 'type': 'mortality', 'head': '1'},
+      photos: [gone, shot],
+      onPhotoFailed: () => warned++,
+    );
+    expect(warned, 1);
+    expect(await db.unsyncedRecords(), hasLength(1));
+    expect(await db.pendingAttachments(), hasLength(1));
+  });
+
+  test('a photo that cannot be saved leaves the pond event saved', () async {
+    final db = await openDb();
+    final saved = await controller(db).queueAquaEvent(
+      'c1',
+      {'eventType': 'mortality'},
+      holdOnRefusal: true,
+      photos: [gone],
+    );
+    expect(saved, isFalse);
+    expect(await db.unsyncedRecords(), hasLength(1));
+  });
+
+  test('discarding an entry the server may hold keeps its photo', () async {
+    final db = await openDb();
+    final work = controller(db);
+    await death(work);
+    final id = (await db.unsyncedRecords()).single.localId;
+    final now = DateTime.now().toUtc();
+    await db.markRetry(localId: id, retryCount: 1, nextRetryAt: now, error: 'no reply', now: now);
+    await work.discardRecord(id);
+    expect(await db.unsyncedRecords(), isEmpty);
+    expect(await db.pendingAttachments(), hasLength(1));
+  });
+
+  test('discarding an entry that synced meanwhile keeps its photo', () async {
+    final db = await openDb();
+    final work = controller(db);
+    await death(work);
+    final id = (await db.unsyncedRecords()).single.localId;
+    await db.markSynced(localId: id, syncedAt: DateTime.now().toUtc());
+    await work.discardRecord(id);
+    expect(await db.pendingAttachments(), hasLength(1));
+  });
+
+  testWidgets('edit and resend of a refused death keeps its values and photo', (tester) async {
+    final db = (await tester.runAsync(openDb))!;
+    final work = controller(db);
+    await tester.runAsync(() => work.submitOp(
+      OpsAction.birthDeath,
+      {'groupId': 'g1', 'type': 'mortality', 'head': '2', 'note': 'bloat'},
+      photos: [shot],
+    ));
+    final old = (await tester.runAsync(db.unsyncedRecords))!.single;
+    await tester.runAsync(() => refuse(db, old.localId));
+    final target = resendTarget(old)!;
+    expect(target.action, OpsAction.birthDeath);
+
+    await openForm(
+      tester,
+      OpsScreen(action: target.action, initial: target.initial, replaceLocalId: old.localId),
+      db: db,
+    );
+    await tester.tap(find.text(l10n.opsSave));
+    await settle(tester);
+
+    final record = (await tester.runAsync(db.unsyncedRecords))!.single;
+    expect(record.localId, isNot(old.localId));
+    expect(record.payload['group'], 'g1');
+    final body = record.payload['body']! as Map;
+    expect(body['type'], 'mortality');
+    expect(body['head'], 2);
+    expect(body['note'], 'bloat');
+    final photo = (await tester.runAsync(db.pendingAttachments))!.single;
+    expect(photo.subjectId, record.localId);
+  });
+
+  test('a refused birth and a refused feeding open their own forms', () {
+    SyncRecord event(String type) => SyncRecord(
+      localId: 'r',
+      tenantId: 'o',
+      farmId: 'f',
+      recordType: 'livestock_event',
+      payload: {'group': 'g1', 'body': {'type': type}},
+      createdAt: DateTime.utc(2026),
+      updatedAt: DateTime.utc(2026),
+      syncStatus: 'conflict',
+      idempotencyKey: 'r',
+    );
+    expect(resendTarget(event('birth'))!.action, OpsAction.birthDeath);
+    expect(resendTarget(event('feeding'))!.action, OpsAction.feed);
+  });
+
   test('the uploader does not send while the loss record is unsent', () async {
     final db = await openDb();
     final work = controller(db);
@@ -176,53 +342,6 @@ void main() {
     expect(work.state.lossRuleOn('cattle_death'), isTrue);
     expect(work.state.lossRuleOn('harvest_writeoff'), isFalse);
   });
-
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 12; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-      await tester.pumpAndSettle();
-    }
-  }
-
-  Future<LocalDatabase> openForm(
-    WidgetTester tester,
-    Widget form, {
-    List<Map<String, Object?>> rules = _rules,
-    Map<String, Object?>? draft,
-    String draftKey = '',
-    CapturedPhoto? lost,
-    bool photoPending = false,
-  }) async {
-    tester.view.physicalSize = const Size(800, 2400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final db = (await tester.runAsync(openDb))!;
-    if (draft != null) {
-      await tester.runAsync(() => FormDraftStore(db, 'me').save(draftKey, draft));
-    }
-    if (photoPending) {
-      await tester.runAsync(() => FormDraftStore(db, 'me').markPhotoPending(draftKey));
-    }
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        localDatabaseProvider.overrideWith((ref) async => db),
-        sessionControllerProvider.overrideWith((ref) => FakeSession(ref, session())),
-        fieldWorkProvider.overrideWith(
-          (ref) => FakeWork(ref, FieldWorkState(groups: _herds, lossRules: rules)),
-        ),
-        photoCaptureProvider.overrideWithValue(() async => shot),
-        lostPhotoProvider.overrideWithValue(() async => lost),
-      ],
-      child: MaterialApp(
-        locale: const Locale('en'),
-        localizationsDelegates: bumiLocalizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: form,
-      ),
-    ));
-    await settle(tester);
-    return db;
-  }
 
   const deathForm = OpsScreen(action: OpsAction.birthDeath);
   const deathKey = 'ops:f:birthDeath::f';
@@ -268,12 +387,37 @@ void main() {
     expect(find.text(l10n.photoQueued(1)), findsOneWidget);
   });
 
-  Future<void> pickMortality(WidgetTester tester) async {
+  testWidgets('a death whose photo is lost is saved once, with a warning', (tester) async {
+    final db = await openForm(tester, deathForm, draft: {...dying('g1'), 'head': '1'}, draftKey: deathKey);
+    await tester.tap(find.text(l10n.photoAdd));
+    await settle(tester);
+    File(shot.path).deleteSync();
+    await tester.tap(find.text(l10n.opsSave));
+    await settle(tester);
+    expect(find.text(l10n.lossPhotoNotSaved), findsOneWidget);
+    expect((await tester.runAsync(db.unsyncedRecords))!, hasLength(1));
+  });
+
+  testWidgets('saving a birth warns that the photo was not saved', (tester) async {
+    await openForm(tester, deathForm, draft: {
+      'groupId': 'g1',
+      'type': 'birth',
+      'head': '1',
+      'photos': [{'path': shot.path, 'mimeType': shot.mimeType}],
+    }, draftKey: deathKey);
+    await tester.tap(find.text(l10n.opsSave));
+    await settle(tester);
+    expect(find.text(l10n.lossPhotoNotSaved), findsOneWidget);
+  });
+
+  Future<void> pickType(WidgetTester tester, String label) async {
     await tester.tap(find.byKey(const ValueKey('type#0')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(l10n.aquaEventMortality).last);
+    await tester.tap(find.text(label).last);
     await settle(tester);
   }
+
+  Future<void> pickMortality(WidgetTester tester) => pickType(tester, l10n.aquaEventMortality);
 
   const pondForm = Scaffold(body: AquaEventForm(cohorts: [_cohort]));
 
@@ -290,6 +434,19 @@ void main() {
     expect(photo.subjectType, 'aqua_event');
     // the saved photo does not stay on the emptied form
     expect(find.text(l10n.photoQueued(1)), findsNothing);
+  });
+
+  testWidgets('a pond photo is kept when another type is saved', (tester) async {
+    final db = await openForm(tester, pondForm);
+    await pickMortality(tester);
+    await tester.tap(find.text(l10n.photoAdd));
+    await settle(tester);
+    await pickType(tester, l10n.aquaEventStocking);
+    await tester.tap(find.text(l10n.opsSave));
+    await settle(tester);
+    expect((await tester.runAsync(db.pendingAttachments))!, isEmpty);
+    await pickMortality(tester);
+    expect(find.text(l10n.photoQueued(1)), findsOneWidget);
   });
 
   testWidgets('no pond hint with the rule off', (tester) async {

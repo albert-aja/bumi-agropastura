@@ -23,6 +23,41 @@ import '../home/today_logic.dart';
 import 'conflict_compare.dart';
 import 'field_work_controller.dart';
 
+/// The form and filled-in answers that send a refused entry again; null when no form can.
+({OpsAction action, Map<String, String> initial})? resendTarget(SyncRecord r) {
+  final body = r.payload['body'] is Map ? Map<String, Object?>.from(r.payload['body']! as Map) : const <String, Object?>{};
+  final birthOrDeath = r.recordType == 'livestock_event' && const {'birth', 'mortality'}.contains(body['type']);
+  final action = birthOrDeath
+      ? OpsAction.birthDeath
+      : switch (r.recordType) {
+          'field_reading' => OpsAction.reading,
+          'irrigation_event' => OpsAction.irrigation,
+          'irrigation_plan' => OpsAction.irrigationPlan,
+          'crop_observation' => OpsAction.scouting,
+          'crop_treatment' => OpsAction.cropTreatment,
+          'harvest_report' => OpsAction.harvest,
+          'palm_harvest' => OpsAction.palmHarvest,
+          'livestock_head_event' => OpsAction.headEvent,
+          'livestock_birth' => OpsAction.birth,
+          'livestock_event' => OpsAction.feed,
+          _ => null,
+        };
+  if (action == null) return null;
+  return (
+    action: action,
+    initial: <String, String>{
+      for (final k in const ['zoneId', 'groupId', 'equipmentId', 'blockId', 'lotId'])
+        if (body[k] is String && (body[k]! as String).isNotEmpty) k: body[k]! as String,
+      // a herd event names its herd in the queue group, not in the body
+      if (birthOrDeath) ...{
+        'groupId': r.payload['group']! as String,
+        for (final k in const ['type', 'animalId', 'head', 'note'])
+          if (body[k] != null) k: '${body[k]}',
+      },
+    },
+  );
+}
+
 /// Outbound sync queue, conflicts, and photo uploads. The user decides on conflicts.
 class SyncSheet extends ConsumerWidget {
   const SyncSheet({super.key});
@@ -153,34 +188,17 @@ class SyncSheet extends ConsumerWidget {
       ));
       return;
     }
-    final action = switch (r.recordType) {
-      'field_reading' => OpsAction.reading,
-      'irrigation_event' => OpsAction.irrigation,
-      'irrigation_plan' => OpsAction.irrigationPlan,
-      'crop_observation' => OpsAction.scouting,
-      'crop_treatment' => OpsAction.cropTreatment,
-      'harvest_report' => OpsAction.harvest,
-      'palm_harvest' => OpsAction.palmHarvest,
-      'livestock_head_event' => OpsAction.headEvent,
-      'livestock_birth' => OpsAction.birth,
-      'livestock_event' => OpsAction.feed,
-      _ => null,
-    };
-    if (action == null) return;
-    final initial = <String, String>{
-      for (final k in const ['zoneId', 'groupId', 'equipmentId', 'blockId', 'lotId'])
-        if (body[k] is String && (body[k]! as String).isNotEmpty) k: body[k]! as String,
-    };
+    final target = resendTarget(r);
+    if (target == null) return;
     await nav.push(MaterialPageRoute<void>(
       builder: (_) => OpsScreen(
-        action: action,
-        initial: initial,
+        action: target.action,
+        initial: target.initial,
         replaceLocalId: r.localId,
         refusalReason: reason,
       ),
     ));
   }
-
   /// Side by side: what was sent and what the server holds now.
   void _compare(
     BuildContext context,

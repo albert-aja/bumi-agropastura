@@ -376,7 +376,7 @@ class _AquaEventFormState extends ConsumerState<AquaEventForm>
         notes: _notesCtrl.text,
         itemId: type == 'feeding' ? _feedItemId : null,
       );
-      await ref
+      final photosSaved = await ref
           .read(fieldWorkProvider.notifier)
           .queueAquaEvent(
             cohort.id,
@@ -393,10 +393,12 @@ class _AquaEventFormState extends ConsumerState<AquaEventForm>
       _notesCtrl.clear();
       setState(() {
         _feedItemId = null;
-        _photos.clear();
+        // a photo taken before the type was changed waits for the next mortality entry
+        if (type == 'mortality') _photos.clear();
       });
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l10n.aquaSavedQueued)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(photosSaved ? l10n.aquaSavedQueued : l10n.lossPhotoNotSaved)),
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }

@@ -2580,6 +2580,12 @@ abstract class AppLocalizations {
   /// **'A large loss needs a photo and a supervisor\'s sign-off. Add a photo if you can. You can save without one.'**
   String get lossPhotoHint;
 
+  /// No description provided for @lossPhotoNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved, but the photo could not be saved.'**
+  String get lossPhotoNotSaved;
+
   /// No description provided for @photoRemove.
   ///
   /// In en, this message translates to:

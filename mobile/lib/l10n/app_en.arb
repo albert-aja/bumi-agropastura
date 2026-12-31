@@ -602,6 +602,7 @@
   "photoUploadingBadge": "Queued upload",
   "photoRejectedBadge": "Upload failed",
   "lossPhotoHint": "A large loss needs a photo and a supervisor's sign-off. Add a photo if you can. You can save without one.",
+  "lossPhotoNotSaved": "Saved, but the photo could not be saved.",
   "photoRemove": "Remove photo",
   "reportGpsCoords": "{lat}, {lon} (±{accuracy} m)",
   "@reportGpsCoords": {

@@ -534,6 +534,7 @@
   "photoUploadingBadge": "Antre unggah",
   "photoRejectedBadge": "Gagal unggah",
   "lossPhotoHint": "Kehilangan besar perlu foto dan persetujuan pengawas. Tambahkan foto jika bisa. Data tetap bisa disimpan tanpa foto.",
+  "lossPhotoNotSaved": "Data tersimpan, tetapi foto gagal disimpan.",
   "photoRemove": "Hapus foto",
   "reportGpsCoords": "{lat}, {lon} (±{accuracy} m)",
   "reportAttachGpsHint": "Lokasi hanya diambil saat tombol ini ditekan.",
