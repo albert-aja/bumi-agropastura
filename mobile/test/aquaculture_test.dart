@@ -331,6 +331,21 @@ void main() {
       expect(find.text('Record a water reading'), findsNothing);
     });
 
+    testWidgets('shows the feed-tray check of the selected cohort', (tester) async {
+      final tray = CareCue(
+        id: 't',
+        code: 'CHECK_FEED_TRAY',
+        subjectType: 'aqua_cohort',
+        subjectId: 'c1',
+        subjectLabel: 'c1',
+        showFrom: now.subtract(const Duration(hours: 1)),
+        showUntil: now.add(const Duration(hours: 24)),
+      );
+      await pump(tester, cues: [tray]);
+
+      expect(find.textContaining('Check the feed tray'), findsOneWidget);
+    });
+
     testWidgets('is absent for another event type', (tester) async {
       await pump(tester, feeding: false);
 

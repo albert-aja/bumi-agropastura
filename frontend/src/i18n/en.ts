@@ -4840,6 +4840,7 @@ export const en = {
   'careCue.holdFeed.slaughter': 'Hold feed, keep water available. Slaughter planned {plannedOn}.',
   'careCue.holdFeed.harvest': 'Hold feed before harvest. Harvest planned {plannedOn}.',
   'careCue.onlyAnimals': 'Only these animals: {animalTags}.',
+  'careCue.gradeSizes': 'Day {ageDays} since stocking: check fish sizes and grade them.',
   'careCue.reason.doLow': 'low dissolved oxygen',
   'careCue.reason.temp': 'water temperature out of range',
   'careCue.reason.ph': 'pH out of range',

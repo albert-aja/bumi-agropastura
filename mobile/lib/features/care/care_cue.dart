@@ -59,6 +59,8 @@ const reentryCaution = 'REENTRY_CAUTION';
 const pondWaterCheck = 'POND_WATER_CHECK';
 const recentSprayNoReentry = 'RECENT_SPRAY_NO_REENTRY';
 const holdFeed = 'HOLD_FEED';
+const gradeSizes = 'GRADE_SIZES';
+const checkFeedTray = 'CHECK_FEED_TRAY';
 
 /// Spray cues from treatments still waiting to be sent, built like the server builds them. A refused
 /// (conflict) record gives none. [recentSprayHours] null means an untimed spray gives no cue.

@@ -420,7 +420,7 @@ class _AquaEventFormState extends ConsumerState<AquaEventForm>
         ? [
             // The pond's water check, and the cues of the selected cohort only.
             for (final c in activeCues(work.careCues, DateTime.now(), subjectId: cohort.waterUnitId))
-              if (c.code == pondWaterCheck || c.subjectId == cohort.id) c,
+              if (c.code == pondWaterCheck || (c.subjectId == cohort.id && c.code != gradeSizes)) c,
           ]
         : const <CareCue>[];
     final feedItems = work

@@ -10259,6 +10259,18 @@ abstract class AppLocalizations {
   /// **'Only these animals: {tags}.'**
   String careCueOnlyAnimals(String tags);
 
+  /// No description provided for @careCueGradeSizes.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {days} since stocking: check fish sizes and grade them.'**
+  String careCueGradeSizes(String days);
+
+  /// No description provided for @careCueFeedTray.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the feed tray. Molting or low appetite can leave feed uneaten.'**
+  String get careCueFeedTray;
+
   /// No description provided for @careCueReasonDoLow.
   ///
   /// In en, this message translates to:

@@ -4842,6 +4842,7 @@ export const id: Record<TranslationKey, string> = {
   'careCue.holdFeed.slaughter': 'Tahan pakan, air minum tetap tersedia. Pemotongan direncanakan {plannedOn}.',
   'careCue.holdFeed.harvest': 'Tahan pakan sebelum panen. Panen direncanakan {plannedOn}.',
   'careCue.onlyAnimals': 'Hanya hewan ini: {animalTags}.',
+  'careCue.gradeSizes': 'Hari ke-{ageDays} sejak tebar: periksa ukuran ikan dan lakukan sortir.',
   'careCue.reason.doLow': 'oksigen terlarut rendah',
   'careCue.reason.temp': 'suhu air di luar batas',
   'careCue.reason.ph': 'pH di luar batas',

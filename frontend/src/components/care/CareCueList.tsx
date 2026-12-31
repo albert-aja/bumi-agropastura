@@ -14,6 +14,8 @@ export const CARE_CUE_TEXT_KEYS: Record<string, TranslationKey> = {
   RECENT_SPRAY_NO_REENTRY: 'careCue.recentSpray',
   POND_WATER_CHECK: 'careCue.pondWater',
   HOLD_FEED: 'careCue.holdFeed.transport',
+  GRADE_SIZES: 'careCue.gradeSizes',
+  // CHECK_FEED_TRAY has no entry: it belongs to the phone's feeding form.
 }
 
 /** The sentence of HOLD_FEED depends on why the feed is held. */

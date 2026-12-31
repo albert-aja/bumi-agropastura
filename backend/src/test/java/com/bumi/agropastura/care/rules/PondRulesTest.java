@@ -81,6 +81,73 @@ class PondRulesTest {
         return rules.cues(new CueContext(farm, ZoneId.of("Asia/Jakarta"), NOW, CareCueConfig.from(Map.of())));
     }
 
+    private void stockedCohort(String species, String group, String status, String start) {
+        UUID profile = UUID.randomUUID();
+        UUID version = UUID.randomUUID();
+        jdbc.update("insert into aqua_profiles (id, organization_id, code, name, commodity_group, uses_feed)"
+                + " values (?, ?, ?, ?, ?, true)", profile, org, species, species, group);
+        jdbc.update("insert into aqua_profile_versions (id, aqua_profile_id, version_no, effective_from)"
+                + " values (?, ?, 1, '2026-01-01')", version, profile);
+        jdbc.update("insert into aqua_cohorts (farm_id, water_unit_id, aqua_profile_version_id, code, status,"
+                + " start_date) values (?, ?, ?, 'C1', ?, ?::date)", farm, unit, version, status, start);
+    }
+
+    private List<CareCueDto> scheduled(Instant now) {
+        return rules.cues(new CueContext(farm, ZoneId.of("Asia/Jakarta"), now, CareCueConfig.from(
+                Map.of("horizon_days", 21, "grading_every_days", Map.of("CATFISH", 14)))));
+    }
+
+    @Test
+    void gradingComesEveryIntervalForThreeDays() {
+        stockedCohort("CATFISH", "finfish_fresh_brackish", "active", "2027-01-01");
+
+        List<CareCueDto> cues = scheduled(NOW);
+        assertEquals(List.of("GRADE_SIZES", "GRADE_SIZES"), cues.stream().map(CareCueDto::code).toList());
+        assertEquals(Instant.parse("2027-01-14T17:00:00Z"), cues.get(0).showFrom().toInstant());
+        assertEquals(Instant.parse("2027-01-17T17:00:00Z"), cues.get(0).showUntil().toInstant());
+        assertEquals(Instant.parse("2027-01-28T17:00:00Z"), cues.get(1).showFrom().toInstant());
+        assertEquals(14, cues.get(0).params().get("ageDays"));
+    }
+
+    @Test
+    void startDayItselfGivesNoGradingCue() {
+        stockedCohort("CATFISH", "finfish_fresh_brackish", "active", "2027-01-10");
+
+        assertEquals(List.of(), scheduled(NOW).stream()
+                .filter(c -> c.showFrom().toInstant().isBefore(NOW)).toList());
+    }
+
+    @Test
+    void speciesWithoutAnIntervalGivesNoCue() {
+        stockedCohort("BANDENG", "finfish_fresh_brackish", "active", "2027-01-01");
+
+        assertEquals(List.of(), scheduled(NOW));
+    }
+
+    @Test
+    void plannedCohortGivesNoCue() {
+        stockedCohort("CATFISH", "finfish_fresh_brackish", "planned", "2027-01-01");
+
+        assertEquals(List.of(), scheduled(NOW));
+    }
+
+    @Test
+    void harvestedCohortGivesNoCue() {
+        stockedCohort("CATFISH", "finfish_fresh_brackish", "harvested", "2027-01-01");
+
+        assertEquals(List.of(), scheduled(NOW));
+    }
+
+    @Test
+    void crustaceanGetsTheFeedTrayCueForTheWholeHorizon() {
+        stockedCohort("VANAMEI", "crustacean", "active", "2027-01-01");
+
+        CareCueDto cue = scheduled(NOW).get(0);
+        assertEquals("CHECK_FEED_TRAY", cue.code());
+        assertEquals(Instant.parse("2027-01-09T17:00:00Z"), cue.showFrom().toInstant());
+        assertEquals(Instant.parse("2027-01-30T17:00:00Z"), cue.showUntil().toInstant());
+    }
+
     @Test
     void lowOxygen_givesTheCueForADayAfterTheReading() {
         cohort(4.0, null, null);

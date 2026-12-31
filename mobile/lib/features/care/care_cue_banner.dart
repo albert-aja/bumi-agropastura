@@ -19,6 +19,8 @@ final Map<String, CareCueText> careCueTexts = {
   ),
   recentSprayNoReentry: (l10n, cue) => l10n.careCueRecentSpray,
   holdFeed: _holdFeedText,
+  gradeSizes: (l10n, cue) => l10n.careCueGradeSizes('${cue.params['ageDays'] ?? '—'}'),
+  checkFeedTray: (l10n, cue) => l10n.careCueFeedTray,
   pondWaterCheck: (l10n, cue) => l10n.careCuePondWater(
     [
       for (final reason in cue.params['reasons'] as List? ?? const [])
@@ -185,7 +187,8 @@ class _CareTodaySectionState extends State<CareTodaySection> {
 
   @override
   Widget build(BuildContext context) {
-    final known = _known(widget.cues);
+    // The feed-tray check belongs to the feeding form; on Home it would show every day.
+    final known = _known(widget.cues).where((c) => c.code != checkFeedTray).toList();
     if (known.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
     final shown = _all ? known : known.take(CareTodaySection.collapsedCount);

@@ -5703,6 +5703,15 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String careCueGradeSizes(String days) {
+    return 'Hari ke-$days sejak tebar: periksa ukuran ikan dan lakukan sortir.';
+  }
+
+  @override
+  String get careCueFeedTray =>
+      'Periksa anco. Saat ganti kulit atau nafsu makan turun, pakan bisa tersisa.';
+
+  @override
   String get careCueReasonDoLow => 'oksigen terlarut rendah';
 
   @override

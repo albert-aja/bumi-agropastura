@@ -5669,6 +5669,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String careCueGradeSizes(String days) {
+    return 'Day $days since stocking: check fish sizes and grade them.';
+  }
+
+  @override
+  String get careCueFeedTray =>
+      'Check the feed tray. Molting or low appetite can leave feed uneaten.';
+
+  @override
   String get careCueReasonDoLow => 'low dissolved oxygen';
 
   @override
