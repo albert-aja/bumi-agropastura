@@ -4,6 +4,7 @@ import com.bumi.agropastura.compliance.ComplianceDtos.ComplianceConflictDto;
 import com.bumi.agropastura.compliance.ComplianceDtos.ComplianceConflictsResponseDto;
 import com.bumi.agropastura.entity.Farm;
 import com.bumi.agropastura.mapper.FarmMapper;
+import com.bumi.agropastura.service.ModuleConfigService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -29,6 +30,7 @@ public class ComplianceService {
 
     private final JdbcTemplate jdbc;
     private final FarmMapper farms;
+    private final ModuleConfigService modules;
 
     public ComplianceConflictsResponseDto listConflicts(
             UUID farmId,
@@ -46,11 +48,18 @@ public class ComplianceService {
         ZoneId tz = farmZone(farmId);
         LocalDate today = LocalDate.now(tz);
 
+        Farm farm = farms.selectById(farmId);
+        UUID orgId = farm == null ? null : farm.getOrganizationId();
+        boolean modCrop = orgId == null || modules.isEnabled(orgId, "crop_plantation");
+        boolean modLivestock = orgId == null || modules.isEnabled(orgId, "livestock");
+        boolean modAqua = orgId == null || modules.isEnabled(orgId, "aquaculture");
+        boolean modInventory = orgId == null || modules.isEnabled(orgId, "inventory");
+
         boolean allowAll = effectiveScopes.contains("all") || effectiveScopes.contains("compliance");
-        boolean allowCrop = allowAll || effectiveScopes.contains("crop");
-        boolean allowLivestock = allowAll || effectiveScopes.contains("livestock");
-        boolean allowAqua = allowAll || effectiveScopes.contains("aquaculture");
-        boolean allowInventory = allowAll || effectiveScopes.contains("inventory");
+        boolean allowCrop = modCrop && (allowAll || effectiveScopes.contains("crop"));
+        boolean allowLivestock = modLivestock && (allowAll || effectiveScopes.contains("livestock"));
+        boolean allowAqua = modAqua && (allowAll || effectiveScopes.contains("aquaculture"));
+        boolean allowInventory = modInventory && (allowAll || effectiveScopes.contains("inventory"));
         boolean allowLots = allowAll || allowCrop || allowLivestock || allowAqua
                 || effectiveScopes.contains("post_production") || effectiveScopes.contains("commerce");
 

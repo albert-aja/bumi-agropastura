@@ -481,11 +481,6 @@ public class HarvestEnhancementService {
     }
 
     private static String csvCell(Object val) {
-        if (val == null) return "";
-        String s = val.toString();
-        if (s.contains(",") || s.contains("\"") || s.contains("\n") || s.contains("\r")) {
-            return "\"" + s.replace("\"", "\"\"") + "\"";
-        }
-        return s;
+        return com.bumi.agropastura.util.CsvWriter.cell(val);
     }
 }

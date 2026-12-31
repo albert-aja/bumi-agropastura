@@ -75,7 +75,9 @@ class ComplianceControllerTest {
             return List.of();
         });
 
-        ComplianceService service = new ComplianceService(jdbc, farms);
+        com.bumi.agropastura.service.ModuleConfigService modules = mock(com.bumi.agropastura.service.ModuleConfigService.class);
+        when(modules.isEnabled(any(), anyString())).thenReturn(true);
+        ComplianceService service = new ComplianceService(jdbc, farms, modules);
 
         ComplianceConflictsResponseDto all = service.listConflicts(
                 farmId, Set.of("all"), null, null, null, null, 50, 0);

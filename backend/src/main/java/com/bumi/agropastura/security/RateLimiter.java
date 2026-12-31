@@ -15,6 +15,7 @@ public class RateLimiter {
 
     private static final Duration IDLE_TTL = Duration.ofMinutes(10);
     private static final long PRUNE_EVERY_CALLS = 1024;
+    private static final int MAX_BUCKETS = 20_000;
 
     private final int perMinute;
     private final double tokensPerSecond;
@@ -32,8 +33,13 @@ public class RateLimiter {
     public OptionalInt tryTake(String key) {
         if (perMinute <= 0) return OptionalInt.empty();
         Instant now = clock.instant();
-        if (calls.incrementAndGet() % PRUNE_EVERY_CALLS == 0) {
+        if (calls.incrementAndGet() % PRUNE_EVERY_CALLS == 0 || buckets.size() >= MAX_BUCKETS) {
             prune(now);
+            if (buckets.size() >= MAX_BUCKETS) {
+                buckets.entrySet().stream()
+                        .min(java.util.Comparator.comparing(e -> e.getValue().lastSeen))
+                        .ifPresent(oldest -> buckets.remove(oldest.getKey()));
+            }
         }
         int[] waitSeconds = {0};
         buckets.compute(key, (k, b) -> {

@@ -31,6 +31,7 @@ const sampleLots: ProductionLot[] = [
     correctsLotId: null,
     voidedAt: null,
     createdAt: '2026-12-20T01:00:00Z',
+    invHeld: false,
   },
   {
     id: 'lot-0',
@@ -59,6 +60,7 @@ const sampleLots: ProductionLot[] = [
     correctsLotId: null,
     voidedAt: '2026-12-20T02:00:00Z',
     createdAt: '2026-12-20T00:30:00Z',
+    invHeld: false,
   },
 ]
 

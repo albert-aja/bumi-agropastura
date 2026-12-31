@@ -3221,6 +3221,7 @@ export interface ProductionLot {
   correctsLotId: string | null
   voidedAt: string | null
   createdAt: string
+  invHeld: boolean
 }
 
 export interface LotEdge {

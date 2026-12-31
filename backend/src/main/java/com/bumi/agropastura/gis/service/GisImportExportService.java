@@ -477,12 +477,7 @@ public class GisImportExportService {
     }
 
     private static String csvEscape(Object o) {
-        if (o == null) return "";
-        String s = String.valueOf(o);
-        if (s.contains(",") || s.contains("\"") || s.contains("\n") || s.contains("\r")) {
-            return "\"" + s.replace("\"", "\"\"") + "\"";
-        }
-        return s;
+        return com.bumi.agropastura.util.CsvWriter.cell(o);
     }
 
     public record ExportPayload(String contentType, String fileName, byte[] content) {}

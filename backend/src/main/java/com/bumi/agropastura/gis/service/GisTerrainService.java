@@ -188,8 +188,11 @@ public class GisTerrainService {
     @Transactional
     public SpatialProcessingRunDto retryRun(UUID farmId, UUID runId) {
         SpatialProcessingRun run = requireRunInFarm(farmId, runId);
-        if (!"failed".equals(run.getStatus())) {
-            throw new IllegalArgumentException("only failed processing runs can be retried (status: " + run.getStatus() + ")");
+        boolean staleRunning = "running".equals(run.getStatus())
+                && run.getStartedAt() != null
+                && run.getStartedAt().isBefore(java.time.OffsetDateTime.now().minusMinutes(15));
+        if (!"failed".equals(run.getStatus()) && !staleRunning) {
+            throw new IllegalArgumentException("only failed or stale running processing runs can be retried (status: " + run.getStatus() + ")");
         }
         run.setStatus("queued");
         run.setErrorDetail(null);

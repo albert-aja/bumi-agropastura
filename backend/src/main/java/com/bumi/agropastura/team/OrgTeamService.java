@@ -233,6 +233,7 @@ public class OrgTeamService {
                 "select id, organization_id, org_role, farm_id, farm_role, scopes"
                         + " from org_member_invites"
                         + " where email = ? and status = 'pending'"
+                        + " and created_at >= now() - interval '14 days'"
                         + " for update",
                 email);
         if (pending.isEmpty()) return 0;

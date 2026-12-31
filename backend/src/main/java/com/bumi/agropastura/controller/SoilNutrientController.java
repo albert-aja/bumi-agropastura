@@ -8,6 +8,7 @@ import com.bumi.agropastura.entity.Zone;
 import com.bumi.agropastura.mapper.FarmMapper;
 import com.bumi.agropastura.security.FarmAccessGuard;
 import com.bumi.agropastura.security.Role;
+import com.bumi.agropastura.service.IdempotencyService;
 import com.bumi.agropastura.service.ModuleConfigService;
 import com.bumi.agropastura.service.NutrientService;
 import com.bumi.agropastura.service.SoilTestService;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -41,12 +43,17 @@ public class SoilNutrientController {
     private final SoilTestService soilTests;
     private final NutrientService nutrients;
     private final com.bumi.agropastura.service.FloraAgronomyService agronomy;
+    private final IdempotencyService idempotency;
 
     @PostMapping("/farms/{farmId}/soil-tests")
     @ResponseStatus(HttpStatus.CREATED)
-    public IdDto addSoilTest(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody SoilTestRequest r) {
+    public IdDto addSoilTest(Authentication auth, @PathVariable UUID farmId,
+                             @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                             @Valid @RequestBody SoilTestRequest r) {
         UUID user = FarmAccessGuard.userId(auth);
-        return new IdDto(soilTests.add(zone(user, farmId, r.zoneId(), Role.SUPERVISOR), r, user));
+        Zone z = zone(user, farmId, r.zoneId(), Role.SUPERVISOR);
+        return idempotency.executeAtomic(farmId, user, "POST /soil-tests", key, r, 201,
+                () -> new IdDto(soilTests.add(z, r, user)), IdDto.class);
     }
 
     @GetMapping("/farms/{farmId}/zones/{zoneId}/soil-tests")

@@ -2,6 +2,7 @@ package com.bumi.agropastura.bioconversion;
 
 import com.bumi.agropastura.bioconversion.BioconversionDtos.*;
 import com.bumi.agropastura.security.FarmAccessGuard;
+import com.bumi.agropastura.service.IdempotencyService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
@@ -17,6 +18,7 @@ import java.util.UUID;
 public class BioconversionController {
 
     private final BioconversionService service;
+    private final IdempotencyService idempotency;
 
     @GetMapping("/organizations/{organizationId}/bioconversion-profiles")
     public List<BioconversionProfileDto> listProfiles(Authentication auth,
@@ -79,7 +81,10 @@ public class BioconversionController {
     public BioconversionLotOutputDto recordOutput(Authentication auth,
                                                   @PathVariable UUID farmId,
                                                   @PathVariable UUID lotId,
+                                                  @RequestHeader(value = "Idempotency-Key", required = false) String key,
                                                   @Valid @RequestBody RecordBioconversionOutputRequest req) {
-        return service.recordOutput(FarmAccessGuard.userId(auth), farmId, lotId, req);
+        UUID user = FarmAccessGuard.userId(auth);
+        return idempotency.executeAtomic(farmId, user, "POST /bioconversion-lots/" + lotId + "/outputs", key, req, 200,
+                () -> service.recordOutput(user, farmId, lotId, req), BioconversionLotOutputDto.class);
     }
 }

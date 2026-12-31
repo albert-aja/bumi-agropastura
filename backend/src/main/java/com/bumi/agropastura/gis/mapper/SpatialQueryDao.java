@@ -733,7 +733,10 @@ public class SpatialQueryDao {
                 select id, farm_id
                   from spatial_processing_runs
                  where pipeline_key = 'terrain_zonal_v1'
-                   and status = 'queued'
+                   and (
+                       status = 'queued'
+                       or (status = 'running' and coalesce(started_at, updated_at, created_at) < now() - interval '15 minutes')
+                   )
                    and attempt_count < max_attempts
                  order by created_at asc
                  for update skip locked
@@ -770,7 +773,10 @@ public class SpatialQueryDao {
                 select id, farm_id
                   from spatial_processing_runs
                  where pipeline_key = 'sentinel2_indices_v1'
-                   and status = 'queued'
+                   and (
+                       status = 'queued'
+                       or (status = 'running' and coalesce(started_at, updated_at, created_at) < now() - interval '15 minutes')
+                   )
                    and attempt_count < max_attempts
                  order by created_at asc
                  for update skip locked

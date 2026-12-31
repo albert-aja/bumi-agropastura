@@ -72,12 +72,21 @@ public class AuthController {
     public record OtpVerifyRequest(String phone, String token) {}
     public record OtpAccepted(String status) {}
 
+    private static final int LOGIN_PER_IP = 30;
+    private static final int LOGIN_PER_EMAIL = 10;
+    private static final int REFRESH_PER_IP = 60;
+
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginRequest req) {
+    public ResponseEntity<?> login(@RequestBody LoginRequest req, HttpServletRequest request) {
         if (req == null || isBlank(req.email()) || isBlank(req.password())) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(Map.of("error", "email_and_password_required"));
         }
+        String emailKey = req.email().trim().toLowerCase(java.util.Locale.ROOT);
+        String ip = request == null || request.getRemoteAddr() == null ? "unknown" : request.getRemoteAddr();
+        OptionalInt wait = throttle.tryTake("login:ip:" + ip, LOGIN_PER_IP);
+        if (wait.isEmpty()) wait = throttle.tryTake("login:email:" + emailKey, LOGIN_PER_EMAIL);
+        if (wait.isPresent()) return tooMany(wait.getAsInt());
         return proxyToken("password", Map.of(
                 "email", req.email().trim(),
                 "password", req.password()));
@@ -152,11 +161,14 @@ public class AuthController {
     }
 
     @PostMapping("/refresh")
-    public ResponseEntity<?> refresh(@RequestBody RefreshRequest req) {
+    public ResponseEntity<?> refresh(@RequestBody RefreshRequest req, HttpServletRequest request) {
         if (req == null || isBlank(req.refreshToken())) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(Map.of("error", "refresh_token_required"));
         }
+        String ip = request == null || request.getRemoteAddr() == null ? "unknown" : request.getRemoteAddr();
+        OptionalInt wait = throttle.tryTake("refresh:ip:" + ip, REFRESH_PER_IP);
+        if (wait.isPresent()) return tooMany(wait.getAsInt());
         return proxyToken("refresh_token", Map.of("refresh_token", req.refreshToken().trim()));
     }
 
@@ -186,6 +198,14 @@ public class AuthController {
             HttpResponse<String> res = http.send(authPost("/auth/v1/token?grant_type=" + grantType, payload),
                     HttpResponse.BodyHandlers.ofString());
             if (res.statusCode() >= 200 && res.statusCode() < 300) return session(res.body());
+            if (res.statusCode() == 429) {
+                ProblemDetail body = ProblemDetail.forStatusAndDetail(
+                        HttpStatus.TOO_MANY_REQUESTS, "Rate limit exceeded; please retry shortly");
+                body.setProperty("code", "RATE_LIMITED");
+                return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                        .header(HttpHeaders.RETRY_AFTER, "60")
+                        .body(body);
+            }
             if (res.statusCode() == 400 || res.statusCode() == 401 || res.statusCode() == 422) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body(Map.of("error", "invalid_credentials"));

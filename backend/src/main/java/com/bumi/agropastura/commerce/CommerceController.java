@@ -50,8 +50,13 @@ public class CommerceController {
 
     @GetMapping("/counterparties")
     public List<CounterpartyDto> counterparties(Authentication auth, @PathVariable UUID farmId) {
-        requireCommerce(auth, farmId, Role.FIELD_OPERATOR);
-        return service.listCounterparties(farmId);
+        Caller c = requireCommerce(auth, farmId, Role.FIELD_OPERATOR);
+        List<CounterpartyDto> list = service.listCounterparties(farmId);
+        if (c.role().atLeast(Role.SUPERVISOR)) return list;
+        return list.stream().map(cp -> new CounterpartyDto(
+                cp.id(), cp.farmId(), cp.code(), cp.name(), cp.partyKind(),
+                null, null, null, null, null,
+                cp.paymentTermsDays(), cp.active(), cp.notes(), cp.createdAt())).toList();
     }
 
     @PostMapping("/counterparties")

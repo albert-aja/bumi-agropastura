@@ -6,6 +6,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockHttpServletRequest;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -28,7 +29,7 @@ class AuthControllerTest {
     void login_returns503_whenNotConfigured() {
         var props = new SecurityProperties(null, "secret", List.of(), null, "", "");
         var ctrl = new AuthController(props, new ObjectMapper());
-        var res = ctrl.login(new AuthController.LoginRequest("a@b.com", "pw"));
+        var res = ctrl.login(new AuthController.LoginRequest("a@b.com", "pw"), new MockHttpServletRequest());
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, res.getStatusCode());
     }
 
@@ -64,17 +65,17 @@ class AuthControllerTest {
         var props = new SecurityProperties(null, "secret", List.of(), null, base, "anon-key");
         var ctrl = new AuthController(props, new ObjectMapper());
 
-        ResponseEntity<?> ok = ctrl.login(new AuthController.LoginRequest("op@farm.id", "good"));
+        ResponseEntity<?> ok = ctrl.login(new AuthController.LoginRequest("op@farm.id", "good"), new MockHttpServletRequest());
         assertEquals(HttpStatus.OK, ok.getStatusCode());
         var session = assertInstanceOf(AuthController.AuthSessionResponse.class, ok.getBody());
         assertEquals("jwt-1", session.accessToken());
         assertEquals("ref-1", session.refreshToken());
         assertEquals("u-1", session.userId());
 
-        ResponseEntity<?> bad = ctrl.login(new AuthController.LoginRequest("op@farm.id", "bad"));
+        ResponseEntity<?> bad = ctrl.login(new AuthController.LoginRequest("op@farm.id", "bad"), new MockHttpServletRequest());
         assertEquals(HttpStatus.UNAUTHORIZED, bad.getStatusCode());
 
-        ResponseEntity<?> ref = ctrl.refresh(new AuthController.RefreshRequest("ref-1"));
+        ResponseEntity<?> ref = ctrl.refresh(new AuthController.RefreshRequest("ref-1"), new MockHttpServletRequest());
         assertEquals(HttpStatus.OK, ref.getStatusCode());
 
         ResponseEntity<Void> out = ctrl.logout("Bearer jwt-1");

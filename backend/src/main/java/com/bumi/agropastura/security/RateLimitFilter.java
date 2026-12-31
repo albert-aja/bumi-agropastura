@@ -37,10 +37,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
         OptionalInt wait = OptionalInt.empty();
         if (isIngest(path)) {
-            String serial = request.getHeader("X-Device-Serial");
             String remote = request.getRemoteAddr();
-            String key = "dev:" + (serial == null || serial.isBlank() ? "unknown" : serial.trim())
-                    + "@" + (remote == null ? "unknown" : remote);
+            String key = "dev-ip:" + (remote == null || remote.isBlank() ? "unknown" : remote.trim());
             wait = deviceLimiter.tryTake(key);
         } else {
             UUID userId = TenantContext.currentUserId();
