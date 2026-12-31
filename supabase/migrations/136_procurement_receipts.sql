@@ -98,7 +98,7 @@ create policy prc_goods_receipt_lines_sel on prc_goods_receipt_lines for select
 
 alter table attachments drop constraint attachments_subject_type_check;
 alter table attachments add constraint attachments_subject_type_check check (subject_type in (
-    'work_order', 'field_report', 'fire_stop', 'mill_ticket', 'trip_paper', 'goods_receipt'));
+    'work_order', 'field_report', 'fire_stop', 'mill_ticket', 'trip_paper', 'contractor_progress', 'goods_receipt'));
 
 alter table inv_ledger drop constraint if exists ck_inv_ledger_reference_type;
 alter table inv_ledger

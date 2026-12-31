@@ -840,7 +840,7 @@ insert into contractor_jobs (
     'Drainage canal dredging',
     'DEV SEED: awaiting field photos and supervisor sign-off; agreed amount intentionally NULL.',
     'farm',
-    120.000, 'm', null, 'IDR',
+    null, null, null, 'IDR',
     date '2026-03-08', date '2026-03-20', 'in_progress',
     'b0000000-0000-0000-0000-000000000003'
 ) on conflict (id) do nothing;
