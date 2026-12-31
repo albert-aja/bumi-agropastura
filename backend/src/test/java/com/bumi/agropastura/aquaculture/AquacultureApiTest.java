@@ -102,8 +102,8 @@ class AquacultureApiTest {
 
     String version(String code) {
         return jdbc.queryForObject("select v.id::text from aqua_profile_versions v join aqua_profiles p"
-                + " on p.id = v.aqua_profile_id where p.code = ? and p.organization_id is null order by v.version_no desc limit 1",
-                String.class, code);
+                + " on p.id = v.aqua_profile_id where p.code = ? and p.organization_id is null"
+                + " order by v.version_no desc limit 1", String.class, code);
     }
 
     ResultActions cohort(String unit, String code, String extra) throws Exception {

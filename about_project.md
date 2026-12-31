@@ -424,6 +424,7 @@ c_{\text{unit}} = \frac{C_{\text{total}}}{M_{\text{primary,kg}}}, \qquad P_{\tex
 $$
 
 - **Variables & units:** $M_i$ feedstock mass ($\text{kg}$), $f_{\text{vol,cure}}$ curing nitrogen volatilization fraction ($-$), $f_{\text{vol,field}}$ field spreading volatilization fraction ($-$; P and K conserved on elemental basis); costs and revenues in organization currency (`IDR` default), $M_{\text{primary,kg}}$ harvested primary output ($\text{kg}$; by-product revenue is reported on a separate line and never netted into $c_{\text{unit}}$). *Both `094` and `095` configs are `PLACEHOLDER`.*
+- **What is counted:** $M_{\text{primary,kg}}$ is, for a crop batch, the weight of its non-voided harvest lots; for a pond, the current cutting and full harvest events; for a herd, output recorded in $\text{kg}$ only. It stays empty when any harvest of a batch or pond has no weight. $C_{\text{equip}}$ is $0$: equipment logs carry no link to a zone, herd or pond. An equal overhead split counts the batches and cohorts that existed in the period, plus all herds.
 
 #### 1.6.10 Harvest & Milestone Date Estimates (`MilestoneEstimatorMath`)
 
@@ -1346,6 +1347,7 @@ Daily pond feedings draw FEFO warehouse feed lots (or track unsettled feed short
   - `AquaFeedingService` mirrors livestock unified feeding (`072`): feedings link to `inv_items`, allocate FEFO stock up to available unheld quantity, record shortfalls honestly when warehouse stock lags behind pond reality, and support idempotent post-receipt settlement.
   - `aqua.growth@1` compounds sampled average weight across days up to `max_sample_age_days` (`30` days default), multiplies by live head count (`stocked - mortality - harvested`) to estimate standing biomass, suppresses feed advice when water alerts mark the unit unsafe, and computes warehouse feed runway days ([§1.6.7](#s-1-6)).
   - Partial, full, and macroalgae cutting/drying harvests generate `trace_lots` and optional `aqua_harvest_grades` rows (checking graded weight sum against total harvest mass) while `CohortPerformanceService` computes cumulative FCR and valued feed cost per harvested kg.
+  - Survival is live count $\div$ stocked count; after the full harvest it is harvested count $\div$ stocked count.
 - **API routes:** Cohort feeding settlement, growth advice, harvest grading, and performance endpoints on `AquacultureController`.
 - **Web & mobile surfaces:** Feeding/shortfall settlement drawer (`AquaUnsettledFeedings.tsx`), growth advice card, harvest grade breakdown, and FCR summary in Web **Aquaculture**; mobile `AquaScreen` cohort summary and harvest forms.
 
