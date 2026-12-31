@@ -145,6 +145,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get roleFieldOperator => 'Operator Lapangan';
 
   @override
+  String get roleVet => 'Dokter Hewan';
+
+  @override
+  String get roleAgronomist => 'Agronomis';
+
+  @override
   String get languageToggleLabel => 'EN / ID';
 
   @override
@@ -5564,5 +5570,82 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String syncCacheFreshness(String when) {
     return 'Cache tugas, stok, peralatan & peringatan: $when';
+  }
+
+  @override
+  String get actionHeadEvent => 'Perubahan jumlah ternak';
+
+  @override
+  String get actionRecordBirth => 'Catat kelahiran';
+
+  @override
+  String get syncItemHeadEvent => 'Perubahan jumlah ternak';
+
+  @override
+  String get syncItemBirth => 'Catatan kelahiran';
+
+  @override
+  String get opsFieldEventType => 'Jenis kejadian';
+
+  @override
+  String get opsFieldHeads => 'Jumlah ekor';
+
+  @override
+  String get opsFieldDamId => 'Induk betina';
+
+  @override
+  String get opsFieldSireId => 'Pejantan (opsional)';
+
+  @override
+  String get opsFieldBornOn => 'Tanggal lahir';
+
+  @override
+  String get opsFieldLiveBorn => 'Anak lahir hidup';
+
+  @override
+  String get opsFieldOffspringTag => 'Eartag anak (opsional)';
+
+  @override
+  String get opsFieldOffspringSex => 'Jenis kelamin anak';
+
+  @override
+  String get opsFieldReason => 'Alasan / catatan';
+
+  @override
+  String get opsFieldSprayItem => 'Stok bahan semprot';
+
+  @override
+  String get opsFieldReiHours => 'Jam REI (opsional)';
+
+  @override
+  String get opsFieldQuantityUsed => 'Jumlah terpakai (opsional)';
+
+  @override
+  String get opsSprayNotInList => 'Tidak ada di daftar / isi manual';
+
+  @override
+  String get opsOptPurchase => 'Pembelian';
+
+  @override
+  String get opsOptSale => 'Penjualan';
+
+  @override
+  String get opsOptCull => 'Afkir';
+
+  @override
+  String get opsOptSexUnknown => 'Belum diketahui';
+
+  @override
+  String get opsOptSexFemale => 'Betina';
+
+  @override
+  String get opsOptSexMale => 'Jantan';
+
+  @override
+  String get opsReiWarningTitle => 'Peringatan masuk kembali (REI)';
+
+  @override
+  String opsReiWarningBody(String when) {
+    return 'Tunda masuk area hingga $when';
   }
 }

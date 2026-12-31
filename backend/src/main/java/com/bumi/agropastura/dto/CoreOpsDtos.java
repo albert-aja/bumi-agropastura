@@ -162,23 +162,32 @@ public final class CoreOpsDtos {
                                    java.util.Map<String, Boolean> ppeChecklist,
                                    @jakarta.validation.constraints.DecimalMin("0")
                                    @jakarta.validation.constraints.DecimalMax("8760") BigDecimal reiHours,
-                                   UUID productVersionId) {
+                                   UUID productVersionId,
+                                   Boolean deductStock) {
         public TreatmentRequest(String productName, UUID inventoryItemId, OffsetDateTime appliedAt,
                                 Integer phiDays, String notes) {
-            this(productName, inventoryItemId, appliedAt, phiDays, notes, null, null, null, null, null, null, null);
+            this(productName, inventoryItemId, appliedAt, phiDays, notes, null, null, null, null, null, null, null, null);
         }
         public TreatmentRequest(String productName, UUID inventoryItemId, OffsetDateTime appliedAt,
                                 Integer phiDays, String notes, UUID invLotId, UUID invLedgerId,
                                 BigDecimal quantityUsed, String uomCode,
                                 java.util.Map<String, Boolean> ppeChecklist, BigDecimal reiHours) {
             this(productName, inventoryItemId, appliedAt, phiDays, notes, invLotId, invLedgerId,
-                    quantityUsed, uomCode, ppeChecklist, reiHours, null);
+                    quantityUsed, uomCode, ppeChecklist, reiHours, null, null);
         }
         public TreatmentRequest(String productName, UUID inventoryItemId, OffsetDateTime appliedAt,
                                 Integer phiDays, String notes, UUID invLotId, UUID invLedgerId,
                                 BigDecimal quantityUsed, String uomCode) {
             this(productName, inventoryItemId, appliedAt, phiDays, notes, invLotId, invLedgerId,
-                    quantityUsed, uomCode, null, null, null);
+                    quantityUsed, uomCode, null, null, null, null);
+        }
+        public TreatmentRequest(String productName, UUID inventoryItemId, OffsetDateTime appliedAt,
+                                Integer phiDays, String notes, UUID invLotId, UUID invLedgerId,
+                                BigDecimal quantityUsed, String uomCode,
+                                java.util.Map<String, Boolean> ppeChecklist, BigDecimal reiHours,
+                                UUID productVersionId) {
+            this(productName, inventoryItemId, appliedAt, phiDays, notes, invLotId, invLedgerId,
+                    quantityUsed, uomCode, ppeChecklist, reiHours, productVersionId, null);
         }
     }
 

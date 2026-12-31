@@ -180,4 +180,21 @@ describe('menuRegistry', () => {
     expect(canAccessMenuItem('Company', noHide)).toBe(false)
     expect(canAccessMenuItem('Aquaculture', noHide)).toBe(false)
   })
+
+  it('isolates parallel specialist roles (vet, agronomist) from unrelated menus', () => {
+    const vetCtx = fullAccess({ role: 'vet', scopes: ['livestock'] })
+    const vetVisible = new Set(getVisibleMenuItems(vetCtx).map((i) => i.id))
+    expect(vetVisible).toEqual(new Set<ViewId>(['Livestock', 'Help']))
+
+    const agroCtx = fullAccess({ role: 'agronomist', scopes: ['crop', 'water', 'sensors'] })
+    const agroVisible = new Set(getVisibleMenuItems(agroCtx).map((i) => i.id))
+    expect(agroVisible).toEqual(new Set<ViewId>(['Zones', 'Compare', 'Sensors', 'Crops', 'Help']))
+    expect(agroVisible.has('Finance')).toBe(false)
+    expect(agroVisible.has('Commerce')).toBe(false)
+    expect(agroVisible.has('Work')).toBe(false)
+    expect(agroVisible.has('Livestock')).toBe(false)
+    expect(agroVisible.has('Team')).toBe(false)
+    expect(agroVisible.has('Modules')).toBe(false)
+    expect(agroVisible.has('Setup')).toBe(false)
+  })
 })

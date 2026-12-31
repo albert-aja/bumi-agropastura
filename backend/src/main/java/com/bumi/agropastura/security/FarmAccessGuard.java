@@ -15,6 +15,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
 
+import java.time.OffsetDateTime;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -53,12 +54,19 @@ public class FarmAccessGuard {
                         .isNull(OrganizationMembership::getRevokedAt)));
     }
 
+    private static boolean isActive(FarmMembership fm) {
+        return fm != null
+                && fm.getRevokedAt() == null
+                && (fm.getExpiresAt() == null || fm.getExpiresAt().isAfter(OffsetDateTime.now()));
+    }
+
     private FarmMembership farmMembership(UUID farmId, UUID userId) {
-        return RequestLookupCache.get(List.of("farmMember", farmId, userId), () -> farmMemberships.selectOne(
+        FarmMembership fm = RequestLookupCache.get(List.of("farmMember", farmId, userId), () -> farmMemberships.selectOne(
                 new LambdaQueryWrapper<FarmMembership>()
                         .eq(FarmMembership::getFarmId, farmId)
                         .eq(FarmMembership::getUserId, userId)
                         .isNull(FarmMembership::getRevokedAt)));
+        return isActive(fm) ? fm : null;
     }
 
     public static UUID userId(Authentication auth) {
@@ -116,6 +124,8 @@ public class FarmAccessGuard {
         farmMemberships.selectList(new LambdaQueryWrapper<FarmMembership>()
                 .eq(FarmMembership::getUserId, userId)
                 .isNull(FarmMembership::getRevokedAt))
+                .stream()
+                .filter(FarmAccessGuard::isActive)
                 .forEach(m -> viaFarm.add(m.getFarmId()));
         return farms.selectList(new LambdaQueryWrapper<Farm>().in(Farm::getOrganizationId, orgRoles.keySet())).stream()
                 .filter(f -> orgRoles.get(f.getOrganizationId()).atLeast(Role.MANAGER) || viaFarm.contains(f.getId()))
@@ -181,6 +191,34 @@ public class FarmAccessGuard {
             throw new AccessDeniedException("access denied");
         }
         return role;
+    }
+
+    /**
+     * Allows either a ladder role meeting {@code minLadderRole} OR an explicitly listed parallel
+     * specialist role (e.g. VET, AGRONOMIST), provided the caller holds at least one required scope (or "all").
+     * Expired or revoked farm memberships are rejected by {@link #effectiveRole}.
+     */
+    public Role requireRoleOrSpecialist(UUID userId, UUID farmId, Role minLadderRole,
+                                        Set<Role> allowedSpecialists, String... requiredScopes) {
+        Role role = effectiveRole(userId, farmId)
+                .filter(r -> r.atLeast(minLadderRole) || (allowedSpecialists != null && allowedSpecialists.contains(r)))
+                .orElseThrow(() -> new AccessDeniedException("access denied"));
+        if (requiredScopes != null && requiredScopes.length > 0) {
+            Set<String> scopes = effectiveScopes(userId, farmId);
+            if (!scopes.contains("all") && Arrays.stream(requiredScopes).noneMatch(scopes::contains)) {
+                throw new AccessDeniedException("access denied");
+            }
+        }
+        return role;
+    }
+
+    /** Zone-checked variant of {@link #requireRoleOrSpecialist}. */
+    public Zone requireRoleOrSpecialistZone(UUID userId, UUID farmId, UUID zoneId, Role minLadderRole,
+                                            Set<Role> allowedSpecialists, String... requiredScopes) {
+        requireRoleOrSpecialist(userId, farmId, minLadderRole, allowedSpecialists, requiredScopes);
+        Zone zone = zones.selectById(zoneId);
+        if (zone == null || !farmId.equals(zone.getFarmId())) throw new AccessDeniedException("access denied");
+        return zone;
     }
 
     /** Farm comes from the URL: check role on it, then make sure the zone really belongs to that farm. */

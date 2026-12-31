@@ -70,7 +70,8 @@ class PhiCatalogAndHoldUnitTest {
         ProductionLotService lots = mock(ProductionLotService.class);
         CropProtectionCatalogService catalog = mock(CropProtectionCatalogService.class);
 
-        CropTreatmentService service = new CropTreatmentService(jdbc, alerts, idempotency, lots, catalog, new ObjectMapper());
+        com.bumi.agropastura.inventory.InventoryService inventory = mock(com.bumi.agropastura.inventory.InventoryService.class);
+        CropTreatmentService service = new CropTreatmentService(jdbc, alerts, idempotency, lots, catalog, inventory, new ObjectMapper());
 
         UUID farmId = UUID.randomUUID();
         UUID zoneId = UUID.randomUUID();
@@ -113,7 +114,8 @@ class PhiCatalogAndHoldUnitTest {
         ProductionLotService lots = mock(ProductionLotService.class);
         CropProtectionCatalogService catalog = mock(CropProtectionCatalogService.class);
 
-        CropTreatmentService service = new CropTreatmentService(jdbc, alerts, idempotency, lots, catalog, new ObjectMapper());
+        com.bumi.agropastura.inventory.InventoryService inventory = mock(com.bumi.agropastura.inventory.InventoryService.class);
+        CropTreatmentService service = new CropTreatmentService(jdbc, alerts, idempotency, lots, catalog, inventory, new ObjectMapper());
 
         UUID farmId = UUID.randomUUID();
         UUID zoneId = UUID.randomUUID();
@@ -140,7 +142,8 @@ class PhiCatalogAndHoldUnitTest {
         ProductionLotService lots = mock(ProductionLotService.class);
         CropProtectionCatalogService catalog = mock(CropProtectionCatalogService.class);
 
-        CropTreatmentService service = new CropTreatmentService(jdbc, alerts, idempotency, lots, catalog, new ObjectMapper());
+        com.bumi.agropastura.inventory.InventoryService inventory = mock(com.bumi.agropastura.inventory.InventoryService.class);
+        CropTreatmentService service = new CropTreatmentService(jdbc, alerts, idempotency, lots, catalog, inventory, new ObjectMapper());
 
         UUID farmId = UUID.randomUUID();
         UUID zoneId = UUID.randomUUID();

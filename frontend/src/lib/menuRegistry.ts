@@ -97,6 +97,8 @@ export interface MenuItemSpec {
   group: MenuGroupId
   labelKey: string
   minRole: Role
+  /** Parallel specialist roles granted visibility alongside ladder roles (never implies rank). */
+  specialists?: readonly Role[]
   /** User needs 'all' OR at least one listed scope (if present and non-empty). */
   scopes?: readonly ScopeToken[]
   /** Active farm must have ALL listed modules enabled (=== true). */
@@ -152,21 +154,21 @@ export const MENU_REGISTRY: readonly MenuItemSpec[] = [
   { id: 'Morning', group: 'today', labelKey: 'nav.morning', minRole: 'field_operator', scopes: ['water'], singleFarm: true },
 
   // Group: land_water
-  { id: 'Zones', group: 'land_water', labelKey: 'nav.zones', minRole: 'field_operator', scopes: ['water'] },
-  { id: 'Compare', group: 'land_water', labelKey: 'nav.compare', minRole: 'field_operator', scopes: ['water'], singleFarm: true },
+  { id: 'Zones', group: 'land_water', labelKey: 'nav.zones', minRole: 'field_operator', specialists: ['agronomist'], scopes: ['water', 'crop'] },
+  { id: 'Compare', group: 'land_water', labelKey: 'nav.compare', minRole: 'field_operator', specialists: ['agronomist'], scopes: ['water'], singleFarm: true },
   { id: 'Irrigation', group: 'land_water', labelKey: 'nav.irrigation', minRole: 'field_operator', scopes: ['water'], singleFarm: true },
   { id: 'Map', group: 'land_water', labelKey: 'nav.map', minRole: 'field_operator', scopes: ['map'], singleFarm: true },
-  { id: 'Sensors', group: 'land_water', labelKey: 'nav.sensors', minRole: 'field_operator', scopes: ['sensors'], modules: ['water_iot'] },
+  { id: 'Sensors', group: 'land_water', labelKey: 'nav.sensors', minRole: 'field_operator', specialists: ['agronomist'], scopes: ['sensors'], modules: ['water_iot'] },
   { id: 'Fire', group: 'land_water', labelKey: 'nav.fire', minRole: 'field_operator', scopes: ['field_ops'], modules: ['field_ops'], singleFarm: true },
 
   // Group: crops
-  { id: 'Crops', group: 'crops', labelKey: 'nav.crops', minRole: 'field_operator', scopes: ['crop'], modules: ['crop_plantation'], singleFarm: true },
+  { id: 'Crops', group: 'crops', labelKey: 'nav.crops', minRole: 'field_operator', specialists: ['agronomist'], scopes: ['crop'], modules: ['crop_plantation'], singleFarm: true },
   { id: 'Palm', group: 'crops', labelKey: 'nav.palm', minRole: 'field_operator', scopes: ['crop'], modules: ['crop_plantation'], singleFarm: true },
   { id: 'Harvest', group: 'crops', labelKey: 'nav.harvest', minRole: 'supervisor', scopes: ['crop'], modules: ['crop_plantation'], singleFarm: true },
   { id: 'Fertilizer', group: 'crops', labelKey: 'nav.fertilizer', minRole: 'field_operator', scopes: ['inventory', 'crop'], modules: ['inventory'], singleFarm: true },
 
   // Group: animals
-  { id: 'Livestock', group: 'animals', labelKey: 'nav.livestock', minRole: 'field_operator', scopes: ['livestock'], modules: ['livestock'], singleFarm: true },
+  { id: 'Livestock', group: 'animals', labelKey: 'nav.livestock', minRole: 'field_operator', specialists: ['vet'], scopes: ['livestock'], modules: ['livestock'], singleFarm: true },
   { id: 'Aquaculture', group: 'animals', labelKey: 'nav.aquaculture', minRole: 'field_operator', scopes: ['aquaculture'], modules: ['aquaculture'], singleFarm: true },
   { id: 'Bioconversion', group: 'work_stock', labelKey: 'nav.bioconversion', minRole: 'field_operator', scopes: ['bioconversion'], modules: ['bioconversion_substrate'], singleFarm: true },
 
@@ -190,7 +192,7 @@ export const MENU_REGISTRY: readonly MenuItemSpec[] = [
   { id: 'Setup', group: 'company', labelKey: 'nav.setup', minRole: 'field_operator', singleFarm: true },
   { id: 'Devices', group: 'company', labelKey: 'nav.devices', minRole: 'field_operator', scopes: ['sensors'], modules: ['water_iot'] },
   { id: 'Labels', group: 'company', labelKey: 'nav.labels', minRole: 'field_operator', singleFarm: true },
-  { id: 'Help', group: 'company', labelKey: 'nav.help', minRole: 'field_operator' },
+  { id: 'Help', group: 'company', labelKey: 'nav.help', minRole: 'field_operator', specialists: ['vet', 'agronomist'] },
 ]
 
 export const MENU_BY_ID: Readonly<Record<ViewId, MenuItemSpec>> = Object.fromEntries(
@@ -212,7 +214,9 @@ export function canAccessMenuItem(itemOrId: MenuItemSpec | ViewId, ctx: MenuAcce
   // Org preference hook can ONLY hide, never grant.
   if (ctx.hiddenIds?.has(item.id)) return false
 
-  if (!atLeast(ctx.role, item.minRole)) return false
+  const roleAllowed = atLeast(ctx.role, item.minRole)
+    || (ctx.role !== undefined && item.specialists?.includes(ctx.role) === true)
+  if (!roleAllowed) return false
 
   if (item.singleFarm && !ctx.activeFarmId) return false
 

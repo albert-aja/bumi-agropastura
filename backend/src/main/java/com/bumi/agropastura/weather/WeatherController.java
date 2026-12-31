@@ -22,7 +22,9 @@ public class WeatherController {
 
     @GetMapping("/farms/{farmId}/weather/forecast")
     public WeatherForecastResponseDto forecast(Authentication auth, @PathVariable UUID farmId) {
-        return weather.forecast(farm(auth, farmId, Role.FIELD_OPERATOR));
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.requireRoleOrSpecialist(user, farmId, Role.FIELD_OPERATOR, java.util.Set.of(Role.AGRONOMIST), "water", "sensors");
+        return weather.forecast(farms.selectById(farmId));
     }
 
     @PostMapping("/farms/{farmId}/weather/sync")

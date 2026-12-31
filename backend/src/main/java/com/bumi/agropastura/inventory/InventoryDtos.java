@@ -38,21 +38,41 @@ public final class InventoryDtos {
             @NotBlank @Size(max = 160) String name,
             @NotBlank String category,
             @NotBlank String uomCode,
-            @DecimalMin("0") BigDecimal reorderThreshold) {
+            @DecimalMin("0") BigDecimal reorderThreshold,
+            UUID cropProtectionProductId) {
         public ItemRequest(String code, String name, String category, String uomCode) {
-            this(code, name, category, uomCode, null);
+            this(code, name, category, uomCode, null, null);
+        }
+        public ItemRequest(String code, String name, String category, String uomCode, BigDecimal reorderThreshold) {
+            this(code, name, category, uomCode, reorderThreshold, null);
         }
     }
 
     public record ItemUpdateRequest(
             @DecimalMin("0") BigDecimal reorderThreshold,
-            boolean clearReorderThreshold) {
+            boolean clearReorderThreshold,
+            UUID cropProtectionProductId,
+            boolean clearCropProtectionProductId) {
+        public ItemUpdateRequest(BigDecimal reorderThreshold, boolean clearReorderThreshold) {
+            this(reorderThreshold, clearReorderThreshold, null, false);
+        }
     }
 
     public record ItemDto(UUID id, String code, String name, String category, String uomCode,
-                          BigDecimal reorderThreshold) {
+                          BigDecimal reorderThreshold,
+                          UUID cropProtectionProductId,
+                          String cropProtectionProductCode,
+                          String cropProtectionProductName,
+                          String cropProtectionActiveIngredient,
+                          UUID cropProtectionVersionId,
+                          Integer defaultPhiDays,
+                          Integer defaultReiHours) {
         public ItemDto(UUID id, String code, String name, String category, String uomCode) {
-            this(id, code, name, category, uomCode, null);
+            this(id, code, name, category, uomCode, null, null, null, null, null, null, null, null);
+        }
+        public ItemDto(UUID id, String code, String name, String category, String uomCode,
+                       BigDecimal reorderThreshold) {
+            this(id, code, name, category, uomCode, reorderThreshold, null, null, null, null, null, null, null);
         }
     }
 

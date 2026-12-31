@@ -96,14 +96,14 @@ public class InventoryController {
     @GetMapping("/farms/{farmId}/inventory/items")
     public List<ItemDto> items(Authentication auth, @PathVariable UUID farmId) {
         Caller c = reader(auth, farmId);
-        return inventory.items(c.organizationId());
+        return inventory.items(c.organizationId(), farmId);
     }
 
     @PatchMapping("/farms/{farmId}/inventory/items/{itemId}")
     public ItemDto updateItem(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID itemId,
                               @Valid @RequestBody ItemUpdateRequest r) {
         Caller c = writer(auth, farmId, Role.SUPERVISOR);
-        return inventory.updateItemThreshold(c.organizationId(), itemId, r);
+        return inventory.updateItem(c.organizationId(), itemId, r, inventory.farmToday(farmId));
     }
 
     // ------------------------------------------------------------------ movements

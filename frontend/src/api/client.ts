@@ -734,6 +734,10 @@ export const api = {
   },
   registerLivestockAnimal: (farmId: string, body: unknown) =>
     post<{ id: string }>(`/farms/${farmId}/livestock/animals`, body),
+  recordLivestockHeadEvent: (farmId: string, body: unknown, key?: string) =>
+    post<{ id: string }>(`/farms/${farmId}/livestock/head-events`, body, key ? { 'Idempotency-Key': key } : undefined),
+  recordLivestockBirth: (farmId: string, body: unknown, key?: string) =>
+    post<{ id: string }>(`/farms/${farmId}/livestock/births`, body, key ? { 'Idempotency-Key': key } : undefined),
   vaccinationDue: (farmId: string) => request<VaccinationDue>(`/farms/${farmId}/livestock/vaccinations/due`),
   vaccinationDemandForecast: (farmId: string, days = 30) =>
     request<VaccinationDemandForecast>(`/farms/${farmId}/livestock/vaccinations/demand-forecast?days=${days}`),
@@ -1179,7 +1183,7 @@ export const api = {
     post<ShiftHandover>(`/farms/${farmId}/shift-handovers`, body, key ? { 'Idempotency-Key': key } : undefined),
   inviteOrgMember: (
     orgId: string,
-    body: { email: string; orgRole: string; farmId?: string | null; farmRole?: string | null; scopes?: string[] },
+    body: { email: string; orgRole: string; farmId?: string | null; farmRole?: string | null; scopes?: string[]; expiresAt?: string | null },
     key?: string,
   ) =>
     post<InviteOutcome>(`/organizations/${orgId}/team/invites`, body, key ? { 'Idempotency-Key': key } : undefined),
@@ -1194,7 +1198,7 @@ export const api = {
     orgId: string,
     userId: string,
     farmId: string,
-    body: { role: string; scopes: string[]; active: boolean },
+    body: { role: string; scopes: string[]; active: boolean; expiresAt?: string | null },
   ) =>
     request<void>(`/organizations/${orgId}/team/members/${userId}/farms/${farmId}`, {
       method: 'PUT',

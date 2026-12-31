@@ -35,8 +35,10 @@ public class PassportController {
         String normalized = PassportService.normalizeType(assetType);
         UUID user = FarmAccessGuard.userId(auth);
         Role role = switch (normalized) {
-            case "block", "zone" -> guard.requireAnyScope(user, farmId, Role.FIELD_OPERATOR, "crop", "water");
-            case "animal", "herd" -> guard.requireScope(user, farmId, Role.FIELD_OPERATOR, "livestock");
+            case "block", "zone" -> guard.requireRoleOrSpecialist(user, farmId, Role.FIELD_OPERATOR,
+                    java.util.Set.of(Role.AGRONOMIST), "crop", "water");
+            case "animal", "herd" -> guard.requireRoleOrSpecialist(user, farmId, Role.FIELD_OPERATOR,
+                    java.util.Set.of(Role.VET), "livestock");
             case "water_unit" -> guard.requireScope(user, farmId, Role.FIELD_OPERATOR, "aquaculture");
             default -> throw new IllegalArgumentException("unsupported asset type: " + assetType);
         };

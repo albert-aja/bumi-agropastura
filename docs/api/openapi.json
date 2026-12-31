@@ -21676,6 +21676,10 @@
           },
           "active" : {
             "type" : "boolean"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },
@@ -22469,6 +22473,10 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },
@@ -36315,6 +36323,10 @@
           },
           "active" : {
             "type" : "boolean"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },

@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /** Soil tests and the flora.npk@1 soil nutrient balance. Records and advice only, no control. */
@@ -73,10 +74,9 @@ public class SoilNutrientController {
         return agronomy.summary(zone(FarmAccessGuard.userId(auth), farmId, zoneId, Role.FIELD_OPERATOR));
     }
 
-    /** Role and crop scope on the farm, the zone on that farm, and the organization's crop module. */
+    /** Role (or agronomist specialist) and crop scope on the farm, the zone on that farm, and the organization's crop module. */
     private Zone zone(UUID user, UUID farmId, UUID zoneId, Role min) {
-        guard.requireScope(user, farmId, min, SCOPE);
-        Zone zone = guard.requireZoneInFarm(user, farmId, zoneId, min);
+        Zone zone = guard.requireRoleOrSpecialistZone(user, farmId, zoneId, min, Set.of(Role.AGRONOMIST), SCOPE);
         modules.requireEnabled(farms.selectById(farmId).getOrganizationId(), MODULE);
         return zone;
     }

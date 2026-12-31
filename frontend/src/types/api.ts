@@ -6,7 +6,7 @@ export type WaterStatus = 'OK' | 'STRESS' | 'CRITICAL'
 export type Severity = 'INFO' | 'WARNING' | 'CRITICAL'
 export type AlertStatus = 'OPEN' | 'ACKNOWLEDGED' | 'RESOLVED'
 
-export type Role = 'owner' | 'manager' | 'supervisor' | 'field_operator'
+export type Role = 'owner' | 'manager' | 'supervisor' | 'field_operator' | 'vet' | 'agronomist'
 
 export interface Farm {
   id: string
@@ -1541,7 +1541,21 @@ export interface FertAvailability {
 }
 export interface InvWarehouse { id: string; code: string; name: string }
 export interface InvBin { id: string; warehouseId: string; code: string }
-export interface InvItem { id: string; code: string; name: string; category: string; uomCode: string; reorderThreshold: number | null }
+export interface InvItem {
+  id: string
+  code: string
+  name: string
+  category: string
+  uomCode: string
+  reorderThreshold: number | null
+  cropProtectionProductId?: string | null
+  cropProtectionProductCode?: string | null
+  cropProtectionProductName?: string | null
+  cropProtectionActiveIngredient?: string | null
+  cropProtectionVersionId?: string | null
+  defaultPhiDays?: number | null
+  defaultReiHours?: number | null
+}
 export interface InvStock { itemId: string; code: string; name: string; uomCode: string; onHand: number; expired: number; reserved: number; available: number; reorderThreshold: number | null; lowStock: boolean }
 export interface InvLot {
   lotId: string
@@ -2448,6 +2462,7 @@ export interface MemberFarmAssignment {
   role: string
   scopes: string[]
   active: boolean
+  expiresAt?: string | null
 }
 
 export interface OrgMember {

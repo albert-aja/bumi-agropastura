@@ -31,6 +31,12 @@ class BootstrapFarm {
 
   bool get isManagerOrAbove => role == 'manager' || role == 'owner';
 
+  bool get isVet => role == 'vet';
+
+  bool get isAgronomist => role == 'agronomist';
+
+  bool get isSpecialist => isVet || isAgronomist;
+
   bool hasScope(String scope) =>
       scopes.contains('all') || scopes.contains(scope);
 

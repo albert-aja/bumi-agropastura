@@ -91,4 +91,44 @@ describe('TeamView', () => {
     expect(html).toContain('immediately lose access')
     expect(html).toContain('Deactivate member')
   })
+
+  it('renders specialist role labels and expiry / expired badges', () => {
+    const futureIso = new Date(Date.now() + 7 * 86400_000).toISOString()
+    const pastIso = new Date(Date.now() - 86400_000).toISOString()
+    const specialistTeam: OrgTeam = {
+      ...sampleTeam,
+      members: [
+        {
+          userId: 'u-vet',
+          email: 'vet@example.com',
+          displayName: 'Dr. Rina',
+          orgRole: 'field_operator',
+          active: true,
+          revokedAt: null,
+          farmAssignments: [
+            { farmId: 'c1', farmName: 'North Block', role: 'vet', scopes: ['livestock'], active: true, expiresAt: futureIso },
+          ],
+        },
+        {
+          userId: 'u-agro',
+          email: 'agro@example.com',
+          displayName: 'Pak Andi',
+          orgRole: 'field_operator',
+          active: true,
+          revokedAt: null,
+          farmAssignments: [
+            { farmId: 'c1', farmName: 'North Block', role: 'agronomist', scopes: ['crop'], active: false, expiresAt: pastIso },
+          ],
+        },
+      ],
+    }
+
+    const html = renderToStaticMarkup(<TeamView team={specialistTeam} locale="en" {...noop()} />)
+    expect(html).toContain('Dr. Rina')
+    expect(html).toContain('Veterinarian')
+    expect(html).toContain('Agronomist')
+    expect(html).toContain('Expires ')
+    expect(html).toContain('Expired')
+    expect(html).not.toContain('teamMgmt.')
+  })
 })

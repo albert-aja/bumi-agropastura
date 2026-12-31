@@ -336,6 +336,18 @@ abstract class AppLocalizations {
   /// **'Field Operator'**
   String get roleFieldOperator;
 
+  /// No description provided for @roleVet.
+  ///
+  /// In en, this message translates to:
+  /// **'Veterinarian'**
+  String get roleVet;
+
+  /// No description provided for @roleAgronomist.
+  ///
+  /// In en, this message translates to:
+  /// **'Agronomist'**
+  String get roleAgronomist;
+
   /// No description provided for @languageToggleLabel.
   ///
   /// In en, this message translates to:
@@ -10024,6 +10036,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cached tasks, stock, equipment & alerts: {when}'**
   String syncCacheFreshness(String when);
+
+  /// No description provided for @actionHeadEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Head event'**
+  String get actionHeadEvent;
+
+  /// No description provided for @actionRecordBirth.
+  ///
+  /// In en, this message translates to:
+  /// **'Record birth'**
+  String get actionRecordBirth;
+
+  /// No description provided for @syncItemHeadEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Head event'**
+  String get syncItemHeadEvent;
+
+  /// No description provided for @syncItemBirth.
+  ///
+  /// In en, this message translates to:
+  /// **'Birth record'**
+  String get syncItemBirth;
+
+  /// No description provided for @opsFieldEventType.
+  ///
+  /// In en, this message translates to:
+  /// **'Event type'**
+  String get opsFieldEventType;
+
+  /// No description provided for @opsFieldHeads.
+  ///
+  /// In en, this message translates to:
+  /// **'Head count'**
+  String get opsFieldHeads;
+
+  /// No description provided for @opsFieldDamId.
+  ///
+  /// In en, this message translates to:
+  /// **'Dam (mother)'**
+  String get opsFieldDamId;
+
+  /// No description provided for @opsFieldSireId.
+  ///
+  /// In en, this message translates to:
+  /// **'Sire (father, optional)'**
+  String get opsFieldSireId;
+
+  /// No description provided for @opsFieldBornOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Birth date'**
+  String get opsFieldBornOn;
+
+  /// No description provided for @opsFieldLiveBorn.
+  ///
+  /// In en, this message translates to:
+  /// **'Live born'**
+  String get opsFieldLiveBorn;
+
+  /// No description provided for @opsFieldOffspringTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Offspring tag (optional)'**
+  String get opsFieldOffspringTag;
+
+  /// No description provided for @opsFieldOffspringSex.
+  ///
+  /// In en, this message translates to:
+  /// **'Offspring sex'**
+  String get opsFieldOffspringSex;
+
+  /// No description provided for @opsFieldReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason / notes'**
+  String get opsFieldReason;
+
+  /// No description provided for @opsFieldSprayItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Spray stock item'**
+  String get opsFieldSprayItem;
+
+  /// No description provided for @opsFieldReiHours.
+  ///
+  /// In en, this message translates to:
+  /// **'REI hours (optional)'**
+  String get opsFieldReiHours;
+
+  /// No description provided for @opsFieldQuantityUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity used (optional)'**
+  String get opsFieldQuantityUsed;
+
+  /// No description provided for @opsSprayNotInList.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in list / manual entry'**
+  String get opsSprayNotInList;
+
+  /// No description provided for @opsOptPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase'**
+  String get opsOptPurchase;
+
+  /// No description provided for @opsOptSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale'**
+  String get opsOptSale;
+
+  /// No description provided for @opsOptCull.
+  ///
+  /// In en, this message translates to:
+  /// **'Cull'**
+  String get opsOptCull;
+
+  /// No description provided for @opsOptSexUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get opsOptSexUnknown;
+
+  /// No description provided for @opsOptSexFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'Female'**
+  String get opsOptSexFemale;
+
+  /// No description provided for @opsOptSexMale.
+  ///
+  /// In en, this message translates to:
+  /// **'Male'**
+  String get opsOptSexMale;
+
+  /// No description provided for @opsReiWarningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-entry warning (REI)'**
+  String get opsReiWarningTitle;
+
+  /// No description provided for @opsReiWarningBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep workers out until {when}'**
+  String opsReiWarningBody(String when);
 }
 
 class _AppLocalizationsDelegate

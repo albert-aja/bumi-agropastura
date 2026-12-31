@@ -206,6 +206,20 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
           <label className="mb-3">{t(locale, 'work.equipment')}<select value={selectedEquipment} onChange={(e) => setSelectedEquipment(e.target.value)}>
             {equipment.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}
           </select></label>
+          {canManage && selectedEquipment && (() => {
+            const currentEq = equipment.find((x) => x.id === selectedEquipment)
+            return currentEq && currentEq.status !== 'retired' ? (
+              <div className="mb-3">
+                <Button variant="secondary" disabled={busy} onClick={async () => {
+                  if (await ask(t(locale, 'work.confirmRetireEquipment', { name: currentEq.name }))) {
+                    await action(() => api.retireEquipment(farm.id, currentEq.id), true)
+                  }
+                }}>
+                  {t(locale, 'work.retireEquipment')}
+                </Button>
+              </div>
+            ) : null
+          })()}
           <Card>
             <SectionHeader title={t(locale, 'work.log')} />
             <form className="filter-row" onSubmit={(e) => {

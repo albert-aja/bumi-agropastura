@@ -20,6 +20,8 @@ enum OpsAction {
   health,
   output,
   birthDeath,
+  headEvent,
+  birth,
   movement,
   engineHours,
   fuel,
@@ -41,10 +43,13 @@ List<OpsAction> equipmentActions(String? category) => [
 ];
 
 /// zone, line, group and pen are picked from cached lists. `animals` is a list of ids. `measure` is a tri-state number.
-enum FieldKind { zone, block, line, group, animal, animals, pen, digester, manureLot, equipment, feedItem, date, time, choice, number, whole, measure, text }
+enum FieldKind { zone, block, line, group, animal, animals, pen, digester, manureLot, equipment, feedItem, sprayItem, date, time, choice, number, whole, measure, text }
 
 /// Sentinel picked when the feed is not in the cached inventory list.
 const String unlistedFeed = '__unlisted__';
+
+/// Sentinel picked when the spray product is not in the cached inventory list.
+const String unlistedSpray = '__unlisted_spray__';
 
 bool _isUnlistedFeed(Map<String, Object?> v) {
   final picked = v['itemId'];
@@ -90,6 +95,8 @@ bool _namesAnimal(Map<String, Object?> v) => isAnswered(v['animalId']);
 bool _isDeath(Map<String, Object?> v) => v['type'] == 'mortality';
 bool _soldUnnamed(Map<String, Object?> v) => _isLive(v) && !_namesAnimal(v);
 bool _headUnnamed(Map<String, Object?> v) => !(_isDeath(v) && _namesAnimal(v));
+bool _isSaleOrCull(Map<String, Object?> v) => v['eventType'] == 'sale' || v['eventType'] == 'cull';
+bool _hasOffspringTag(Map<String, Object?> v) => isAnswered(v['offspringTag']);
 bool _isProduce(Map<String, Object?> v) => v['product'] == 'milk' || v['product'] == 'egg';
 
 final Map<OpsAction, List<OpsField>> opsFields = {
@@ -152,8 +159,11 @@ final Map<OpsAction, List<OpsField>> opsFields = {
   ],
   OpsAction.cropTreatment: const [
     _zone,
+    OpsField('inventoryItemId', FieldKind.sprayItem),
     OpsField('productName', FieldKind.text, required: true),
     OpsField('phiDays', FieldKind.whole, required: true),
+    OpsField('reiHours', FieldKind.number),
+    OpsField('quantityUsed', FieldKind.number),
     OpsField('notes', FieldKind.text),
   ],
   OpsAction.manure: const [
@@ -222,6 +232,23 @@ final Map<OpsAction, List<OpsField>> opsFields = {
     OpsField('animalId', FieldKind.animal, when: _isDeath),
     OpsField('head', FieldKind.whole, required: true, when: _headUnnamed),
     _note,
+  ],
+  OpsAction.headEvent: const [
+    _group,
+    OpsField('eventType', FieldKind.choice, required: true, options: ['purchase', 'sale', 'cull']),
+    OpsField('heads', FieldKind.whole, required: true),
+    _date,
+    OpsField('animalId', FieldKind.animal, when: _isSaleOrCull),
+    OpsField('reason', FieldKind.text),
+  ],
+  OpsAction.birth: const [
+    _group,
+    OpsField('damId', FieldKind.animal, required: true),
+    OpsField('sireId', FieldKind.animal),
+    OpsField('bornOn', FieldKind.date, required: true),
+    OpsField('liveBorn', FieldKind.whole, required: true),
+    OpsField('offspringTag', FieldKind.text),
+    OpsField('offspringSex', FieldKind.choice, options: ['unknown', 'female', 'male'], when: _hasOffspringTag),
   ],
   OpsAction.movement: const [
     _group,
@@ -416,6 +443,48 @@ OpsRequest buildRequest(
     );
   }
 
+  if (action == OpsAction.headEvent) {
+    final groupId = given['groupId']! as String;
+    return OpsRequest(
+      recordType: 'livestock_head_event',
+      group: groupId,
+      path: '/livestock/head-events',
+      body: {
+        'groupId': groupId,
+        'eventType': given['eventType'],
+        'heads': given['heads'],
+        'eventDate': date,
+        if (given['animalId'] != null) 'animalId': given['animalId'],
+        if (given['reason'] != null) 'reason': given['reason'],
+      },
+      holdOnRefusal: true,
+    );
+  }
+
+  if (action == OpsAction.birth) {
+    final groupId = given['groupId']! as String;
+    final offTag = given['offspringTag'] as String?;
+    return OpsRequest(
+      recordType: 'livestock_birth',
+      group: groupId,
+      path: '/livestock/births',
+      body: {
+        'damId': given['damId'],
+        if (given['sireId'] != null) 'sireId': given['sireId'],
+        'bornOn': given['bornOn'],
+        'liveBorn': given['liveBorn'],
+        if (offTag != null && offTag.isNotEmpty)
+          'offspring': [
+            {
+              'tag': offTag,
+              'sex': given['offspringSex'] ?? 'unknown',
+            },
+          ],
+      },
+      holdOnRefusal: true,
+    );
+  }
+
   if (action.isLivestock) {
     final groupId = given.remove('groupId')! as String;
     final type = switch (action) {
@@ -562,6 +631,17 @@ OpsRequest buildRequest(
       });
     case OpsAction.cropTreatment:
       given.remove('zoneId');
+      final rawItemId = given['inventoryItemId'];
+      if (rawItemId == null || rawItemId == '' || rawItemId == unlistedSpray) {
+        given.remove('inventoryItemId');
+      } else {
+        if (values['productVersionId'] != null) {
+          given['productVersionId'] = values['productVersionId'];
+        }
+        if (values['uomCode'] != null) {
+          given['uomCode'] = values['uomCode'];
+        }
+      }
       return request('crop_treatment', '/zones/$zoneId/treatments', {...given, 'appliedAt': observedAt});
     case OpsAction.scouting:
       return request('crop_observation', '/crop-observations',
@@ -570,6 +650,15 @@ OpsRequest buildRequest(
       return request('harvest_report', '/harvest-reports',
           {...given, 'id': id, 'observedAt': observedAt});
   }
+}
+
+/// Computes the re-entry allowed timestamp when `reiHours` > 0 is present.
+DateTime? computeReentryAllowedAt(DateTime appliedAt, Object? rawReiHours) {
+  if (rawReiHours == null) return null;
+  final hours = num.tryParse('$rawReiHours');
+  if (hours == null || !hours.isFinite || hours <= 0) return null;
+  final seconds = (hours * 3600).ceil();
+  return appliedAt.add(Duration(seconds: seconds));
 }
 
 /// Deterministic lot code matching backend `ProductionLotService.lotCode`.

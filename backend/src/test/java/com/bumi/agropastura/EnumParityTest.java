@@ -41,23 +41,40 @@ class EnumParityTest {
 
     @Test
     void roles_matchAcrossSqlJavaTypeScriptAndDart() throws IOException {
-        Set<String> javaRoles = Arrays.stream(Role.values())
+        Set<String> allJavaRoles = Arrays.stream(Role.values())
                 .map(Role::db)
                 .collect(Collectors.toCollection(TreeSet::new));
-        assertEquals(4, javaRoles.size());
+        assertEquals(6, allJavaRoles.size());
 
-        // SQL: organization_memberships role CHECK in 001_v1_schema.sql
+        Set<String> orgLadderRoles = Role.LADDER_ROLES.stream()
+                .map(Role::db)
+                .collect(Collectors.toCollection(TreeSet::new));
+        assertEquals(4, orgLadderRoles.size());
+
+        Set<String> farmAssignableRoles = allJavaRoles.stream()
+                .filter(r -> !"owner".equals(r))
+                .collect(Collectors.toCollection(TreeSet::new));
+        assertEquals(5, farmAssignableRoles.size());
+
+        // SQL: organization_memberships role CHECK in 001_v1_schema.sql (4 org ladder roles only)
         String sql = read(ROOT.resolve("supabase/migrations/001_v1_schema.sql"));
         Matcher sqlMatcher = Pattern.compile("create table organization_memberships.*?check \\(role in \\(([^)]+)\\)\\)", Pattern.DOTALL)
                 .matcher(sql);
         assertTrue(sqlMatcher.find(), "organization_memberships role CHECK not found");
-        assertEquals(javaRoles, quotedTokens(sqlMatcher.group(1)), "SQL vs Java roles mismatch");
+        assertEquals(orgLadderRoles, quotedTokens(sqlMatcher.group(1)), "SQL org vs Java ladder roles mismatch");
+
+        // SQL: farm_memberships role CHECK in 123_specialist_roles_and_expiry.sql (includes vet, agronomist)
+        String sql123 = read(ROOT.resolve("supabase/migrations/123_specialist_roles_and_expiry.sql"));
+        Matcher sqlFmMatcher = Pattern.compile("constraint ck_fm_role\\s+check \\(role in \\(([^)]+)\\)\\)", Pattern.DOTALL)
+                .matcher(sql123);
+        assertTrue(sqlFmMatcher.find(), "ck_fm_role not found in 123");
+        assertEquals(farmAssignableRoles, quotedTokens(sqlFmMatcher.group(1)), "SQL farm vs Java farm-assignable roles mismatch");
 
         // TypeScript: frontend/src/types/api.ts
         String tsTypes = read(ROOT.resolve("frontend/src/types/api.ts"));
         Matcher tsUnion = Pattern.compile("export type Role = ([^\\n]+)").matcher(tsTypes);
         assertTrue(tsUnion.find(), "TS Role union not found");
-        assertEquals(javaRoles, quotedTokens(tsUnion.group(1)), "TS api.ts vs Java roles mismatch");
+        assertEquals(allJavaRoles, quotedTokens(tsUnion.group(1)), "TS api.ts vs Java roles mismatch");
 
         // TypeScript: frontend/src/lib/roles.ts RANK keys
         String tsRoles = read(ROOT.resolve("frontend/src/lib/roles.ts"));
@@ -66,7 +83,7 @@ class EnumParityTest {
         Set<String> rankKeys = new TreeSet<>();
         Matcher keyMatcher = Pattern.compile("(\\w+)\\s*:\\s*\\d+").matcher(rankMatcher.group(1));
         while (keyMatcher.find()) rankKeys.add(keyMatcher.group(1));
-        assertEquals(javaRoles, rankKeys, "TS roles.ts RANK vs Java roles mismatch");
+        assertEquals(allJavaRoles, rankKeys, "TS roles.ts RANK vs Java roles mismatch");
 
         // Dart: mobile/lib/core/network/api_models.dart role checks only reference canonical roles
         String dart = read(ROOT.resolve("mobile/lib/core/network/api_models.dart"));
@@ -74,7 +91,7 @@ class EnumParityTest {
         Set<String> dartRoles = new TreeSet<>();
         while (dartRoleCheck.find()) dartRoles.add(dartRoleCheck.group(1));
         assertFalse(dartRoles.isEmpty(), "No Dart role checks found");
-        assertTrue(javaRoles.containsAll(dartRoles), "Dart uses non-canonical roles: " + dartRoles);
+        assertTrue(allJavaRoles.containsAll(dartRoles), "Dart uses non-canonical roles: " + dartRoles);
     }
 
     @Test

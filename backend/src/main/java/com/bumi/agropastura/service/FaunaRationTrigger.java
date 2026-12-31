@@ -54,11 +54,20 @@ public class FaunaRationTrigger implements DomainEventHandler {
 
     @Override
     public boolean handles(String eventType) {
-        return DomainEventPublisher.LIVESTOCK_EVENT_RECORDED.equals(eventType);
+        return DomainEventPublisher.LIVESTOCK_EVENT_RECORDED.equals(eventType)
+                || DomainEventPublisher.INVENTORY_ISSUED.equals(eventType)
+                || DomainEventPublisher.INVENTORY_CHANGED.equals(eventType)
+                || DomainEventPublisher.INVENTORY_LOT_HOLD_CHANGED.equals(eventType);
     }
 
     @Override
     public void handle(DomainEvent e) {
+        if (DomainEventPublisher.INVENTORY_ISSUED.equals(e.eventType())
+                || DomainEventPublisher.INVENTORY_CHANGED.equals(e.eventType())
+                || DomainEventPublisher.INVENTORY_LOT_HOLD_CHANGED.equals(e.eventType())) {
+            handleFeedStockChange(e);
+            return;
+        }
         List<Map<String, Object>> rows = jdbc.queryForList("""
                 select group_id, event_type, observed_at from livestock_events where id = ? and farm_id = ?""",
                 e.aggregateId(), e.farmId());
@@ -78,6 +87,30 @@ public class FaunaRationTrigger implements DomainEventHandler {
         }
         if (last.isBefore(yesterday)) {
             cascade.reportWindowExceeded(e.farmId(), null, group, FaunaRationModule.KEY, day, last.plusDays(1), maxDays);
+        }
+    }
+
+    private void handleFeedStockChange(DomainEvent e) {
+        Object rawItem = e.payload() == null ? null : e.payload().get("itemId");
+        if (rawItem == null) return;
+        UUID itemId;
+        try {
+            itemId = UUID.fromString(rawItem.toString());
+        } catch (IllegalArgumentException ex) {
+            return;
+        }
+        List<String> categories = jdbc.queryForList(
+                "select category from inv_items where id = ?", String.class, itemId);
+        if (categories.isEmpty() || !"feed".equals(categories.get(0))) return;
+        LocalDate today = LocalDate.now(clock.withZone(zone(e.farmId())));
+        List<UUID> herds = jdbc.queryForList(
+                "select distinct p.group_id from lvs_ration_plans p"
+                        + " join animal_groups g on g.id = p.group_id"
+                        + " where p.farm_id = ? and p.item_id = ? and p.valid_from <= ?"
+                        + "   and g.head_count > 0",
+                UUID.class, e.farmId(), itemId, java.sql.Date.valueOf(today));
+        for (UUID herdId : herds) {
+            enqueue(e.farmId(), herdId, today, today, "late_data");
         }
     }
 
