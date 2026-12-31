@@ -107,7 +107,9 @@ public class CohortPerformanceService {
             long alive = stockedCount - deadCount - harvestedCount;
             aliveCount = Math.max(0L, alive);
             if (stockedCount > 0) {
-                survivalPct = BigDecimal.valueOf(aliveCount)
+                // after the full harvest the fish that lived are the harvested ones, not the ones left
+                long survived = "harvested".equals(c.status()) ? harvestedCount : aliveCount;
+                survivalPct = BigDecimal.valueOf(survived)
                         .multiply(HUNDRED)
                         .divide(BigDecimal.valueOf(stockedCount), 2, RoundingMode.HALF_UP);
             }
