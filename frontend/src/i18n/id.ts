@@ -2503,6 +2503,8 @@ export const id: Record<TranslationKey, string> = {
   'loss.cold.type': 'Pergerakan',
   'loss.movement.PROCESS_OUT': 'Dikirim ke pengolahan',
   'loss.movement.CHILL_IN': 'Masuk ruang dingin',
+  'loss.movement.SHRINK_ADJ': 'Susut bobot (otomatis)',
+  'loss.uploadStalled': 'Unggahan foto tidak berjalan. Coba lagi.',
   'loss.movement.DISPATCH_OUT': 'Dikirim',
   'loss.movement.RETURN_IN': 'Dikembalikan',
   'loss.movement.REVERSAL': 'Pembatalan',

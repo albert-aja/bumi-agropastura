@@ -46,6 +46,7 @@ const FertilizerPanel = lazy(() => import('./components/FertilizerPanel'))
 const LivestockPanel = lazy(() => import('./components/LivestockPanel'))
 const HarvestPanel = lazy(() => import('./components/HarvestPanel'))
 const LotsPanel = lazy(() => import('./components/LotsPanel'))
+const ColdSpoilageCard = lazy(() => import('./components/ColdSpoilageCard'))
 const LossReviewPanel = lazy(() => import('./components/LossReviewPanel'))
 const AquaculturePanel = lazy(() => import('./components/AquaculturePanel'))
 const BioconversionPanel = lazy(() => import('./components/BioconversionPanel'))
@@ -581,7 +582,10 @@ function Workspace({ email, startLocale, onLocaleChosen }: { email: string; star
           initialCenter={mapCenter}
         />
       ) : view === 'Inventory' ? (
-        <InventoryPanelLazy key={active?.id} farms={shownFarms} zones={zones} locale={locale} selectedItemId={inventoryItemId} />
+        <>
+          <InventoryPanelLazy key={active?.id} farms={shownFarms} zones={zones} locale={locale} selectedItemId={inventoryItemId} />
+          {active && <ColdSpoilageCard key={`cold-${active.id}`} farmId={active.id} locale={locale} />}
+        </>
       ) : view === 'Finance' ? (
         active && canAccessMenuItem('Finance', accessCtx)
           ? <FinancePanel key={active.id} farm={active} zones={shownZones} locale={locale} />
@@ -661,7 +665,10 @@ function Workspace({ email, startLocale, onLocaleChosen }: { email: string; star
         )}
         </>
       ) : view === 'Sensors' ? (
-        <SensorsPage key={active?.id} farms={shownFarms.filter((f) => modulesByFarm[f.id]?.water_iot === true)} locale={locale} />
+        <>
+          <SensorsPage key={active?.id} farms={shownFarms.filter((f) => modulesByFarm[f.id]?.water_iot === true)} locale={locale} />
+          {active && <ColdSpoilageCard key={`cold-${active.id}`} farmId={active.id} locale={locale} />}
+        </>
       ) : view === 'Labels' ? (
         <LabelsPanel key={active?.id} farms={shownFarms} zones={zones} locale={locale} />
       ) : view === 'Devices' ? (

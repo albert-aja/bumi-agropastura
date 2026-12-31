@@ -2501,6 +2501,8 @@ export const en = {
   'loss.cold.type': 'Movement',
   'loss.movement.PROCESS_OUT': 'Sent to processing',
   'loss.movement.CHILL_IN': 'Into cold room',
+  'loss.movement.SHRINK_ADJ': 'Weight loss (automatic)',
+  'loss.uploadStalled': 'The photo upload did not move forward. Try again.',
   'loss.movement.DISPATCH_OUT': 'Dispatched',
   'loss.movement.RETURN_IN': 'Returned',
   'loss.movement.REVERSAL': 'Reversal',

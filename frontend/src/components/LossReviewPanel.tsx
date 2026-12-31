@@ -107,16 +107,18 @@ export default function LossReviewPanel({ farmId, locale }: { farmId: string; lo
   const [reviews, setReviews] = useState<LossReview[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [loadError, setLoadError] = useState('')
   const [ask, dialog] = useConfirm(locale)
   const latest = useMemo(() => createLatest(), [])
 
   const load = useCallback(async () => {
     const isLatest = latest.next()
+    setLoadError('')
     try {
       const rows = await api.lossReviews(farmId, status || undefined)
       if (isLatest()) setReviews(rows)
     } catch (e) {
-      if (isLatest()) setError(e instanceof Error ? e.message : String(e))
+      if (isLatest()) setLoadError(e instanceof Error ? e.message : String(e))
     }
   }, [farmId, status, latest])
 
@@ -141,8 +143,9 @@ export default function LossReviewPanel({ farmId, locale }: { farmId: string; lo
     <section className="page space-y-4">
       <SectionHeader title={t(locale, 'loss.heading')} description={t(locale, 'loss.intro')} />
       {error && <Notice tone="error">{error}</Notice>}
+      {loadError && <Notice tone="error">{loadError}</Notice>}
       <label className="max-w-xs">{t(locale, 'loss.filter')}
-        <select value={status} onChange={(e) => { setReviews(null); setStatus(e.target.value as LossStatus | '') }}>
+        <select value={status} onChange={(e) => { setReviews(null); setError(''); setStatus(e.target.value as LossStatus | '') }}>
           <option value="pending">{t(locale, 'loss.status.pending')}</option>
           <option value="approved">{t(locale, 'loss.status.approved')}</option>
           <option value="rejected">{t(locale, 'loss.status.rejected')}</option>
@@ -150,7 +153,7 @@ export default function LossReviewPanel({ farmId, locale }: { farmId: string; lo
         </select>
       </label>
       {reviews === null
-        ? <SkeletonLoader rows={3} label={t(locale, 'ui.loading')} />
+        ? !loadError && <SkeletonLoader rows={3} label={t(locale, 'ui.loading')} />
         : <LossReviewList farmId={farmId} reviews={reviews} locale={locale} busy={busy}
             onDecide={(...args) => void decide(...args)} onChanged={() => void load()} />}
       {dialog}
