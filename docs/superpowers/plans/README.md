@@ -27,6 +27,7 @@ Checkboxes inside the plans are not reliable: finished plans were never ticked. 
 | [Field Coach extensions](2026-12-30-field-coach-extensions.md) | slice A (tasks 1 and 2 of 7) | slices B (post-harvest packs) and C (badge sharing) | `115` used; slice C takes the next free one | owner's go; expert review of slice B text |
 | [Phone sync traffic](2026-12-31-phone-sync-traffic.md) | 4 of 5 and docs | server before app | none | physical phone check |
 | [First web load](2026-12-31-first-web-load.md) | 4 of 4 | none | none | photo credit for `plant-soil.jpg` |
+| [Observability and maintainability](2026-12-31-observability-and-maintainability.md) | 4 of 5 tasks on `main` (slices A and B) | task 5: split each large file only when it is next changed | `126` and `127` used | splits of `CommercePanel.tsx` and `field_work_controller.dart` wait for their next change |
 
 ## 2. Plans already built
 
