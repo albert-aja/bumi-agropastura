@@ -11287,6 +11287,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Contractor progress'**
   String get contractorProgressRecord;
+
+  /// No description provided for @receiptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive delivery'**
+  String get receiptTitle;
+
+  /// No description provided for @receiptOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase order'**
+  String get receiptOrder;
+
+  /// No description provided for @receiptDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery date'**
+  String get receiptDate;
+
+  /// No description provided for @receiptNoteNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery note number'**
+  String get receiptNoteNo;
+
+  /// No description provided for @receiptOutstanding.
+  ///
+  /// In en, this message translates to:
+  /// **'{qty} still to come'**
+  String receiptOutstanding(String qty);
+
+  /// No description provided for @receiptAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted quantity'**
+  String get receiptAccepted;
+
+  /// No description provided for @receiptRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected quantity'**
+  String get receiptRejected;
+
+  /// No description provided for @receiptReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for rejection'**
+  String get receiptReason;
+
+  /// No description provided for @receiptReasonDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged'**
+  String get receiptReasonDamaged;
+
+  /// No description provided for @receiptReasonExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get receiptReasonExpired;
+
+  /// No description provided for @receiptReasonWrongItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong item'**
+  String get receiptReasonWrongItem;
+
+  /// No description provided for @receiptReasonPoorQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Poor quality'**
+  String get receiptReasonPoorQuality;
+
+  /// No description provided for @receiptReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get receiptReasonOther;
+
+  /// No description provided for @receiptLot.
+  ///
+  /// In en, this message translates to:
+  /// **'Lot code'**
+  String get receiptLot;
+
+  /// No description provided for @receiptExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiry date'**
+  String get receiptExpires;
+
+  /// No description provided for @receiptBin.
+  ///
+  /// In en, this message translates to:
+  /// **'Bin'**
+  String get receiptBin;
+
+  /// No description provided for @receiptAddLot.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another lot'**
+  String get receiptAddLot;
+
+  /// No description provided for @receiptNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get receiptNotes;
+
+  /// No description provided for @receiptAddPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get receiptAddPhoto;
+
+  /// No description provided for @receiptNoPhotoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No photo yet. You can still save, but the reviewer must give a reason.'**
+  String get receiptNoPhotoHint;
+
+  /// No description provided for @countTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Count stock'**
+  String get countTitle;
+
+  /// No description provided for @countCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted quantity'**
+  String get countCounted;
+
+  /// No description provided for @countAddFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a lot that is not listed'**
+  String get countAddFound;
+
+  /// No description provided for @countNotCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not counted yet:'**
+  String get countNotCounted;
+
+  /// No description provided for @countSendUseFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Send your saved stock use first, then count.'**
+  String get countSendUseFirst;
 }
 
 class _AppLocalizationsDelegate

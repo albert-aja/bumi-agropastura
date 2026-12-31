@@ -135,6 +135,12 @@ class OrderDispatchService {
         if (prev.equals(status)) {
             return getOrder(farmId, orderId, true);
         }
+        // A stock order's quantities come from goods receipts, so it cannot be marked delivered by hand.
+        boolean deliveredByHand = status.equals("partial") || status.equals("fulfilled")
+                || (status.equals("cancelled") && prev.equals("partial"));
+        if (deliveredByHand && isStockOrder(farmId, orderId)) {
+            throw new ConflictException("USE_GOODS_RECEIPT", "this stock order changes through goods receipts");
+        }
         if (!ALLOWED_ORDER_TRANSITIONS.getOrDefault(prev, Set.of()).contains(status)) {
             throw new ConflictException("INVALID_STATE_TRANSITION",
                     "cannot transition order from " + prev + " to " + status);
@@ -145,6 +151,12 @@ class OrderDispatchService {
                     Map.of("orderId", orderId.toString(), "status", status));
         }
         return getOrder(farmId, orderId, true);
+    }
+
+    private boolean isStockOrder(UUID farmId, UUID orderId) {
+        Integer n = jdbc.queryForObject("select count(*) from com_order_lines"
+                + " where farm_id = ? and order_id = ? and inv_item_id is not null", Integer.class, farmId, orderId);
+        return n != null && n > 0;
     }
 
     public List<WeighbridgeTicketDto> listWeighbridgeTickets(UUID farmId) {

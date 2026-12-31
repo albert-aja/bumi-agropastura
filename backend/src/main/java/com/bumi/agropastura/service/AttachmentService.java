@@ -78,6 +78,7 @@ public class AttachmentService {
             case "mill_ticket" -> "mill_tickets";
             case "trip_paper" -> "lvs_trip_papers";
             case "contractor_progress" -> "contractor_job_progress";
+            case "goods_receipt" -> "prc_goods_receipts";
             default -> "field_reports";
         };
         Integer subject = jdbc.queryForObject("select count(*) from " + table + " where id = ? and farm_id = ?",
@@ -113,6 +114,13 @@ public class AttachmentService {
                             + " and subject_type = 'contractor_progress' and subject_id = ? and client_id <> ?",
                     Integer.class, farmId, r.subjectId(), r.clientId());
             if (others != null && others >= 5) throw new ConflictException("a progress entry takes at most 5 photos");
+        }
+        if (r.subjectType().equals("goods_receipt")) {
+            jdbc.query("select id from prc_goods_receipts where id = ? for update", rs -> { }, r.subjectId());
+            Integer others = jdbc.queryForObject("select count(*) from attachments where farm_id = ?"
+                            + " and subject_type = 'goods_receipt' and subject_id = ? and client_id <> ?",
+                    Integer.class, farmId, r.subjectId(), r.clientId());
+            if (others != null && others >= 5) throw new ConflictException("a delivery takes at most 5 photos");
         }
         // Idempotent retry for an already-created clientId must not be blocked by daily limits.
         List<Row> existing = jdbc.query(

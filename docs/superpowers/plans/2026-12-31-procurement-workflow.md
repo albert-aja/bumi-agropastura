@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** approved by the owner on 31 December 2026. Nothing is built. Slice A can start: `refactor/split-oversized-files` is merged.
+**Status:** all 9 tasks built (migrations `136`–`138`). Not yet checked in a browser or on a phone, merged into local `main`, not pushed.
 
 **Goal:** Let a farm go from "we are running low" to checked goods in the warehouse, with a record of who asked, who approved, what arrived, and how reliable each supplier is.
 

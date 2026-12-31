@@ -528,6 +528,51 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/procurement/requests/{requestId}" : {
+      "put" : {
+        "tags" : [ "procurement-controller" ],
+        "operationId" : "updateRequest",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "requestId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PurchaseRequestInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PurchaseRequestDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/members/{userId}/scopes" : {
       "put" : {
         "tags" : [ "member-controller" ],
@@ -3109,6 +3154,669 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/IdDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/procurement/suppliers" : {
+      "get" : {
+        "tags" : [ "procurement-controller" ],
+        "operationId" : "suppliers",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CounterpartyDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "procurement-controller" ],
+        "operationId" : "createSupplier",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CounterpartyCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CounterpartyDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/procurement/requests" : {
+      "get" : {
+        "tags" : [ "procurement-controller" ],
+        "operationId" : "requests",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PurchaseRequestDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "procurement-controller" ],
+        "operationId" : "createRequest",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PurchaseRequestInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PurchaseRequestDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/procurement/requests/{requestId}/submit" : {
+      "post" : {
+        "tags" : [ "procurement-controller" ],
+        "operationId" : "submitRequest",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "requestId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PurchaseRequestDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/procurement/requests/{requestId}/reject" : {
+      "post" : {
+        "tags" : [ "procurement-controller" ],
+        "operationId" : "rejectRequest",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "requestId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DecisionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PurchaseRequestDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/procurement/requests/{requestId}/cancel" : {
+      "post" : {
+        "tags" : [ "procurement-controller" ],
+        "operationId" : "cancelRequest",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "requestId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PurchaseRequestDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/procurement/requests/{requestId}/approve" : {
+      "post" : {
+        "tags" : [ "procurement-controller" ],
+        "operationId" : "approveRequest",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "requestId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DecisionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PurchaseRequestDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/procurement/receipts" : {
+      "get" : {
+        "tags" : [ "procurement-controller" ],
+        "operationId" : "receipts",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/GoodsReceiptDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "procurement-controller" ],
+        "operationId" : "submitReceipt",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GoodsReceiptRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GoodsReceiptDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/procurement/receipts/{receiptId}/reject" : {
+      "post" : {
+        "tags" : [ "procurement-controller" ],
+        "operationId" : "rejectReceipt",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "receiptId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RejectReceiptRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GoodsReceiptDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/procurement/receipts/{receiptId}/confirm" : {
+      "post" : {
+        "tags" : [ "procurement-controller" ],
+        "operationId" : "confirmReceipt",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "receiptId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConfirmReceiptRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GoodsReceiptDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/procurement/orders" : {
+      "get" : {
+        "tags" : [ "procurement-controller" ],
+        "operationId" : "orders",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/StockOrderDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "procurement-controller" ],
+        "operationId" : "createOrder",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StockOrderRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockOrderDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/procurement/orders/{orderId}/settle-short" : {
+      "post" : {
+        "tags" : [ "procurement-controller" ],
+        "operationId" : "closeShort",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "orderId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CloseShortRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockOrderDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/procurement/orders/{orderId}/confirm" : {
+      "post" : {
+        "tags" : [ "procurement-controller" ],
+        "operationId" : "confirmOrder",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "orderId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockOrderDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/procurement/orders/{orderId}/cancel" : {
+      "post" : {
+        "tags" : [ "procurement-controller" ],
+        "operationId" : "cancelOrder",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "orderId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockOrderDto"
                 }
               }
             }
@@ -7231,6 +7939,175 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/inventory/counts" : {
+      "get" : {
+        "tags" : [ "stock-count-controller" ],
+        "operationId" : "list_11",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/StockCountDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "stock-count-controller" ],
+        "operationId" : "submit",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StockCountRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockCountDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/inventory/counts/{countId}/reject" : {
+      "post" : {
+        "tags" : [ "stock-count-controller" ],
+        "operationId" : "reject",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "countId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RejectCountRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockCountDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/inventory/counts/{countId}/post" : {
+      "post" : {
+        "tags" : [ "stock-count-controller" ],
+        "operationId" : "post",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "countId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PostCountRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockCountDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/inventory/bins" : {
       "get" : {
         "tags" : [ "inventory-controller" ],
@@ -11015,7 +11892,7 @@
     "/api/v1/farms/{farmId}/equipment" : {
       "get" : {
         "tags" : [ "equipment-controller" ],
-        "operationId" : "list_11",
+        "operationId" : "list_12",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -11241,7 +12118,7 @@
     "/api/v1/farms/{farmId}/devices" : {
       "get" : {
         "tags" : [ "device-controller" ],
-        "operationId" : "list_12",
+        "operationId" : "list_13",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -12378,7 +13255,7 @@
     "/api/v1/farms/{farmId}/commerce/partnerships" : {
       "get" : {
         "tags" : [ "partnership-controller" ],
-        "operationId" : "list_13",
+        "operationId" : "list_14",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -12714,7 +13591,7 @@
     "/api/v1/farms/{farmId}/commerce/orders" : {
       "get" : {
         "tags" : [ "commerce-controller" ],
-        "operationId" : "orders",
+        "operationId" : "orders_1",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -12742,7 +13619,7 @@
       },
       "post" : {
         "tags" : [ "commerce-controller" ],
-        "operationId" : "createOrder",
+        "operationId" : "createOrder_1",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -18569,6 +19446,72 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/procurement/suppliers/scorecards" : {
+      "get" : {
+        "tags" : [ "procurement-controller" ],
+        "operationId" : "scorecards",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "months",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 12
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ScorecardDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/procurement/suggestions" : {
+      "get" : {
+        "tags" : [ "procurement-controller" ],
+        "operationId" : "suggestions",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SuggestionsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/post-production/summary" : {
       "get" : {
         "tags" : [ "post-production-controller" ],
@@ -20057,6 +21000,36 @@
                   "type" : "array",
                   "items" : {
                     "$ref" : "#/components/schemas/LotDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/inventory/count-sheet" : {
+      "get" : {
+        "tags" : [ "stock-count-controller" ],
+        "operationId" : "countSheet",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CountSheetLineDto"
                   }
                 }
               }
@@ -23361,7 +24334,7 @@
     "/api/v1/farms/{farmId}/admin/outbox" : {
       "get" : {
         "tags" : [ "outbox-admin-controller" ],
-        "operationId" : "list_14",
+        "operationId" : "list_15",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -24084,6 +25057,121 @@
             "additionalProperties" : {
               "type" : "object"
             }
+          }
+        }
+      },
+      "PurchaseRequestInput" : {
+        "required" : [ "lines" ],
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PurchaseRequestLineInput"
+            }
+          }
+        }
+      },
+      "PurchaseRequestLineInput" : {
+        "required" : [ "itemId", "quantity" ],
+        "type" : "object",
+        "properties" : {
+          "itemId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : true,
+            "type" : "number"
+          },
+          "neededBy" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "source" : {
+            "pattern" : "manual|low_stock|forecast",
+            "type" : "string"
+          }
+        }
+      },
+      "PurchaseRequestDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "createdBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "decidedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "decidedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "decisionNote" : {
+            "type" : "string"
+          },
+          "samePerson" : {
+            "type" : "boolean"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PurchaseRequestLineDto"
+            }
+          }
+        }
+      },
+      "PurchaseRequestLineDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "itemId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "uomCode" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "neededBy" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "orderCode" : {
+            "type" : "string"
           }
         }
       },
@@ -27165,6 +28253,482 @@
           },
           "et0ForecastQuality" : {
             "pattern" : "measured|imported|estimated|carried_forward|missing",
+            "type" : "string"
+          }
+        }
+      },
+      "CounterpartyCreateRequest" : {
+        "required" : [ "code", "name", "partyKind" ],
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 160,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "partyKind" : {
+            "pattern" : "customer|supplier|both|partner",
+            "type" : "string"
+          },
+          "taxId" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "contactName" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "phone" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "email" : {
+            "maxLength" : 160,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "address" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "paymentTermsDays" : {
+            "minimum" : 0,
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "CounterpartyDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "partyKind" : {
+            "type" : "string"
+          },
+          "taxId" : {
+            "type" : "string"
+          },
+          "contactName" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "address" : {
+            "type" : "string"
+          },
+          "paymentTermsDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "DecisionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "GoodsReceiptLineInput" : {
+        "required" : [ "acceptedQty", "orderLineId" ],
+        "type" : "object",
+        "properties" : {
+          "orderLineId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "acceptedQty" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "rejectedQty" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "rejectReason" : {
+            "pattern" : "damaged|expired|wrong_item|poor_quality|other",
+            "type" : "string"
+          },
+          "lotCode" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "expiresOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "binId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "GoodsReceiptRequest" : {
+        "required" : [ "deliveredOn", "id", "lines", "orderId" ],
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "orderId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "deliveredOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "deliveryNoteNo" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GoodsReceiptLineInput"
+            }
+          }
+        }
+      },
+      "GoodsReceiptDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "orderId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "orderCode" : {
+            "type" : "string"
+          },
+          "supplierName" : {
+            "type" : "string"
+          },
+          "deliveredOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "deliveryNoteNo" : {
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "recordedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "decidedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "decidedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "decisionNote" : {
+            "type" : "string"
+          },
+          "noPhotoReason" : {
+            "type" : "string"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GoodsReceiptLineDto"
+            }
+          },
+          "flags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "photoCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "photoIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "samePerson" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "GoodsReceiptLineDto" : {
+        "type" : "object",
+        "properties" : {
+          "orderLineId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "itemId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "uomCode" : {
+            "type" : "string"
+          },
+          "orderedQty" : {
+            "type" : "number"
+          },
+          "previouslyAcceptedQty" : {
+            "type" : "number"
+          },
+          "acceptedQty" : {
+            "type" : "number"
+          },
+          "rejectedQty" : {
+            "type" : "number"
+          },
+          "rejectReason" : {
+            "type" : "string"
+          },
+          "lotCode" : {
+            "type" : "string"
+          },
+          "expiresOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "binId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "RejectReceiptRequest" : {
+        "required" : [ "note" ],
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "ConfirmReceiptRequest" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "noPhotoReason" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "StockOrderLineInput" : {
+        "required" : [ "itemId", "quantity" ],
+        "type" : "object",
+        "properties" : {
+          "itemId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "quantity" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : true,
+            "type" : "number"
+          },
+          "unitPriceIdr" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "requestLineId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "StockOrderRequest" : {
+        "required" : [ "lines", "orderCode", "orderDate", "supplierId" ],
+        "type" : "object",
+        "properties" : {
+          "orderCode" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "supplierId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "orderDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "expectedDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/StockOrderLineInput"
+            }
+          }
+        }
+      },
+      "StockOrderDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "orderCode" : {
+            "type" : "string"
+          },
+          "supplierId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "supplierName" : {
+            "type" : "string"
+          },
+          "orderDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "expectedDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "closedShortReason" : {
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/StockOrderLineDto"
+            }
+          }
+        }
+      },
+      "StockOrderLineDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "itemId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "uomCode" : {
+            "type" : "string"
+          },
+          "orderedQty" : {
+            "type" : "number"
+          },
+          "acceptedQty" : {
+            "type" : "number"
+          },
+          "outstandingQty" : {
+            "type" : "number"
+          },
+          "unitPriceIdr" : {
+            "type" : "number"
+          }
+        }
+      },
+      "CloseShortRequest" : {
+        "required" : [ "reason" ],
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "maxLength" : 500,
+            "minLength" : 0,
             "type" : "string"
           }
         }
@@ -30722,6 +32286,201 @@
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
+          }
+        }
+      },
+      "StockCountLineInput" : {
+        "required" : [ "countedQty", "itemId" ],
+        "type" : "object",
+        "properties" : {
+          "lotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "itemId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "foundLotCode" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "countedQty" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          }
+        }
+      },
+      "StockCountRequest" : {
+        "required" : [ "binId", "countedAt", "id", "lines" ],
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "binId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "countedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/StockCountLineInput"
+            }
+          }
+        }
+      },
+      "StockCountDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "binId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "binCode" : {
+            "type" : "string"
+          },
+          "countedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "recordedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "decidedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "decisionNote" : {
+            "type" : "string"
+          },
+          "samePerson" : {
+            "type" : "boolean"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/StockCountLineDto"
+            }
+          }
+        }
+      },
+      "StockCountLineDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "itemId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "uomCode" : {
+            "type" : "string"
+          },
+          "lotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lotCode" : {
+            "type" : "string"
+          },
+          "countedQty" : {
+            "type" : "number"
+          },
+          "bookAtCount" : {
+            "type" : "number"
+          },
+          "bookNow" : {
+            "type" : "number"
+          },
+          "correctionQty" : {
+            "type" : "number"
+          },
+          "unitCostIdr" : {
+            "type" : "number"
+          },
+          "flags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "RejectCountRequest" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "PostCountRequest" : {
+        "required" : [ "lines" ],
+        "type" : "object",
+        "properties" : {
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PostLineDecision"
+            }
+          },
+          "note" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "PostLineDecision" : {
+        "required" : [ "lineId" ],
+        "type" : "object",
+        "properties" : {
+          "lineId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "apply" : {
+            "type" : "boolean"
+          },
+          "reason" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "movementTiming" : {
+            "pattern" : "before_count|after_count",
+            "type" : "string"
           }
         }
       },
@@ -36317,112 +38076,6 @@
           }
         }
       },
-      "CounterpartyCreateRequest" : {
-        "required" : [ "code", "name", "partyKind" ],
-        "type" : "object",
-        "properties" : {
-          "code" : {
-            "maxLength" : 40,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "name" : {
-            "maxLength" : 160,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "partyKind" : {
-            "pattern" : "customer|supplier|both|partner",
-            "type" : "string"
-          },
-          "taxId" : {
-            "maxLength" : 60,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "contactName" : {
-            "maxLength" : 120,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "phone" : {
-            "maxLength" : 40,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "email" : {
-            "maxLength" : 160,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "address" : {
-            "maxLength" : 500,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "paymentTermsDays" : {
-            "minimum" : 0,
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "notes" : {
-            "maxLength" : 1000,
-            "minLength" : 0,
-            "type" : "string"
-          }
-        }
-      },
-      "CounterpartyDto" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "farmId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "code" : {
-            "type" : "string"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "partyKind" : {
-            "type" : "string"
-          },
-          "taxId" : {
-            "type" : "string"
-          },
-          "contactName" : {
-            "type" : "string"
-          },
-          "phone" : {
-            "type" : "string"
-          },
-          "email" : {
-            "type" : "string"
-          },
-          "address" : {
-            "type" : "string"
-          },
-          "paymentTermsDays" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "active" : {
-            "type" : "boolean"
-          },
-          "notes" : {
-            "type" : "string"
-          },
-          "createdAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          }
-        }
-      },
       "ContractCreateRequest" : {
         "required" : [ "contractCode", "counterpartyId", "direction", "productCode", "uomCode", "validFrom" ],
         "type" : "object",
@@ -38064,7 +39717,7 @@
             "format" : "uuid"
           },
           "subjectType" : {
-            "pattern" : "work_order|field_report|fire_stop|mill_ticket|trip_paper|contractor_progress",
+            "pattern" : "work_order|field_report|fire_stop|mill_ticket|trip_paper|goods_receipt|contractor_progress",
             "type" : "string"
           },
           "subjectId" : {
@@ -41559,6 +43212,105 @@
           }
         }
       },
+      "ScorecardDto" : {
+        "type" : "object",
+        "properties" : {
+          "supplierId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "supplierName" : {
+            "type" : "string"
+          },
+          "finishedOrders" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "medianLeadDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "onTimePct" : {
+            "type" : "number"
+          },
+          "onTimeSample" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fillPct" : {
+            "type" : "number"
+          },
+          "rejectedLinePct" : {
+            "type" : "number"
+          },
+          "overdueOpenOrders" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "enoughData" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "SuggestionDto" : {
+        "type" : "object",
+        "properties" : {
+          "itemId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "uomCode" : {
+            "type" : "string"
+          },
+          "suggestedQty" : {
+            "type" : "number"
+          },
+          "lowStockGap" : {
+            "type" : "number"
+          },
+          "forecastGap" : {
+            "type" : "number"
+          },
+          "incomingQty" : {
+            "type" : "number"
+          },
+          "neededBy" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "orderBy" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "reasons" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "placeholder" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "SuggestionsDto" : {
+        "type" : "object",
+        "properties" : {
+          "suggestions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SuggestionDto"
+            }
+          },
+          "unlinkedForecastLines" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "PowerLimitDto" : {
         "type" : "object",
         "properties" : {
@@ -43914,6 +45666,39 @@
           },
           "currency" : {
             "type" : "string"
+          }
+        }
+      },
+      "CountSheetLineDto" : {
+        "type" : "object",
+        "properties" : {
+          "binId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "binCode" : {
+            "type" : "string"
+          },
+          "lotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lotCode" : {
+            "type" : "string"
+          },
+          "itemId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "uomCode" : {
+            "type" : "string"
+          },
+          "expiresOn" : {
+            "type" : "string",
+            "format" : "date"
           }
         }
       },

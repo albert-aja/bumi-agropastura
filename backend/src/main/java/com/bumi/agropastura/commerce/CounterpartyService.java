@@ -19,7 +19,7 @@ import static com.bumi.agropastura.commerce.CommerceRows.*;
 /** Counterparties, contracts, and quotes. */
 @Service
 @RequiredArgsConstructor
-class CounterpartyService {
+public class CounterpartyService {
 
     private final JdbcTemplate jdbc;
     private final CommerceRows rows;

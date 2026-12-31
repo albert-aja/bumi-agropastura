@@ -34,6 +34,8 @@ ConflictPolicy policyForRecordType(String recordType) => switch (recordType) {
   'internal_transfer' ||
   'field_drill_sharing' ||
   'field_drill_badges' ||
+  'goods_receipt' ||
+  'stock_count' ||
   'backup_power_drill' => ConflictPolicy.appendOnly,
   'task_completion' || 'alert_action' => ConflictPolicy.serverFsm,
   'consumption_intent' || 'inventory_reservation' => ConflictPolicy.stockLedger,
@@ -43,6 +45,12 @@ ConflictPolicy policyForRecordType(String recordType) => switch (recordType) {
 
 /// Queue type of a stock usage.
 const consumptionType = 'consumption_intent';
+
+/// Queue type of a delivery recorded against a purchase order.
+const goodsReceiptType = 'goods_receipt';
+
+/// Queue type of a physical stock count.
+const stockCountType = 'stock_count';
 
 /// Queue types for Supervisor Field Tools & Material / Transfer requests.
 const workOrderCreateType = 'work_order_create';
@@ -73,6 +81,7 @@ Set<String> unsentPhotoSubjects(List<SyncRecord> unsynced) => {
       ?syncGroupOf(r)
     else if (r.recordType == 'fire_stop' ||
         r.recordType == 'mill_ticket' ||
+        r.recordType == goodsReceiptType ||
         r.recordType == 'contractor_progress')
       r.localId,
 };

@@ -28,7 +28,7 @@ Checkboxes inside the plans are not reliable: finished plans were never ticked. 
 | [Biological care and stage-aware cues](2026-12-31-biological-care-cues.md) | 0 of 13; sick-animal care plans were already on `main` (`119`) | all, in 6 slices; slice A first | next free (`124`+) | owner's go; merge `perf/sync-and-web-load` first; expert values for several cues |
 | [Phone sync traffic](2026-12-31-phone-sync-traffic.md) | 4 of 5 and docs | server before app | none | physical phone check |
 | [First web load](2026-12-31-first-web-load.md) | 4 of 4 | none | none | photo credit for `plant-soil.jpg` |
-| [Procurement workflow and supplier scorecards](2026-12-31-procurement-workflow.md) | 0 of 9; purchase orders are half built on `main` (`069`) | all, in 4 slices; slice A first | next free (`132`+), three files | approved 31 Dec 2026; slice A can start |
+| [Procurement workflow and supplier scorecards](2026-12-31-procurement-workflow.md) | 9 of 9 on local `main` | browser and phone checks | `136`–`138` | merged into local `main`; not pushed |
 | [Observability and maintainability](2026-12-31-observability-and-maintainability.md) | 4 of 5 tasks on `main` (slices A and B) | task 5: split `CommercePanel.tsx` and `field_work_controller.dart` after `feat/care-cues` merges | `126` and `127` used | the other three splits are done |
 | [Photo and sign-off for costly losses](2026-12-31-loss-photo-signoff.md) | plan only; 0 of 7 | all | next free (`135`+) | owner's review; merge procurement first |
 

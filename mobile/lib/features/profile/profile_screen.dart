@@ -59,6 +59,8 @@ class ProfileScreen extends ConsumerWidget {
     'livestock_birth' => l10n.syncItemBirth,
     'equipment_log' => l10n.actionEquipment,
     consumptionType => l10n.actionConsumption,
+    goodsReceiptType => l10n.receiptTitle,
+    stockCountType => l10n.countTitle,
     workOrderCreateType => l10n.syncItemWorkOrderCreate,
     soilTestType => l10n.syncItemSoilTest,
     lineAttributeType => l10n.syncItemLineAttribute,
