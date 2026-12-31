@@ -53,7 +53,7 @@ public final class CommerceDtos {
     public record CounterpartyCreateRequest(
             @NotBlank @Size(max = 40) String code,
             @NotBlank @Size(max = 160) String name,
-            @NotBlank @Pattern(regexp = "customer|supplier|both") String partyKind,
+            @NotBlank @Pattern(regexp = "customer|supplier|both|partner") String partyKind,
             @Size(max = 60) String taxId,
             @Size(max = 120) String contactName,
             @Size(max = 40) String phone,
@@ -65,7 +65,7 @@ public final class CommerceDtos {
 
     public record CounterpartyUpdateRequest(
             @Size(max = 160) String name,
-            @Pattern(regexp = "customer|supplier|both") String partyKind,
+            @Pattern(regexp = "customer|supplier|both|partner") String partyKind,
             @Size(max = 60) String taxId,
             @Size(max = 120) String contactName,
             @Size(max = 40) String phone,

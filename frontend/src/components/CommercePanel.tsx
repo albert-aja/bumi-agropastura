@@ -20,9 +20,10 @@ import type {
   WeighbridgeTicket,
 } from '../types/api'
 import { Badge, Button, Card, EmptyState, KpiCard, Notice, PageHeader, SectionHeader, SegmentedTabs, TableCard, useToast } from './ui'
+import PartnershipTab from './commerce/PartnershipTab'
 import { farmTodayIso } from '../lib/farmDate'
 
-export type CommerceTab = 'contacts' | 'orders' | 'weighbridge' | 'invoices' | 'exports'
+export type CommerceTab = 'contacts' | 'orders' | 'weighbridge' | 'invoices' | 'exports' | 'partnerships'
 
 export interface OrderLineDraft {
   id: string
@@ -165,6 +166,7 @@ export function CommerceView({
       { id: 'invoices' as CommerceTab, label: t(locale, 'com.tab.invoices') },
       { id: 'exports' as CommerceTab, label: t(locale, 'com.tab.exports') },
     ] : []),
+    { id: 'partnerships', label: t(locale, 'com.tab.partnerships') },
   ]
 
   return (
@@ -973,6 +975,15 @@ export default function CommercePanel({ farm, locale }: { farm: Farm; locale: Lo
       onOrderStatus={(id, status) => void api.updateCommerceOrderStatus(farm.id, id, status).then(load).catch((e) => setError(msgOf(e)))}
       onInvoiceStatus={(id, status) => void api.updateCommerceInvoiceStatus(farm.id, id, status).then(load).catch((e) => setError(msgOf(e)))}
     >
+      {tab === 'partnerships' && (
+        <PartnershipTab
+          farm={farm}
+          locale={locale}
+          isManager={isManager}
+          counterparties={counterparties}
+        />
+      )}
+
       {tab === 'contacts' && isManager && (
         <div className="stack mb-4">
           <Card>
@@ -984,6 +995,7 @@ export default function CommercePanel({ farm, locale }: { farm: Farm; locale: Lo
                 <option value="customer">{t(locale, 'com.kind.customer')}</option>
                 <option value="supplier">{t(locale, 'com.kind.supplier')}</option>
                 <option value="both">{t(locale, 'com.kind.both')}</option>
+                <option value="partner">{t(locale, 'com.kind.partner')}</option>
               </select>
               <Button type="submit" disabled={busy}>{t(locale, 'com.addContact')}</Button>
             </form>

@@ -50,7 +50,14 @@ public final class AquacultureDtos {
 
     public record WaterUnitDto(UUID id, String code, String name, String unitType, String waterType,
                                BigDecimal volumeM3, BigDecimal areaM2, BigDecimal depthM, BigDecimal lineLengthM,
-                               boolean active) {}
+                               boolean active, String ownershipMode, UUID partnerId, String partnerName) {
+        public WaterUnitDto(UUID id, String code, String name, String unitType, String waterType,
+                            BigDecimal volumeM3, BigDecimal areaM2, BigDecimal depthM, BigDecimal lineLengthM,
+                            boolean active) {
+            this(id, code, name, unitType, waterType, volumeM3, areaM2, depthM, lineLengthM, active,
+                    "own", null, null);
+        }
+    }
 
     public record WaterUnitRequest(
             @NotBlank @Size(max = 40) String code,
@@ -61,7 +68,14 @@ public final class AquacultureDtos {
             @Positive BigDecimal volumeM3,
             @Positive BigDecimal areaM2,
             @Positive BigDecimal depthM,
-            @Positive BigDecimal lineLengthM) {}
+            @Positive BigDecimal lineLengthM,
+            @Pattern(regexp = "own|inti_plasma|gaduhan") String ownershipMode,
+            UUID partnerId) {
+        public WaterUnitRequest(String code, String name, String unitType, String waterType,
+                                BigDecimal volumeM3, BigDecimal areaM2, BigDecimal depthM, BigDecimal lineLengthM) {
+            this(code, name, unitType, waterType, volumeM3, areaM2, depthM, lineLengthM, null, null);
+        }
+    }
 
     /** densityStatus: ok, exceeded, or unknown (no limit, no dimension or no stocking figure). Never a block. */
     public record AquaCohortDto(UUID id, String code, UUID waterUnitId, String waterUnitCode, String unitType,

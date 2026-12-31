@@ -89,6 +89,12 @@ class ContractTest {
         pairs.put("FarmOverviewSummary", ApiDtos.FarmOverviewSummaryDto.class);
         pairs.put("AquaProfile", com.bumi.agropastura.aquaculture.AquacultureDtos.AquaProfileDto.class);
         pairs.put("WaterUnit", com.bumi.agropastura.aquaculture.AquacultureDtos.WaterUnitDto.class);
+        pairs.put("PartnershipSummary", com.bumi.agropastura.commerce.partnership.PartnershipDtos.PartnershipSummaryDto.class);
+        pairs.put("PartnerAssetOption", com.bumi.agropastura.commerce.partnership.PartnershipDtos.PartnerAssetOptionDto.class);
+        pairs.put("Partnership", com.bumi.agropastura.commerce.partnership.PartnershipDtos.PartnershipDto.class);
+        pairs.put("PartnershipAdvance", com.bumi.agropastura.commerce.partnership.PartnershipDtos.PartnershipAdvanceDto.class);
+        pairs.put("PartnershipReturn", com.bumi.agropastura.commerce.partnership.PartnershipDtos.PartnershipReturnDto.class);
+        pairs.put("PartnershipSettlement", com.bumi.agropastura.commerce.partnership.PartnershipDtos.PartnershipSettlementDto.class);
         pairs.put("AquaCohort", com.bumi.agropastura.aquaculture.AquacultureDtos.AquaCohortDto.class);
         pairs.put("WaterReading", com.bumi.agropastura.aquaculture.AquacultureDtos.WaterReadingDto.class);
         pairs.put("WaterQualityAnalysis", com.bumi.agropastura.aquaculture.AquacultureDtos.WaterQualityAnalysisDto.class);
