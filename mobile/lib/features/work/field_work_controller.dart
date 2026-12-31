@@ -125,6 +125,7 @@ class FieldWorkState {
     this.pendingPlans,
     this.feedShortfalls,
     this.handovers,
+    this.contractorJobs = const [],
     this.sent = const [],
   });
 
@@ -225,6 +226,7 @@ class FieldWorkState {
   /// Last downloaded vaccination due list, with the time it was fetched in `syncedAt`.
   final Map<String, Object?>? vaccinationDue;
   final List<Map<String, Object?>> trips;
+  final List<Map<String, Object?>> contractorJobs;
 
   /// Last synced fire watch summary.
   final FireSummary? fire;
@@ -316,6 +318,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     final countSheet = await db.readDocs(farm.id, 'count_sheet');
     final vaccinationDue = await db.readDocs(farm.id, 'vaccination_due');
     final trips = await db.readDocs(farm.id, 'trip');
+    final contractorJobs = await db.readDocs(farm.id, 'contractor_job');
     final fire = await db.readDocs(farm.id, 'fire_summary');
     final firePoints = await db.readDocs(farm.id, 'fire_points');
     final patrol = await db.readDocs(farm.id, _patrolKind);
@@ -361,6 +364,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       mapFeatures: map.firstOrNull,
       vaccinationDue: vaccinationDue.firstOrNull,
       trips: trips,
+      contractorJobs: contractorJobs,
       fire: fire.isEmpty ? null : FireSummary.fromJson(fire.first),
       firePoints: firePoints.isEmpty ? null : FirePointsCache.fromJson(firePoints.first),
       activeFarmTimezone: farm.timezone,
@@ -446,6 +450,17 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
             'report_template',
             await api.reportTemplates(farm.id),
           );
+          if (farm.hasScope('field_ops')) {
+            try {
+              await db.cacheDocs(
+                farm.id,
+                'contractor_job',
+                await api.listContractorJobs(farm.id),
+              );
+            } catch (_) {
+              // an older server has no contractor-jobs endpoint yet
+            }
+          }
         }
       }),
       SyncStep('crop', () async {
@@ -970,6 +985,26 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     );
     if (photo != null) {
       await queuePhoto('mill_ticket', id, photo);
+    }
+    await load();
+  }
+
+  /// Queues a contractor (borongan) progress log and optional photos held until the entry syncs.
+  Future<void> submitContractorProgress(
+    String jobId,
+    Map<String, Object?> body,
+    List<CapturedPhoto> photos,
+  ) async {
+    final id = body['id']! as String;
+    await _enqueue(
+      'contractor_progress',
+      'contractor_job:$jobId',
+      '/crews/contractor-jobs/$jobId/progress',
+      body,
+      recordId: id,
+    );
+    for (final photo in photos) {
+      await queuePhoto('contractor_progress', id, photo);
     }
     await load();
   }

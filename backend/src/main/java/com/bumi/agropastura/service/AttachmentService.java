@@ -77,6 +77,7 @@ public class AttachmentService {
             case "fire_stop" -> "fire_patrol_stops";
             case "mill_ticket" -> "mill_tickets";
             case "trip_paper" -> "lvs_trip_papers";
+            case "contractor_progress" -> "contractor_job_progress";
             case "goods_receipt" -> "prc_goods_receipts";
             default -> "field_reports";
         };
@@ -98,6 +99,21 @@ public class AttachmentService {
                             + " and subject_type = 'trip_paper' and subject_id = ? and client_id <> ?",
                     Integer.class, farmId, r.subjectId(), r.clientId());
             if (others != null && others >= 5) throw new ConflictException("a trip paper takes at most 5 photos");
+        }
+        if (r.subjectType().equals("contractor_progress")) {
+            // lock the progress entry so concurrent uploads cannot exceed the photo cap or hit a closed job
+            String jobStatus = jdbc.queryForObject(
+                    "select j.status from contractor_job_progress p"
+                            + " join contractor_jobs j on j.id = p.job_id and j.farm_id = p.farm_id"
+                            + " where p.id = ? and p.farm_id = ? for update of p",
+                    String.class, r.subjectId(), farmId);
+            if ("signed_off".equals(jobStatus) || "cancelled".equals(jobStatus)) {
+                throw new ConflictException("cannot attach photo to a closed contractor job");
+            }
+            Integer others = jdbc.queryForObject("select count(*) from attachments where farm_id = ?"
+                            + " and subject_type = 'contractor_progress' and subject_id = ? and client_id <> ?",
+                    Integer.class, farmId, r.subjectId(), r.clientId());
+            if (others != null && others >= 5) throw new ConflictException("a progress entry takes at most 5 photos");
         }
         if (r.subjectType().equals("goods_receipt")) {
             jdbc.query("select id from prc_goods_receipts where id = ? for update", rs -> { }, r.subjectId());

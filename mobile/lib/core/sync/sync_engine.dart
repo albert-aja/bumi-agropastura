@@ -21,6 +21,7 @@ ConflictPolicy policyForRecordType(String recordType) => switch (recordType) {
   'crop_treatment' ||
   'livestock_head_event' ||
   'livestock_birth' ||
+  'contractor_progress' ||
   'field_report' ||
   'fire_patrol' ||
   'fire_stop' ||
@@ -80,7 +81,8 @@ Set<String> unsentPhotoSubjects(List<SyncRecord> unsynced) => {
       ?syncGroupOf(r)
     else if (r.recordType == 'fire_stop' ||
         r.recordType == 'mill_ticket' ||
-        r.recordType == goodsReceiptType)
+        r.recordType == goodsReceiptType ||
+        r.recordType == 'contractor_progress')
       r.localId,
 };
 

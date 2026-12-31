@@ -485,7 +485,7 @@ $$
 
 ### 1.7 Database Schema, Migrations & Seed Reference
 
-All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`134` SQL files numbered `001`–`054`, `056`–`128`, and `131`–`137`; `055`, `129`, and `130` are unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
+All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`134` SQL files numbered `001`–`054`, `056`–`128`, and `131`–`138`; `055`, `129`, and `130` are unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
 
 | Migration | File | What it adds or changes |
 |---|---|---|
@@ -620,9 +620,10 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `132` | `132_milestone_date_traits.sql` | Nullable poultry milestone day traits (`point_of_lay_days`, `peak_lay_days`, `culling_days`, `incubation_days`) on `species_profile_versions` with range/ordering checks, nullable `placed_on`/`hatch_set_on` on `animal_groups`, nullable `target_harvest_weight_g` on `aqua_profile_versions`, and appended global `PLACEHOLDER` versions for poultry profiles plus `CATFISH`, `BANDENG`, and `VANNAMEI` ([§2.59](#s-2-59)). |
 | `133` | `133_resistance_rotation_warning.sql` | Optional `mode_of_action_group` on `crop_protection_products` (starter FRAC/IRAC/HRAC groups on the 8 global templates) and `inv_items` (veterinary and spray stock), plus chronological treatment lookup indexes for block/zone and herd rotation checks ([§2.60](#s-2-60)). |
 | `134` | `134_backup_power_readiness.sql` | Record-only backup-power readiness tables: append-only `generator_spec_versions`, farm-scoped polymorphic `generator_asset_links` (one-way soft unlink), and append-only `generator_transfer_drills` with triggers validating generator category, fuel item/tank references, and cross-farm asset ownership, plus read-only RLS and `apply_api_policies()` ([§2.61](#s-2-61)). |
-| `135` | `135_procurement_receipts.sql` | Purchase orders for stock items (`com_order_lines.inv_item_id`, closed-short reason), append-only-guarded `prc_goods_receipts` and `prc_goods_receipt_lines`, delivery photos, the `goods_receipt` ledger reference, and field-operator read access to purchase orders and suppliers. |
-| `136` | `136_purchase_requests.sql` | `prc_purchase_requests` and their lines with draft-only line edits, and the link from an order line to the request line it fulfils. |
-| `137` | `137_stock_counts.sql` | Blind physical stock counts (`inv_stock_counts`, lines, and append-only postings) and the `stock_count` ledger reference. |
+| `135` | `135_contractor_jobs.sql` | Contractor (*borongan*) job records, append-only photo-backed progress logs, supervisor sign-off decisions, `contractor_progress` attachment subject type, and sign-off-before-expense `contractor_job_id` link on `farm_expenses` and `current_farm_expenses` ([§2.62](#s-2-62)). Record-only with zero payments. |
+| `136` | `136_procurement_receipts.sql` | Purchase orders for stock items (`com_order_lines.inv_item_id`, closed-short reason), append-only-guarded `prc_goods_receipts` and `prc_goods_receipt_lines`, delivery photos, the `goods_receipt` ledger reference, and field-operator read access to purchase orders and suppliers. |
+| `137` | `137_purchase_requests.sql` | `prc_purchase_requests` and their lines with draft-only line edits, and the link from an order line to the request line it fulfils. |
+| `138` | `138_stock_counts.sql` | Blind physical stock counts (`inv_stock_counts`, lines, and append-only postings) and the `stock_count` ledger reference. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -1458,6 +1459,27 @@ Farms track tractors, pumps, generators, vehicles, and facilities with hour-mete
 
 </details>
 
+<a id="s-2-62"></a>
+
+#### §2.62 Contractor (*Borongan*) Progress Log & Sign-Off
+
+Farms can track outsourced contractor (*borongan*) jobs such as clearing, pruning, weeding, and dredging with photo-backed progress logs and supervisor sign-off before a manager records a linked farm expense. The feature is strictly record-only, with no banking or payment execution.
+
+<details><summary>Technical detail</summary>
+
+- **Tables & migration (`135_contractor_jobs.sql`):** `contractor_jobs` (snapshots contractor code, name, and company from `crew_workers` so field operators never join supervisor-only pay rates), append-only `contractor_job_progress` (client-chosen UUIDs for offline mobile sync), and append-only `contractor_job_signoffs` (immutable `approved` or `rejected` decisions with `self_signed` flag and partial unique index on one approval per job). Extends `attachments.subject_type` with `contractor_progress` (max 5 photos per progress entry while the job is `open` or `in_progress`). Adds nullable `contractor_job_id` to `farm_expenses` and appends it to `current_farm_expenses`.
+- **Rules & invariants:**
+  - `planned_quantity`, `uom_code`, `agreed_amount_idr`, `completed_quantity`, and `due_date` remain `NULL` when unrecorded (rendered as `—`).
+  - `check_contractor_job_insert()` requires `crew_workers.worker_kind = 'contractor'` and farm-scoped `work_order_id`; `guard_contractor_job()` forbids deletion and locks jobs once `signed_off` or `cancelled`.
+  - Approving a job requires at least one progress entry and at least one completed `contractor_progress` photo, or an explicit `no_photo_reason` when a field photo is unavailable. Rejecting requires a note and leaves the job open for rework.
+  - Money fields (`agreedAmountIdr`, `expenseId`, `expenseAmountIdr`, `expenseReceiptRef`) are masked to `null` for non-managers; only managers can set `agreedAmountIdr` or link a farm expense.
+  - Defense-in-depth trigger `trg_farm_expenses_contractor_job_signed_off` and `FinanceLedgerService.recordExpense` block any non-voided expense referencing a contractor job unless it is `signed_off` with an `approved` sign-off row, and block duplicate active expenses for the same job.
+- **API routes:** 6 endpoints under `/api/v1/farms/{farmId}/crews/contractor-jobs` (`ContractorJobController`: list, detail, create, update/cancel, progress, sign-off), plus `POST /api/v1/farms/{farmId}/finance/expenses` accepting optional `contractorJobId`.
+- **Web & mobile surfaces:** **Contractor jobs** tab inside Web **Work orders → Crews** (`ContractorJobsSection.tsx`) with resumable chunked photo upload (`uploadAttachment.ts`, `AttachmentPhoto`), supervisor sign-off, and manager-only **Record expense** action; optional signed-off job picker and badge inside Web **Finance → Expenses** (`FinancePanel.tsx`); offline-first mobile `ContractorJobsScreen` (`/ops/contractor-jobs`) with camera capture, offline `contractor_progress` queueing (holding photos until synced), and online supervisor sign-off.
+- **Dev seed:** `supabase/seed/099_full_demo_dev_seed.sql` seeds `BOR-2026-001` (signed off with linked expense) and `BOR-2026-002` (in progress with `NULL` agreed amount, awaiting photos and sign-off).
+
+</details>
+
 <a id="s-2-36"></a>
 
 #### §2.36 Warehouse Inventory Ledger, FEFO Allocation, Reservations & Stock Costing
@@ -1518,9 +1540,9 @@ Operational finance and executive analytics combine seasonal farm budgets, direc
 
 </details>
 
-<a id="s-2-62"></a>
+<a id="s-2-63"></a>
 
-### §2.62 Procurement, Goods Receipts, Stock Counts & Supplier Scorecards
+### §2.63 Procurement, Goods Receipts, Stock Counts & Supplier Scorecards
 
 The farm can ask to buy stock, order it from a supplier, record what arrived with photos, count shelves, and see how each supplier has performed. Suggestions and scorecards are advice: the app never sends an order to a supplier and never pays. Stock changes only when a supervisor confirms a delivery or posts a count.
 
@@ -2035,7 +2057,7 @@ The debug build was used on an Android 14 phone against a live server, in both l
 ### 3.5 Not Yet Verified on Live Hardware or External Services
 
 - Procurement approvals and stock-count postings are protected by the server's role checks; the database row policies for `bumi_api` do not limit those writes by role.
-- Procurement ([§2.62](#s-2-62)): the purchasing and stock-count screens have not been checked in a real browser or on a phone, including delivery photos, offline sync, and layout at large text size. A stock use that syncs after its shelf count was posted would remove the goods twice; the review screen only warns the supervisor to sync all phones first.
+- Procurement ([§2.63](#s-2-63)): the purchasing and stock-count screens have not been checked in a real browser or on a phone, including delivery photos, offline sync, and layout at large text size. A stock use that syncs after its shelf count was posted would remove the goods twice; the review screen only warns the supervisor to sync all phones first.
 - The A4 morning briefing sheet on a real printer (the browser PDF output is correct), and pasting the copied briefing from a physical phone.
 - Physical Android and iOS devices in offline field conditions (camera chunked upload, GPS lock, NDEF NFC tag scan, Shift PIN + biometric unlock, airplane-mode queue recovery).
 - Web forms under `BUMI_DB_RLS_ROLE=bumi_api` that are not covered: the edit, retire, and delete buttons beside the forms for each role; the map uploads, **Profiles**, and **Devices** for roles below owner. The entry forms were saved as owner, manager, supervisor, and field operator, including the full fertilizer chain from batch to sale, the manure chain from collection to block and digester, feed mixing, irrigation node links, and the terrain and satellite uploads. Opening the 34 views is verified for all four roles in both languages at desktop and phone width; no view scrolls sideways.
@@ -2092,7 +2114,6 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 - [ ] 💡 **Road, bridge, and drainage access log** `M`: append-only map incidents (`road_impassable`, `bridge_weight_limit`, `canal_blocked`, `fence_breach`) that warn the harvest round planner and truck loads when a block's route is blocked. No table holds access incidents today.
 - [ ] 💡 **Rain-delay tag** `S`: one-tap *Rain-delayed* mark on work orders and harvest rounds, stamped with that day's rainfall through the existing `RainGaugeLookup.java:47,58`. The work-order statuses in migration `010` have no delay reason. A missing rainfall value stays `—`.
 - [ ] 💡 **Photo and sign-off for costly losses** `S`: optional organization setting that requires a photo and supervisor sign-off before a cattle death, mass pond mortality, harvest write-off, or cold-room spoilage is final. No photo-required setting exists today.
-- [ ] 💡 **Contractor (*borongan*) progress log** `S–M`: photo-backed progress and sign-off for outsourced clearing, pruning, weeding, or dredging before an expense is recorded. Contractor workers already exist (`058`, lines 34–35); the job record does not. Record-only, with no payments.
 - [ ] 💡 **Fire and pest buffer around the boundary** `S`: hotspot alerts already use a configurable 1–50 km radius (`049_fire_settings.sql:7`), but measure from one farm point (`HotspotSyncService.java:71,96`). Measure from the estate boundary instead, and warn when pest scouting alerts appear on a neighboring block of the same farm.
 - [ ] 💡 **Biosecurity gate & visitor log (`health_biosecurity`)** `M`: give the `health_biosecurity` switch an append-only gate check-in workflow (offline mobile + QR scan for feed trucks, buyers, and visitors logging vehicle plate, wheel-dip/disinfection check, and prior farm visited to reduce PMK/ASF/WSSV transmission risk; operational log only, non-diagnostic).
 - [ ] 💡 **Automatic cycle post-mortem scorecard** `M`: when a crop batch, livestock flock, or aquaculture cohort closes (`harvested`), generate an immutable comparison of planned vs realized duration, yield/survival, FCR, unit cost, and top alerts to inform next-cycle `*_profile_versions` tuning.

@@ -58,12 +58,14 @@ class FinanceLedgerService {
                        e.block_id, e.zone_id, e.batch_id, e.group_id,
                        coalesce(g.code, z.code, bk.code, b.id::text, 'Farm') as target_label,
                        e.description, e.vendor_name, e.amount_idr, e.currency,
-                       e.receipt_ref, e.note, e.corrects_id, e.voided
+                       e.receipt_ref, e.note, e.corrects_id, e.voided,
+                       e.contractor_job_id, cj.job_code as contractor_job_code
                   from current_farm_expenses e
                   left join blocks bk on bk.id = e.block_id and bk.farm_id = e.farm_id
                   left join zones z on z.id = e.zone_id and z.farm_id = e.farm_id
                   left join batches b on b.id = e.batch_id and b.farm_id = e.farm_id
                   left join animal_groups g on g.id = e.group_id and g.farm_id = e.farm_id
+                  left join contractor_jobs cj on cj.id = e.contractor_job_id and cj.farm_id = e.farm_id
                  where e.farm_id = ?
                 """);
         List<Object> args = new ArrayList<>();
@@ -91,7 +93,9 @@ class FinanceLedgerService {
                 rs.getString("receipt_ref"),
                 rs.getString("note"),
                 rs.getObject("corrects_id", UUID.class),
-                rs.getBoolean("voided")), args.toArray());
+                rs.getBoolean("voided"),
+                rs.getObject("contractor_job_id", UUID.class),
+                rs.getString("contractor_job_code")), args.toArray());
     }
 
     @Transactional
@@ -102,6 +106,33 @@ class FinanceLedgerService {
             requireExists("farm_expenses", farmId, req.correctsId(), "correctsId not found in farm");
         }
         boolean voided = Boolean.TRUE.equals(req.voided());
+        String contractorJobCode = null;
+        if (req.contractorJobId() != null && !voided) {
+            List<Map<String, Object>> jobs = jdbc.queryForList(
+                    "select job_code, status from contractor_jobs where id = ? and farm_id = ?",
+                    req.contractorJobId(), farmId);
+            if (jobs.isEmpty()) {
+                throw new IllegalArgumentException("contractorJobId not found in farm");
+            }
+            String jobStatus = String.valueOf(jobs.get(0).get("status"));
+            contractorJobCode = String.valueOf(jobs.get(0).get("job_code"));
+            Integer approved = jdbc.queryForObject(
+                    "select count(*) from contractor_job_signoffs where farm_id = ? and job_id = ? and decision = 'approved'",
+                    Integer.class, farmId, req.contractorJobId());
+            if (!"signed_off".equals(jobStatus) || approved == null || approved == 0) {
+                throw new ConflictException("contractor job must be signed off before recording an expense");
+            }
+            Integer existingActive = req.correctsId() == null
+                    ? jdbc.queryForObject(
+                            "select count(*) from current_farm_expenses where farm_id = ? and contractor_job_id = ?",
+                            Integer.class, farmId, req.contractorJobId())
+                    : jdbc.queryForObject(
+                            "select count(*) from current_farm_expenses where farm_id = ? and contractor_job_id = ? and id <> ?",
+                            Integer.class, farmId, req.contractorJobId(), req.correctsId());
+            if (existingActive != null && existingActive > 0) {
+                throw new ConflictException("an active expense is already recorded for this contractor job");
+            }
+        }
         String desc = blankToNull(req.description());
         BigDecimal amount = req.amountIdr();
         if (voided && req.correctsId() != null) {
@@ -118,12 +149,13 @@ class FinanceLedgerService {
                         id, farm_id, expense_date, category, target_type,
                         block_id, zone_id, batch_id, group_id,
                         description, vendor_name, amount_idr, currency,
-                        receipt_ref, note, recorded_by, corrects_id, voided)
-                    values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'IDR', ?, ?, ?, ?, ?)
+                        receipt_ref, note, recorded_by, corrects_id, voided, contractor_job_id)
+                    values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'IDR', ?, ?, ?, ?, ?, ?)
                     """, id, farmId, Date.valueOf(req.expenseDate()), req.category(), targetType,
                     req.blockId(), req.zoneId(), req.batchId(), req.groupId(),
                     desc, blankToNull(req.vendorName()), scale2(amount),
-                    blankToNull(req.receiptRef()), blankToNull(req.note()), userId, req.correctsId(), voided);
+                    blankToNull(req.receiptRef()), blankToNull(req.note()), userId, req.correctsId(), voided,
+                    req.contractorJobId());
         } catch (DataIntegrityViolationException e) {
             throw new ConflictException("expense id or correctsId already used");
         }
@@ -131,7 +163,8 @@ class FinanceLedgerService {
             return new FarmExpenseDto(id, farmId, req.expenseDate(), req.category(), targetType,
                     req.blockId(), req.zoneId(), req.batchId(), req.groupId(), targetType,
                     desc, blankToNull(req.vendorName()), scale2(amount), "IDR",
-                    blankToNull(req.receiptRef()), blankToNull(req.note()), req.correctsId(), true);
+                    blankToNull(req.receiptRef()), blankToNull(req.note()), req.correctsId(), true,
+                    req.contractorJobId(), contractorJobCode);
         }
         return listExpenses(farmId, req.expenseDate(), req.expenseDate(), null).stream()
                 .filter(e -> id.equals(e.id())).findFirst().orElseThrow();

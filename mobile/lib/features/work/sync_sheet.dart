@@ -62,6 +62,7 @@ class SyncSheet extends ConsumerWidget {
     'aqua_reading' => l10n.syncItemAquaReading,
     'aqua_prep_log' => l10n.syncItemAquaPrepLog,
     'aqua_event' => l10n.syncItemAquaEvent,
+    'contractor_progress' => l10n.contractorProgressRecord,
     _ => type,
   };
 

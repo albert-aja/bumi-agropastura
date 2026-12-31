@@ -5967,6 +5967,92 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupPowerOverload => 'Connected load exceeds rated kW capacity.';
 
   @override
+  String get contractorJobsTitle => 'Contractor jobs';
+
+  @override
+  String get contractorJobsDisclaimer =>
+      'Record-only progress and sign-off log with no payments or banking transactions.';
+
+  @override
+  String get contractorJobsEmpty => 'No contractor jobs cached yet.';
+
+  @override
+  String get contractorWorkClearing => 'Clearing';
+
+  @override
+  String get contractorWorkPruning => 'Pruning';
+
+  @override
+  String get contractorWorkWeeding => 'Weeding';
+
+  @override
+  String get contractorWorkDredging => 'Dredging';
+
+  @override
+  String get contractorWorkOther => 'Other';
+
+  @override
+  String get contractorStatusOpen => 'Open';
+
+  @override
+  String get contractorStatusInProgress => 'In progress';
+
+  @override
+  String get contractorStatusSignedOff => 'Signed off';
+
+  @override
+  String get contractorStatusCancelled => 'Cancelled';
+
+  @override
+  String contractorPhotoCount(int count) {
+    return '$count photo(s)';
+  }
+
+  @override
+  String get contractorProgressPctLabel => 'Progress (%)';
+
+  @override
+  String get contractorCompletedQtyLabel => 'Completed qty (optional)';
+
+  @override
+  String get contractorProgressNoteLabel => 'Progress notes';
+
+  @override
+  String get contractorAddPhoto => 'Add photo';
+
+  @override
+  String get contractorSaveProgress => 'Save progress offline';
+
+  @override
+  String get contractorProgressInvalid =>
+      'Enter progress between 0 and 100 and a note.';
+
+  @override
+  String get contractorSignOffTitle => 'Supervisor sign-off (online)';
+
+  @override
+  String get contractorApprove => 'Approve';
+
+  @override
+  String get contractorReject => 'Rework';
+
+  @override
+  String get contractorNoPhotoReasonLabel => 'Reason without photo';
+
+  @override
+  String get contractorSignOffNoteLabel => 'Sign-off note';
+
+  @override
+  String get contractorSubmitSignOff => 'Submit decision';
+
+  @override
+  String get contractorSignOffInvalid =>
+      'Add a note and, if approving without photos, a reason.';
+
+  @override
+  String get contractorProgressRecord => 'Contractor progress';
+
+  @override
   String get receiptTitle => 'Receive delivery';
 
   @override

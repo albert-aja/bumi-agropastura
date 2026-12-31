@@ -808,6 +808,100 @@ begin
     end if;
 end $$;
 
+-- Contractor (borongan) jobs, progress logs, sign-off & linked expense
+-- (migration 135; record-only, no payments or banking transactions)
+-- ---------------------------------------------------------------------
+insert into contractor_jobs (
+    id, farm_id, job_code, contractor_worker_id,
+    contractor_code, contractor_name, contractor_company,
+    work_type, title, description, target_type,
+    planned_quantity, uom_code, agreed_amount_idr, currency,
+    start_date, due_date, status, created_by
+) values (
+    '99000000-0000-0000-0000-000000000951',
+    'c0000000-0000-0000-0000-000000000001',
+    'BOR-2026-001',
+    '99000000-0000-0000-0000-000000000112',
+    'W-002', 'Dedi Kurniawan', 'CV Tani Mandiri',
+    'clearing',
+    'Clearing perimeter firebreak',
+    'DEV SEED: outsourced brush clearing along the estate perimeter before dry season.',
+    'farm',
+    2.500, 'ha', 3500000.00, 'IDR',
+    date '2026-03-01', date '2026-03-10', 'open',
+    'b0000000-0000-0000-0000-000000000002'
+), (
+    '99000000-0000-0000-0000-000000000952',
+    'c0000000-0000-0000-0000-000000000001',
+    'BOR-2026-002',
+    '99000000-0000-0000-0000-000000000112',
+    'W-002', 'Dedi Kurniawan', 'CV Tani Mandiri',
+    'dredging',
+    'Drainage canal dredging',
+    'DEV SEED: awaiting field photos and supervisor sign-off; agreed amount intentionally NULL.',
+    'farm',
+    120.000, 'm', null, 'IDR',
+    date '2026-03-08', date '2026-03-20', 'in_progress',
+    'b0000000-0000-0000-0000-000000000003'
+) on conflict (id) do nothing;
+
+insert into contractor_job_progress (
+    id, farm_id, job_id, progress_date, progress_pct, completed_quantity, note, recorded_by
+) values (
+    '99000000-0000-0000-0000-000000000961',
+    'c0000000-0000-0000-0000-000000000001',
+    '99000000-0000-0000-0000-000000000951',
+    date '2026-03-04', 50.00, 1.250,
+    'DEV SEED: east half cleared and stacked.',
+    'b0000000-0000-0000-0000-000000000003'
+), (
+    '99000000-0000-0000-0000-000000000962',
+    'c0000000-0000-0000-0000-000000000001',
+    '99000000-0000-0000-0000-000000000951',
+    date '2026-03-07', 100.00, 2.500,
+    'DEV SEED: full perimeter firebreak cleared.',
+    'b0000000-0000-0000-0000-000000000003'
+), (
+    '99000000-0000-0000-0000-000000000963',
+    'c0000000-0000-0000-0000-000000000001',
+    '99000000-0000-0000-0000-000000000952',
+    date '2026-03-11', 60.00, 72.000,
+    'DEV SEED: silt cleared from main outlet; awaiting photos.',
+    'b0000000-0000-0000-0000-000000000003'
+) on conflict (id) do nothing;
+
+insert into contractor_job_signoffs (
+    id, farm_id, job_id, decision, note, no_photo_reason, photo_count, self_signed, decided_by
+) values (
+    '99000000-0000-0000-0000-000000000971',
+    'c0000000-0000-0000-0000-000000000001',
+    '99000000-0000-0000-0000-000000000951',
+    'approved',
+    'DEV SEED: perimeter clearing checked on site and accepted.',
+    'DEV SEED: verified on site before photo upload',
+    0, false,
+    'b0000000-0000-0000-0000-000000000002'
+) on conflict (id) do nothing;
+
+update contractor_jobs
+   set status = 'signed_off'
+ where id = '99000000-0000-0000-0000-000000000951'
+   and status = 'open';
+
+insert into farm_expenses (
+    id, farm_id, expense_date, category, target_type,
+    description, vendor_name, amount_idr, currency,
+    receipt_ref, note, recorded_by, contractor_job_id
+) values (
+    '99000000-0000-0000-0000-000000000981',
+    'c0000000-0000-0000-0000-000000000001',
+    date '2026-03-08', 'labour', 'farm',
+    'BOR-2026-001: Clearing perimeter firebreak', 'CV Tani Mandiri', 3500000.00, 'IDR',
+    'KW-BOR-001', 'DEV SEED: linked expense recorded after supervisor sign-off.',
+    'b0000000-0000-0000-0000-000000000002',
+    '99000000-0000-0000-0000-000000000951'
+) on conflict (id) do nothing;
+
 -- Procurement (136-138): one supplier, a part-delivered order, two purchase requests and two stock counts.
 do $$
 declare

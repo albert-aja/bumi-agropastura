@@ -51,6 +51,7 @@ const expenses: FarmExpense[] = [{
   blockId: null, zoneId: null, batchId: null, groupId: null, targetLabel: 'Farm',
   description: 'NPK Purchase', vendorName: 'Toko Tani', amountIdr: 1000000, currency: 'IDR',
   receiptRef: 'R-01', note: null, correctsId: null, voided: false,
+  contractorJobId: null, contractorJobCode: null,
 }]
 
 const incomes: FarmIncome[] = [{
