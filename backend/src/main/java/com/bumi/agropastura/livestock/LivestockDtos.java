@@ -82,6 +82,15 @@ public final class LivestockDtos {
             @NotBlank String method) {
     }
 
+    /** {@code result} is pregnant, not_pregnant or unsure; {@code method} is palpation, ultrasound, observation or other. */
+    public record PregnancyCheckRequest(
+            @NotNull UUID matingId,
+            @NotNull LocalDate checkedOn,
+            @NotBlank String result,
+            @NotBlank String method,
+            @Size(max = 300) String note) {
+    }
+
     /** One date on the breeding calendar: "heat_check" (watch for a return to heat) or "due" (birth expected). */
     public record BreedingEventDto(UUID matingId, UUID damId, String damTag, String species, String kind, LocalDate date) {
     }

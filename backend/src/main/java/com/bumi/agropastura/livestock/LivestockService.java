@@ -200,7 +200,26 @@ public class LivestockService {
     // ------------------------------------------------------------------ breeding
 
     /** Resolved breeding traits for a herd on a given date (profile values stay null if unconfigured). */
-    public record BreedingTraits(Integer gestationDays, Integer oestrousCycleDays) {}
+    public record BreedingTraits(Integer gestationDays, Integer oestrousCycleDays, Integer dryOffDaysBeforeDue,
+                                 Integer lactationDays, Integer weaningAgeDays, Integer rebreedAfterDays) {
+        public BreedingTraits(Integer gestationDays, Integer oestrousCycleDays) {
+            this(gestationDays, oestrousCycleDays, null, null, null, null);
+        }
+    }
+
+    /** Trait columns of {@code species_profile_versions v}, in the order of {@link BreedingTraits}. */
+    public static final String TRAIT_COLUMNS = "v.gestation_days, v.oestrous_cycle_days, v.dry_off_days_before_due,"
+            + " v.lactation_days, v.weaning_age_days, v.rebreed_after_days";
+
+    public static BreedingTraits traits(java.sql.ResultSet rs) throws java.sql.SQLException {
+        return new BreedingTraits(
+                (Integer) rs.getObject("gestation_days"),
+                (Integer) rs.getObject("oestrous_cycle_days"),
+                (Integer) rs.getObject("dry_off_days_before_due"),
+                (Integer) rs.getObject("lactation_days"),
+                (Integer) rs.getObject("weaning_age_days"),
+                (Integer) rs.getObject("rebreed_after_days"));
+    }
 
     /**
      * Resolution order:
@@ -210,28 +229,24 @@ public class LivestockService {
      */
     public BreedingTraits resolveBreedingTraits(UUID farmId, UUID groupId, String species, LocalDate onDate) {
         List<BreedingTraits> assigned = jdbc.query(
-                "select v.gestation_days, v.oestrous_cycle_days"
+                "select " + TRAIT_COLUMNS
                         + " from herd_profile_assignments a"
                         + " join species_profile_versions v on v.id = a.species_profile_version_id"
                         + " where a.farm_id = ? and a.group_id = ? and a.effective_from <= ?"
                         + " order by a.effective_from desc, a.created_at desc, a.id desc"
                         + " limit 1",
-                (rs, n) -> new BreedingTraits(
-                        (Integer) rs.getObject("gestation_days"),
-                        (Integer) rs.getObject("oestrous_cycle_days")),
+                (rs, n) -> traits(rs),
                 farmId, groupId, onDate);
         if (!assigned.isEmpty()) return assigned.get(0);
 
         List<BreedingTraits> global = jdbc.query(
-                "select v.gestation_days, v.oestrous_cycle_days"
+                "select " + TRAIT_COLUMNS
                         + " from species_profiles p"
                         + " join species_profile_versions v on v.species_profile_id = p.id"
                         + " where p.organization_id is null and p.species_key = ?"
                         + " order by v.version desc"
                         + " limit 1",
-                (rs, n) -> new BreedingTraits(
-                        (Integer) rs.getObject("gestation_days"),
-                        (Integer) rs.getObject("oestrous_cycle_days")),
+                (rs, n) -> traits(rs),
                 species);
         if (!global.isEmpty()) return global.get(0);
 
@@ -266,6 +281,28 @@ public class LivestockService {
                 farmId);
     }
 
+    /** Records a pregnancy check on a mating. A wrong check is followed by a newer one; nothing is edited. */
+    @Transactional
+    public IdDto checkPregnancy(UUID farmId, UUID user, PregnancyCheckRequest r, String key) {
+        return once(farmId, user, "livestock/pregnancy-checks", key, r, () -> {
+            requireOneOf(Set.of("pregnant", "not_pregnant", "unsure"), r.result(), "result");
+            requireOneOf(Set.of("palpation", "ultrasound", "observation", "other"), r.method(), "method");
+            List<LocalDate> bredOn = jdbc.query("select bred_on from lvs_matings where id = ? and farm_id = ?",
+                    (rs, n) -> rs.getObject("bred_on", LocalDate.class), r.matingId(), farmId);
+            if (bredOn.isEmpty()) {
+                throw new AccessDeniedException("access denied");
+            }
+            requireNotFuture(farmId, r.checkedOn());
+            if (r.checkedOn().isBefore(bredOn.get(0))) {
+                throw bad("a pregnancy check cannot be dated before the mating");
+            }
+            return new IdDto(jdbc.queryForObject(
+                    "insert into lvs_pregnancy_checks (farm_id, mating_id, checked_on, result, method, note,"
+                            + " recorded_by) values (?,?,?,?,?,?,?) returning id",
+                    UUID.class, farmId, r.matingId(), r.checkedOn(), r.result(), r.method(), r.note(), user));
+        });
+    }
+
     /** Links an untagged litter birth event to close an open mating without mutating lvs_matings. */
     @Transactional
     public UUID linkMatingBirth(UUID farmId, UUID user, UUID matingId, UUID birthEventId) {
@@ -294,7 +331,9 @@ public class LivestockService {
         List<LivestockMath.MatingFact> facts = jdbc.query(
                 "select m.id, m.dam_id, a.group_id, a.tag, g.species, m.bred_on, m.expected_due_on,"
                         + " (exists (select 1 from lvs_animals o where o.dam_id = m.dam_id and o.birth_date >= m.bred_on)"
-                        + "  or exists (select 1 from lvs_mating_birth_links l where l.mating_id = m.id)) as delivered"
+                        + "  or exists (select 1 from lvs_mating_birth_links l where l.mating_id = m.id)) as delivered,"
+                        + " (select c.result from lvs_pregnancy_checks c where c.farm_id = m.farm_id and c.mating_id = m.id"
+                        + "  order by c.checked_on desc, c.created_at desc, c.id desc limit 1) as check_result"
                         + " from lvs_matings m join lvs_animals a on a.id = m.dam_id"
                         + " join animal_groups g on g.id = a.group_id and g.farm_id = a.farm_id"
                         + " where m.farm_id = ? and a.status = 'active' and m.bred_on >= ?"
@@ -307,7 +346,7 @@ public class LivestockService {
                     return new LivestockMath.MatingFact(rs.getObject("id", UUID.class), rs.getObject("dam_id", UUID.class),
                             rs.getString("tag"), species, bredOn,
                             rs.getObject("expected_due_on", LocalDate.class), rs.getBoolean("delivered"),
-                            traits.oestrousCycleDays());
+                            traits.oestrousCycleDays(), rs.getString("check_result"));
                 },
                 farmId, asOf.minusDays(400));
         var calCfg = com.bumi.agropastura.settings.RuntimeCalcConfig.parseLivestockCalendar(

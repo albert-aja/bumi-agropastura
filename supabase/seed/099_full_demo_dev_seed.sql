@@ -470,3 +470,40 @@ select '99000000-0000-0000-0000-000000000b04', '99000000-0000-0000-0000-00000000
  where p.organization_id is null and p.code = 'GOAT'
  order by v.version desc limit 1
 on conflict do nothing;
+
+-- Mother care (129): one dam checked pregnant, one mated and not yet checked, and demo trait values on the demo
+-- goat profile. PLACEHOLDER values for dev only; no expert has confirmed them.
+insert into lvs_animals (id, organization_id, farm_id, group_id, tag, sex, created_by) values
+    ('99000000-0000-0000-0000-000000000c01', 'a0000000-0000-0000-0000-000000000001',
+     'c0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0012-000000000101', 'COW-MOTHER-01', 'female',
+     'b0000000-0000-0000-0000-000000000003'),
+    ('99000000-0000-0000-0000-000000000c02', 'a0000000-0000-0000-0000-000000000001',
+     'c0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0012-000000000101', 'COW-MOTHER-02', 'female',
+     'b0000000-0000-0000-0000-000000000003')
+on conflict do nothing;
+
+insert into lvs_matings (id, farm_id, dam_id, bred_on, method, expected_due_on, recorded_by) values
+    ('99000000-0000-0000-0000-000000000c11', 'c0000000-0000-0000-0000-000000000001',
+     '99000000-0000-0000-0000-000000000c01', current_date - 270, 'ai', current_date + 13,
+     'b0000000-0000-0000-0000-000000000003'),
+    ('99000000-0000-0000-0000-000000000c12', 'c0000000-0000-0000-0000-000000000001',
+     '99000000-0000-0000-0000-000000000c02', current_date - 19, 'natural', current_date + 264,
+     'b0000000-0000-0000-0000-000000000003')
+on conflict do nothing;
+
+insert into lvs_pregnancy_checks (id, farm_id, mating_id, checked_on, result, method, note, recorded_by) values
+    ('99000000-0000-0000-0000-000000000c21', 'c0000000-0000-0000-0000-000000000001',
+     '99000000-0000-0000-0000-000000000c11', current_date - 200, 'pregnant', 'palpation', 'Demo check',
+     'b0000000-0000-0000-0000-000000000003')
+on conflict do nothing;
+
+insert into species_profile_versions (id, species_profile_id, version, params, notes, tracking_mode, tracking_unit,
+                                      uses_feed, feed_mode, harvest_mode, output_types, allowed_event_types,
+                                      enabled_calc_modules, gestation_days, oestrous_cycle_days, weaning_age_days,
+                                      dry_off_days_before_due, lactation_days, rebreed_after_days)
+select '99000000-0000-0000-0000-000000000c31', v.species_profile_id, 2, v.params, v.notes, v.tracking_mode,
+       v.tracking_unit, v.uses_feed, v.feed_mode, v.harvest_mode, v.output_types, v.allowed_event_types,
+       v.enabled_calc_modules, v.gestation_days, v.oestrous_cycle_days, v.weaning_age_days, 60, 240, 60
+  from species_profile_versions v
+ where v.id = '99000000-0000-0000-0000-000000000b04'
+on conflict do nothing;

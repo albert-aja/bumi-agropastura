@@ -18,8 +18,8 @@
 
 | Backend & Engine | Web Application | Mobile Application | Data & IoT Catalog |
 |---|---|---|---|
-| **554** API endpoints across **66** REST controllers (+ **2** exception advice handlers) | **34** registered views across **6** navigation groups (`menuRegistry.ts`) | **34** feature screens & **32** offline-queued mutation types | **246** PostgreSQL + PostGIS tables (+ **24** views) |
-| **28** calculation module descriptors (**26** keys; `water_balance` and `fauna.ration` `@1` & `@2`) | **4,817** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,706** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **126** SQL migration files (`001`–`054`, `056`–`123`, `125`–`128`; `055` and `124` unused) + **16** dev-only seed files |
+| **555** API endpoints across **66** REST controllers (+ **2** exception advice handlers) | **34** registered views across **6** navigation groups (`menuRegistry.ts`) | **34** feature screens & **32** offline-queued mutation types | **247** PostgreSQL + PostGIS tables (+ **24** views) |
+| **28** calculation module descriptors (**26** keys; `water_balance` and `fauna.ration` `@1` & `@2`) | **4,817** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,706** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **127** SQL migration files (`001`–`054`, `056`–`123`, `125`–`129`; `055` and `124` unused) + **16** dev-only seed files |
 | **22** `@Scheduled` background workers | Light & dark design-token theme (`theme/colors.ts`), lazy-loaded views | Offline SQLCipher DB, Shift PIN + biometric unlock, offline Field Coach & 10-drill hub | **19** sensor & GPS tracker types; **93** seeded global crop, soil, medium, species, aqua, product, crop-protection & bioconversion profiles |
 
 ---
@@ -129,7 +129,7 @@ bumi-agropastura/
 ├── frontend/                 # React + TypeScript web app (components/ui/, theme/colors.ts, i18n/{en,id}.ts, lib/menuRegistry.ts)
 ├── mobile/                   # Flutter Android/iOS app (lib/core/, lib/features/, lib/widgets/ui/, lib/l10n/app_{en,id}.arb)
 ├── supabase/
-│   ├── migrations/           # 126 ordered SQL migrations (001_v1_schema.sql .. 128_weaning_age.sql)
+│   ├── migrations/           # 127 ordered SQL migrations (001_v1_schema.sql .. 129_pregnancy_checks.sql)
 │   └── seed/                 # 16 repeatable LOCAL DEV / DEMO seeds (never apply to production)
 ├── docs/
 │   ├── api/openapi.json      # Generated OpenAPI 3.0 contract verified by OpenApiTest & ContractTest
@@ -425,7 +425,7 @@ $$
 
 ### 1.7 Database Schema, Migrations & Seed Reference
 
-All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`125` SQL files numbered `001`–`054`, `056`–`123` and `125`–`127`; `055` and `124` are unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
+All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`127` SQL files numbered `001`–`054`, `056`–`123` and `125`–`129`; `055` and `124` are unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
 
 | Migration | File | What it adds or changes |
 |---|---|---|
@@ -555,6 +555,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `126` | `126_aqua_planned_harvest.sql` | Adds nullable `aqua_cohorts.planned_harvest_on` (not before `start_date`), used by the fasting reminder before harvest. |
 | `127` | `127_flock_placement.sql` | Adds `animal_groups.placed_on` (nullable) and `placed_age_days` (`0`–`1000`, default `0`), used by the flock age reminders. Existing herds stay without a date. |
 | `128` | `128_weaning_age.sql` | Adds nullable `species_profile_versions.weaning_age_days`, used by the post-weaning watch. |
+| `129` | `129_pregnancy_checks.sql` | Adds the append-only `lvs_pregnancy_checks` table (written by `supervisor+` or `vet`), the nullable profile traits `dry_off_days_before_due`, `lactation_days` and `rebreed_after_days`, and new global cattle and goat profile versions with the mother-care traits empty. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -1100,12 +1101,13 @@ Livestock operations track pens, multi-species animal groups, ear-tagged individ
 
 <details><summary>Technical detail</summary>
 
-- **Tables:** `livestock_pens`, `animal_groups`, `livestock_events`, `lvs_animals`, `lvs_matings`, `lvs_grazing`, `species_profiles`, `species_profile_versions` (with gestation, estrus cycle, postpartum return, and weaning traits), `herd_profile_assignments` (`forbid_mutation()`, `014`, `017`, `074`, `075`, `084`, `086`).
+- **Tables:** `livestock_pens`, `animal_groups`, `livestock_events`, `lvs_animals`, `lvs_matings`, `lvs_pregnancy_checks`, `lvs_grazing`, `species_profiles`, `species_profile_versions` (with gestation, estrus cycle, dry-off, lactation, weaning age and re-breeding traits), `herd_profile_assignments` (`forbid_mutation()`, `014`, `017`, `074`, `075`, `084`, `086`, `128`, `129`).
 - **Rules & invariants:**
   - Direct `sale` or off-farm `live_animal` departures must flow through an approved movement trip (`056`), while `purchase` and positive `adjustment` events remain open on empty herds. Creating new `fish` herds in livestock is permanently refused (`400`), directing users to the Aquaculture module.
   - `guard_herd_profile_assignment()` validates that assigned `species_profile_versions` match `animal_groups.species` and belong to global templates or the same organization; backdated assignments automatically enqueue `fauna.ration@1`, `fauna.thi@1`, and `fauna.stocking@1` recalculations.
   - **Halal-estate & porcine (`PIG`) isolation (`097`):** `farms` enforces `halal_designated` and `allow_porcine` (`CHECK (NOT (halal_designated AND allow_porcine))`). Creating `pig` herds or assigning `PIG` profile versions is refused unless `allow_porcine = true` and `halal_designated = false`, and `ColdChainService` blocks porcine outputs from entering food lots on Halal-designated farms.
-- **API routes:** 24 endpoints under `/api/v1/farms/{farmId}/livestock/*` (`LivestockController`, gated by `livestock` module + `livestock` scope).
+- **Pregnancy checks and mother state:** `POST .../livestock/pregnancy-checks` (`supervisor+` or `vet`, `Idempotency-Key`) records `pregnant`, `not_pregnant` or `unsure` for a mating, dated between the mating and today. The latest check date, then the latest record, wins. A `pregnant` check removes the heat check from the breeding calendar and `not_pregnant` removes the expected birth. `MotherCareMath` derives pregnant, lactating and dry states and the dry-off, weaning and next-breeding dates; a missing trait leaves only its own value empty. Global profiles carry no dry-off, lactation, weaning or re-breeding values, and a herd pinned to an older profile version has none until a manager assigns a newer one.
+- **API routes:** 29 endpoints under `/api/v1/farms/{farmId}/livestock/*` (`LivestockController`, gated by `livestock` module + `livestock` scope).
 - **Web & mobile surfaces:** Web **Livestock** view (`LivestockOperations.tsx`, `HerdIntelligence.tsx`, `SpeciesProfileSelect`, breeding calendar, grazing & weight charts); mobile `OpsScreen` (`livestock_event`) with offline BCS 1–5 visual scoring guide.
 
 </details>
@@ -1923,7 +1925,7 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 
 All cues are reminders, not diagnoses. Expert-set periods and factors start as `PLACEHOLDER` values, and a cue stays hidden when its date or stage is missing.
 
-- [ ] 💡 **Mother and newborn care tracker** `M`: due dates, heat checks, and the breeding calendar exist (`LivestockService.java:292-317`). Still missing: a pregnancy-check record; pregnant, lactating, and dry badges; optional late-pregnancy and lactation feed factors in `fauna.ration` (which adjusts only for heat, `FaunaRationModule.java:57`) and the 90-day forecast; newborn age linked to the mother; and dry-off, weaning, and next-breeding dates. This item owns those three dates.
+- [ ] 💡 **Mother and newborn care tracker** `M`: due dates, heat checks, and the breeding calendar exist (`LivestockService.java:292-317`). The pregnancy-check record exists. Still missing: pregnant, lactating, and dry badges; optional late-pregnancy and lactation feed factors in `fauna.ration` (which adjusts only for heat, `FaunaRationModule.java:57`) and the 90-day forecast; newborn age linked to the mother; and dry-off, weaning, and next-breeding dates. This item owns those three dates.
 - [ ] 💡 **Time-since-harvest cue** `S`: show elapsed time since harvest on dispatch and truck-load cards for oil palm bunches, fresh fish and carcasses, and wet corn or cocoa. Harvest times are already stored (`014`, `041`); target windows need expert review.
 
 #### Commercial, Compliance, Mobile Ergonomics & Ecosystem Ideas

@@ -240,6 +240,43 @@ class LivestockApiTest {
                 .andExpect(jsonPath("$[?(@.tag == '" + calf + "')].damId").value(dam));
     }
 
+    private String mating(String dam, LocalDate bredOn) throws Exception {
+        return idOf(send(SUPERVISOR, BASE + "/matings", "{'damId':'" + dam + "','bredOn':'" + bredOn
+                + "','method':'ai'}"));
+    }
+
+    private static String check(String mating, LocalDate on) {
+        return "{'matingId':'" + mating + "','checkedOn':'" + on + "','result':'pregnant','method':'palpation'}";
+    }
+
+    @Test
+    void pregnancyCheckDatesAndRolesAreEnforced() throws Exception {
+        String dam = animal(group("cattle", 1), "female");
+        String mating = mating(dam, TODAY.minusDays(40));
+        String url = BASE + "/pregnancy-checks";
+
+        send(SUPERVISOR, url, check(mating, TODAY.minusDays(41))).andExpect(status().isBadRequest());
+        send(SUPERVISOR, url, check(mating, TODAY.plusDays(2))).andExpect(status().isBadRequest());
+        send(SUPERVISOR, url, check(UUID.randomUUID().toString(), TODAY)).andExpect(status().isForbidden());
+        send(OPERATOR, url, check(mating, TODAY)).andExpect(status().isForbidden());
+        send(SUPERVISOR, url, check(mating, TODAY)).andExpect(status().isCreated());
+    }
+
+    @Test
+    void retriedPregnancyCheckStoresOneRow() throws Exception {
+        String dam = animal(group("cattle", 1), "female");
+        String mating = mating(dam, TODAY.minusDays(40));
+        String key = UUID.randomUUID().toString();
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(post(BASE + "/pregnancy-checks").with(jwt().jwt(j -> j.subject(SUPERVISOR)))
+                            .header("Idempotency-Key", key).contentType(MediaType.APPLICATION_JSON)
+                            .content(check(mating, TODAY).replace('\'', '"')))
+                    .andExpect(status().isCreated());
+        }
+        assertEquals(1, jdbc.queryForObject(
+                "select count(*) from lvs_pregnancy_checks where mating_id = ?::uuid", Integer.class, mating));
+    }
+
     @Test
     void deadAnimalLeavesRegistryAndCount() throws Exception {
         String a = group("sheep", 2);
