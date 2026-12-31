@@ -3,7 +3,9 @@ package com.bumi.agropastura.finance;
 import com.bumi.agropastura.engine.modules.costing.CostingBatchModule;
 import com.bumi.agropastura.engine.modules.costing.CostingBatchModule.CostingInput;
 import com.bumi.agropastura.engine.modules.costing.CostingBatchModule.CostingOutput;
+import com.bumi.agropastura.entity.CalcConfigVersion;
 import com.bumi.agropastura.finance.CostingBatchDtos.CostingBatchAnalysisDto;
+import com.bumi.agropastura.platform.ConfigResolver;
 import com.bumi.agropastura.service.ModuleRunRecorder;
 import com.bumi.agropastura.service.ModuleRunner;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -39,6 +41,7 @@ public class CostingBatchService implements ModuleRunner {
     private static final Set<String> VALID_SUBJECTS = Set.of("batch", "herd", "lot", "aqua_cohort");
 
     private final ModuleRunRecorder recorder;
+    private final ConfigResolver configResolver;
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final Clock clock;
@@ -58,10 +61,12 @@ public class CostingBatchService implements ModuleRunner {
                                            LocalDate from, LocalDate to,
                                            Double quotedPricePerKg, Double targetMarginPct) {
         String st = normalizeSubject(subjectType);
-        Map<String, Object> cfg = loadLatestConfig();
-        boolean placeholder = Boolean.TRUE.equals(cfg.get("__placeholder"));
         LocalDate end = to != null ? to : farmToday(farmId);
         LocalDate start = from != null ? from : end.minusDays(30);
+        CalcConfigVersion cfgVersion = configResolver.resolveForFarm(CostingBatchModule.KEY, end, farmId);
+        Map<String, Object> cfg = cfgVersion != null && cfgVersion.getConfig() != null
+                ? cfgVersion.getConfig() : Map.of();
+        boolean placeholder = cfgVersion != null && isPlaceholder(cfgVersion.getNotes());
         double marginTarget = targetMarginPct != null
                 ? targetMarginPct
                 : numOr(cfg.get("default_target_margin_pct"), 0.0);
@@ -579,26 +584,10 @@ public class CostingBatchService implements ModuleRunner {
         return LocalDate.now(clock.withZone(farmZone(farmId)));
     }
 
-    private Map<String, Object> loadLatestConfig() {
-        List<Map<String, Object>> rows = jdbc.queryForList("""
-                select config::text as config_text, notes
-                  from calc_config_versions
-                 where module = ? and organization_id is null
-                 order by effective_from desc, version desc limit 1
-                """, CostingBatchModule.KEY);
-        if (rows.isEmpty()) return Map.of();
-        String raw = rows.get(0).get("config_text") == null ? null : String.valueOf(rows.get(0).get("config_text"));
-        String notes = rows.get(0).get("notes") == null ? "" : String.valueOf(rows.get(0).get("notes"));
-        Map<String, Object> out = new LinkedHashMap<>();
-        if (raw != null && !raw.isBlank()) {
-            try {
-                out.putAll(json.readValue(raw, new TypeReference<Map<String, Object>>() {}));
-            } catch (Exception ignored) {
-                // fallback empty
-            }
-        }
-        out.put("__placeholder", notes.toLowerCase().contains("placeholder") || notes.toLowerCase().contains("pending"));
-        return out;
+    private static boolean isPlaceholder(String notes) {
+        if (notes == null || notes.isBlank()) return false;
+        String lower = notes.toLowerCase();
+        return lower.contains("placeholder") || lower.contains("pending");
     }
 
     private static BigDecimal nz(BigDecimal v) {

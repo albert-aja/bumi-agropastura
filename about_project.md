@@ -1855,7 +1855,7 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 
 #### Observability & Maintainability
 - [ ] **`P2` Trace requests and worker health** `M`: add a request ID to logs and error responses, log unexpected errors in `ApiExceptionHandler.java`, and record each worker's last success, because failures in `OrgDigestScheduler.java:24`, `NightlyScheduler.java:63`, and `WeatherSyncWorker.java:57` are visible only as log lines.
-- [ ] **`P3` Smaller correctness and upkeep items** `M`: resolve costing settings by date and organization (`CostingBatchService.java:224-229`); keep unknown fertilizer percentages missing (`AutomatedNpkFeedService.java:113-115`); stop judging unspecified cold rooms against a fixed 0–4 °C (`ColdStorageService.java:441-442`); add service tests for `HarvestEnhancementService.java`; replace `any` versions in `mobile/pubspec.yaml`; and split `CommercePanel.tsx`, `field_work_controller.dart`, `farm_map_screen.dart`, `FinanceService`, and `CommerceService` when they are next changed.
+- [ ] **`P3` Split oversized files when next changed** `S`: split `CommercePanel.tsx`, `field_work_controller.dart`, `farm_map_screen.dart`, `FinanceService`, and `CommerceService` when they are next changed.
 - [ ] **`P2` Veterinary follow-up due list** `S`: `HealthService.java:47,325` stores a follow-up date that no list or alert uses.
 
 <a id="s-4-3"></a>

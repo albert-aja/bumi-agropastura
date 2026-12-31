@@ -52,10 +52,23 @@ class AutomatedNpkFeedsUnitTest {
 
     @Test
     void computeFertilizerNpk_preservesElementalAndHandlesTonnes() {
-        // 0.5 t = 500 kg of 46% N urea (elemental basis, P/K null)
+        // 0.5 t = 500 kg of 46% N urea with unmeasured P/K (null stays null, never coerced to 0)
         Optional<ElementalNpk> res = AutomatedNpkFeedService.computeFertilizerNpk(
                 new BigDecimal("0.5"), "t",
                 new BigDecimal("46"), null, null, null);
+        assertTrue(res.isPresent());
+        ElementalNpk npk = res.get();
+        assertEquals(new BigDecimal("230.0000"), npk.nKg());
+        assertNull(npk.pKg());
+        assertNull(npk.kKg());
+    }
+
+    @Test
+    void computeFertilizerNpk_treatsExplicitZeroAsZero() {
+        // 0.5 t = 500 kg of Urea 46-0-0 (explicit 0.0 percentages are preserved as 0.0000)
+        Optional<ElementalNpk> res = AutomatedNpkFeedService.computeFertilizerNpk(
+                new BigDecimal("0.5"), "t",
+                new BigDecimal("46"), BigDecimal.ZERO, BigDecimal.ZERO, "element");
         assertTrue(res.isPresent());
         ElementalNpk npk = res.get();
         assertEquals(new BigDecimal("230.0000"), npk.nKg());
@@ -146,6 +159,37 @@ class AutomatedNpkFeedsUnitTest {
         FeedStatus status = svc.feedFromInventoryIssue(FARM, LEDGER, ITEM, ZONE, new BigDecimal("100"), DAY, USER);
         assertEquals(FeedStatus.POSTED, status);
         verify(recalc).lateInput(FARM, ZONE, DAY);
+    }
+
+    @Test
+    void feedFromInventoryIssue_skipsWhenAnyNutrientPctIsNull() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        NutrientRecalcService recalc = mock(NutrientRecalcService.class);
+        AutomatedNpkFeedService svc = new AutomatedNpkFeedService(jdbc, recalc, new ObjectMapper());
+
+        when(jdbc.queryForObject(contains("select count(*) from block_nutrient_entries"), eq(Integer.class), any(), any(), any(), anyInt()))
+                .thenReturn(0);
+        // Item lookup: fertilizer with N=46, P=null, K=null
+        when(jdbc.query(contains("from inv_items"), any(RowMapper.class), eq(ITEM))).thenAnswer(inv -> {
+            RowMapper<?> rm = inv.getArgument(1);
+            ResultSet rs = mock(ResultSet.class);
+            when(rs.getString("code")).thenReturn("UREA-PARTIAL");
+            when(rs.getString("name")).thenReturn("Urea partial");
+            when(rs.getString("category")).thenReturn("fertilizer");
+            when(rs.getString("uom_code")).thenReturn("kg");
+            when(rs.getBigDecimal("n_pct")).thenReturn(new BigDecimal("46"));
+            when(rs.getBigDecimal("p_pct")).thenReturn(null);
+            when(rs.getBigDecimal("k_pct")).thenReturn(null);
+            when(rs.getString("pk_unit")).thenReturn("element");
+            return List.of(rm.mapRow(rs, 0));
+        });
+        when(jdbc.query(contains("select block_id from zones"), any(RowMapper.class), eq(ZONE), eq(FARM)))
+                .thenReturn(List.of(BLOCK));
+
+        FeedStatus status = svc.feedFromInventoryIssue(FARM, LEDGER, ITEM, ZONE, new BigDecimal("100"), DAY, USER);
+        assertEquals(FeedStatus.SKIPPED_INCOMPLETE_COMPOSITION, status);
+        verify(jdbc, never()).update(contains("insert into block_nutrient_entries"), any(Object[].class));
+        verify(recalc, never()).lateInput(any(), any(), any());
     }
 
     @Test
