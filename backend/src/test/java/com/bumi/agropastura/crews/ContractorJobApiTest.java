@@ -209,10 +209,8 @@ class ContractorJobApiTest {
                 .andExpect(status().isConflict());
 
         // 9. Append-only DB triggers block update/delete
-        assertThrows(DataAccessException.class, () ->
-                jdbc.update("update contractor_job_progress set note = 'tampered' where id = ?", progressId1));
-        assertThrows(DataAccessException.class, () ->
-                jdbc.update("delete from contractor_job_signoffs where job_id = ?", UUID.fromString(jobId)));
+        assertAppendOnly("update contractor_job_progress set note = 'tampered' where id = ?", progressId1);
+        assertAppendOnly("delete from contractor_job_signoffs where job_id = ?", UUID.fromString(jobId));
 
         // 10. Supervisor cannot see money fields
         mvc.perform(get("/api/v1/farms/" + farmId + "/crews/contractor-jobs")
@@ -221,5 +219,12 @@ class ContractorJobApiTest {
                 .andExpect(jsonPath("$[0].agreedAmountIdr").doesNotExist())
                 .andExpect(jsonPath("$[0].expenseId").doesNotExist());
     }
-}
 
+    /** Postgres aborts the transaction on a refused statement, so undo to a savepoint before going on. */
+    private void assertAppendOnly(String sql, Object id) {
+        jdbc.execute("savepoint refused");
+        DataAccessException refused = assertThrows(DataAccessException.class, () -> jdbc.update(sql, id));
+        jdbc.execute("rollback to savepoint refused");
+        assertTrue(refused.getMostSpecificCause().getMessage().contains("append-only"), refused.getMessage());
+    }
+}
