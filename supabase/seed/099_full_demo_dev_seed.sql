@@ -808,7 +808,7 @@ begin
     end if;
 end $$;
 
--- Procurement (135-137): one supplier, a part-delivered order, two purchase requests and two stock counts.
+-- Procurement (136-138): one supplier, a part-delivered order, two purchase requests and two stock counts.
 do $$
 declare
     v_org  uuid := 'a0000000-0000-0000-0000-000000000001';

@@ -1,5 +1,5 @@
 -- =====================================================================
--- 137_stock_counts.sql
+-- 138_stock_counts.sql
 -- Procurement slice C: physical stock counts. A count changes no stock
 -- until a supervisor posts it, and each correction is an adjustment row
 -- in the append-only ledger.
