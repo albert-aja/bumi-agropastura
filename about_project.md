@@ -1784,7 +1784,7 @@ Unless an item says otherwise, these defects were reproduced on a local system w
 
 #### Broken or misleading features
 
-- **D5 — Some lists stop at 100 or 200 rows without saying so (`P1`):** the server reports `X-Has-More: true`, but these lists read one page only. The animal list is capped at 200 (`LivestockService.java:82-85`), so later animals are missing on the phone (`api_client.dart:178`) and in the web herd, trip, vaccination, and device screens (`client.ts:665`). The compliance CSV exports only the 200 loaded rows (`CompliancePanel.tsx:226,243`), and the lot list stops at 100 (`LotsPanel.tsx:334`).
+- **D5 — Some web lists stop at 100 or 200 rows without saying so (`P1`):** the server reports `X-Has-More: true`, but these web lists read one page only (mobile work orders and animals follow `X-Has-More: true`). The animal list is capped at 200 (`LivestockService.java:82-85`), so later animals are missing in the web herd, trip, vaccination, and device screens (`client.ts:665`). The compliance CSV exports only the 200 loaded rows (`CompliancePanel.tsx:226,243`), and the lot list stops at 100 (`LotsPanel.tsx:334`).
 - **D6 — QR labels print as a blank page (`P1`):** the print rule at `style.css:163` hides every page in `.content` except the morning sheet, which includes `LabelsPanel.tsx:85` and the manure label in `ManurePanel.tsx:73`. The label case prints one empty page; the manure case follows from the same rule and was not printed. The morning sheet itself prints correctly.
 - **D7 — Morning round loses values and their source (`P1`):** after a partial save, `onChanged()` refreshes `zones`, and the effect at `DailyAndComparison.tsx:55-64` clears both the unsaved values and the error naming the failed zones, which stays visible for less than a second. The screen also accepts any number, for example a maximum temperature of 999 °C, without a question. The same screen saves every value as `manual` / `measured` (`:79-87`), including untouched values that came from the weather service.
 
@@ -1833,7 +1833,7 @@ The web forms were filled in and saved in a browser under `bumi_api`. Most of th
 
 The debug build was used on an Android 14 phone against a live server, in both languages and both themes. Signing in, the PIN, the tool screens, offline work orders, reports, and readings, and the automatic upload after reconnecting work, and offline entries keep their original time.
 
-- **Remaining polish:** *Edit & resend* for refused entries, extended crash-safe drafts on additional secondary forms, `PopScope` discard confirmations, and `retrieveLostData()` Android camera recovery remain tracked in [§4.2](#s-4-2).
+- **Remaining follow-up:** secondary screens outside `OpsScreen`/`CreateWorkOrderScreen` can still opt into `FormDraftStore` and `recoverLostCameraPhoto()` as needed (see [§4.2](#s-4-2)).
 
 #### Benchmark and offline map
 

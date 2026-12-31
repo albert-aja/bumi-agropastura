@@ -5528,4 +5528,41 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get apiErrInternal =>
       'Terjadi gangguan server. Disimpan di perangkat untuk dicoba ulang nanti.';
+
+  @override
+  String get unsavedTitle => 'Buang perubahan yang belum disimpan?';
+
+  @override
+  String get unsavedBody => 'Isian Anda belum disimpan.';
+
+  @override
+  String get unsavedStay => 'Lanjut mengisi';
+
+  @override
+  String get unsavedDiscard => 'Buang';
+
+  @override
+  String get opsPickZoneFirst => 'Pilih zona terlebih dahulu.';
+
+  @override
+  String get dbRecoveryTitle => 'Basis data lokal dipulihkan';
+
+  @override
+  String get dbRecoveryBody =>
+      'Salinan cadangan file lokal yang tidak terbaca telah disimpan di perangkat. Silakan masuk atau sinkronkan dan periksa data yang belum terkirim.';
+
+  @override
+  String get dbRecoveryDismiss => 'Tutup';
+
+  @override
+  String get syncEditResend => 'Ubah & kirim ulang';
+
+  @override
+  String get syncEditUnsupported =>
+      'Jenis entri ini tidak dapat diubah lewat formulir. Bandingkan atau buang.';
+
+  @override
+  String syncCacheFreshness(String when) {
+    return 'Cache tugas, stok, peralatan & peringatan: $when';
+  }
 }

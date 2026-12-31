@@ -86,22 +86,40 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
     return current is Map ? mergeReading(body, current) : body;
   }
 
-  /// Every work order. The server sends at most 200 a call, completed ones included.
-  Future<List<Map<String, Object?>>> workOrders(String farmId) async {
-    const page = 200;
-    // by id: a row added between two pages shifts one onto the next, and the
-    // cache refuses the same id twice
+  /// Fetches all pages from a paginated endpoint using `X-Has-More: true`,
+  /// bounded at [maxPages] (default 20 pages / 4,000 rows) and deduplicated by `id`.
+  Future<List<Map<String, Object?>>> _listAllPages(
+    String path, {
+    int pageSize = 200,
+    int maxPages = 20,
+  }) async {
     final all = <Object?, Map<String, Object?>>{};
     var offset = 0;
-    while (true) {
-      final batch = await _list('/farms/$farmId/work-orders?offset=$offset');
+    final sep = path.contains('?') ? '&' : '?';
+    for (var p = 0; p < maxPages; p++) {
+      final res = await _dio.get<Object?>('$path${sep}limit=$pageSize&offset=$offset');
+      final raw = res.data;
+      final batch = raw is List
+          ? [for (final row in raw) Map<String, Object?>.from(row as Map)]
+          : const <Map<String, Object?>>[];
       for (final row in batch) {
-        all[row['id']] = row;
+        final id = row['id'];
+        if (id != null) {
+          all[id] = row;
+        }
       }
-      if (batch.length < page) return all.values.toList();
+      final hasMoreHeader = res.headers.value('x-has-more')?.toLowerCase();
+      if (hasMoreHeader == 'false') break;
+      if (batch.isEmpty) break;
+      if (hasMoreHeader != 'true' && batch.length < pageSize) break;
       offset += batch.length;
     }
+    return all.values.toList();
   }
+
+  /// Every work order. Follows `X-Has-More: true` across pages past 200 rows.
+  Future<List<Map<String, Object?>>> workOrders(String farmId) =>
+      _listAllPages('/farms/$farmId/work-orders');
 
   Future<List<Map<String, Object?>>> deviceHealth(String farmId) =>
       _list('/farms/$farmId/devices/health');
@@ -175,8 +193,9 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
   Future<List<Map<String, Object?>>> animalGroups(String farmId) =>
       _list('/farms/$farmId/animal-groups');
 
+  /// Every animal on the farm. Follows `X-Has-More: true` across pages past 200 rows.
   Future<List<Map<String, Object?>>> animals(String farmId) =>
-      _list('/farms/$farmId/livestock/animals');
+      _listAllPages('/farms/$farmId/livestock/animals');
 
   Future<List<Map<String, Object?>>> manureLots(String farmId, {bool available = true}) =>
       _list('/farms/$farmId/manure/lots?available=$available');

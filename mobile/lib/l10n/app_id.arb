@@ -1830,5 +1830,17 @@
   "apiErrWithdrawalHold": "Masa henti obat sedang aktif.",
   "apiErrInvalidTransition": "Perubahan status ini tidak diizinkan sekarang.",
   "apiErrEquipmentRetired": "Peralatan ini sudah dipensiunkan.",
-  "apiErrInternal": "Terjadi gangguan server. Disimpan di perangkat untuk dicoba ulang nanti."
+  "apiErrInternal": "Terjadi gangguan server. Disimpan di perangkat untuk dicoba ulang nanti.",
+  "unsavedTitle": "Buang perubahan yang belum disimpan?",
+  "unsavedBody": "Isian Anda belum disimpan.",
+  "unsavedStay": "Lanjut mengisi",
+  "unsavedDiscard": "Buang",
+  "opsPickZoneFirst": "Pilih zona terlebih dahulu.",
+  "dbRecoveryTitle": "Basis data lokal dipulihkan",
+  "dbRecoveryBody": "Salinan cadangan file lokal yang tidak terbaca telah disimpan di perangkat. Silakan masuk atau sinkronkan dan periksa data yang belum terkirim.",
+  "dbRecoveryDismiss": "Tutup",
+  "syncEditResend": "Ubah & kirim ulang",
+  "syncEditUnsupported": "Jenis entri ini tidak dapat diubah lewat formulir. Bandingkan atau buang.",
+  "syncCacheFreshness": "Cache tugas, stok, peralatan & peringatan: {when}",
+  "@syncCacheFreshness": {"placeholders": {"when": {"type": "String"}}}
 }

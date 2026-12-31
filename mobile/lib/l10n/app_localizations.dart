@@ -9958,6 +9958,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Server error occurred. Kept on device to retry later.'**
   String get apiErrInternal;
+
+  /// No description provided for @unsavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard unsaved changes?'**
+  String get unsavedTitle;
+
+  /// No description provided for @unsavedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your half-typed entry has not been saved yet.'**
+  String get unsavedBody;
+
+  /// No description provided for @unsavedStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get unsavedStay;
+
+  /// No description provided for @unsavedDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get unsavedDiscard;
+
+  /// No description provided for @opsPickZoneFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a zone first.'**
+  String get opsPickZoneFirst;
+
+  /// No description provided for @dbRecoveryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Local database recovered'**
+  String get dbRecoveryTitle;
+
+  /// No description provided for @dbRecoveryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A backup copy of the unreadable local file was kept on this device. Please sign in or sync and check any recent unsent work.'**
+  String get dbRecoveryBody;
+
+  /// No description provided for @dbRecoveryDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get dbRecoveryDismiss;
+
+  /// No description provided for @syncEditResend.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit & resend'**
+  String get syncEditResend;
+
+  /// No description provided for @syncEditUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This entry type cannot be edited in a form. Compare or discard it.'**
+  String get syncEditUnsupported;
+
+  /// No description provided for @syncCacheFreshness.
+  ///
+  /// In en, this message translates to:
+  /// **'Cached tasks, stock, equipment & alerts: {when}'**
+  String syncCacheFreshness(String when);
 }
 
 class _AppLocalizationsDelegate
