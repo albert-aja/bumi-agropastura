@@ -237,7 +237,7 @@ class LivestockApiTest {
 
     @Test
     void retriedRequestIsAppliedOnce() throws Exception {
-        jdbc.update("update farms set allow_porcine = true where id = ?::uuid", FARM);
+        jdbc.update("update farms set halal_designated = false, allow_porcine = true where id = ?::uuid", FARM);
         String a = group("pig", 0);
         String body = "{'groupId':'" + a + "','eventType':'purchase','heads':3,'eventDate':'" + TODAY + "'}";
         String key = UUID.randomUUID().toString();

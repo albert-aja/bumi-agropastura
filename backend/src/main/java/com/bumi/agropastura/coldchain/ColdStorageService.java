@@ -438,8 +438,8 @@ public class ColdStorageService implements ModuleRunner {
                     num(p.get("rh_min_pct")));
         }, Date.valueOf(date), farmId, coldRoomId, Date.valueOf(date));
 
-        Double designMin = spec != null && spec.designTempC() != null ? spec.designTempC().doubleValue() - 2.0 : 0.0;
-        Double designMax = spec != null && spec.designTempC() != null ? spec.designTempC().doubleValue() + 2.0 : 4.0;
+        Double designMin = spec != null && spec.designTempC() != null ? spec.designTempC().doubleValue() - 2.0 : null;
+        Double designMax = spec != null && spec.designTempC() != null ? spec.designTempC().doubleValue() + 2.0 : null;
         Double designRhMin = spec != null && spec.designRhPct() != null ? spec.designRhPct().doubleValue() - 5.0 : null;
 
         return new StorageInput(date, designMin, designMax, designRhMin,

@@ -116,8 +116,8 @@ public class ColdStorageModule extends TelemetryModule {
     }
 
     public static StorageOutput compute(StorageInput in) {
-        double tempMin = effectiveTempMin(in);
-        double tempMax = effectiveTempMax(in);
+        Double tempMin = effectiveTempMin(in);
+        Double tempMax = effectiveTempMax(in);
         Double rhMin = effectiveRhMin(in);
         double deltaH = in.deltaHKjMol() > 0 ? in.deltaHKjMol() : DEFAULT_DELTA_H_KJ_MOL;
         double doorLimit = in.doorOpenSpikeMin() > 0 ? in.doorOpenSpikeMin() : 30.0;
@@ -138,7 +138,8 @@ public class ColdStorageModule extends TelemetryModule {
                     temps.add(r.tempC());
                     obsMin = Math.min(obsMin, r.tempC());
                     obsMax = Math.max(obsMax, r.tempC());
-                    boolean outOfBand = r.tempC() < tempMin || r.tempC() > tempMax;
+                    boolean outOfBand = (tempMin != null && r.tempC() < tempMin)
+                            || (tempMax != null && r.tempC() > tempMax);
                     if (outOfBand) {
                         if (inDefrost(r.time(), in.defrostWindows())) {
                             defrostExcursions++;
@@ -193,13 +194,15 @@ public class ColdStorageModule extends TelemetryModule {
         BigDecimal tMinObs = temps.isEmpty() ? null : bd(obsMin, 2);
         BigDecimal tMaxObs = temps.isEmpty() ? null : bd(obsMax, 2);
         boolean incomplete = temps.isEmpty();
-        List<String> missing = incomplete ? List.of("hourly_temp_c") : List.of();
+        List<String> missing = new ArrayList<>();
+        if (incomplete) missing.add("hourly_temp_c");
+        if (tempMin == null && tempMax == null) missing.add("target_temp_band");
 
         return new StorageOutput(
                 mkt, tMinObs, tMaxObs, rhMean, bd(doorMinTotal, 1),
                 defrostExcursions, nonDefrostExcursions,
                 totalShrink, List.copyOf(postings),
-                List.copyOf(flags), missing, incomplete);
+                List.copyOf(flags), List.copyOf(missing), incomplete);
     }
 
     private static boolean inDefrost(LocalTime t, List<DefrostWindow> windows) {
@@ -210,21 +213,21 @@ public class ColdStorageModule extends TelemetryModule {
         return false;
     }
 
-    private static double effectiveTempMin(StorageInput in) {
-        double band = in.designTempMinC() != null ? in.designTempMinC() : 0.0;
+    private static Double effectiveTempMin(StorageInput in) {
+        Double band = in.designTempMinC();
         if (in.activeLots() != null) {
             for (ActiveLot l : in.activeLots()) {
-                if (l.tempMinC() != null) band = Math.max(band, l.tempMinC());
+                if (l.tempMinC() != null) band = band == null ? l.tempMinC() : Math.max(band, l.tempMinC());
             }
         }
         return band;
     }
 
-    private static double effectiveTempMax(StorageInput in) {
-        double band = in.designTempMaxC() != null ? in.designTempMaxC() : 4.0;
+    private static Double effectiveTempMax(StorageInput in) {
+        Double band = in.designTempMaxC();
         if (in.activeLots() != null) {
             for (ActiveLot l : in.activeLots()) {
-                if (l.tempMaxC() != null) band = Math.min(band, l.tempMaxC());
+                if (l.tempMaxC() != null) band = band == null ? l.tempMaxC() : Math.min(band, l.tempMaxC());
             }
         }
         return band;
