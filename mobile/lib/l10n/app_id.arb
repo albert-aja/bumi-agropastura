@@ -1870,5 +1870,10 @@
   "opsOptSexMale": "Jantan",
   "opsReiWarningTitle": "Peringatan masuk kembali (REI)",
   "opsReiWarningBody": "Tunda masuk area hingga {when}"
-  ,"@opsReiWarningBody": {"placeholders": {"when": {"type": "String"}}}
+  ,"@opsReiWarningBody": {"placeholders": {"when": {"type": "String"}}},
+  "careCueTodayTitle": "Pengingat perawatan",
+  "careCueShowAll": "Tampilkan semua",
+  "careCueAsOf": "Per {time}",
+  "@careCueAsOf": {"placeholders": {"time": {"type": "String"}}},
+  "careCuePlaceholder": "Belum dikonfirmasi oleh ahli"
 }

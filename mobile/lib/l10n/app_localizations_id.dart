@@ -5648,4 +5648,18 @@ class AppLocalizationsId extends AppLocalizations {
   String opsReiWarningBody(String when) {
     return 'Tunda masuk area hingga $when';
   }
+
+  @override
+  String get careCueTodayTitle => 'Pengingat perawatan';
+
+  @override
+  String get careCueShowAll => 'Tampilkan semua';
+
+  @override
+  String careCueAsOf(String time) {
+    return 'Per $time';
+  }
+
+  @override
+  String get careCuePlaceholder => 'Belum dikonfirmasi oleh ahli';
 }

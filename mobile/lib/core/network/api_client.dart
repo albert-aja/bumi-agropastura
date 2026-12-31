@@ -530,6 +530,12 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
     return Map<String, Object?>.from(res.data! as Map);
   }
 
+  /// Care reminders of one farm (see `pullCareCues`).
+  Future<Map<String, Object?>> careCues(String farmId) async {
+    final res = await _dio.get<Object?>('/farms/$farmId/care-cues');
+    return Map<String, Object?>.from(res.data! as Map);
+  }
+
   Future<List<Map<String, Object?>>> waterUnits(String farmId) async {
     final res = await _dio.get<List<dynamic>>(
       '/farms/$farmId/aquaculture/water-units',

@@ -10186,6 +10186,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep workers out until {when}'**
   String opsReiWarningBody(String when);
+
+  /// No description provided for @careCueTodayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Care reminders'**
+  String get careCueTodayTitle;
+
+  /// No description provided for @careCueShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get careCueShowAll;
+
+  /// No description provided for @careCueAsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'As of {time}'**
+  String careCueAsOf(String time);
+
+  /// No description provided for @careCuePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet confirmed by an expert'**
+  String get careCuePlaceholder;
 }
 
 class _AppLocalizationsDelegate

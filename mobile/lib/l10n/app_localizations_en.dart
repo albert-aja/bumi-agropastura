@@ -5614,4 +5614,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String opsReiWarningBody(String when) {
     return 'Keep workers out until $when';
   }
+
+  @override
+  String get careCueTodayTitle => 'Care reminders';
+
+  @override
+  String get careCueShowAll => 'Show all';
+
+  @override
+  String careCueAsOf(String time) {
+    return 'As of $time';
+  }
+
+  @override
+  String get careCuePlaceholder => 'Not yet confirmed by an expert';
 }

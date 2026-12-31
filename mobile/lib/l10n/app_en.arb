@@ -2022,5 +2022,10 @@
   "opsOptSexMale": "Male",
   "opsReiWarningTitle": "Re-entry warning (REI)",
   "opsReiWarningBody": "Keep workers out until {when}"
-  ,"@opsReiWarningBody": {"placeholders": {"when": {"type": "String"}}}
+  ,"@opsReiWarningBody": {"placeholders": {"when": {"type": "String"}}},
+  "careCueTodayTitle": "Care reminders",
+  "careCueShowAll": "Show all",
+  "careCueAsOf": "As of {time}",
+  "@careCueAsOf": {"placeholders": {"time": {"type": "String"}}},
+  "careCuePlaceholder": "Not yet confirmed by an expert"
 }

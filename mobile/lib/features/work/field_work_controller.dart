@@ -18,6 +18,7 @@ import '../../core/sync/sync_steps.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../home/today_logic.dart';
 import '../ops/ops_forms.dart';
+import '../care/care_cue.dart';
 import 'phone_cache.dart';
 import 'work_models.dart';
 import '../../core/network/fire_models.dart';
@@ -108,6 +109,9 @@ class FieldWorkState {
     this.waterAdvice = const [],
     this.herdFed = const [],
     this.careCases = const [],
+    this.careCues = const [],
+    this.careCuesAt,
+    this.recentSprayHours,
     this.pendingPlans,
     this.feedShortfalls,
     this.handovers,
@@ -127,6 +131,15 @@ class FieldWorkState {
 
   /// Active/recovering sick animal care plans cached for offline Home & Passport access.
   final List<Map<String, Object?>> careCases;
+
+  /// Care reminders of the next two weeks; see [activeCues] for those that apply now.
+  final List<CareCue> careCues;
+
+  /// When the server computed [careCues].
+  final DateTime? careCuesAt;
+
+  /// How long a spray with no recorded re-entry time counts as recent; null when not set.
+  final int? recentSprayHours;
 
   /// This person's mutations the server accepted in the last two days.
   final List<SyncRecord> sent;
@@ -298,6 +311,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     final waterAdvice = await db.readDocs(farm.id, 'water_advice');
     final herdFed = await db.readDocs(farm.id, 'herd_fed');
     final careCases = await db.readDocs(farm.id, 'care_case');
+    final care = await readCareCues(db, farm.id);
     final briefingMeta = await db.readDocs(farm.id, 'briefing_cache');
     final hasBriefingPlans = briefingMeta.any((d) => d['id'] == 'plans');
     final hasBriefingFeed = briefingMeta.any((d) => d['id'] == 'feed_shortfalls');
@@ -340,6 +354,9 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       waterAdvice: waterAdvice,
       herdFed: herdFed,
       careCases: careCases,
+      careCues: care.cues,
+      careCuesAt: care.asOf,
+      recentSprayHours: care.recentSprayHours,
       pendingPlans: pendingPlans,
       feedShortfalls: feedShortfalls,
       handovers: handovers,
@@ -443,6 +460,8 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
           await pullPhoneCache(api: api, db: db, farmId: farm.id, syncedAt: _now());
         }
       }),
+      // every module's reminders, already limited by the server to this person's scope
+      SyncStep('care_cues', () => pullCareCues(api: api, db: db, farmId: farm.id)),
       SyncStep('palm', () async {
         if (farm.hasScope('crop') && farm.isModuleEnabled('crop_plantation')) {
           await db.cacheDocs(

@@ -7,6 +7,8 @@ import '../../core/theme/app_colors.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_card.dart';
 import '../../widgets/ui/bumi_status_badge.dart';
+import '../care/care_cue.dart';
+import '../care/care_cue_banner.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../work/field_work_controller.dart';
 
@@ -106,12 +108,13 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
               'workOrderStatus': c['workOrderStatus'],
             })
         .toList();
-    if (hit == null && cachedCare.isEmpty) return null;
+    final cue = work.careCues.where((c) => c.subjectId == widget.assetId).firstOrNull;
+    if (hit == null && cachedCare.isEmpty && cue == null) return null;
     return {
       'assetType': norm,
       'assetId': widget.assetId,
       'code': hit?['code'] ?? hit?['tag'],
-      'name': hit?['name'] ?? hit?['tag'],
+      'name': hit?['name'] ?? hit?['tag'] ?? cue?.subjectLabel,
       'status': 'active',
       'activeProfileName': hit?['species'] ?? hit?['cropCode'],
       'isPlaceholder': false,
@@ -192,6 +195,9 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
     final assetType = (data['assetType'] as String?) ?? widget.assetType;
     final profileName = data['activeProfileName'] as String?;
 
+    final work = ref.watch(fieldWorkProvider);
+    final cues = activeCues(work.careCues, DateTime.now(), subjectId: widget.assetId);
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -215,6 +221,10 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
         ],
         if (careCases.isNotEmpty) ...[
           _ActiveCareBanner(careCases: careCases),
+          const SizedBox(height: 12),
+        ],
+        if (cues.isNotEmpty) ...[
+          CareCueBanner(cues: cues, asOf: work.careCuesAt),
           const SizedBox(height: 12),
         ],
         // 1. Header & hold status
