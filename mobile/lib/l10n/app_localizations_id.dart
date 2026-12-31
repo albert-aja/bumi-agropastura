@@ -995,7 +995,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get loginHeadline =>
-      'Rencanakan kebun. Catat di lapangan. Lacak setiap batch.';
+      'Rencanakan kebun.\nCatat di lapangan.\nLacak setiap batch.';
 
   @override
   String get navMap => 'Peta';

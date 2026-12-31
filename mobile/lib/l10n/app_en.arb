@@ -457,7 +457,7 @@
   "stockUnconfirmed": "No answer from the server. Check the stock balance before entering this again, then discard it.",
   "menuTooltip": "Menu",
   "seeAll": "See all",
-  "loginHeadline": "Plan the estate. Record the field. Trace every batch.",
+  "loginHeadline": "Plan the estate.\nRecord the field.\nTrace every batch.",
   "navMap": "Map",
   "navProfile": "Profile",
   "syncSyncedJustNow": "Synced just now",

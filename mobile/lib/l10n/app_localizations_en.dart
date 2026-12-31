@@ -989,7 +989,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loginHeadline =>
-      'Plan the estate. Record the field. Trace every batch.';
+      'Plan the estate.\nRecord the field.\nTrace every batch.';
 
   @override
   String get navMap => 'Map';
