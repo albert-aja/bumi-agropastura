@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:dio/dio.dart';
 
 import '../db/local_database.dart';
+import 'sync_engine.dart';
 
 class UploadState {
   const UploadState({
@@ -47,16 +48,10 @@ class AttachmentUploader {
     // A photo of a report or patrol stop that has not reached the server yet has nothing to attach to.
     // photos are read first: a photo in this list was queued after its stop record, so the record is seen
     final pending = await _db.pendingAttachments(userId: userId);
-    final unsentReports = {
-      for (final r in await _db.unsyncedRecords(userId: userId))
-        if (r.recordType == 'field_report') r.payload['group'],
-      // stops share their patrol's group, so a stop is matched by its own id
-      for (final r in await _db.unsyncedRecords(userId: userId))
-        if (r.recordType == 'fire_stop' || r.recordType == 'mill_ticket') r.localId,
-    };
+    final waitingFor = unsentPhotoSubjects(await _db.unsyncedRecords(userId: userId));
     for (final a in pending) {
       if (stillCurrent?.call() == false) return;
-      if (a.status == 'rejected' || unsentReports.contains(a.subjectId)) continue;
+      if (a.status == 'rejected' || waitingFor.contains(a.subjectId)) continue;
       final file = File(a.filePath);
       if (!file.existsSync()) {
         await _db.markAttachment(a.id, 'rejected', error: 'file missing on device');

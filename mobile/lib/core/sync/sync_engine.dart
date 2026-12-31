@@ -60,6 +60,30 @@ String? syncGroupOf(SyncRecord record) => record.payload['group'] as String?;
 /// Whether a refused record holds back the rest of its group.
 bool holdsOnRefusal(SyncRecord record) => record.payload['holdOnRefusal'] != false;
 
+/// What a waiting photo cannot upload before: the group of an unsent report, or the own id of an
+/// unsent patrol stop or mill ticket (stops share their patrol's group).
+Set<String> unsentPhotoSubjects(List<SyncRecord> unsynced) => {
+  for (final r in unsynced)
+    if (r.recordType == 'field_report')
+      ?syncGroupOf(r)
+    else if (r.recordType == 'fire_stop' || r.recordType == 'mill_ticket')
+      r.localId,
+};
+
+/// Whether a sync could send anything now or later without a person acting: a refused record, what
+/// it holds back and refused photos never can. [unsynced] is oldest first.
+bool hasSendableWork(List<SyncRecord> unsynced, List<PendingAttachment> photos) {
+  final blocked = <String>{};
+  for (final r in unsynced) {
+    final group = syncGroupOf(r);
+    if (group != null && blocked.contains(group)) continue;
+    if (r.syncStatus != 'conflict') return true;
+    if (group != null && holdsOnRefusal(r)) blocked.add(group);
+  }
+  final waitingFor = unsentPhotoSubjects(unsynced);
+  return photos.any((p) => p.status == 'pending' && !waitingFor.contains(p.subjectId));
+}
+
 /// Result returned by a transport sending one queued mutation.
 class MutationOutcome {
   const MutationOutcome.success({this.serverId})

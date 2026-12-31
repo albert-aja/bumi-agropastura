@@ -176,4 +176,51 @@ void main() {
     expect(second.retried, 0);
     expect(transport.seenKeys, ['idem-s409', 'idem-s422']);
   });
+
+  group('hasSendableWork', () {
+    final t0 = DateTime.utc(2026, 4, 1, 7);
+    SyncRecord row(String id, String status, {String? group, bool? holds, String type = 'field_reading'}) => SyncRecord(
+      localId: id,
+      tenantId: 'o',
+      farmId: 'f',
+      recordType: type,
+      payload: {'group': ?group, 'holdOnRefusal': ?holds},
+      createdAt: t0,
+      updatedAt: t0,
+      syncStatus: status,
+      idempotencyKey: id,
+    );
+    PendingAttachment photo(String subject, {String status = 'pending'}) => PendingAttachment(
+      id: 'p',
+      farmId: 'f',
+      subjectType: 'field_report',
+      subjectId: subject,
+      filePath: '/tmp/p',
+      mimeType: 'image/jpeg',
+      byteSize: 1,
+      sha256: 'x',
+      createdAt: t0,
+      status: status,
+    );
+
+    final cases = <String, (List<SyncRecord>, List<PendingAttachment>, bool)>{
+      'empty queue': ([], [], false),
+      'one pending': ([row('1', 'pending')], [], true),
+      'one waiting for its retry': ([row('1', 'failed')], [], true),
+      'one refused': ([row('1', 'conflict')], [], false),
+      'behind a refused record of its group': (
+        [row('1', 'conflict', group: 'g'), row('2', 'pending', group: 'g')], [], false),
+      'refused record does not hold its group': (
+        [row('1', 'conflict', group: 'g', holds: false), row('2', 'pending', group: 'g')], [], true),
+      'another group goes on': (
+        [row('1', 'conflict', group: 'g'), row('2', 'pending', group: 'h')], [], true),
+      'photo alone': ([], [photo('r')], true),
+      'refused photo': ([], [photo('r', status: 'rejected')], false),
+      'photo of a refused report': (
+        [row('1', 'conflict', group: 'r', type: 'field_report')], [photo('r')], false),
+    };
+    for (final MapEntry(key: name, value: (records, photos, expected)) in cases.entries) {
+      test(name, () => expect(hasSendableWork(records, photos), expected));
+    }
+  });
 }

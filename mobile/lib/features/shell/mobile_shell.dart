@@ -12,6 +12,7 @@ import '../../core/widgets/floating_nav_bar.dart';
 import '../../core/widgets/sync_status_pill.dart';
 import '../../l10n/app_localizations.dart';
 import '../farm_context/farm_context_provider.dart';
+import '../../core/sync/sync_engine.dart';
 import '../../core/sync/sync_schedule.dart';
 import '../work/field_work_controller.dart';
 import '../work/sync_sheet.dart';
@@ -80,7 +81,11 @@ class _MobileShellState extends ConsumerState<MobileShell> {
   StreamSubscription<List<ConnectivityResult>>? _network;
   late final SyncSchedule _schedule = SyncSchedule(
     sync: () => ref.read(fieldWorkProvider.notifier).sync(),
-    waiting: () => ref.read(sessionControllerProvider).queuedCount > 0,
+    // only work a sync could send: a refused record must not sync every two minutes
+    waiting: () {
+      final work = ref.read(fieldWorkProvider);
+      return hasSendableWork(work.records, work.attachments);
+    },
   );
 
   @override
