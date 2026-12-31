@@ -1,4 +1,4 @@
--- 130_ration_stage_factors.sql
+-- 137_ration_stage_factors.sql
 -- fauna.ration@3: the @2 settings plus two optional feed factors for late-pregnant and lactating dams.
 -- Both ship switched off (null): a manager may already have raised the ration for these animals.
 insert into calc_config_versions (module, version, module_version, effective_from, organization_id, config, notes)

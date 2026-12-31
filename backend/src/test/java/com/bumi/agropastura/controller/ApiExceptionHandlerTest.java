@@ -2,6 +2,20 @@ package com.bumi.agropastura.controller;
 
 import com.bumi.agropastura.service.ConflictException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import com.bumi.agropastura.ops.RequestIdFilter;
+import com.bumi.agropastura.storage.AttachmentStorageException;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.bind.annotation.GetMapping;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -11,6 +25,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@ExtendWith(OutputCaptureExtension.class)
 class ApiExceptionHandlerTest {
 
     private final ApiExceptionHandler handler = new ApiExceptionHandler();
@@ -68,5 +83,52 @@ class ApiExceptionHandlerTest {
         assertEquals("INTERNAL_ERROR", boom.getProperties().get("code"));
         assertFalse(boom.getDetail().contains("secret SQL password"));
     }
-}
 
+    // not @RestController: ContractTest scans the package for those and would take this for a real route
+    @org.springframework.stereotype.Controller
+    @org.springframework.web.bind.annotation.ResponseBody
+    static class Failing {
+        @GetMapping("/missing")
+        void missing() {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "no such thing");
+        }
+    }
+
+    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new Failing())
+            .setControllerAdvice(new ApiExceptionHandler(), new RequestIdAdvice())
+            .addFilters(new RequestIdFilter())
+            .build();
+
+    @Test
+    void errorBodyCarriesTheRequestIdOfTheHeader() throws Exception {
+        MvcResult result = mvc.perform(get("/missing")).andExpect(status().isNotFound()).andReturn();
+        String id = result.getResponse().getHeader("X-Request-Id");
+        assertNotNull(id);
+        assertTrue(result.getResponse().getContentAsString().contains("\"requestId\":\"" + id + "\""));
+    }
+
+    @Test
+    void wrongMethodIs405NotAnInternalError(CapturedOutput output) throws Exception {
+        mvc.perform(post("/missing"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.code").value("HTTP_405"));
+        assertFalse(output.getAll().contains("Unhandled exception"));
+    }
+
+    @Test
+    void serverSideFailuresAreLogged(CapturedOutput output) {
+        handler.storageFailure(new AttachmentStorageException(HttpStatus.BAD_GATEWAY, "STORAGE_DOWN", "storage-marker"));
+        assertTrue(output.getAll().contains("storage-marker"));
+        handler.responseStatus(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "unavailable-marker"));
+        assertTrue(output.getAll().contains("unavailable-marker"));
+        handler.integrity(new DataIntegrityViolationException("constraint-marker"));
+        assertTrue(output.getAll().contains("constraint-marker"));
+    }
+
+    @Test
+    void clientErrorsAreNotLogged(CapturedOutput output) {
+        handler.responseStatus(new ResponseStatusException(HttpStatus.NOT_FOUND, "quiet-marker"));
+        handler.storageFailure(new AttachmentStorageException(HttpStatus.BAD_REQUEST, "BAD", "quiet-storage"));
+        assertFalse(output.getAll().contains("quiet-"));
+    }
+}

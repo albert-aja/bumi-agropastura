@@ -50,6 +50,10 @@ describe('PlantationView', () => {
       expect(rHtml).toContain('RP-1')
       expect(rHtml).toContain(locale === 'id' ? 'Belum lengkap' : 'Incomplete')
       expect(rHtml).not.toMatch(/plant\.(incomplete|planStatus\.)/)
+
+      const rEditHtml = renderToStaticMarkup(<PlantationView locale={locale} subTab="replanting" summary={summary} stands={stands} batches={batches} plans={plans} canViewCost onEditPlan={() => {}} />)
+      expect(rEditHtml).toContain(locale === 'id' ? 'Ubah' : 'Edit')
+      expect(rEditHtml).not.toMatch(/plant\.(editPlan|actions)/)
     }
   })
 })

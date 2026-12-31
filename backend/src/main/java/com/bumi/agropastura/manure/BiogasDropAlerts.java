@@ -1,5 +1,6 @@
 package com.bumi.agropastura.manure;
 
+import com.bumi.agropastura.ops.WorkerRun;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.bumi.agropastura.engine.AlertDraft;
 import com.bumi.agropastura.engine.alert.AlertLifecycle;
@@ -76,6 +77,7 @@ public class BiogasDropAlerts {
             try {
                 if (modules.isEnabled(t.organizationId(), "livestock")) check(t.farmId(), t.digesterId());
             } catch (RuntimeException e) {
+                WorkerRun.failed(e);
                 log.warn("biogas output check failed for digester {}", t.digesterId(), e);
             }
         }

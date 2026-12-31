@@ -1,5 +1,6 @@
 package com.bumi.agropastura.company;
 
+import com.bumi.agropastura.ops.WorkerRun;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -21,7 +22,8 @@ public class OrgDigestScheduler {
                 log.info("Executed {} due org digest schedule(s)", count);
             }
         } catch (Exception ex) {
-            log.warn("Org digest scheduler run failed: {}", ex.getMessage());
+            WorkerRun.failed(ex);
+            log.warn("Org digest scheduler run failed", ex);
         }
     }
 }

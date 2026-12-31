@@ -8,7 +8,9 @@ import '../../core/widgets/buttons.dart';
 import '../../core/widgets/states.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_card.dart';
+import '../../widgets/ui/unsaved_changes_guard.dart';
 import '../work/field_work_controller.dart';
+import '../work/form_draft.dart';
 import 'harvest_forms.dart';
 
 class MillTicketScreen extends ConsumerStatefulWidget {
@@ -18,7 +20,8 @@ class MillTicketScreen extends ConsumerStatefulWidget {
   ConsumerState<MillTicketScreen> createState() => _MillTicketScreenState();
 }
 
-class _MillTicketScreenState extends ConsumerState<MillTicketScreen> {
+class _MillTicketScreenState extends ConsumerState<MillTicketScreen>
+    with FormDraftMixin<MillTicketScreen> {
   String? _loadId;
   String? _millId;
   final _ticketNo = TextEditingController();
@@ -34,6 +37,67 @@ class _MillTicketScreenState extends ConsumerState<MillTicketScreen> {
   CapturedPhoto? _photo;
   bool _busy = false;
   static const _uuid = Uuid();
+
+  /// When a restored ticket was typed: it was weighed then, not when it is saved.
+  DateTime? _restoredAt;
+
+  @override
+  String? get draftName => 'millTicket';
+
+  Map<String, TextEditingController> get _textInputs => {
+    'ticketNo': _ticketNo,
+    'gross': _gross,
+    'tare': _tare,
+    'deduction': _deduction,
+  };
+
+  DateTime get _weighedAt => _restoredAt ?? DateTime.now();
+
+  static Map<String, String> _typed(Map<String, TextEditingController> inputs) => {
+    for (final e in inputs.entries)
+      if (e.value.text.isNotEmpty) e.key: e.value.text,
+  };
+
+  static void _fill(Map<String, TextEditingController> inputs, Object? values) {
+    for (final e in inputs.entries) {
+      e.value.text = values is Map ? values[e.key] as String? ?? '' : '';
+    }
+  }
+
+  @override
+  Map<String, Object?> draftData() {
+    final gradeKg = _typed(_gradeKg), gradePct = _typed(_gradePct);
+    final data = <String, Object?>{
+      ..._typed(_textInputs),
+      'loadId': ?_loadId,
+      'millId': ?_millId,
+      if (gradeKg.isNotEmpty) 'gradeKg': gradeKg,
+      if (gradePct.isNotEmpty) 'gradePct': gradePct,
+      if (_photo case final photo?) 'photo': encodePhoto(photo),
+    };
+    if (data.isEmpty) return data;
+    return {...data, 'at': _weighedAt.toUtc().toIso8601String()};
+  }
+
+  @override
+  void applyDraft(Map<String, Object?> data) {
+    _loadId = data['loadId'] as String?;
+    _millId = data['millId'] as String?;
+    _fill(_textInputs, data);
+    _fill(_gradeKg, data['gradeKg']);
+    _fill(_gradePct, data['gradePct']);
+    _photo = decodePhoto(data['photo']);
+    _restoredAt = DateTime.tryParse(data['at'] as String? ?? '');
+  }
+
+  @override
+  void resetForm() => applyDraft(const {});
+
+  @override
+  void forgetRestored() => _restoredAt = null;
+
+  @override
+  void applyRecoveredPhoto(CapturedPhoto photo) => _photo = photo;
 
   @override
   void dispose() {
@@ -65,24 +129,29 @@ class _MillTicketScreenState extends ConsumerState<MillTicketScreen> {
     return g != null && t != null && g <= t;
   }
 
-  Map<String, Object?>? _build() => buildMillTicket(
+  Map<String, Object?>? _build() {
+    final work = ref.read(fieldWorkProvider);
+    // A restored load or mill may be gone by now: never send what the lists do not show.
+    final loadOffered = openLoads(work.openLoads, work.records).any((l) => l.id == _loadId);
+    final millOffered = work.mills.any((m) => m['id'] == _millId);
+    return buildMillTicket(
     id: _uuid.v4(),
-    loadId: _loadId,
-    millId: _millId,
+    loadId: loadOffered ? _loadId : null,
+    millId: millOffered ? _millId : null,
     ticketNo: _ticketNo.text,
     gross: _gross.text,
     tare: _tare.text,
     deduction: _deduction.text,
-    weighedAt: DateTime.now(),
+    weighedAt: _weighedAt,
     grading: {
       for (final r in gradingReasons)
         r: (kg: _gradeKg[r]!.text, percent: _gradePct[r]!.text),
     },
-  );
+    );
+  }
 
   Future<void> _capturePhoto() async {
-    final capture = ref.read(photoCaptureProvider);
-    final shot = await capture();
+    final shot = await captureDraftPhoto();
     if (shot != null && mounted) {
       setState(() => _photo = shot);
     }
@@ -98,6 +167,7 @@ class _MillTicketScreenState extends ConsumerState<MillTicketScreen> {
     final controller = ref.read(fieldWorkProvider.notifier);
     try {
       await controller.submitMillTicket(body, _photo);
+      await finishDraft();
       messenger.showSnackBar(SnackBar(content: Text(l10n.opsSaved)));
       navigator.pop();
       controller.sync();
@@ -119,11 +189,15 @@ class _MillTicketScreenState extends ConsumerState<MillTicketScreen> {
     final mills = work.mills;
     final canSave = !_busy && _build() != null;
 
-    return Scaffold(
+    return UnsavedChangesGuard(
+      isDirty: !_busy && draftData().isNotEmpty,
+      onDiscard: finishDraft,
+      child: Scaffold(
       appBar: AppBar(title: Text(l10n.harvestMillTicket)),
       body: ListView(
         padding: const EdgeInsets.all(AppSpace.screen),
         children: [
+          if (draftRestored) DraftBanner(onClear: clearDraft),
           if (mills.isEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: AppSpace.gap),
@@ -146,6 +220,7 @@ class _MillTicketScreenState extends ConsumerState<MillTicketScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 DropdownButtonFormField<String>(
+                  key: ValueKey('load#$draftGeneration'),
                   initialValue: loads.any((l) => l.id == _loadId) ? _loadId : null,
                   isExpanded: true,
                   decoration: InputDecoration(labelText: l10n.harvestTruckLoad),
@@ -160,6 +235,7 @@ class _MillTicketScreenState extends ConsumerState<MillTicketScreen> {
                 ),
                 const SizedBox(height: AppSpace.gap),
                 DropdownButtonFormField<String>(
+                  key: ValueKey('mill#$draftGeneration'),
                   initialValue: mills.any((m) => m['id'] == _millId) ? _millId : null,
                   isExpanded: true,
                   decoration: InputDecoration(labelText: l10n.harvestMill),
@@ -252,6 +328,7 @@ class _MillTicketScreenState extends ConsumerState<MillTicketScreen> {
           label: l10n.opsSave,
           onPressed: canSave ? _save : null,
         ),
+      ),
       ),
     );
   }

@@ -13,7 +13,7 @@ import type {
 } from '../types/api'
 import type { BiogasRate, BiogasValuation, ManureSpread, BiogasSummary, Digester, GasLog, ManureLot, CropObservation, CropStageTimeline, FertAvailability, FertBatch, HarvestReport, IrrigationEvent, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, IrrigationPlanRejectRequest, IrrigationPlanReplaceRequest, NutrientCredit, ZoneAttribute, BlockBalance, BlockHold, FertPolicyOverview, NutrientEntry, PlanCoverage } from '../types/api'
 import type {
-  InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, MrpForecast, TransferSummary, AuditEvidencePack, PestScoutingRecord, VetVisit, NurseryBatch, PlantationStand, PlantationSummary, ReplantingPlan, HarvestPlan, ProductionCurve, TargetWeightPlan, PaddockRest,
+  InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, MrpForecast, TransferSummary, AuditEvidencePack, PestScoutingRecord, VetFollowUp, VetVisit, NurseryBatch, PlantationStand, PlantationSummary, ReplantingPlan, HarvestPlan, ProductionCurve, TargetWeightPlan, PaddockRest,
   Alert,
   AuditLogPage,
   ComplianceConflictsResponse,
@@ -75,6 +75,15 @@ import type {
   SetupProgress,
   WaterLineRequest,
   WaterNetwork,
+  WaterNetworkEdge,
+  WaterNetworkNode,
+  WaterNetworkValidation,
+  WaterNetworkZoneLink,
+  WaterDeleteResult,
+  WaterEdgeWriteRequest,
+  WaterNodeWriteRequest,
+  WaterSourceWriteRequest,
+  WaterZoneLinkWriteRequest,
   ZoneCreateRequest,
   TripHistory,
   TruckLoad,
@@ -119,7 +128,7 @@ const BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '/api/v
 export const API_BASE = BASE
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string, public code?: string) {
+  constructor(public status: number, message: string, public code?: string, public requestId?: string) {
     super(message)
   }
 }
@@ -138,8 +147,10 @@ export async function toApiError(res: Response): Promise<ApiError> {
   const statusText = (res.statusText ?? '').trim()
   let serverDetail = ''
   let code: string | undefined
+  let requestId: string | undefined
   try {
     const body = await res.json()
+    requestId = typeof body?.requestId === 'string' && body.requestId ? body.requestId : undefined
     const rawDetail = typeof body?.detail === 'string' ? body.detail.trim() : ''
     const rawMessage = typeof body?.message === 'string' ? body.message.trim() : ''
     serverDetail = rawDetail || rawMessage
@@ -169,7 +180,11 @@ export async function toApiError(res: Response): Promise<ApiError> {
   } else {
     msg = t(locale, 'apiError.unknown' as Parameters<typeof t>[1])
   }
-  return new ApiError(res.status, msg, code)
+  // only a server fault needs a reference; a 4xx message already says what to fix
+  if (res.status >= 500 && requestId) {
+    msg = `${msg} ${t(locale, 'apiError.reference', { id: requestId })}`
+  }
+  return new ApiError(res.status, msg, code, requestId)
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -643,6 +658,9 @@ export const api = {
     const suffix = q.toString() ? `?${q}` : ''
     return request<VetVisit[]>(`/farms/${farmId}/health/vet-visits${suffix}`)
   },
+  vetFollowUps: (farmId: string) => request<VetFollowUp[]>(`/farms/${farmId}/health/vet-follow-ups`),
+  closeVetFollowUp: (farmId: string, visitId: string, body: unknown, key: string) =>
+    post<unknown>(`/farms/${farmId}/health/vet-follow-ups/${visitId}/complete`, body, { 'Idempotency-Key': key }),
   recordVetVisit: (farmId: string, body: unknown, key: string) =>
     post<VetVisit>(`/farms/${farmId}/health/vet-visits`, body, { 'Idempotency-Key': key }),
   healthAuditPack: (farmId: string, from: string, to: string) =>
@@ -1220,6 +1238,36 @@ export const api = {
   createCropBatch: (farmId: string, body: CropBatchRequest, key: string) =>
     post<{ id: string }>(`/farms/${farmId}/crop-batches`, body, { 'Idempotency-Key': key }),
   waterNetwork: (farmId: string) => request<WaterNetwork>(`/farms/${farmId}/water-network`),
+  validateWaterNetwork: (farmId: string) =>
+    request<WaterNetworkValidation>(`/farms/${farmId}/water-network/validate`),
+  createWaterNetworkSource: (farmId: string, body: WaterSourceWriteRequest, key?: string) =>
+    post<WaterSource>(`/farms/${farmId}/water-network/sources`, body, key ? { 'Idempotency-Key': key } : undefined),
+  updateWaterNetworkSource: (farmId: string, sourceId: string, body: WaterSourceWriteRequest, key?: string) =>
+    request<WaterSource>(`/farms/${farmId}/water-network/sources/${sourceId}`, {
+      method: 'PUT', body: JSON.stringify(body), headers: key ? { 'Idempotency-Key': key } : undefined,
+    }),
+  deleteWaterNetworkSource: (farmId: string, sourceId: string, retire = false) =>
+    request<WaterDeleteResult>(`/farms/${farmId}/water-network/sources/${sourceId}?retire=${retire}`, { method: 'DELETE' }),
+  createWaterNetworkNode: (farmId: string, body: WaterNodeWriteRequest, key?: string) =>
+    post<WaterNetworkNode>(`/farms/${farmId}/water-network/nodes`, body, key ? { 'Idempotency-Key': key } : undefined),
+  updateWaterNetworkNode: (farmId: string, nodeId: string, body: WaterNodeWriteRequest, key?: string) =>
+    request<WaterNetworkNode>(`/farms/${farmId}/water-network/nodes/${nodeId}`, {
+      method: 'PUT', body: JSON.stringify(body), headers: key ? { 'Idempotency-Key': key } : undefined,
+    }),
+  deleteWaterNetworkNode: (farmId: string, nodeId: string, retire = false) =>
+    request<WaterDeleteResult>(`/farms/${farmId}/water-network/nodes/${nodeId}?retire=${retire}`, { method: 'DELETE' }),
+  createWaterNetworkEdge: (farmId: string, body: WaterEdgeWriteRequest, key?: string) =>
+    post<WaterNetworkEdge>(`/farms/${farmId}/water-network/edges`, body, key ? { 'Idempotency-Key': key } : undefined),
+  updateWaterNetworkEdge: (farmId: string, edgeId: string, body: WaterEdgeWriteRequest, key?: string) =>
+    request<WaterNetworkEdge>(`/farms/${farmId}/water-network/edges/${edgeId}`, {
+      method: 'PUT', body: JSON.stringify(body), headers: key ? { 'Idempotency-Key': key } : undefined,
+    }),
+  deleteWaterNetworkEdge: (farmId: string, edgeId: string, retire = false) =>
+    request<WaterDeleteResult>(`/farms/${farmId}/water-network/edges/${edgeId}?retire=${retire}`, { method: 'DELETE' }),
+  upsertWaterNetworkZoneLink: (farmId: string, body: WaterZoneLinkWriteRequest, key?: string) =>
+    post<WaterNetworkZoneLink>(`/farms/${farmId}/water-network/zone-links`, body, key ? { 'Idempotency-Key': key } : undefined),
+  deleteWaterNetworkZoneLink: (farmId: string, linkId: string) =>
+    request<WaterDeleteResult>(`/farms/${farmId}/water-network/zone-links/${linkId}`, { method: 'DELETE' }),
   createWaterLine: (farmId: string, body: WaterLineRequest, key: string) =>
     post<{ id: string }>(`/farms/${farmId}/water-lines`, body, { 'Idempotency-Key': key }),
 
@@ -1462,6 +1510,55 @@ export const api = {
     request<ExportBatchItem[]>(`/farms/${farmId}/commerce/export-batches/${batchId}/rows`),
   createCommerceExportBatch: (farmId: string, body: unknown, key: string) =>
     post<ExportBatch>(`/farms/${farmId}/commerce/export-batches`, body, { 'Idempotency-Key': key }),
+
+  // Kemitraan (inti-plasma & titip ternak / gaduhan) — management records only, zero payment execution
+  commercePartnershipSummary: (farmId: string) =>
+    request<import('../types/api').PartnershipSummary>(`/farms/${farmId}/commerce/partnerships/summary`),
+  commercePartnershipAssets: (farmId: string) =>
+    request<import('../types/api').PartnerAssetOption[]>(`/farms/${farmId}/commerce/partnerships/assets`),
+  updateCommerceAssetOwnership: (
+    farmId: string,
+    assetType: 'block' | 'herd' | 'pond',
+    assetId: string,
+    body: { ownershipMode: import('../types/api').OwnershipMode; partnerId: string | null },
+  ) =>
+    request<import('../types/api').PartnerAssetOption>(
+      `/farms/${farmId}/commerce/partnerships/assets/${assetType}/${assetId}/ownership`,
+      { method: 'PATCH', body: JSON.stringify(body) },
+    ),
+  commercePartnerships: (farmId: string) =>
+    request<import('../types/api').Partnership[]>(`/farms/${farmId}/commerce/partnerships`),
+  createCommercePartnership: (farmId: string, body: unknown, key: string) =>
+    post<import('../types/api').Partnership>(`/farms/${farmId}/commerce/partnerships`, body, { 'Idempotency-Key': key }),
+  updateCommercePartnershipStatus: (farmId: string, partnershipId: string, status: string) =>
+    request<import('../types/api').Partnership>(
+      `/farms/${farmId}/commerce/partnerships/${partnershipId}/status`,
+      { method: 'PATCH', body: JSON.stringify({ status }) },
+    ),
+  commercePartnershipAdvances: (farmId: string, partnershipId: string) =>
+    request<import('../types/api').PartnershipAdvance[]>(`/farms/${farmId}/commerce/partnerships/${partnershipId}/advances`),
+  recordCommercePartnershipAdvance: (farmId: string, partnershipId: string, body: unknown, key: string) =>
+    post<import('../types/api').PartnershipAdvance>(
+      `/farms/${farmId}/commerce/partnerships/${partnershipId}/advances`,
+      body,
+      { 'Idempotency-Key': key },
+    ),
+  commercePartnershipReturns: (farmId: string, partnershipId: string) =>
+    request<import('../types/api').PartnershipReturn[]>(`/farms/${farmId}/commerce/partnerships/${partnershipId}/returns`),
+  recordCommercePartnershipReturn: (farmId: string, partnershipId: string, body: unknown, key: string) =>
+    post<import('../types/api').PartnershipReturn>(
+      `/farms/${farmId}/commerce/partnerships/${partnershipId}/returns`,
+      body,
+      { 'Idempotency-Key': key },
+    ),
+  commercePartnershipSettlements: (farmId: string, partnershipId: string) =>
+    request<import('../types/api').PartnershipSettlement[]>(`/farms/${farmId}/commerce/partnerships/${partnershipId}/settlements`),
+  createCommercePartnershipSettlement: (farmId: string, partnershipId: string, body: unknown, key: string) =>
+    post<import('../types/api').PartnershipSettlement>(
+      `/farms/${farmId}/commerce/partnerships/${partnershipId}/settlements`,
+      body,
+      { 'Idempotency-Key': key },
+    ),
 
   // H6 Slices 17-20: Whole company analytics (read-only & stateless what-if)
   companySeasonComparison: (farmId: string, aFrom: string, aTo: string, bFrom: string, bTo: string) =>

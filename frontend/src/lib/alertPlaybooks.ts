@@ -120,6 +120,26 @@ export const ALERT_PLAYBOOKS: Readonly<Record<string, AlertPlaybook>> = {
       id: ['Timbang karung yang sudah dibuka, jangan dihitung penuh.', null, null],
     },
   },
+  VET_FOLLOW_UP_DUE: {
+    alertCode: 'VET_FOLLOW_UP_DUE',
+    title: { en: 'Vet follow-up due', id: 'Tindak lanjut dokter hewan jatuh tempo' },
+    steps: {
+      en: [
+        "Read the advice recorded at the last visit.",
+        'Contact the veterinarian and agree on a date.',
+        'Record the new visit, or mark the follow-up as done.',
+      ],
+      id: [
+        'Baca saran yang dicatat pada kunjungan terakhir.',
+        'Hubungi dokter hewan dan sepakati tanggalnya.',
+        'Catat kunjungan baru, atau tandai tindak lanjut selesai.',
+      ],
+    },
+    watchOut: {
+      en: [null, null, null],
+      id: [null, null, null],
+    },
+  },
   VACCINATION_DUE: {
     alertCode: 'VACCINATION_DUE',
     title: { en: 'Vaccination due soon', id: 'Jadwal vaksinasi segera tiba' },

@@ -63,6 +63,26 @@ public final class HealthDtos {
             UUID correctsId,
             Boolean voided) {}
 
+    public record VetFollowUpDto(
+            UUID visitId,
+            UUID groupId,
+            String groupCode,
+            UUID animalId,
+            String animalTag,
+            LocalDate visitDate,
+            LocalDate followUpDate,
+            /** Negative before the due date. */
+            int daysOverdue,
+            String vetName,
+            String reason,
+            String advisoryNote) {}
+
+    public record VetFollowUpCloseRequest(
+            @NotNull UUID id,
+            @NotBlank @Size(max = 500) String note) {}
+
+    public record VetFollowUpClosureDto(UUID id, UUID visitId, String note, OffsetDateTime createdAt) {}
+
     public record VetVisitDto(
             UUID id,
             UUID groupId,

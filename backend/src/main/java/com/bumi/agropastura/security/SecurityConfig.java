@@ -105,7 +105,7 @@ public class SecurityConfig {
         c.setAllowedOrigins(p.allowedOrigins() == null ? List.of() : p.allowedOrigins());
         c.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         c.setAllowedHeaders(List.of("Authorization", "Content-Type", "Idempotency-Key", "X-Client-Platform"));
-        c.setExposedHeaders(List.of("Retry-After"));
+        c.setExposedHeaders(List.of("Retry-After", com.bumi.agropastura.ops.RequestIdFilter.HEADER));
         UrlBasedCorsConfigurationSource s = new UrlBasedCorsConfigurationSource();
         s.registerCorsConfiguration("/api/**", c);
         return s;

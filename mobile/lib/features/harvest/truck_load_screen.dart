@@ -9,7 +9,9 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_card.dart';
 import '../care/care_cue.dart';
 import '../ops/ops_forms.dart' show zonesOfBlock;
+import '../../widgets/ui/unsaved_changes_guard.dart';
 import '../work/field_work_controller.dart';
+import '../work/form_draft.dart';
 import 'harvest_forms.dart';
 
 class TruckLoadScreen extends ConsumerStatefulWidget {
@@ -19,12 +21,56 @@ class TruckLoadScreen extends ConsumerStatefulWidget {
   ConsumerState<TruckLoadScreen> createState() => _TruckLoadScreenState();
 }
 
-class _TruckLoadScreenState extends ConsumerState<TruckLoadScreen> {
+class _TruckLoadScreenState extends ConsumerState<TruckLoadScreen>
+    with FormDraftMixin<TruckLoadScreen> {
   final _plate = TextEditingController();
   final _driver = TextEditingController();
   final Map<String, TextEditingController> _zoneControllers = {};
   bool _busy = false;
   static const _uuid = Uuid();
+
+  /// When a restored load was typed: it was loaded then, not when it is saved.
+  DateTime? _restoredAt;
+
+  DateTime get _loadedAt => _restoredAt ?? DateTime.now();
+
+  @override
+  String? get draftName => 'truckLoad';
+
+  @override
+  Map<String, Object?> draftData() {
+    final zones = {
+      for (final e in _zoneControllers.entries)
+        if (e.value.text.isNotEmpty) e.key: e.value.text,
+    };
+    final data = <String, Object?>{
+      if (_plate.text.isNotEmpty) 'plate': _plate.text,
+      if (_driver.text.isNotEmpty) 'driver': _driver.text,
+      if (zones.isNotEmpty) 'zones': zones,
+    };
+    if (data.isEmpty) return data;
+    return {...data, 'at': _loadedAt.toUtc().toIso8601String()};
+  }
+
+  @override
+  void applyDraft(Map<String, Object?> data) {
+    _plate.text = data['plate'] as String? ?? '';
+    _driver.text = data['driver'] as String? ?? '';
+    for (final c in _zoneControllers.values) {
+      c.clear();
+    }
+    final zones = data['zones'] as Map? ?? const {};
+    for (final e in zones.entries) {
+      _ctrlFor(e.key as String).text = e.value as String;
+    }
+    _restoredAt = DateTime.tryParse(data['at'] as String? ?? '');
+  }
+
+  @override
+  void resetForm() => applyDraft(const {});
+
+  @override
+  void forgetRestored() => _restoredAt = null;
 
   @override
   void dispose() {
@@ -83,15 +129,21 @@ class _TruckLoadScreenState extends ConsumerState<TruckLoadScreen> {
     return const [];
   }
 
-  Map<String, Object?>? _build() => buildTruckLoad(
-    id: _uuid.v4(),
-    plate: _plate.text,
-    driver: _driver.text,
-    lines: {
-      for (final e in _zoneControllers.entries) e.key: e.value.text,
-    },
-    loadedAt: DateTime.now(),
-  );
+  Map<String, Object?>? _build() {
+    // A restored zone may be gone by now: never send what the form does not show.
+    // Filtered here, not on restore, as the zones may load after the draft.
+    final offered = {for (final z in ref.read(fieldWorkProvider).zones) z['id']};
+    return buildTruckLoad(
+      id: _uuid.v4(),
+      plate: _plate.text,
+      driver: _driver.text,
+      lines: {
+        for (final e in _zoneControllers.entries)
+          if (offered.contains(e.key)) e.key: e.value.text,
+      },
+      loadedAt: _loadedAt,
+    );
+  }
 
   Future<void> _save() async {
     final body = _build();
@@ -101,10 +153,18 @@ class _TruckLoadScreenState extends ConsumerState<TruckLoadScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final controller = ref.read(fieldWorkProvider.notifier);
-    await controller.submitTruckLoad(body);
-    messenger.showSnackBar(SnackBar(content: Text(l10n.opsSaved)));
-    navigator.pop();
-    controller.sync();
+    try {
+      await controller.submitTruckLoad(body);
+      await finishDraft();
+      messenger.showSnackBar(SnackBar(content: Text(l10n.opsSaved)));
+      navigator.pop();
+      controller.sync();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _busy = false);
+        messenger.showSnackBar(SnackBar(content: Text(l10n.localSaveFailed)));
+      }
+    }
   }
 
   @override
@@ -113,11 +173,15 @@ class _TruckLoadScreenState extends ConsumerState<TruckLoadScreen> {
     final work = ref.watch(fieldWorkProvider);
     final canSave = !_busy && _build() != null;
 
-    return Scaffold(
+    return UnsavedChangesGuard(
+      isDirty: !_busy && draftData().isNotEmpty,
+      onDiscard: finishDraft,
+      child: Scaffold(
       appBar: AppBar(title: Text(l10n.harvestTruckLoad)),
       body: ListView(
         padding: const EdgeInsets.all(AppSpace.screen),
         children: [
+          if (draftRestored) DraftBanner(onClear: clearDraft),
           BumiCard(
             padding: const EdgeInsets.all(14),
             child: Column(
@@ -170,6 +234,7 @@ class _TruckLoadScreenState extends ConsumerState<TruckLoadScreen> {
           label: l10n.opsSave,
           onPressed: canSave ? _save : null,
         ),
+      ),
       ),
     );
   }

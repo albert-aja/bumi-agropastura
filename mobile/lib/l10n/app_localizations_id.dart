@@ -1798,6 +1798,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get alertTitleVaccinationDue => 'Vaksinasi jatuh tempo';
 
   @override
+  String get alertTitleVetFollowUpDue =>
+      'Tindak lanjut dokter hewan jatuh tempo';
+
+  @override
   String get alertTitleWaterloggingRisk => 'Risiko Genangan';
 
   @override
@@ -2012,6 +2016,20 @@ class AppLocalizationsId extends AppLocalizations {
     String partlyDone,
   ) {
     return 'Vaksinasi $disease di $groupName: $overdue terlambat, $dueSoon jatuh tempo dalam 14 hari, $partlyDone belum selesai.';
+  }
+
+  @override
+  String alertMsgVetFollowUpDue(
+    String target,
+    String followUpDate,
+    String reason,
+  ) {
+    return 'Tindak lanjut untuk $target jatuh tempo pada $followUpDate: $reason.';
+  }
+
+  @override
+  String alertMsgVetFollowUpDueNoTarget(String followUpDate, String reason) {
+    return 'Tindak lanjut dokter hewan jatuh tempo pada $followUpDate: $reason.';
   }
 
   @override
@@ -4803,6 +4821,66 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get briefingSeverityInfo => 'Info';
+
+  @override
+  String briefingPlanLine(
+    String zone,
+    String date,
+    String depth,
+    String status,
+  ) {
+    return '$zone: $date, $depth, $status';
+  }
+
+  @override
+  String get briefingPlanStatusSuggested => 'Disarankan';
+
+  @override
+  String get briefingPlanStatusPending => 'Menunggu persetujuan';
+
+  @override
+  String briefingFeedLine(String name, String requested, String issued) {
+    return '$name: diminta $requested, dikeluarkan $issued';
+  }
+
+  @override
+  String get briefingShiftMorning => 'Pagi';
+
+  @override
+  String get briefingShiftAfternoon => 'Sore';
+
+  @override
+  String get briefingShiftNight => 'Malam';
+
+  @override
+  String get briefingShiftDaily => 'Harian';
+
+  @override
+  String get briefingDomainAll => 'Semua bidang';
+
+  @override
+  String get briefingDomainCrop => 'Tanaman';
+
+  @override
+  String get briefingDomainLivestock => 'Peternakan';
+
+  @override
+  String get briefingDomainAquaculture => 'Akuakultur';
+
+  @override
+  String get briefingDomainWater => 'Air';
+
+  @override
+  String get briefingDomainInventory => 'Inventaris';
+
+  @override
+  String get briefingDomainEquipment => 'Peralatan';
+
+  @override
+  String get briefingDomainFieldOps => 'Operasi lapangan';
+
+  @override
+  String get briefingUnnamed => 'Tanpa nama';
 
   @override
   String get loginMethodEmail => 'Email';

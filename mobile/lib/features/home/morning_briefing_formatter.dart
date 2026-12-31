@@ -48,10 +48,9 @@ class BriefingInput {
   final List<Map<String, Object?>>? missingReadingZones;
   final List<Map<String, Object?>>? missingFeedingHerds;
 
-  // Not downloaded to the phone yet: preformatted lines when they are.
-  final List<String>? pendingPlans;
-  final List<String>? feedShortfalls;
-  final List<String>? handovers;
+  final List<Map<String, Object?>>? pendingPlans;
+  final List<Map<String, Object?>>? feedShortfalls;
+  final List<Map<String, Object?>>? handovers;
 }
 
 /// What the phone has cached for [farm]. Before the first full download
@@ -73,6 +72,12 @@ BriefingInput briefingInput({
 
   final waterZones = section(crop, farm.hasScope('crop') && farm.hasScope('water'), () => work.zones);
   final entries = [...work.records, ...work.sent];
+  final needLivestock = livestock;
+  final needAqua = farm.isModuleEnabled('aquaculture');
+  final feedAllowed = farm.isSupervisorOrAbove &&
+      (!needLivestock || farm.hasScope('livestock')) &&
+      (!needAqua || farm.hasScope('aquaculture'));
+
   return BriefingInput(
     farmName: farm.name,
     date: today,
@@ -104,26 +109,11 @@ BriefingInput briefingInput({
     ),
     pendingPlans: !crop
         ? const []
-        : (synced && farm.hasScope('water') && work.pendingPlans != null
-            ? [
-                for (final p in work.pendingPlans!)
-                  '${p['zoneCode'] ?? p['zoneName'] ?? p['zoneId'] ?? '—'} · ${p['planDate'] ?? '—'} (${p['plannedDepthMm'] ?? '—'} mm)',
-              ]
-            : null),
-    feedShortfalls: !(livestock || farm.isModuleEnabled('aquaculture'))
+        : (synced && farm.hasScope('water') ? work.pendingPlans : null),
+    feedShortfalls: !(needLivestock || needAqua)
         ? const []
-        : (synced && work.feedShortfalls != null
-            ? [
-                for (final s in work.feedShortfalls!)
-                  '${s['label'] ?? '—'}${s['stockStatus'] != null ? ' (${s['stockStatus']})' : ''}',
-              ]
-            : null),
-    handovers: synced && farm.hasScope('field_ops') && work.handovers != null
-        ? [
-            for (final h in work.handovers!)
-              '${h['shiftLabel'] ?? h['domain'] ?? '—'}: ${h['note'] ?? '—'}',
-          ]
-        : null,
+        : (synced && feedAllowed ? work.feedShortfalls : null),
+    handovers: synced ? work.handovers : null,
   );
 }
 
@@ -253,7 +243,46 @@ String formatMorningBriefing(AppLocalizations l10n, BriefingInput input) {
               mm(advice[z['id']]?['moistureMm']),
             ),
         ]);
-  section(l10n.briefingPlansHeading, input.pendingPlans);
+  String planStatusLabel(Object? raw) => switch (raw?.toString()) {
+        'suggested' => l10n.briefingPlanStatusSuggested,
+        'pending_approval' => l10n.briefingPlanStatusPending,
+        final s? when s.isNotEmpty => formatEnumLabel(l10n, s),
+        _ => '—',
+      };
+
+  String shiftLabel(Object? raw) => switch (raw?.toString()) {
+        'morning' => l10n.briefingShiftMorning,
+        'afternoon' => l10n.briefingShiftAfternoon,
+        'night' => l10n.briefingShiftNight,
+        'daily' => l10n.briefingShiftDaily,
+        final s? when s.isNotEmpty => formatEnumLabel(l10n, s),
+        _ => '—',
+      };
+
+  String domainLabel(Object? raw) => switch (raw?.toString()) {
+        'all' => l10n.briefingDomainAll,
+        'crop' => l10n.briefingDomainCrop,
+        'livestock' => l10n.briefingDomainLivestock,
+        'aquaculture' => l10n.briefingDomainAquaculture,
+        'water' => l10n.briefingDomainWater,
+        'inventory' => l10n.briefingDomainInventory,
+        'equipment' => l10n.briefingDomainEquipment,
+        'field_ops' => l10n.briefingDomainFieldOps,
+        final s? when s.isNotEmpty => formatEnumLabel(l10n, s),
+        _ => '—',
+      };
+
+  section(l10n.briefingPlansHeading, input.pendingPlans == null
+      ? null
+      : [
+          for (final p in input.pendingPlans!)
+            l10n.briefingPlanLine(
+              codes[p['zoneId']] ?? '${p['zoneCode'] ?? p['zoneName'] ?? '—'}',
+              date('${p['planDate'] ?? ''}'),
+              mm(p['plannedDepthMm']),
+              planStatusLabel(p['status']),
+            ),
+        ]);
   section(l10n.briefingOverdueHeading, overdue == null
       ? null
       : [
@@ -264,8 +293,42 @@ String formatMorningBriefing(AppLocalizations l10n, BriefingInput input) {
               o.priority,
             ),
         ]);
-  section(l10n.briefingFeedHeading, input.feedShortfalls);
-  section(l10n.briefingHandoverHeading, input.handovers);
+  section(l10n.briefingFeedHeading, input.feedShortfalls == null
+      ? null
+      : [
+          for (final f in input.feedShortfalls!)
+            l10n.briefingFeedLine(
+              () {
+                final name = '${f['name'] ?? ''}'.trim();
+                final code = '${f['code'] ?? ''}'.trim();
+                if (name.isNotEmpty && code.isNotEmpty && name != code) return '$name ($code)';
+                if (code.isNotEmpty) return code;
+                if (name.isNotEmpty) return name;
+                return '—';
+              }(),
+              f['requestedKg'] is num ? '${num_(f['requestedKg'] as num)} kg' : '—',
+              f['issuedKg'] is num ? '${num_(f['issuedKg'] as num)} kg' : '—',
+            ),
+        ]);
+  section(l10n.briefingHandoverHeading, input.handovers == null
+      ? null
+      : [
+          for (final h in input.handovers!) ...[
+            [
+              shiftLabel(h['shiftLabel']),
+              domainLabel(h['domain']),
+              () {
+                final who = '${h['recordedByName'] ?? ''}'.trim();
+                return who.isEmpty ? l10n.briefingUnnamed : who;
+              }(),
+              () {
+                final created = '${h['createdAt'] ?? ''}';
+                return created.length >= 10 ? date(created.substring(0, 10)) : '—';
+              }(),
+            ].join(', '),
+            '${h['note'] ?? '—'}',
+          ],
+        ]);
   section(l10n.briefingMissingHeading, missing);
 
   lines.addAll(['', '_${l10n.briefingFooter}_']);

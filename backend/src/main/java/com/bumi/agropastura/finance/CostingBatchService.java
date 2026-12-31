@@ -52,9 +52,20 @@ public class CostingBatchService implements ModuleRunner {
     }
 
     @Override
+    public boolean supports(String moduleKey, String subjectType) {
+        return CostingBatchModule.KEY.equals(moduleKey) && subjectType != null && VALID_SUBJECTS.contains(subjectType);
+    }
+
+    @Override
     public ModuleRunRecorder.Outcome run(String key, UUID farmId, UUID subjectId, LocalDate date,
                                          String idempotencyKey, UUID requestedBy) {
         return runForSubject(farmId, "batch", subjectId, null, date, null, null, idempotencyKey, requestedBy);
+    }
+
+    @Override
+    public ModuleRunRecorder.Outcome run(String key, UUID farmId, String subjectType, UUID subjectId,
+                                         LocalDate date, String idempotencyKey, UUID requestedBy) {
+        return runForSubject(farmId, subjectType, subjectId, null, date, null, null, idempotencyKey, requestedBy);
     }
 
     public CostingBatchAnalysisDto analyze(UUID farmId, String subjectType, UUID subjectId,

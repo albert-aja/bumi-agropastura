@@ -1,5 +1,6 @@
 package com.bumi.agropastura.livestock.vaccine;
 
+import com.bumi.agropastura.ops.WorkerRun;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.bumi.agropastura.engine.AlertDraft;
 import com.bumi.agropastura.engine.alert.AlertLifecycle;
@@ -81,6 +82,7 @@ public class VaccinationAlerts {
                     tx.executeWithoutResult(s -> check(t.farmId()));
                 }
             } catch (RuntimeException e) {
+                WorkerRun.failed(e);
                 log.warn("vaccination check failed for farm {}", t.farmId(), e);
             }
         }

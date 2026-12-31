@@ -7,7 +7,7 @@
 | Part | Scope | Key Sections |
 |---|---|---|
 | [**1. System Overview, Architecture, Formulas & Schema**](#s-1) | Product purpose, invariants, stack, module/scope matrix, biological catalog, verified math, and migrations | [Roles](#s-1-1) · [Invariants](#s-1-2) · [Architecture](#s-1-3) · [Modules & Scopes](#s-1-4) · [Biological Catalog](#s-1-5) · [Formula Reference](#s-1-6) · [Migrations & Seeds](#s-1-7) |
-| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.56`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
+| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.59`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
 | [**3. Open Risks & Known Gaps**](#s-3) | Current scientific sign-offs, operational readiness items, server/UI gaps, open defects, and unverified hardware | [Agronomic Sign-Offs](#s-3-1) · [Operational Readiness](#s-3-2) · [Server/UI Gaps](#s-3-3) · [Known Open Issues](#s-3-4) · [Live Hardware & Services](#s-3-5) |
 | [**4. Todo List & Future Ideas**](#s-4) | Strictly unfinished engineering work, pre-pilot checklists, and unscheduled product ideas (`💡`) | [Pre-Pilot & Sign-Off](#s-4-1) · [Active Engineering Backlog](#s-4-2) · [Future Ideas (`💡`)](#s-4-3) |
 
@@ -18,9 +18,9 @@
 
 | Backend & Engine | Web Application | Mobile Application | Data & IoT Catalog |
 |---|---|---|---|
-| **555** API endpoints across **66** REST controllers (+ **2** exception advice handlers) | **34** registered views across **6** navigation groups (`menuRegistry.ts`) | **34** feature screens & **32** offline-queued mutation types | **247** PostgreSQL + PostGIS tables (+ **24** views) |
-| **29** calculation module descriptors (**26** keys; `water_balance` `@1` & `@2`, `fauna.ration` `@1`–`@3`) | **4,852** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,722** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **128** SQL migration files (`001`–`054`, `056`–`123`, `125`–`130`; `055` and `124` unused) + **16** dev-only seed files |
-| **22** `@Scheduled` background workers | Light & dark design-token theme (`theme/colors.ts`), lazy-loaded views | Offline SQLCipher DB, Shift PIN + biometric unlock, offline Field Coach & 10-drill hub | **19** sensor & GPS tracker types; **93** seeded global crop, soil, medium, species, aqua, product, crop-protection & bioconversion profiles |
+| **581** API endpoints across **68** REST controllers (+ **3** exception advice handlers) | **34** registered views across **6** navigation groups (`menuRegistry.ts`) | **34** feature screens & **32** offline-queued mutation types | **254** PostgreSQL + PostGIS tables (+ **23** views) |
+| **29** calculation module descriptors (**26** keys; `water_balance` `@1` & `@2`, `fauna.ration` `@1`–`@3`) | **5,091** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,745** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **133** SQL migration files (`001`–`054`, `056`–`127`, `131`–`137`; `055` unused) + **16** dev-only seed files |
+| **23** `@Scheduled` background workers | Light & dark design-token theme (`theme/colors.ts`), lazy-loaded views | Offline SQLCipher DB, Shift PIN + biometric unlock, offline Field Coach & 10-drill hub | **19** sensor & GPS tracker types; **93** seeded global crop, soil, medium, species, aqua, product, crop-protection & bioconversion profiles |
 
 ---
 
@@ -129,7 +129,7 @@ bumi-agropastura/
 ├── frontend/                 # React + TypeScript web app (components/ui/, theme/colors.ts, i18n/{en,id}.ts, lib/menuRegistry.ts)
 ├── mobile/                   # Flutter Android/iOS app (lib/core/, lib/features/, lib/widgets/ui/, lib/l10n/app_{en,id}.arb)
 ├── supabase/
-│   ├── migrations/           # 127 ordered SQL migrations (001_v1_schema.sql .. 129_pregnancy_checks.sql)
+│   ├── migrations/           # 133 ordered SQL migrations (001_v1_schema.sql .. 137_ration_stage_factors.sql)
 │   └── seed/                 # 16 repeatable LOCAL DEV / DEMO seeds (never apply to production)
 ├── docs/
 │   ├── api/openapi.json      # Generated OpenAPI 3.0 contract verified by OpenApiTest & ContractTest
@@ -160,7 +160,7 @@ Access to domain capabilities requires **both** an enabled organization module s
 | `field_ops` | Enabled (`true`) | **Active gate** | `FieldOpsController` (work orders/reports), `CrewController`, `EquipmentController`, `FireController` | `Fire`, `Work`, `Reports` |
 | `inventory` | Enabled (`true`) | **Active gate** | `InventoryController`, `FertilizerController`, `TransferController`, feeding/stock links | `Fertilizer`, `Inventory` |
 | `post_production` | **Opt-in (`false`)** | **Active gate** | `PostProductionController` (bulk storage, grading, processing runs, CoA, recall, handoffs) | `PostProd` |
-| `commerce_b2b` | **Opt-in (`false`)** | **Active gate** | `CommerceController` (counterparties, contracts, quotes, orders, weighbridge, invoices, CSV exports), commercial fertilizer sales | `Commerce` |
+| `commerce_b2b` | **Opt-in (`false`)** | **Active gate** | `CommerceController` (counterparties, contracts, quotes, orders, weighbridge, invoices, CSV exports), `PartnershipController` (kemitraan: *inti–plasma* & *titip ternak / gaduhan* agreements, input advances, returns, management settlements), commercial fertilizer sales | `Commerce` |
 | `ag_business` | Enabled (`true`) | **Active gate** | `FinanceController` (budgets, expenses, margin, `costing.batch@1`), `CompanyAnalyticsController`, `RoleDashboardService` | `Finance`, `Company` |
 | `water_iot` | Enabled (`true`) | **Active gate** | `DeviceController`, `SensorController`, `PositionController`, `PlaceController` (`tanks`, `cold-rooms`, `pumps`) | `Sensors`, `Devices`, device-health polling & quick search |
 | `health_biosecurity` | Enabled (`true`) | **Active gate** | `HealthController` (`scouting`, `vet-visits`, `audit-pack`), `CoreOpsController` quarantine endpoints (`GET`/`POST .../quarantine`, `POST .../quarantine/release`) | Pest scouting tab (`Crops`), vet visits tab (`Livestock`) |
@@ -429,7 +429,7 @@ $$
 
 ### 1.7 Database Schema, Migrations & Seed Reference
 
-All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`127` SQL files numbered `001`–`054`, `056`–`123` and `125`–`130`; `055` and `124` are unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
+All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`133` SQL files numbered `001`–`054`, `056`–`127` and `131`–`137`; `055` is unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
 
 | Migration | File | What it adds or changes |
 |---|---|---|
@@ -555,12 +555,17 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `121` | `121_security_hardening_rls.sql` | Enables `security_invoker = true` on `current_block_palm_counts`, replaces blanket `true` policies from `082_api_role.sql` on `user_profiles`, `push_tokens`, `run_input_refs`, and `lvs_vaccination_animals` with explicit user-/parent-scoped policies, and updates `apply_api_policies()` to fail closed (`false`) instead of generating blanket `true` policies on tables without `farm_id`/`organization_id`. |
 | `122` | `122_work_order_checklist_farm_idx.sql` | Adds composite index `ix_work_order_checklist_items_farm_order (farm_id, work_order_id, position)` so page-scoped work-order checklist fetches avoid full-table scans. |
 | `123` | `123_specialist_roles_and_expiry.sql` | Extends `farm_memberships.role` and `org_member_invites.farm_role` CHECK constraints to allow parallel specialist roles (`vet`, `agronomist`, `role_rank = 0`), adds optional `farm_memberships.expires_at`, enforces expiry in `auth_farm_role_rank`/`auth_has_farm_scope`, adds `auth_is_farm_specialist`/`auth_has_farm_role_or_specialist` RLS helpers, configures explicit vet/agronomist RLS policies, and re-runs `apply_api_policies()`. |
-| `125` | `125_care_cues.sql` | Seeds the global `PLACEHOLDER` row of `care.cues@1` in `calc_config_versions` (care reminder windows and thresholds). No new tables. |
-| `126` | `126_aqua_planned_harvest.sql` | Adds nullable `aqua_cohorts.planned_harvest_on` (not before `start_date`), used by the fasting reminder before harvest. |
-| `127` | `127_flock_placement.sql` | Adds `animal_groups.placed_on` (nullable) and `placed_age_days` (`0`–`1000`, default `0`), used by the flock age reminders. Existing herds stay without a date. |
-| `128` | `128_weaning_age.sql` | Adds nullable `species_profile_versions.weaning_age_days`, used by the post-weaning watch. |
-| `129` | `129_pregnancy_checks.sql` | Adds the append-only `lvs_pregnancy_checks` table (written by `supervisor+` or `vet`), the nullable profile traits `dry_off_days_before_due`, `lactation_days` and `rebreed_after_days`, and new global cattle and goat profile versions with the mother-care traits empty. |
-| `130` | `130_ration_stage_factors.sql` | Seeds the global `PLACEHOLDER` `fauna.ration@3` configuration: the `@2` thresholds plus `late_pregnancy_factor` and `lactation_factor`, both empty. No new tables. |
+| `124` | `124_water_network_unified_model.sql` | Converges operational water tables (`pumps`, `manifolds`, `irrigation_lines`) and GIS hydraulic topology (`water_sources`, `hydraulic_nodes`, `hydraulic_edges`) non-destructively: adds soft-retire `status` columns on operational tables, adds farm-scoped link trigger `check_hydraulic_node_linked_farm()` and lookup indexes, idempotently backfills missing GIS node/edge projections with `NULL` geometry for unplaced assets, updates hydraulic RLS policies for `supervisor+` writes, and calls `apply_api_policies()`. |
+| `125` | `125_contract_farming_kemitraan.sql` | Contract farming and livestock caretaking (*kemitraan*: *inti–plasma* & *titip ternak / gaduhan*): extends `com_counterparties.party_kind` with `'partner'`, adds `ownership_mode` (`own`, `inti_plasma`, `gaduhan`) and farm-scoped `partner_id` to `blocks`, `animal_groups`, and `water_units`, creates `com_partnerships` (with farm-scoped polymorphic asset trigger `check_com_partnership_asset_farm()`) and append-only `com_partnership_advances`, `com_partnership_returns`, and `com_partnership_settlements` (management records only, zero payment columns), enables RLS, and calls `apply_api_policies()`. |
+| `126` | `126_worker_runs.sql` | `worker_runs`: one row per background worker with its last start, success, and failure ([§2.57](#s-2-57)). Updated in place; row-level security lets only the server's `bumi_api` role read it. |
+| `127` | `127_vet_follow_up_closures.sql` | `vet_follow_up_closures`: append-only record of a veterinary follow-up marked as done by hand, one per visit ([§2.58](#s-2-58)). |
+| `131` | `131_org_member_invites_owner_write.sql` | Restores the owner-only insert and update policies and the no-delete policy on `org_member_invites` for `bumi_api`, which `118` had replaced with policies open to every organization member. |
+| `132` | `132_care_cues.sql` | Seeds the global `PLACEHOLDER` row of `care.cues@1` in `calc_config_versions` (care reminder windows and thresholds) and lets an agronomist specialist read `crop_treatments` for the spray cues. No new tables. |
+| `133` | `133_aqua_planned_harvest.sql` | Adds nullable `aqua_cohorts.planned_harvest_on` (not before `start_date`), used by the fasting reminder before harvest. |
+| `134` | `134_flock_placement.sql` | Adds `animal_groups.placed_on` (nullable) and `placed_age_days` (`0`–`1000`, default `0`), used by the flock age reminders. Existing herds stay without a date. |
+| `135` | `135_weaning_age.sql` | Adds nullable `species_profile_versions.weaning_age_days`, used by the post-weaning watch. |
+| `136` | `136_pregnancy_checks.sql` | Adds the append-only `lvs_pregnancy_checks` table (written by `supervisor+` or `vet`), the nullable profile traits `dry_off_days_before_due`, `lactation_days` and `rebreed_after_days`, and new global cattle and goat profile versions with the mother-care traits empty. |
+| `137` | `137_ration_stage_factors.sql` | Seeds the global `PLACEHOLDER` `fauna.ration@3` configuration: the `@2` thresholds plus `late_pregnancy_factor` and `lactation_factor`, both empty. No new tables. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -584,7 +589,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `013_soil_npk_seed.sql` | Sample block fertilizer entries, organic nutrient credits, and seasonal nutrient plans. |
 | `014_fauna_ration_seed.sql` | Sample ration plans, feed warehouse lots, and animal weighing series for `fauna.ration@1`. |
 | `015_mixed_pilot_test_seed.sql` | Mixed integrated farm test data seeder for local development and scratch PostGIS databases. |
-| `099_full_demo_dev_seed.sql` | Catch-all idempotent local dev seed supplementing `001`–`015` for newer domain tables. |
+| `099_full_demo_dev_seed.sql` | Catch-all idempotent local dev seed supplementing `001`–`015` for newer domain tables, including sample *kemitraan* (*inti–plasma* block and *gaduhan* herd) counterparties, agreements, input advances, returns/offspring splits, and management settlements. |
 
 **Local Scratch Database & OpenAPI Contract Tooling:**
 - `scripts/scratch-db.sh` provisions an ephemeral Docker `postgis/postgis:16-3.4` container, applies all files in `supabase/migrations/` in numeric order, and optionally loads `supabase/seed/*.sql` for local development or integration testing.
@@ -596,7 +601,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 
 ## 2. Features
 
-Every capability below reflects the live state of `main`, grouped into 10 functional domains (`§2.1`–`§2.56`). Each section begins with a plain-English summary followed by a single expandable technical reference covering database objects, invariants, API routes, and client surfaces.
+Every capability below reflects the live state of `main`, grouped into 10 functional domains (`§2.1`–`§2.59`). Each section begins with a plain-English summary followed by a single expandable technical reference covering database objects, invariants, API routes, and client surfaces.
 
 | Domain | Sections | Focus |
 |---|---|---|
@@ -607,7 +612,7 @@ Every capability below reflects the live state of `main`, grouped into 10 functi
 | [**5. Livestock & Animal Health**](#domain-5) | [§2.23](#s-2-23)–[§2.26](#s-2-26), [§2.47](#s-2-47) | Herds, breeding, weights, dated species profiles, THI/stocking/ration, feeding stock, vet/PHI, vaccination, movement trips, Qurban, feed nutrients and feed mill |
 | [**6. Aquaculture**](#domain-6) | [§2.27](#s-2-27)–[§2.29](#s-2-29) | Water units, polyculture cohorts, profile limits, probes, Emerson `NH3-N`, alerts, feed from stock, `aqua.growth@1`, harvest grades, FCR |
 | [**7. Post-Production, Cold Chain & Commerce**](#domain-7) | [§2.30](#s-2-30)–[§2.33](#s-2-33) | Trace lots, lot holds, bulk storage, grading, processing mass balance, CoA/recall, `meat.carcass@1`, `cold.*@1`, B2B commerce & CSV export |
-| [**8. Operations, Inventory, Equipment, Circular & Finance**](#domain-8) | [§2.34](#s-2-34)–[§2.38](#s-2-38), [§2.56](#s-2-56) | Work orders, photos, QR/NFC labels, equipment, crews/piecework, FEFO inventory, manure/biogas, fertilizer/compost, budgets & `costing.batch@1`, biological care cues |
+| [**8. Operations, Inventory, Equipment, Circular & Finance**](#domain-8) | [§2.34](#s-2-34)–[§2.38](#s-2-38), [§2.56](#s-2-56), [§2.59](#s-2-59) | Work orders, photos, QR/NFC labels, equipment, crews/piecework, FEFO inventory, manure/biogas, fertilizer/compost, budgets & `costing.batch@1`, biological care cues |
 | [**9. Web App Guide**](#domain-9) | [§2.39](#s-2-39)–[§2.40](#s-2-40) | Complete 32-view `menuRegistry.ts` reference across 6 groups, design tokens, EN/ID localization, lazy loading, Error Boundary |
 | [**10. Mobile App Guide**](#domain-10) | [§2.41](#s-2-41)–[§2.43](#s-2-43) | 34 screens & 30 offline mutation types, alert detail & supervisor tools, Shift PIN + biometrics, user-isolated sync queue, offline Field Coach & 60-second drills |
 
@@ -897,13 +902,13 @@ Farms maintain versioned, projected geospatial boundaries for estates, divisions
 
 <details><summary>Technical detail</summary>
 
-- **Tables:** `spatial_hierarchy_nodes`, `spatial_assets`, `spatial_imports`, `spatial_feature_versions` (immutable geometry history), `spatial_layers`, `water_sources`, `hydraulic_nodes`, `hydraulic_edges` (`004`, `005`, `006`, `028`).
+- **Tables:** `spatial_hierarchy_nodes`, `spatial_assets`, `spatial_imports`, `spatial_feature_versions` (immutable geometry history), `spatial_layers`, `water_sources`, `hydraulic_nodes`, `hydraulic_edges` (`004`, `005`, `006`, `028`, `124`).
 - **Rules & invariants:**
   - Geometries store in WGS84 (`EPSG:4326`) and compute metric areas/lengths in the farm's local UTM SRID (`farms.srid`, e.g., `EPSG:32748`–`32750`), flagging discrepancies $> 2\%$ against declared operational area.
   - Pure-Java parsers and writers support **GeoJSON**, **KML**, **Shapefile (`.zip`)**, and **GeoPackage (`.gpkg`)** with CRS validation, topology self-intersection checks, and preview-before-commit staging.
   - Hydraulic network topology connects water sources through junctions/valves/manifolds (`hydraulic_nodes`) and directional pipe segments (`hydraulic_edges`) independently of mere polygon adjacency.
 - **API routes:** 47 endpoints under `/api/v1/farms/{farmId}/gis/*` (`GisController`, gated by `map` scope).
-- **Web & mobile surfaces:** Web **Map** view (`FarmMapView.tsx` orchestrating `MapToolbar.tsx`, `MapLayerPanel.tsx`, `MapDrawer.tsx`, `FeatureInspector.tsx`, `MeasureDrawToolbar.tsx`, `TrackerCard.tsx`, `ImportWizardModal.tsx`, `mapLayers.ts`, `useFarmMapData.ts`, `useFarmMapOverlays.ts`, `useMapDrawMeasure.ts`, and `useTrackerLayer.ts`, plus domain panels for hydraulics, terrain, satellite, and digital twin) and mobile `FarmMapScreen` (cached zone polygons, GPS location pin, and one pin per zone for its open alerts and work orders). A pin carries the number of items and the colour of the worst one, and opens a list of them. Field operators see only their own and unassigned work orders; supervisors and above see all. Items with no zone or no zone shape are counted on the zone list instead of being placed.
+- **Web & mobile surfaces:** Web **Map** view (`FarmMapView.tsx` orchestrating `MapToolbar.tsx`, `MapLayerPanel.tsx`, `MapDrawer.tsx`, `FeatureInspector.tsx`, `MeasureDrawToolbar.tsx`, `TrackerCard.tsx`, `ImportWizardModal.tsx`, `WaterNetworkPanel.tsx`, `waterNetworkGeoJson.ts`, `mapLayers.ts`, `useFarmMapData.ts`, `useFarmMapOverlays.ts`, `useMapDrawMeasure.ts`, and `useTrackerLayer.ts`, plus domain panels for hydraulics, water-network topology editing, terrain, satellite, and digital twin) and mobile `FarmMapScreen` (cached zone polygons, GPS location pin, and one pin per zone for its open alerts and work orders). A pin carries the number of items and the colour of the worst one, and opens a list of them. Field operators see only their own and unassigned work orders; supervisors and above see all. Items with no zone or no zone shape are counted on the zone list instead of being placed.
 
 </details>
 
@@ -1012,8 +1017,8 @@ Water-balance runs can automatically propose draft irrigation plans linked to th
 - **Rules & invariants:**
   - Field operators may propose plans (`pending_approval`) or log actual `irrigation_events`, while only `supervisor+` may approve, reject-and-replace (`088`), or cancel plans (`027` RLS + Java guard).
   - `hydraulics.line@1` compares metered vs expected line volume and pressure (`SUSPECT_CLOG_OR_LEAK`); `hydraulics.capacity@1` checks overlapping scheduled line flows and pump kW demand against manifold and power supply limits; `flora.salinity@1` computes leaching requirement $LR$ and flags `SALINITY_EXCESS` or `LEACHING_IMPOSSIBLE` ([§1.6.2](#s-1-6)).
-- **API routes:** `/api/v1/farms/{farmId}/irrigation-plans/*`, `/api/v1/farms/{farmId}/irrigation-events`, soil test and network attribute routes on `ApiController` and `CoreOpsController`.
-- **Web & mobile surfaces:** Web **Irrigation** view (`Irrigation`), zone hydraulic/salinity diagnostic cards, and mobile `IrrigationPlansScreen` + `irrigation_event` / `irrigation_plan` offline forms.
+- **API routes:** `/api/v1/farms/{farmId}/irrigation-plans/*`, `/api/v1/farms/{farmId}/irrigation-events`, soil test and network attribute routes on `ApiController` and `CoreOpsController`, plus unified water-network topology routes under `/api/v1/farms/{farmId}/water-network` (`WaterNetworkController`: cohesive graph read preserving `pumps`/`manifolds` compatibility for `SetupWizard`, idempotent `supervisor+` CRUD and soft-retire protection with `409 IN_USE_RETIRE_INSTEAD` for sources/nodes/edges/zone-links, append-only `spatial_feature_versions` geometry updates with UTM length calculation, and read-only `/validate` reporting cycles, orphans, disconnected zones, unplaced assets, and link drift). `SetupController`'s `POST /water-lines` bridges into the unified service so setup-created assets appear automatically in the graph with `NULL` geometry until placed on the map.
+- **Web & mobile surfaces:** Web **Irrigation** view (`Irrigation`), **Map** unified **Water network** topology editor (`WaterNetworkPanel.tsx`: read-only inspection for `field_operator+`, `supervisor+` add/place/move/draw/edit/zone-link/retire/delete modes mutually exclusive with measure/draw, unplaced-assets tray with **Place on map**, `useConfirm`-guarded soft-retire and `409 IN_USE_RETIRE_INSTEAD` fallback, searchable zone linking, and live `/validate` warning list with focus/pan), zone hydraulic/salinity diagnostic cards, and mobile `IrrigationPlansScreen` + `irrigation_event` / `irrigation_plan` offline forms.
 
 </details>
 
@@ -1071,7 +1076,7 @@ Oil palm estates manage perennial block stands, palm stand counts, pre-/main-nur
   - `harvest.block@1` tracks FIFO waiting bunches per block/zone to flag overloaded surplus or uncollected fruit left at the TPH beyond `uncollected_days`.
   - Mill grading deductions (`unripe`, `overripe`, `empty_bunch`, `wet_dirt`, `long_stalk`) compute payable FFB weight and expected settlement value (management record only; zero payment execution).
 - **API routes:** `/api/v1/farms/{farmId}/plantation/*` (`PlantationController`), `/api/v1/farms/{farmId}/palm-harvest/*` (`PalmHarvestController`), `/api/v1/farms/{farmId}/harvest-reconciliation/*` (`HarvestController`), `/api/v1/farms/{farmId}/deliveries/*` (`DeliveryController`).
-- **Web & mobile surfaces:** Web **Palm harvest** (`Palm`: harvest rounds, stands & age bands, nursery, replanting) and **Harvest check** (`Harvest`: loads, tickets, FIFO waiting bunches, grading & expected payout, supervisor+); mobile `palm_harvest`, `TruckLoadScreen`, `MillTicketScreen`, and offline *Fraksi 00–5* visual ripeness guide.
+- **Web & mobile surfaces:** Web **Palm harvest** (`Palm`: harvest rounds, stands & age bands with palm count/recount logging for census/infill/mortality/cull/replant clear, nursery, replanting with manager-level plan updates) and **Harvest check** (`Harvest`: loads, tickets, FIFO waiting bunches, grading & expected payout, supervisor+); mobile `palm_harvest`, `TruckLoadScreen`, `MillTicketScreen`, and offline *Fraksi 00–5* visual ripeness guide.
 
 </details>
 
@@ -1106,7 +1111,7 @@ Livestock operations track pens, multi-species animal groups, ear-tagged individ
 
 <details><summary>Technical detail</summary>
 
-- **Tables:** `livestock_pens`, `animal_groups`, `livestock_events`, `lvs_animals`, `lvs_matings`, `lvs_pregnancy_checks`, `lvs_grazing`, `species_profiles`, `species_profile_versions` (with gestation, estrus cycle, dry-off, lactation, weaning age and re-breeding traits), `herd_profile_assignments` (`forbid_mutation()`, `014`, `017`, `074`, `075`, `084`, `086`, `128`, `129`).
+- **Tables:** `livestock_pens`, `animal_groups`, `livestock_events`, `lvs_animals`, `lvs_matings`, `lvs_pregnancy_checks`, `lvs_grazing`, `species_profiles`, `species_profile_versions` (with gestation, estrus cycle, dry-off, lactation, weaning age and re-breeding traits), `herd_profile_assignments` (`forbid_mutation()`, `014`, `017`, `074`, `075`, `084`, `086`, `135`, `136`).
 - **Rules & invariants:**
   - Direct `sale` or off-farm `live_animal` departures must flow through an approved movement trip (`056`), while `purchase` and positive `adjustment` events remain open on empty herds. Creating new `fish` herds in livestock is permanently refused (`400`), directing users to the Aquaculture module.
   - `guard_herd_profile_assignment()` validates that assigned `species_profile_versions` match `animal_groups.species` and belong to global templates or the same organization; backdated assignments automatically enqueue `fauna.ration@1`, `fauna.thi@1`, and `fauna.stocking@1` recalculations.
@@ -1132,7 +1137,7 @@ Scheduled fauna analytics evaluate pen Temperature-Humidity Index ($THI$) and mu
   - When a pen has no active `PEN_CLIMATE` attachment for the evaluated day, `fauna.thi@1` skips stale readings, records `sensorAttached = false` and `DATA_INCOMPLETE`, and reports no evaluated alert codes so `FAUNA_HEAT_*` alerts are never falsely raised, escalated, or auto-resolved.
   - On read, `FaunaAnalyticsService.analytics` evaluates cached `weather_forecasts` for farm-local `today + 1` and `today + 2` without mutating calculation runs, emitting an advisory `PEN_HEAT_FORECAST_WARN` (`WARNING` or `CRITICAL`) when fresh forecasts exceed the pen's active threshold; stale (>36 h) or incomplete forecasts (`NULL` temperature/humidity) are skipped cleanly.
   - `fauna.stocking@1` sums head- or biomass-based utilization across all groups occupying a pen (`OVERCROWDING_WARN`, `PEN_SPLIT_RECOMMENDED`).
-  - `fauna.ration@1` detects consecutive appetite drops (`APPETITE_DROP_ALERT`), computes warehouse feed runway days, and skips weight-gain $FCR$ cleanly on non-terminal (`dairy` / `eggs`) herds ([§1.6.6](#s-1-6)).
+  - `fauna.ration@1` detects consecutive appetite drops (`APPETITE_DROP_ALERT`), computes warehouse feed runway days, and skips weight-gain $FCR$ cleanly on non-terminal (`dairy` / `eggs`) herds ([§1.6.6](#s-1-6)). `FaunaRationTrigger` refreshes affected active herds (computing live head count from `initial_head` and `livestock_head_delta`) whenever feed inventory is issued, received, adjusted, reserved, released, or put on/off lot hold (`INVENTORY_ISSUED`, `INVENTORY_CHANGED`, `INVENTORY_LOT_HOLD_CHANGED`).
   - `FeedingService` (`072`) records what animals actually ate even if warehouse stock has not yet been booked: FEFO lots are deducted immediately up to available unheld quantity, any unbacked balance is tracked as an unsettled shortfall, and subsequent stock receipts can settle shortfalls idempotently without double-counting intake.
 - **API routes:** Pen analytics and ration endpoints on `LivestockController`; `GET` / `POST /api/v1/farms/{farmId}/livestock/feedings/*` (`FeedingController`).
 - **Web & mobile surfaces:** Pen THI/crowding cards (including detached-sensor pills and day-ahead `PEN_HEAT_FORECAST_WARN` badges), ration efficiency charts, and unsettled feed-shortfall settlement drawer in Web **Livestock**; mobile `OpsScreen` feeding form with offline Ration Split Helper.
@@ -1173,6 +1178,24 @@ Moving animals off a pen for sale, slaughter, inter-farm transfer, or temporary 
   - Qurban projections extrapolate latest weighing ADG to the target festival date and isolate buyer contact fields behind scoped reservation endpoints.
 - **API routes:** 13 endpoints under `/api/v1/farms/{farmId}/trips/*` (`TripController`) and Qurban routes on `LivestockController`.
 - **Web & mobile surfaces:** **Trips** (`TripsPanel.tsx`, `TripPapers.tsx`, printable `TripPrint.tsx`) and **Qurban** tabs in Web **Livestock**; mobile `TripsScreen` and `TripDetailScreen`.
+
+</details>
+
+---
+
+<a id="s-2-58"></a>
+
+### §2.58 Veterinary Follow-Up Due List
+
+Follow-up dates recorded on vet visits are listed when they are due, and raise an alert on the day.
+
+<details>
+<summary>Technical detail</summary>
+
+- **What is open:** calculated from `current_vet_visits`. A follow-up closes when a later visit to the same animal or herd takes place no earlier than 3 days before the due date, or sets a follow-up date of its own, or when a supervisor or vet closes it with a note (`vet_follow_up_closures`, `127`). Animals that are no longer active (sold, dead, culled, or moved to another farm) are left out. A voided or corrected visit no longer counts, and a closure stays with later corrections only while the follow-up date is unchanged.
+- **Routes:** `GET /farms/{farmId}/health/vet-follow-ups` (same access as vet visits) returns overdue rows and those due within 14 days of the farm's local date; `POST …/vet-follow-ups/{visitId}/complete` needs `supervisor+` or `vet` and an idempotency key.
+- **Alert:** `VetFollowUpAlerts` runs hourly and keeps one `VET_FOLLOW_UP_DUE` warning per open follow-up from its due date. It resolves when the follow-up closes or `health_biosecurity` is switched off.
+- **Clients:** the web vet visits page lists the follow-ups above the form and shows the date in the visit table and CSV; the alert also reaches the phone. Phones have no vet visit screen.
 
 </details>
 
@@ -1297,7 +1320,7 @@ Opt-in post-production operations manage silos and bulk storage rooms, multi-gra
   - Grading and processing runs verify conservation of mass: output mass plus declared moisture/process loss (`shrink_kg` / `waste_kg`) cannot exceed input lot mass, and every output mints child `trace_lots` linked via `trace_lot_edges`.
   - Failed CoA parameters (`pass = false`) or recall triggers traverse `trace_lot_edges` to list every affected storage unit, warehouse bin, bulk handoff, and B2B customer dispatch.
 - **API routes:** 15 endpoints under `/api/v1/farms/{farmId}/post-production/*` (`PostProductionController`).
-- **Web surfaces:** **Post-production** (`PostProd`) view covering storage balances, grading/processing wizards, CoA registry, recall simulation, and bulk handoff sheets.
+- **Web surfaces:** **Post-production** (`PostProd`) view covering storage balances, storage movements (deposit, withdraw, transfer, loss, adjustment), multi-grade grading runs with live mass-balance checks, processing wizards, CoA registry, recall simulation, and bulk handoff sheets.
 
 </details>
 
@@ -1377,7 +1400,7 @@ Farms track tractors, pumps, generators, vehicles, and facilities with hour-mete
   - Logging fuel consumption on an `equipment_log` atomically issues fuel from `inv_ledger` via FEFO and attaches valued machine cost to the target block, zone, batch, or work order.
   - Crew attendance and piecework logs capture operational labor hours and piece earnings for batch/block costing without executing payroll disbursements.
 - **API routes:** 7 endpoints under `/api/v1/farms/{farmId}/equipment/*` (`EquipmentController`) and 12 endpoints under `/api/v1/farms/{farmId}/crews/*` (`CrewController`).
-- **Web & mobile surfaces:** Crew, attendance, piecework, and equipment tabs inside Web **Work orders** (`Work`) and **Company** machine-risk summaries; mobile `EquipmentScreen` and `equipment_log` offline form.
+- **Web & mobile surfaces:** Crew, attendance, piecework, and equipment tabs inside Web **Work orders** (`Work`)—including inline manager editing of worker crew assignment, contractor company, pay basis, daily rate, and active status—and **Company** machine-risk summaries; mobile `EquipmentScreen` and `equipment_log` offline form.
 
 </details>
 
@@ -1433,7 +1456,7 @@ Operational finance and executive analytics combine seasonal farm budgets, direc
 - **Tables & module:** `finance_allocation_policies`, `farm_budgets`, `farm_expenses`, `farm_income`; module `costing.batch@1` (`064`, `095`).
 - **Rules & invariants:**
   - Gated by `ag_business` module switch and `manager+` role for financial figures (`RoleDashboardController` adapts cards to `owner`, `manager`, and `supervisor`).
-  - `costing.batch@1` queries all seven cost buckets across `batch`, `herd`, `lot`, and `aqua_cohort` subjects (stock issues from `inv_ledger` with unsettled feeding checks, crew labor attendance, equipment logs and internal transfers excluding `inv_ledger_id IS NOT NULL` to prevent double-counting, cold-room holding cost from accepted `cold.unit_cost` runs, direct expenses from `current_farm_expenses`, and overhead allocation via `finance_allocation_policies`). Missing, unpriced, unsettled, or unallocated buckets remain `null` and report `incomplete: true` with explicit `missing` keys instead of coercing to `0`.
+  - `costing.batch@1` queries all seven cost buckets across `batch`, `herd`, `lot`, and `aqua_cohort` subjects (stock issues from `inv_ledger` with unsettled feeding checks, crew labor attendance, equipment logs and internal transfers excluding `inv_ledger_id IS NOT NULL` to prevent double-counting, cold-room holding cost from accepted `cold.unit_cost` runs, direct expenses from `current_farm_expenses`, and overhead allocation via `finance_allocation_policies`). Missing, unpriced, unsettled, or unallocated buckets remain `null` and report `incomplete: true` with explicit `missing` keys instead of coercing to `0`. `CostingBatchTrigger` enqueues idempotent recalculations across all four subject types via multi-subject `ModuleRunner` dispatch when inventory issues, internal transfers, harvests, post-production processing runs, or livestock events occur.
   - Asset Passport (`PassportService`) reads the camelCase `costing.batch` output keys (`unitCostPerKg`, `totalCost`, `breakevenPricePerKg`, with snake_case fallback for legacy rows) and exposes `costRollup` strictly to `manager+` roles with `ag_business` enabled.
   - Primary output unit cost ($c_{\text{unit}}$) and target-margin break-even price ($P_{\text{breakeven}}$) keep by-product income (such as manure or cull sales) on a separate reporting line, with `QUOTE_BELOW_BREAKEVEN` and `NEGATIVE_MARGIN` flags when a supplied quote or realized price falls short. `POST /api/v1/farms/{farmId}/commerce/quotes` returns a non-blocking `QUOTE_BELOW_BREAKEVEN` advisory warning when a sale quote's unit price falls below the linked lot's latest accepted break-even price and `ag_business` is enabled.
 - **API routes:** 13 endpoints under `/api/v1/farms/{farmId}/finance/*` (`FinanceController`), `RoleDashboardController` (3 routes), `ForecastController` (1 route), and `CompanyAnalyticsController` (4 routes).
@@ -1443,19 +1466,19 @@ Operational finance and executive analytics combine seasonal farm budgets, direc
 
 ---
 
-<a id="s-2-56"></a>
+<a id="s-2-59"></a>
 
-#### §2.56 Biological Care Cues
+#### §2.59 Biological Care Cues
 
 The server can turn recorded dates, stages and readings into short care reminders, and the phone and web show the ones that apply now. The phone keeps the list for offline use. Ten kinds of reminder exist: a sprayed zone asks workers not to enter yet, a pond with a reading outside its limits asks for a water check before feeding, a herd or pond cohort asks to hold feed before transport, slaughter or harvest, stocked ponds ask for size grading and feed-tray checks, poultry flocks get age reminders, newly arrived or newly weaned animals get a watch reminder, tree blocks show the care work for their age, a zone whose crop is in a critical stage warns before spraying, and dams get dated reminders for heat checks, births, dry-off, weaning and re-breeding. Truck-load and dispatch screens also show how long ago the fruit, fish, grain or meat was harvested. Reminders never block saving.
 
 <details><summary>Technical detail</summary>
 
 - **Backend (`care/`):** `GET /api/v1/farms/{farmId}/care-cues` is readable by every farm member. `CareCueService` collects every `CueRule` bean, skips rules whose organization module is off or whose farm scope the caller lacks, drops cues that have ended or start beyond `horizon_days`, and logs a failing rule without hiding the others. The answer names the families of failed rules (`failedFamilies`; the spray rule is `spray`) and says whether the caller is sent spray cues at all (`sprayVisible`, false without the `crop` scope). Cues are computed on read, never stored, and raise no alerts. Day-based windows start at midnight in the farm's time zone. The server sends codes and parameters, never sentences.
-- **Settings:** `care.cues` (`125`) is a managed `calc_config_versions` module. A missing or `null` key hides the cue that needs it. Publishing is refused when `recent_spray_hours` is missing or any value is not empty or a whole number above 0, and cues built on unconfirmed settings are marked as not yet confirmed by an expert.
+- **Settings:** `care.cues` (`132`) is a managed `calc_config_versions` module. A missing or `null` key hides the cue that needs it. Publishing is refused when `recent_spray_hours` is missing or any value is not empty or a whole number above 0, and cues built on unconfirmed settings are marked as not yet confirmed by an expert.
 - **Phone (`features/care/`):** one `care_cues` sync step caches the list, the time it was computed and `recent_spray_hours`. A `404` from an older server keeps the cached list. `CareTodaySection` on Home shows up to five reminders with *Show all* and opens the subject's passport; `CareCueBanner` sits above the passport header, online and offline. An unknown code draws nothing.
-- **Web:** `CareCueList.tsx` on the Dashboard lists re-entry rows first in the critical tone, gives times in the farm's time zone with its name, and says when spray information is unavailable.
-- **Spray and re-entry (`SprayRules`):** read from `crop_treatments` for members with the `crop` scope when crop plantation or horticulture is on. `REENTRY_CAUTION` runs until the recorded re-entry time; `RECENT_SPRAY_NO_REENTRY` covers a spray with no recorded interval for `recent_spray_hours`. A zone gets one cue of each kind, ending with the later spray; an interval of `0` gives none. The phone builds the same cue from a spray recorded on it, both waiting and already sent (kept for 30 days), and ignores the start time of a re-entry cue so a slow clock cannot hide it. Re-entry cues come first on Home and are never collapsed. It shows them on the zone passport, on field forms with a selected zone and on work orders linked to a zone, with a warning icon in the critical tone. These places also show the age of the list, and ask the worker to check with a supervisor before entering after 24 hours or when the phone clock is more than five minutes behind it. They show no list age, but tell the worker to ask the supervisor, when no list has been downloaded, when the server could not compute the spray cues (the phone then keeps the earlier ones), and when the server does not send spray cues to this person. An agronomist reads crop treatments through their own select policy (`125`).
+- **Web:** `CareCueList.tsx` on the Dashboard lists re-entry rows first in the critical tone, gives times in the farm's time zone with its name, and says when spray information is unavailable for a farm or is not visible to the caller.
+- **Spray and re-entry (`SprayRules`):** read from `crop_treatments` for members with the `crop` scope when crop plantation or horticulture is on. `REENTRY_CAUTION` runs until the recorded re-entry time; `RECENT_SPRAY_NO_REENTRY` covers a spray with no recorded interval for `recent_spray_hours`. A zone gets one cue of each kind, ending with the later spray; an interval of `0` gives none. The phone builds the same cue from a spray recorded on it, both waiting and already sent (kept for 30 days), and ignores the start time of a re-entry cue so a slow clock cannot hide it. Re-entry cues come first on Home and are never collapsed. It shows them on the zone passport, on field forms with a selected zone and on work orders linked to a zone, with a warning icon in the critical tone. These places also show the age of the list, and ask the worker to check with a supervisor before entering after 24 hours or when the phone clock is more than five minutes behind it. They show no list age, but tell the worker to ask the supervisor, when no list has been downloaded, when the server could not compute the spray cues (the phone then keeps the earlier ones), and when the server does not send spray cues to this person. An agronomist reads crop treatments through their own select policy (`132`).
 - **Pond water check (`PondRules`, `PondWaterStatusService`):** `POND_WATER_CHECK` compares the latest current, non-simulated oxygen, temperature, pH and salinity readings of the last 24 hours with the strictest limits of the pond's active and quarantined cohorts, and ends 24 hours after the reading. `aqua.growth@1` uses the same service but treats only oxygen and temperature as unsafe. The mobile feeding form shows the banner above the cohort selector with a button to record a water reading, and says when a newer reading is waiting to be sent. A pond whose cohort profiles have no limits gets no cue; the global pond profiles have no oxygen limit yet.
 - **Hold feed (`FeedingRules`, `AquaFeedingRules`):** `HOLD_FEED` starts `fasting_days_before` days before the planned date and ends after that day. Herds come from movement trips still in draft (sale, slaughter or own farm, not there-and-back) with a `planned_on` date; when only tagged animals of a herd travel, the cue names their tags. A herd cue also says how many head travel. Ponds come from active cohorts that use feed and have a planned harvest date, set by a supervisor or above on the web cohort table (`PATCH /api/v1/farms/{farmId}/aquaculture/cohorts/{cohortId}/planned-harvest`). The reminder shows above the herd and pond feeding forms; the livestock text says to keep water available, the pond text does not.
 - **Grading and feed tray (`PondRules`):** `GRADE_SIZES` appears every `grading_every_days` of the species (draft: catfish 14, tilapia 30) after the stocking date of an active cohort, for three days, on Home, the pond passport and the web Dashboard. `CHECK_FEED_TRAY` covers every active, fed crustacean cohort and appears only on the mobile feeding form. Molting is not recorded, so the text names it without detecting it.
@@ -1526,12 +1549,12 @@ A single declarative registry (`frontend/src/lib/menuRegistry.ts`) governs sideb
 
 #### §2.40 Web Design System, Localization, Resilience & Visual Assets
 
-The web interface uses shared accessible UI primitives, light and dark semantic color tokens with zero raw hex codes, 100% English and Bahasa Indonesia translation parity (`4,377` keys), on-demand loading of pages and languages, fault-isolating error boundaries, repeat-safe write keys, and local estate photography. Dialogs keep keyboard focus inside, releasing any hold asks for confirmation first, and **Today** loads each farm from a single overview request. Alert cards and map zone panels open the calculation trace in one click, wide tables turn into stacked cards on narrow screens, and colors and text sizes are built for readability.
+The web interface uses shared accessible UI primitives, light and dark semantic color tokens with zero raw hex codes, 100% English and Bahasa Indonesia translation parity (`5,091` keys), on-demand loading of pages and languages, fault-isolating error boundaries, repeat-safe write keys, and local estate photography. Dialogs keep keyboard focus inside, releasing any hold asks for confirmation first, and **Today** loads each farm from a single overview request. Alert cards and map zone panels open the calculation trace in one click, wide tables turn into stacked cards on narrow screens, and colors and text sizes are built for readability.
 
 <details><summary>Technical detail</summary>
 
 - **Design system & tokens:** Reusable primitives live in `frontend/src/components/ui/` and consume semantic palettes exclusively from `frontend/src/theme/colors.ts` across light and dark modes (persisted per browser with OS preference fallback). Brand SVG marks and curated local farm photo strips (`assets/`) decorate domain headers without external CDN calls.
-- **Localization & formatting:** `frontend/src/i18n/en.ts` and `id.ts` maintain `4,377` matching keys verified by `i18n.test.ts`, defaulting `field_operator` sessions to Bahasa Indonesia (`id`) and `manager`/`owner` sessions to English (`en`), paired with locale-aware number, currency, and farm-timezone date formatting (`farmDate.ts`).
+- **Localization & formatting:** `frontend/src/i18n/en.ts` and `id.ts` maintain `5,091` matching keys verified by `i18n.test.ts`, defaulting `field_operator` sessions to Bahasa Indonesia (`id`) and `manager`/`owner` sessions to English (`en`), paired with locale-aware number, currency, and farm-timezone date formatting (`farmDate.ts`).
 - **Resilience & retry safety:** `App.tsx` code-splits heavy views via `React.lazy` + `<Suspense>`, wraps route panels in `ErrorBoundary.tsx` so an isolated render error never blanks the shell, loads farms progressively with per-farm retry banners, drops stale async responses on rapid zone switches, and routes idempotent writes through `sendHeld` (`lib/idempotency.ts`) so retrying a timed-out click reuses the same `Idempotency-Key`.
 - **First load:** the sign-in page downloads the app shell and one language. `i18n/index.ts` imports `en.ts` and `id.ts` on demand (`loadLocale`); `t()` stays synchronous, `main.tsx` loads the stored language before the first render, and a switch changes the page only once the other file has arrived, so without a connection the page keeps its language. Publishing a report template loads both, because it stores both labels. Pages, charts and the care encyclopedia load on demand. `npm run check:bundle`, run after a build, fails when the scripts loaded at start exceed 430,000 bytes, a chart library is among them, or an image exceeds 400,000 bytes.
 - **Farm overview:** `GET /api/v1/farms/{farmId}/overview` (`FarmAccessGuard`, `map` scope) returns the farm summary, every active zone's latest water balance (read in one statement), unresolved alerts, and irrigation plans waiting for a person (`suggested`, `pending_approval`). Alerts need the `field_ops` scope and plans the `water` scope; a part outside the caller's scope is `null`, and **Today** shows `—` rather than a zero count.
@@ -1566,7 +1589,7 @@ Built for plantations, pens, and ponds without cellular coverage, the Flutter ap
 - **Retry timer:** the two-minute retry runs only while a queued record or photo could still be sent. A refused record, the records it holds back in its group, and a refused photo wait for a person.
 - **Cached lists in memory:** `LocalDatabase` keeps each decoded list until a write or a wipe changes it, so reloading a screen does not decode every list again.
 - **Water advice & daily checklist (`features/home/today_logic.dart`, `today_sections.dart`):** each zone card shows soil moisture, recommended irrigation in mm, run minutes, a source badge, and shortcuts to **Log Irrigation** and **Log Reading**; unknown values read `—`, never `0`, and there are no pump controls. **Still missing today** lists zones without a reading and herds without a feeding on the farm-local date, counting cached server records and this phone's queued or accepted entries. Zones are those named by the user's open work orders, or all zones if none is named. Both are only as fresh as the last sync.
-- **Crash-safe drafts (`core/db/form_draft_store.dart`):** daily reading, irrigation, feeding, field report, work-order creation, and aquaculture forms save each change to the encrypted database under `draft:<userId>:<formKey>`, offer **Draft restored · Clear** when reopened, and are removed on save or queue. Sign-out and user switch wipe all drafts.
+- **Crash-safe drafts (`core/db/form_draft_store.dart`):** daily reading, irrigation, feeding, field report, work-order creation, aquaculture water readings, events and pond preparation, mill ticket, truck load, stock usage, and fire patrol stop forms save each change to the encrypted database under `draft:<userId>:<formKey>`, offer to clear it when reopened (**Draft restored · Clear**), and remove it on save or queue. **Discard** on the unsaved-changes dialog deletes the draft. A restored mill ticket, truck load, pond preparation, or fire stop keeps the time it was typed, and a fire stop also keeps its position (a stop drafted before the GPS fix takes the live position and time); a saved choice that is no longer offered is not sent. A camera photo that Android returns after killing the app goes only to the form that opened the camera (field report, mill ticket, fire stop). Sign-out and user switch wipe all drafts.
 - **Sent today:** the sync sheet lists the signed-in user's server-accepted entries of the farm's current day with type, target, time, and a synced badge; photo uploads are not listed.
 - **Thirty offline-queued mutation types & conflict policies (`sync_engine.dart`, `sync_sheet.dart`, `aqua_forms.dart`):**
   - *Append-only (`ConflictPolicy.appendOnly`):* `field_reading`, `irrigation_event`, `irrigation_plan`, `crop_observation`, `crop_treatment`, `harvest_report`, `palm_harvest`, `truck_load`, `mill_ticket`, `livestock_event`, `equipment_log`, `field_report`, `fire_patrol`, `fire_stop`, `fire_finish`, `work_order_create`, `soil_test`, `irrigation_line_attribute`, `power_limit`, `power_load`, `internal_transfer`, plus aquaculture water readings and cohort events (`stocking`, `sampling`, `mortality`, `feeding`, `treatment`, `partial_harvest`, `full_harvest`, `cutting_harvest`, `drying_yield`).
@@ -1628,7 +1651,7 @@ The web **Today** and **Morning round** pages offer **Copy for WhatsApp** (*Sali
   - The handover's stored snapshot counts are not repeated, because the server stores `0` for areas it could not count.
 - **Data (`frontend/src/lib/briefingData.ts`):** `loadBriefingExtras` fetches the extra sections from existing endpoints according to each farm's modules, scopes, and role. One failed or out-of-scope source makes that whole section unavailable, so a partial list is never shown.
 - **Web UI (`components/BriefingActions.tsx`, `MorningBriefingPrint.tsx`, `briefingPrint.css`):** Both buttons stay disabled until the sections have loaded. Printing mounts a monochrome A4 portrait sheet (12 mm margins, page-break guards, advisory footer) that is never visible on screen. Logging a handover on Today refreshes the sections.
-- **Mobile (`mobile/lib/features/home/morning_briefing_formatter.dart`):** A pure formatter builds the same text from cached alerts, zone water advice, overdue work orders, and the zones and herds still missing today's entry. Before the first full download every section is unknown. Pending irrigation plans, feed shortfalls, and shift handovers are not cached on the phone and read *Unavailable*.
+- **Mobile (`mobile/lib/features/home/morning_briefing_formatter.dart`):** A pure formatter builds the same localized EN/ID text from cached alerts, zone water advice, overdue work orders, zones and herds still missing today's entry, pending irrigation approvals (`suggested` / `pending_approval`), unsettled feed shortfalls (fetched together for all enabled livestock/aquaculture domains for `supervisor+` accounts with matching scopes, never partially cached), and the latest shift handover note (available to all farm roles without a `field_ops` scope gate). Raw UUIDs and enum codes are resolved to zone codes and localized labels; before the first full download every section is unknown.
 - **Tests:** `morningBriefing.test.ts`, `briefingData.test.ts`, `MorningBriefingPrint.test.tsx`, and `mobile/test/morning_briefing_test.dart`.
 
 </details>
@@ -1729,6 +1752,24 @@ Operational hardening covers mobile release signing templates and iOS backup exc
 
 ---
 
+<a id="s-2-57"></a>
+
+### §2.57 Request Tracing & Background Worker Health
+
+Every request gets an ID that appears in the server logs and in error messages, so a reported failure can be found. Each background worker records when it last succeeded and failed.
+
+<details>
+<summary>Technical detail</summary>
+
+- **Request ID:** `RequestIdFilter` runs before every other filter. It accepts a client `X-Request-Id` only if it matches `[A-Za-z0-9-]{8,64}`, otherwise it makes a UUID; the ID goes into the log context (`logging.pattern.correlation`), the response header (exposed through CORS), and `requestId` in error bodies, including the hand-written `429` and `413` bodies. The web shows it as "Reference: …" for `5xx` errors only.
+- **Error logging:** `ApiExceptionHandler` logs unexpected errors, `5xx` statuses, attachment storage failures, and database constraint violations. Spring's own refusals (unknown URL, wrong method or content type) keep their status instead of becoming `500`.
+- **Worker records (`126`):** `WorkerRunHandler` observes every `@Scheduled` run and writes `worker_runs`, at most once a minute per worker unless the outcome changes. A worker that catches a failure reports it with `WorkerRun.failed`, so a run in which any farm failed is not a success. Failures that a queue already records (calculation jobs, outbox, push deliveries, raster runs) are not repeated. A worker switched off by its own setting (`bumi.weather.enabled`, `bumi.fire.enabled`, a missing FIRMS key or push configuration) still counts as succeeding. Only the exception class name is stored; the run's `job-…` ID leads to the log lines.
+- **Health:** `WorkerHealth` marks each worker `OK`, `FAILING`, `OVERDUE` (more than twice its interval plus 10 minutes since the last success), or `WAITING` (no run yet), with intervals taken from Spring's task list. `/actuator/health` shows them in the authorized `operational` details and stays `UP`; `/actuator/metrics` has `bumi.worker.seconds_since_success` and `bumi.worker.failing`. There is no screen.
+
+</details>
+
+---
+
 <a id="s-2-51"></a>
 
 ### §2.51 Unified Compliance View & Commerce Form Builders
@@ -1787,6 +1828,31 @@ Projects 30, 90, or 180 days of upcoming fertilizer, feed, vaccine dose, and see
 
 ---
 
+<a id="s-2-56"></a>
+
+### §2.56 Contract Farming & Livestock Caretaking (*Kemitraan*: *Inti–Plasma* & *Titip Ternak / Gaduhan*)
+
+Supports partner-operated blocks, herds, and ponds alongside a farm's own assets. Organizations can track *inti–plasma* input advances (*saprodi*, DOC/seedlings, feed, veterinary supplies) netted against harvest buybacks, or *titip ternak / gaduhan* offspring splits (`maro_50_50`, `mertelu_1_3`, `custom_pct`, `alternate_head`) and profit splits. Strictly management settlement records with zero banking transfers or payment execution.
+
+<details><summary>Technical detail</summary>
+
+- **Schema & Immutability (`125_contract_farming_kemitraan.sql`):**
+  - Extends `com_counterparties.party_kind` with `'partner'`.
+  - Adds `ownership_mode` (`'own'`, `'inti_plasma'`, `'gaduhan'`, default `'own'`) and farm-scoped `partner_id` FK (`com_counterparties(id, farm_id)`) with consistency checks and partial indexes to `blocks`, `animal_groups`, and `water_units`.
+  - Creates `com_partnerships` (with farm-scoped polymorphic trigger `check_com_partnership_asset_farm()` verifying `asset_id` belongs to `farm_id` for `block`, `herd`, or `pond`).
+  - Creates append-only `com_partnership_advances`, `com_partnership_returns`, and `com_partnership_settlements` guarded by `forbid_mutation()`. Corrections use single-use void reversal rows (`voids_advance_id`, `voids_return_id` with partial unique indexes) or superseded settlement rows (`supersedes_settlement_id`).
+  - RLS grants `SELECT` to `field_operator` on partnerships, advances, and returns, and restricts `com_partnership_settlements` to `manager+`; writes flow through Java API and `apply_api_policies()`.
+- **Backend (`com.bumi.agropastura.commerce.partnership`):**
+  - `PartnershipController` mounts `/api/v1/farms/{farmId}/commerce/partnerships` (gated by `commerce_b2b` and scope `commerce`). Read endpoints mask all `*_idr` fields below `manager`; mutations and settlement routes require `manager` and support `Idempotency-Key`.
+  - `PartnershipMath` enforces zero-vs-missing semantics: any active unpriced advance or monetary return increments `unpricedItemCount` and keeps dependent totals and `netPartnerEntitlementIdr` as `null` rather than coercing to `0`. On `inti_plasma`, `netPartnerEntitlementIdr = totalGrossReturnsIdr - totalAdvancesIdr` (negative values represent carry-forward). On `gaduhan`, `netProfitIdr = totalGrossReturnsIdr - totalAdvancesIdr`, splitting positive profit by `partnerProfitSharePct` while keeping partner share `0.00` on losses.
+  - Asset creation/listing in `FarmSetupService`, `HerdEventService`, and `AquacultureService` accepts optional `ownershipMode` and `partnerId` and joins `partnerName` from `com_counterparties`. Creating or activating a partnership syncs `ownership_mode` and `partner_id` onto the linked block, herd, or pond.
+- **Web UI (`PartnershipTab.tsx`):** Added as a `Partnerships` (`Kemitraan`) tab in `CommercePanel.tsx` using `components/ui` primitives, bilingual EN/ID keys (`com.tab.partnerships`, `com.kind.partner`, `com.kemitraan.*`), record-only disclaimers, inline agreement/advance/return/settlement forms, append-only void and supersede actions, formula-safe CSV settlement export, and an asset ownership assignment table.
+- **Demo Seed:** `supabase/seed/099_full_demo_dev_seed.sql` seeds two partner counterparties, one `inti_plasma` block agreement, and one `gaduhan` herd agreement with advances, returns/offspring split, and management settlements.
+
+</details>
+
+---
+
 <a id="s-3"></a>
 
 ## 3. Open Risks & Known Gaps
@@ -1819,10 +1885,8 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 
 ### 3.3 Built on Server, Missing UI or Prepared Only
 
-- **Dual water-network schemas:** Calculation modules evaluate operational `pumps`, `manifolds`, and `irrigation_lines`, whereas GIS topology renders `water_sources`, `hydraulic_nodes`, and `hydraulic_edges`; the two representations are linked by foreign keys rather than unified into one editing model.
 - **Organization digest email:** the only mail sender is `NoOpDigestMailSender`, so scheduled digests cannot be delivered (`OrgDigestService.java:136-157`).
 - **Push sources:** only fire alerts create phone notifications (`FireNotificationHandler.java:93`).
-- **Server actions without a screen:** create grading runs and storage movements (`client.ts:1310,1315`), palm recount and replanting-plan update (`client.ts:612,622`), and edit a crew worker (`client.ts:1167`).
 - **Overlapping bioconversion routes:** the older lot and organization-profile endpoints (`BioconversionController.java:21-78`) have no client and overlap the batch API.
 
 <a id="s-3-4"></a>
@@ -1837,9 +1901,9 @@ Remaining open code issues verified on `main`. File names are unique within `bac
 
 The debug build was used on an Android 14 phone against a live server, in both languages and both themes. Signing in, the PIN, the tool screens, offline work orders, reports, and readings, and the automatic upload after reconnecting work, and offline entries keep their original time.
 
-- **No API writes `weaning_age_days`:** the species trait exists (`128`) but no endpoint or screen sets it, so the post-weaning watch and the weaning reminder stay hidden unless the database is edited directly.
+- **No API writes `weaning_age_days`:** the species trait exists (`135`) but no endpoint or screen sets it, so the post-weaning watch and the weaning reminder stay hidden unless the database is edited directly.
 - **A fast phone clock ends re-entry reminders early:** the phone decides when a re-entry cue has ended from its own clock. A clock that runs ahead by some hours drops the warning that much before the real re-entry time (`care_cue.dart`).
-- **Remaining follow-up:** secondary screens outside `OpsScreen`/`CreateWorkOrderScreen` can still opt into `FormDraftStore` and `recoverLostCameraPhoto()` as needed (see [§4.2](#s-4-2)).
+- **Not yet checked on a device:** restoring drafts and recovering a camera photo after Android destroys the screen or kills the process. Work-order and trip photos are queued at once and are not recovered if the app is killed while the camera is open.
 
 #### Benchmark and offline map
 
@@ -1884,24 +1948,14 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 
 `P0`–`P3` show priority. `D` codes refer to the evidence in [§3.4](#s-3-4).
 
-#### Priority Fixes
-- [ ] **`P1B` Connect remaining built features to screens** `M`: feed-stock triggers, phone morning briefing sources, and the smaller missing screens in [§3.3](#s-3-3).
-
 #### Reliability & Concurrency
 - [ ] **`P2` Prepare for more than one server** `M`: upload parts are staged on local disk even with remote storage (`AttachmentService.java:144-153`), digest runs have no lock (`OrgDigestScheduler.java:16`), the push lease can end before a slow batch does (`DeliveryWorker.java:27-28`), and `application.yml` does not enable graceful shutdown.
 
 #### Mobile Application
-- [ ] **`P2` Extend drafts to remaining secondary forms** `M`: `OpsScreen` and `CreateWorkOrderScreen` already use `FormDraftStore`, `UnsavedChangesGuard` (`PopScope`), and `recoverLostCameraPhoto()`. Extend draft persistence and photo recovery to any remaining secondary forms (mill ticket, truck load, fire stop, pond preparation, stock).
 - [ ] **End-to-end web & mobile flow suite** `L`: start with a small check that opens every view and tab against a seeded database and fails on any `5xx` response or crashed view, then automated end-to-end daily-operations regression tests across web and Flutter 3.47+.
 
-#### Server, Data & IoT
-- [ ] **`P1B` Connect remaining built features to screens** `M`: feed-stock triggers, phone morning briefing sources, and the smaller missing screens in [§3.3](#s-3-3).
-- [ ] **Unified water-network model & web topology editor** `L`: converge operational (`pumps`/`manifolds`/`irrigation_lines`) and GIS (`water_sources`/`hydraulic_nodes`/`hydraulic_edges`) schemas with browser node/edge editing.
-
 #### Observability & Maintainability
-- [ ] **`P2` Trace requests and worker health** `M`: add a request ID to logs and error responses, log unexpected errors in `ApiExceptionHandler.java`, and record each worker's last success, because failures in `OrgDigestScheduler.java:24`, `NightlyScheduler.java:63`, and `WeatherSyncWorker.java:57` are visible only as log lines.
-- [ ] **`P3` Split oversized files when next changed** `S`: split `CommercePanel.tsx`, `field_work_controller.dart`, `farm_map_screen.dart`, `FinanceService`, and `CommerceService` when they are next changed.
-- [ ] **`P2` Veterinary follow-up due list** `S`: `HealthService.java:47,325` stores a follow-up date that no list or alert uses.
+- [ ] **`P3` Split oversized files when next changed** `S`: split `CommercePanel.tsx` and `field_work_controller.dart` when they are next changed.
 
 <a id="s-4-3"></a>
 
@@ -1921,7 +1975,6 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 - [ ] 💡 **Backup-power readiness** `S–M`: link cold rooms, intensive ponds, and pumps to generators (`equipment` already has a `generator` category, `016`), estimate runtime from recorded fuel stock, and log load-transfer drills. Record-only, with no switching.
 - [ ] 💡 **Biosecurity gate & visitor log (`health_biosecurity`)** `M`: give the `health_biosecurity` switch an append-only gate check-in workflow (offline mobile + QR scan for feed trucks, buyers, and visitors logging vehicle plate, wheel-dip/disinfection check, and prior farm visited to reduce PMK/ASF/WSSV transmission risk; operational log only, non-diagnostic).
 - [ ] 💡 **Automatic cycle post-mortem scorecard** `M`: when a crop batch, livestock flock, or aquaculture cohort closes (`harvested`), generate an immutable comparison of planned vs realized duration, yield/survival, FCR, unit cost, and top alerts to inform next-cycle `*_profile_versions` tuning.
-- [ ] 💡 **Contract farming & livestock caretaking (*kemitraan*: *inti–plasma* & *titip ternak / gaduhan*)** `L`: support partner-operated blocks, herds, and ponds (`ownership_mode`, `partner_id` -> `com_counterparties`), tracking input advances (*saprodi*, DOC, feed, vet supplies) netted against harvest buybacks (*inti–plasma*) or offspring/profit splits (*titip ternak / gaduhan*) strictly as management settlement records with zero payment execution.
 
 #### Worker Mastery & Offline Mobile Field Coach Extensions
 *(Core Mobile Field Coach, post-harvest SOPs/guides/drills, and opt-in supervisor badge sharing & Crew Readiness tab are live in [§2.43](#s-2-43).)*

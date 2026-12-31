@@ -85,7 +85,8 @@ const SPECIAL: Record<string, [en: string, id: string]> = {
 }
 
 const ALERT_LABELS = ['PHI_HOLD_ACTIVE', ...COMPLIANCE_CODES,
-  'FAUNA_HEAT_MILD', 'FAUNA_HEAT_CRITICAL', 'OVERCROWDING_WARN', 'BATCH_SPLIT_DUE', 'VACCINATION_DUE']
+  'FAUNA_HEAT_MILD', 'FAUNA_HEAT_CRITICAL', 'OVERCROWDING_WARN', 'BATCH_SPLIT_DUE', 'VACCINATION_DUE',
+  'VET_FOLLOW_UP_DUE']
 
 export function formatEnumLabel(code: string | null | undefined, locale: 'en' | 'id' = 'en'): string {
   if (!code) return '—'

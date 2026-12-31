@@ -1,5 +1,6 @@
 package com.bumi.agropastura.security;
 
+import com.bumi.agropastura.ops.RequestIdFilter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -54,7 +55,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
             response.getWriter().write(
                     "{\"status\":429,\"title\":\"Too Many Requests\",\"code\":\"TOO_MANY_REQUESTS\","
-                            + "\"detail\":\"Rate limit exceeded; retry after " + retryAfter + "s\"}");
+                            + "\"detail\":\"Rate limit exceeded; retry after " + retryAfter + "s\""
+                            + RequestIdFilter.jsonMember() + "}");
             return;
         }
         filterChain.doFilter(request, response);

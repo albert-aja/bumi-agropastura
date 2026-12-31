@@ -1,5 +1,6 @@
 package com.bumi.agropastura.weather;
 
+import com.bumi.agropastura.ops.WorkerRun;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.bumi.agropastura.entity.*;
 import com.bumi.agropastura.mapper.*;
@@ -86,6 +87,7 @@ public class WeatherSyncService {
                 days = provider.fetch(location);
             }
         } catch (WeatherProviderException e) {
+            WorkerRun.failed(e);
             log.warn("weather for farm {} failed: {}", farm.getId(), e.getMessage());
             record(farm, "failed", e.getMessage(), null, null);
             return;
@@ -178,6 +180,7 @@ public class WeatherSyncService {
                             .ifPresent(r -> inputs.saveReading(zone, r, null));
                 });
             } catch (RuntimeException e) {
+                WorkerRun.failed(e);
                 log.error("weather actuals for zone {} on {} failed", zone.getId(), day.date(), e);
                 complete = false;
             }

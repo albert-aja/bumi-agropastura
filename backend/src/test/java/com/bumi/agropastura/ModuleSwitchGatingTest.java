@@ -116,7 +116,9 @@ class ModuleSwitchGatingTest {
     @Test
     void healthBiosecuritySwitch_gatesHealthAndQuarantineEndpoints() {
         HealthController health = new HealthController(
-                guard, farms, modules, mock(HealthService.class), mock(CareCaseService.class), mock(IdempotencyService.class));
+                guard, farms, modules, mock(HealthService.class),
+                mock(com.bumi.agropastura.health.VetFollowUpService.class), mock(CareCaseService.class),
+                mock(IdempotencyService.class));
         CoreOpsController coreOps = new CoreOpsController(
                 guard, modules, mock(CropOpsService.class), mock(CropTreatmentService.class),
                 mock(HerdEventService.class), mock(FaunaAnalyticsService.class), mock(FaunaRationService.class));

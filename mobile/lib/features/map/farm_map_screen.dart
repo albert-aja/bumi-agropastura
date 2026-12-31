@@ -1,40 +1,31 @@
-import 'dart:typed_data';
-import 'dart:ui' as ui;
 import 'dart:convert';
 import '../../core/widgets/data_as_of.dart';
-import '../../core/format.dart';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 
-import '../../core/network/api_models.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/theme/enum_formatter.dart';
-import '../../core/widgets/buttons.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/states.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_bottom_sheet.dart';
-import '../../widgets/ui/bumi_card.dart';
-import '../../widgets/ui/bumi_status_badge.dart';
 import '../../widgets/ui/bumi_sync_banner.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../work/field_work_controller.dart';
 import '../work/sync_sheet.dart';
 import 'farm_geo.dart';
-import 'map_pack_card.dart';
+import 'map_drawing.dart';
+import 'map_feature_detail.dart';
+import 'map_layer_sheet.dart';
 import 'map_pack_store.dart';
 import 'offline_map_style.dart';
 import 'tracker_panel.dart';
 import 'trackers.dart';
 import 'work_pin_sheet.dart';
 import 'work_pins.dart';
-
-enum MapBasemap { satellite, street, topo, offline }
 
 String _buildMapStyle(MapBasemap basemap, Color background) {
   final bgHex = AppColors.hex(background);
@@ -149,80 +140,17 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
     }
   }
 
-  String _alertStatusFor(String? subjectId, List<AlertItem> alerts) {
-    if (subjectId == null) return 'ok';
-    final hits = alerts.where((a) => a.zoneId == subjectId);
-    if (hits.any((a) => a.severity == 'CRITICAL')) return 'critical';
-    if (hits.any((a) => a.severity == 'WARNING')) return 'warning';
-    return 'ok';
-  }
-
-  Map<String, Object?> _enrichFeatures(
-    Map<String, Object?> raw,
-    List<AlertItem> alerts,
-  ) {
-    final list = raw['features'] as List<dynamic>? ?? const [];
-    final out = <Map<String, Object?>>[];
-    for (final item in list) {
-      final f = Map<String, Object?>.from(item as Map);
-      final props = Map<String, Object?>.from(
-        (f['properties'] as Map?) ?? const {},
-      );
-      final type = '${props['subjectType'] ?? ''}';
-      if (type == 'zone' && !_showZones) continue;
-      if (type == 'block' && !_showBlocks) continue;
-      if (type != 'zone' && type != 'block' && type != 'farm' && !_showAssets) {
-        continue;
-      }
-      final id = '${props['subjectId'] ?? props['id'] ?? f['id'] ?? ''}';
-      props['alertStatus'] = _alertStatusFor(id.isEmpty ? null : id, alerts);
-      f['properties'] = props;
-      out.add(f);
-    }
-    return {'type': 'FeatureCollection', 'features': out};
-  }
-
-  static List<Object> _fillColorExpr(AppColors colors) => [
-    'match',
-    ['get', 'subjectType'],
-    'farm',
-    AppColors.hex(colors.mapFarmStroke),
-    'block',
-    AppColors.hex(colors.mapBlockStroke),
-    [
-      'match',
-      ['get', 'alertStatus'],
-      'critical',
-      AppColors.hex(colors.critical),
-      'warning',
-      AppColors.hex(colors.warning),
-      AppColors.hex(colors.mapZoneFill),
-    ],
-  ];
-
-  static List<Object> _lineColorExpr(AppColors colors) => [
-    'match',
-    ['get', 'subjectType'],
-    'farm',
-    AppColors.hex(colors.onDark),
-    'block',
-    AppColors.hex(colors.warning),
-    [
-      'match',
-      ['get', 'alertStatus'],
-      'critical',
-      AppColors.hex(colors.critical),
-      'warning',
-      AppColors.hex(colors.warning),
-      AppColors.hex(colors.ok),
-    ],
-  ];
-
   Future<void> _draw(Map<String, Object?> features) async {
     final map = _map;
     if (map == null || !_styleLoaded) return;
     final alerts = ref.read(sessionControllerProvider).alerts;
-    final enriched = _enrichFeatures(features, alerts);
+    final enriched = enrichFeatures(
+      features,
+      alerts,
+      showZones: _showZones,
+      showBlocks: _showBlocks,
+      showAssets: _showAssets,
+    );
     final colors = context.colors;
     try {
       await map.setGeoJsonSource('farm', enriched);
@@ -232,7 +160,7 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
         'farm',
         'farm-fill',
         FillLayerProperties(
-          fillColor: _fillColorExpr(colors),
+          fillColor: fillColorExpr(colors),
           fillOpacity: [
             'match',
             ['get', 'subjectType'],
@@ -253,7 +181,7 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
         'farm',
         'farm-line',
         LineLayerProperties(
-          lineColor: _lineColorExpr(colors),
+          lineColor: lineColorExpr(colors),
           lineWidth: [
             'match',
             ['get', 'subjectType'],
@@ -314,9 +242,9 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
       };
       await map.addImage(
         name,
-        await _pinPng(pin.count > 9 ? '9+' : '${pin.count}', color, colors.onDark),
+        await pinPng(pin.count > 9 ? '9+' : '${pin.count}', color, colors.onDark),
         false,
-        _pinScale, // same size on every screen
+        pinScale, // same size on every screen
       );
       _pinImages.add(name);
     }
@@ -338,38 +266,6 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
     _pinLayerAdded = true;
   }
 
-  static const _pinScale = 3.0; // pixels per dp in the pin image: 36 x 40 dp on the map
-
-  /// A pin with its count. Drawn here because the online map styles carry no fonts for labels.
-  static Future<Uint8List> _pinPng(String label, Color fill, Color ink) async {
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder)..scale(_pinScale / 2); // drawn on a 72 x 80 grid
-    final paint = Paint()..color = fill;
-    final rim = Paint()
-      ..color = ink
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 4;
-    final tip = Path()
-      ..moveTo(20, 48)
-      ..lineTo(36, 78)
-      ..lineTo(52, 48)
-      ..close();
-    canvas.drawPath(tip, paint);
-    canvas.drawCircle(const Offset(36, 34), 30, paint);
-    canvas.drawCircle(const Offset(36, 34), 30, rim);
-    final text = TextPainter(
-      text: TextSpan(
-        text: label,
-        style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: ink),
-      ),
-      textDirection: ui.TextDirection.ltr,
-    )..layout();
-    text.paint(canvas, Offset(36 - text.width / 2, 34 - text.height / 2));
-    final image = await recorder.endRecording().toImage((36 * _pinScale).round(), (40 * _pinScale).round());
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    return bytes!.buffer.asUint8List();
-  }
-
   /// Cows and tractors, and today's trail of the picked one, on top of the farm shapes.
   Future<void> _drawTrackers() async {
     final map = _map;
@@ -385,8 +281,8 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
     }
     _addingTrackers = true;
     final colors = context.colors;
-    await map.addImage('tracker-animal', await _emojiPng('\u{1F404}'));
-    await map.addImage('tracker-tractor', await _emojiPng('\u{1F69C}'));
+    await map.addImage('tracker-animal', await emojiPng('\u{1F404}'));
+    await map.addImage('tracker-tractor', await emojiPng('\u{1F69C}'));
     await map.addGeoJsonSource('tracker-trail', trail);
     await map.addLineLayer(
       'tracker-trail',
@@ -425,22 +321,6 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
     _trackerLayersAdded = true;
     _addingTrackers = false;
     await _drawTrackers(); // whatever arrived while the layers were being added
-  }
-
-  /// Map glyph fonts have no emoji, so the marker pictures are drawn here.
-  static Future<Uint8List> _emojiPng(String emoji) async {
-    final recorder = ui.PictureRecorder();
-    final text = TextPainter(
-      text: TextSpan(text: emoji, style: const TextStyle(fontSize: 40)),
-      textDirection: ui.TextDirection.ltr,
-    )..layout();
-    text.paint(
-      Canvas(recorder),
-      Offset((48 - text.width) / 2, (48 - text.height) / 2),
-    );
-    final image = await recorder.endRecording().toImage(48, 48);
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    return bytes!.buffer.asUint8List();
   }
 
   Future<void> _fitBounds(Map<String, Object?> features) async {
@@ -548,107 +428,40 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
 
   void _openLayerSheet(Map<String, Object?> features) {
     final l10n = AppLocalizations.of(context)!;
-    showBumiSheet<void>(
+    void toggle(VoidCallback change) {
+      setState(change);
+      _draw(features);
+    }
+
+    openLayerSheet(
       context,
-      builder: (sheet) => StatefulBuilder(
-        builder: (sheet, setSheetState) => BumiBottomSheet(
-          title: l10n.mapBasemapTitle,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final (bm, label, icon) in [
-                    (
-                      MapBasemap.satellite,
-                      l10n.mapBasemapSatellite,
-                      Icons.satellite_alt_outlined,
-                    ),
-                    (
-                      MapBasemap.street,
-                      l10n.mapBasemapStreet,
-                      Icons.map_outlined,
-                    ),
-                    (
-                      MapBasemap.topo,
-                      l10n.mapBasemapTopo,
-                      Icons.terrain_outlined,
-                    ),
-                    (
-                      MapBasemap.offline,
-                      l10n.mapBasemapOffline,
-                      Icons.cloud_off_outlined,
-                    ),
-                  ])
-                    ChoiceChip(
-                      materialTapTargetSize: MaterialTapTargetSize.padded,
-                      avatar: Icon(icon, size: 18),
-                      label: Text(label),
-                      selected: _basemap == bm,
-                      onSelected: (_) {
-                        setSheetState(() {});
-                        setState(() {
-                          _basemap = bm;
-                          _styleLoaded = false;
-                        });
-                      },
-                    ),
-                ],
-              ),
-              if (ref.read(sessionControllerProvider).activeFarm case final farm?) MapPackCard(farmId: farm.id),
-              const SizedBox(height: 12),
-              const Divider(),
-              SwitchListTile(
-                title: Text(l10n.mapLayerZones),
-                value: _showZones,
-                onChanged: (v) {
-                  setSheetState(() {});
-                  setState(() => _showZones = v);
-                  _draw(features);
-                },
-              ),
-              SwitchListTile(
-                title: Text(l10n.mapLayerBlocks),
-                value: _showBlocks,
-                onChanged: (v) {
-                  setSheetState(() {});
-                  setState(() => _showBlocks = v);
-                  _draw(features);
-                },
-              ),
-              SwitchListTile(
-                title: Text(l10n.mapLayerAssets),
-                value: _showAssets,
-                onChanged: (v) {
-                  setSheetState(() {});
-                  setState(() => _showAssets = v);
-                  _draw(features);
-                },
-              ),
-              SwitchListTile(
-                title: Text(l10n.mapTrackersLayer),
-                value: _showTrackers,
-                onChanged: (v) {
-                  setSheetState(() {});
-                  setState(() => _showTrackers = v);
-                  _drawTrackers();
-                },
-              ),
-              SwitchListTile(
-                title: Text(l10n.mapPinsLayer),
-                value: _showPins,
-                onChanged: (v) {
-                  setSheetState(() {});
-                  setState(() => _showPins = v);
-                  _drawPins();
-                },
-              ),
-            ],
-          ),
+      basemap: () => _basemap,
+      onBasemap: (bm) => setState(() {
+        _basemap = bm;
+        _styleLoaded = false;
+      }),
+      farmId: () => ref.read(sessionControllerProvider).activeFarm?.id,
+      toggles: [
+        (title: l10n.mapLayerZones, value: () => _showZones, onChanged: (v) => toggle(() => _showZones = v)),
+        (title: l10n.mapLayerBlocks, value: () => _showBlocks, onChanged: (v) => toggle(() => _showBlocks = v)),
+        (title: l10n.mapLayerAssets, value: () => _showAssets, onChanged: (v) => toggle(() => _showAssets = v)),
+        (
+          title: l10n.mapTrackersLayer,
+          value: () => _showTrackers,
+          onChanged: (v) {
+            setState(() => _showTrackers = v);
+            _drawTrackers();
+          },
         ),
-      ),
+        (
+          title: l10n.mapPinsLayer,
+          value: () => _showPins,
+          onChanged: (v) {
+            setState(() => _showPins = v);
+            _drawPins();
+          },
+        ),
+      ],
     );
   }
 
@@ -944,12 +757,13 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
                   const SizedBox(height: 12),
                   DataAsOf(state.dataAsOf),
                   if (_selectedFeature != null)
-                    _buildDetail(
+                    buildFeatureDetail(
                       context,
                       l10n,
                       _selectedFeature!,
                       state.alerts,
                       canCrop: canCrop,
+                      onBack: () => setState(() => _selectedFeature = null),
                     )
                   else ...[
                     TextField(
@@ -986,7 +800,7 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
                         ),
                       ),
                     for (final f in filtered)
-                      _buildFeatureRow(context, l10n, f, state.alerts),
+                      buildFeatureRow(context, l10n, f, state.alerts, onTap: () => _selectFeature(f)),
                   ],
                 ],
               ),
@@ -994,182 +808,6 @@ class _FarmMapScreenState extends ConsumerState<FarmMapScreen> {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildFeatureRow(
-    BuildContext context,
-    AppLocalizations l10n,
-    Map<String, Object?> feature,
-    List<AlertItem> alerts,
-  ) {
-    final props = Map<String, Object?>.from(
-      (feature['properties'] as Map?) ?? const {},
-    );
-    final id = '${props['subjectId'] ?? props['id'] ?? feature['id'] ?? ''}';
-    final name = '${props['name'] ?? props['code'] ?? '—'}';
-    final code = props['code'] as String?;
-    final type = '${props['subjectType'] ?? ''}';
-    final area = props['areaM2'] as num?;
-    final alertStatus = _alertStatusFor(id.isEmpty ? null : id, alerts);
-    final (tone, label) = switch (alertStatus) {
-      'critical' => (Tone.critical, l10n.homeZoneCritical),
-      'warning' => (Tone.warning, l10n.homeZoneAttention),
-      _ => (Tone.ok, l10n.homeZoneHealthy),
-    };
-
-    return BumiCard(
-      accentColor: tone.color(context),
-      padding: const EdgeInsets.all(12),
-      onTap: () => _selectFeature(feature),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  [
-                    if (code != null && code.isNotEmpty) code,
-                    formatEnumLabel(l10n, type),
-                    if (area != null)
-                      l10n.mapArea(formatNumber(l10n.localeName, area / 10000)),
-                  ].join(' · '),
-                  style: TextStyle(color: context.colors.muted, fontSize: 12),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          BumiStatusBadge(label: label, tone: tone, showDot: true),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDetail(
-    BuildContext context,
-    AppLocalizations l10n,
-    Map<String, Object?> feature,
-    List<AlertItem> alerts, {
-    required bool canCrop,
-  }) {
-    final props = Map<String, Object?>.from(
-      (feature['properties'] as Map?) ?? const {},
-    );
-    final id = '${props['subjectId'] ?? props['id'] ?? feature['id'] ?? ''}';
-    final name = '${props['name'] ?? props['code'] ?? '—'}';
-    final code = props['code'] as String?;
-    final type = '${props['subjectType'] ?? ''}';
-    final area = props['areaM2'] as num?;
-    final zAlerts = id.isEmpty
-        ? const <AlertItem>[]
-        : alerts.where((a) => a.zoneId == id).toList();
-    final hasCritical = zAlerts.any((a) => a.severity == 'CRITICAL');
-    final hasWarning = zAlerts.any((a) => a.severity == 'WARNING');
-    final (tone, statusLabel) = hasCritical
-        ? (Tone.critical, l10n.homeZoneCritical)
-        : hasWarning
-        ? (Tone.warning, l10n.homeZoneAttention)
-        : (Tone.ok, l10n.homeZoneHealthy);
-    final isZone = type == 'zone' && id.isNotEmpty;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton.icon(
-            onPressed: () => setState(() => _selectedFeature = null),
-            icon: const Icon(Icons.arrow_back, size: 18),
-            label: Text(l10n.mapBackToList),
-          ),
-        ),
-        BumiCard(
-          accentColor: tone.color(context),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      name,
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                  ),
-                  BumiStatusBadge(
-                    label: statusLabel,
-                    tone: tone,
-                    showDot: true,
-                  ),
-                ],
-              ),
-              if (code != null && code.isNotEmpty) ...[
-                const SizedBox(height: 2),
-                Text(
-                  code,
-                  style: TextStyle(color: context.colors.muted, fontSize: 13),
-                ),
-              ],
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: _DetailMetric(
-                      label: l10n.mapDetailArea,
-                      value: area != null
-                          ? l10n.mapArea(formatNumber(l10n.localeName, area / 10000))
-                          : '—',
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _DetailMetric(
-                      label: l10n.mapDetailAlerts,
-                      value: '${zAlerts.length}',
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _DetailMetric(
-                      label: l10n.mapDetailType,
-                      value: formatEnumLabel(l10n, type),
-                    ),
-                  ),
-                ],
-              ),
-              if (isZone && canCrop) ...[
-                const SizedBox(height: 14),
-                PrimaryButton(
-                  label: l10n.actionDailyReading,
-                  icon: Icons.water_drop_outlined,
-                  onPressed: () => context.push('/ops/reading?zoneId=$id'),
-                ),
-                const SizedBox(height: 8),
-                SecondaryButton(
-                  label: l10n.actionActualIrrigation,
-                  icon: Icons.opacity_outlined,
-                  onPressed: () => context.push('/ops/irrigation?zoneId=$id'),
-                ),
-              ],
-              const SizedBox(height: 8),
-              SecondaryButton(
-                label: l10n.mapViewTasks,
-                icon: Icons.checklist_outlined,
-                onPressed: () => context.push('/tasks'),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }
@@ -1213,45 +851,6 @@ class _FloatingCircleBtn extends StatelessWidget {
           ),
         ),
       ),
-    ),
-  );
-}
-
-class _DetailMetric extends StatelessWidget {
-  const _DetailMetric({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(10),
-    decoration: BoxDecoration(
-      color: context.colors.subtle,
-      borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: context.colors.border),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: context.colors.muted, fontSize: 12),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: context.colors.text,
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ],
     ),
   );
 }

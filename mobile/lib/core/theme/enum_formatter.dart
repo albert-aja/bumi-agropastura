@@ -133,6 +133,11 @@ HumanizedEnum _describe(AppLocalizations l10n, String code, String upper) {
       icon: Icons.vaccines_outlined,
       tone: Tone.warning,
     ),
+    'VET_FOLLOW_UP_DUE' => (
+      label: l10n.alertTitleVetFollowUpDue,
+      icon: Icons.medical_services_outlined,
+      tone: Tone.warning,
+    ),
     'WATER_LOW' => (
       label: l10n.enumWaterLow,
       icon: Icons.water_drop_outlined,

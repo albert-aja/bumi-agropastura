@@ -1,6 +1,7 @@
 package com.bumi.agropastura.service;
 
 import java.util.Map;
+import com.bumi.agropastura.commerce.partnership.PartnershipService;
 import com.bumi.agropastura.events.DomainEventPublisher;
 import com.bumi.agropastura.dto.CoreOpsDtos.*;
 import com.bumi.agropastura.livestock.FeedingService;
@@ -82,9 +83,12 @@ public class HerdEventService {
             }
         }
         requirePen(farmId, r.penId());
+        String ownershipMode = PartnershipService.normalizeOwnershipMode(r.ownershipMode());
+        PartnershipService.validateAssetOwnership(jdbc, farmId, ownershipMode, r.partnerId());
         UUID id = UUID.randomUUID();
-        jdbc.update("insert into animal_groups (id, farm_id, code, name, species, pen_id, initial_head, created_at)"
-                + " values (?,?,?,?,?,?,?,?)", id, farmId, r.code(), r.name(), r.species(), r.penId(), r.initialHead(),
+        jdbc.update("insert into animal_groups (id, farm_id, code, name, species, pen_id, initial_head, ownership_mode, partner_id, created_at)"
+                + " values (?,?,?,?,?,?,?,?,?,?)", id, farmId, r.code(), r.name(), r.species(), r.penId(), r.initialHead(),
+                ownershipMode, r.partnerId(),
                 Timestamp.from(clock.instant())); // the day it joined, on the same clock the pen runs use
         fauna.penChanged(farmId, r.penId(), false);
         return id;
@@ -110,13 +114,15 @@ public class HerdEventService {
 
     public List<GroupDto> groups(UUID farmId) {
         java.time.LocalDate today = today(farmId);
-        return jdbc.query("select g.*, " + HEAD_COUNT + " as head_count,"
+        return jdbc.query("select g.*, cp.name as partner_name, " + HEAD_COUNT + " as head_count,"
                         + " exists (select 1 from quarantine_holds q where q.group_id = g.id"
                         + "   and q.released_at is null) as quarantined,"
                         + " (select max(e.observed_at + make_interval(days => e.withdrawal_days))"
                         + "   from livestock_events e where e.group_id = g.id and e.withdrawal_days > 0"
                         + "   and e.observed_at + make_interval(days => e.withdrawal_days) > now()) as withdrawal_until"
-                        + " from animal_groups g where g.farm_id = ? order by g.code",
+                        + " from animal_groups g"
+                        + " left join com_counterparties cp on cp.id = g.partner_id and cp.farm_id = g.farm_id"
+                        + " where g.farm_id = ? order by g.code",
                 (rs, i) -> {
                     Timestamp until = rs.getTimestamp("withdrawal_until");
                     java.sql.Date placed = rs.getDate("placed_on");
@@ -126,7 +132,9 @@ public class HerdEventService {
                     return new GroupDto(rs.getObject("id", UUID.class), rs.getString("code"), rs.getString("name"),
                             rs.getString("species"), rs.getObject("pen_id", UUID.class), rs.getLong("head_count"),
                             rs.getBoolean("quarantined"),
-                            until == null ? null : until.toInstant().atOffset(ZoneOffset.UTC), placedOn, ageDays,
+                            until == null ? null : until.toInstant().atOffset(ZoneOffset.UTC),
+                            rs.getString("ownership_mode"), rs.getObject("partner_id", UUID.class),
+                            rs.getString("partner_name"), placedOn, ageDays,
                             placedOn == null ? null : rs.getInt("placed_age_days"));
                 }, farmId);
     }

@@ -106,4 +106,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Form Body'), findsOneWidget);
   });
+
+  testWidgets('Discard runs onDiscard, then closes', (tester) async {
+    var discarded = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => UnsavedChangesGuard(
+                    isDirty: true,
+                    onDiscard: () async => discarded++,
+                    child: const Scaffold(body: Text('Form Body')),
+                  ),
+                ),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Discard'));
+    await tester.pumpAndSettle();
+
+    expect(discarded, 1);
+    expect(find.text('Form Body'), findsNothing);
+  });
 }

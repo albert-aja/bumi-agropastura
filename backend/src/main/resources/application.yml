@@ -40,12 +40,15 @@ spring:
     scheduling:
       # One thread per @Scheduled method (jobs, nightly, field modules, analytics, fauna, aggregation, terrain,
       # satellite, weather forecasts and actuals, fire feeds and hotspots, outbox, delivery, fertilizer expiry and
-      # plans, biogas output, vaccination, paddock alarms, attachment cleanup, telemetry retention) so heavy catch-up or raster
+      # plans, biogas output, vaccination, vet follow-ups, paddock alarms, attachment cleanup, telemetry retention) so heavy catch-up or raster
       # runs never starve calc jobs or schedulers. ApplicationConfigTest counts the methods.
       pool:
-        size: 22
+        size: 23
 
 logging:
+  pattern:
+    # request ID (or a background run's job-... ID) on every log line
+    correlation: "[%X{requestId:-}] "
   level:
     # SQL logging, off by default. Set BUMI_SQL_LOG=DEBUG to print every statement with its parameters
     # (MyBatis mappers and JdbcTemplate). Parameters may contain personal data: dev use only.

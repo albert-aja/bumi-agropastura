@@ -178,8 +178,17 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
   Future<List<Map<String, Object?>>> truckLoads(String farmId, {bool open = true}) =>
       _list('/farms/$farmId/truck-loads${open ? '?open=true' : ''}');
 
-  Future<List<Map<String, Object?>>> irrigationPlans(String farmId) =>
-      _list('/farms/$farmId/irrigation-plans?upcoming=true');
+  Future<List<Map<String, Object?>>> irrigationPlans(
+    String farmId, {
+    bool upcoming = true,
+    String? status,
+  }) {
+    final params = <String>[];
+    if (upcoming) params.add('upcoming=true');
+    if (status != null && status.isNotEmpty) params.add('status=$status');
+    final q = params.isEmpty ? '' : '?${params.join('&')}';
+    return _list('/farms/$farmId/irrigation-plans$q');
+  }
 
   Future<Map<String, Object?>> livestockUnsettledFeedings(String farmId) async {
     final res = await _dio.get<Map<String, Object?>>(

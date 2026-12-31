@@ -405,6 +405,172 @@ insert into field_drill_badges (farm_id, user_id, drill_id, last_practised_at) v
 on conflict (farm_id, user_id, drill_id) do nothing;
 
 -- ---------------------------------------------------------------------
+-- Kemitraan (125): Inti-Plasma & Titip Ternak / Gaduhan
+-- Management settlement records only — zero payment execution.
+-- ---------------------------------------------------------------------
+insert into com_counterparties (id, organization_id, farm_id, code, name, party_kind, contact_name, phone, payment_terms_days, active, notes, created_by) values
+    ('99000000-0000-0000-0000-000000000551', 'a0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', 'PARTNER-PLASMA-01', 'Kelompok Tani Harapan Plasma', 'partner', 'Budi Santoso', '+62-812-0000-0101', 14, true, 'DEV DEMO inti-plasma partner', 'b0000000-0000-0000-0000-000000000002'),
+    ('99000000-0000-0000-0000-000000000552', 'a0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', 'PARTNER-GADUH-01',  'Peternak Mitra Pak Slamet',    'partner', 'Slamet Riyadi', '+62-812-0000-0102', 30, true, 'DEV DEMO titip ternak / gaduhan partner', 'b0000000-0000-0000-0000-000000000002')
+on conflict (id) do nothing;
+
+do $$
+declare
+    v_org    uuid := 'a0000000-0000-0000-0000-000000000001';
+    v_farm   uuid := 'c0000000-0000-0000-0000-000000000001';
+    v_mgr    uuid := 'b0000000-0000-0000-0000-000000000002';
+    v_block  uuid;
+    v_grp    uuid;
+    v_p1     uuid := '99000000-0000-0000-0000-000000000561';
+    v_p2     uuid := '99000000-0000-0000-0000-000000000562';
+begin
+    select id into v_block from blocks where farm_id = v_farm order by created_at asc limit 1;
+    if v_block is not null then
+        insert into com_partnerships (
+            id, organization_id, farm_id, agreement_code, scheme, partner_id,
+            asset_type, asset_id, commodity_code, start_date, end_date,
+            buyback_unit_price_idr, buyback_uom_code, status, notes, created_by
+        ) values (
+            v_p1, v_org, v_farm, 'KMT-PLASMA-01', 'inti_plasma',
+            '99000000-0000-0000-0000-000000000551', 'block', v_block,
+            'CORN_DRY', date '2026-01-01', date '2026-06-30',
+            5200.00, 'kg', 'active', 'DEV DEMO inti-plasma corn block partnership', v_mgr
+        ) on conflict (id) do nothing;
+
+        update blocks
+           set ownership_mode = 'inti_plasma',
+               partner_id = '99000000-0000-0000-0000-000000000551'
+         where id = v_block and farm_id = v_farm and ownership_mode = 'own';
+
+        insert into com_partnership_advances (
+            id, organization_id, farm_id, partnership_id, advance_code, category,
+            item_name, quantity, uom_code, unit_value_idr, total_value_idr,
+            issued_on, notes, recorded_by
+        ) values
+            ('99000000-0000-0000-0000-000000000571', v_org, v_farm, v_p1, 'ADV-P1-01', 'saprodi',      'NPK Phonska Fertilizer', 100.0000, 'kg', 3500.00,  350000.00, date '2026-01-10', 'DEV DEMO fertilizer advance', v_mgr),
+            ('99000000-0000-0000-0000-000000000572', v_org, v_farm, v_p1, 'ADV-P1-02', 'doc_seedling', 'Hybrid Corn Seed Pack',   10.0000, 'kg', 85000.00, 850000.00, date '2026-01-12', 'DEV DEMO seedling advance',   v_mgr)
+        on conflict (id) do nothing;
+
+        insert into com_partnership_returns (
+            id, organization_id, farm_id, partnership_id, return_code, return_kind,
+            recorded_on, product_code, quantity, uom_code, unit_price_idr, gross_value_idr,
+            notes, recorded_by
+        ) values (
+            '99000000-0000-0000-0000-000000000581', v_org, v_farm, v_p1, 'RET-P1-01', 'harvest_buyback',
+            date '2026-04-20', 'CORN_DRY', 1000.0000, 'kg', 5200.00, 5200000.00,
+            'DEV DEMO harvest buyback delivery', v_mgr
+        ) on conflict (id) do nothing;
+
+        insert into com_partnership_settlements (
+            id, organization_id, farm_id, partnership_id, settlement_code,
+            period_start, period_end, scheme, advance_count, return_count, unpriced_item_count,
+            total_advances_idr, total_gross_returns_idr, net_profit_idr,
+            partner_profit_share_pct, partner_share_idr, owner_share_idr, net_partner_entitlement_idr,
+            offspring_total_head, offspring_partner_head, offspring_owner_head,
+            notes, recorded_by
+        ) values (
+            '99000000-0000-0000-0000-000000000591', v_org, v_farm, v_p1, 'STL-P1-01',
+            date '2026-01-01', date '2026-04-30', 'inti_plasma', 2, 1, 0,
+            1200000.00, 5200000.00, null,
+            null, null, null, 4000000.00,
+            0, 0, 0,
+            'DEV DEMO management settlement (no payment executed)', v_mgr
+        ) on conflict (id) do nothing;
+    end if;
+
+    select id into v_grp from animal_groups where farm_id = v_farm order by created_at asc limit 1;
+    if v_grp is not null then
+        insert into com_partnerships (
+            id, organization_id, farm_id, agreement_code, scheme, partner_id,
+            asset_type, asset_id, commodity_code, start_date, end_date,
+            partner_profit_share_pct, partner_offspring_share_pct, offspring_split_rule,
+            status, notes, created_by
+        ) values (
+            v_p2, v_org, v_farm, 'KMT-GADUH-01', 'gaduhan',
+            '99000000-0000-0000-0000-000000000552', 'herd', v_grp,
+            'GOAT_MEAT', date '2026-01-01', date '2026-12-31',
+            50.00, 50.00, 'maro_50_50',
+            'active', 'DEV DEMO titip ternak / gaduhan maro 50:50', v_mgr
+        ) on conflict (id) do nothing;
+
+        update animal_groups
+           set ownership_mode = 'gaduhan',
+               partner_id = '99000000-0000-0000-0000-000000000552'
+         where id = v_grp and farm_id = v_farm and ownership_mode = 'own';
+
+        insert into com_partnership_advances (
+            id, organization_id, farm_id, partnership_id, advance_code, category,
+            item_name, quantity, uom_code, unit_value_idr, total_value_idr,
+            issued_on, notes, recorded_by
+        ) values
+            ('99000000-0000-0000-0000-000000000573', v_org, v_farm, v_p2, 'ADV-P2-01', 'feed',       'Concentrate Feed Pellets', 200.0000, 'kg', 4500.00, 900000.00, date '2026-02-01', 'DEV DEMO feed advance', v_mgr),
+            ('99000000-0000-0000-0000-000000000574', v_org, v_farm, v_p2, 'ADV-P2-02', 'vet_supply', 'Deworming & Vitamin Kit',    2.0000, 'unit', 150000.00, 300000.00, date '2026-02-05', 'DEV DEMO vet supply advance', v_mgr)
+        on conflict (id) do nothing;
+
+        insert into com_partnership_returns (
+            id, organization_id, farm_id, partnership_id, return_code, return_kind,
+            recorded_on, product_code, quantity, uom_code, unit_price_idr, gross_value_idr,
+            offspring_total_head, offspring_partner_head, offspring_owner_head,
+            notes, recorded_by
+        ) values
+            ('99000000-0000-0000-0000-000000000582', v_org, v_farm, v_p2, 'RET-P2-01', 'offspring_split',
+             date '2026-05-10', 'GOAT_KID', null, null, null, null,
+             2, 1, 1, 'DEV DEMO maro 50:50 offspring split', v_mgr),
+            ('99000000-0000-0000-0000-000000000583', v_org, v_farm, v_p2, 'RET-P2-02', 'profit_split',
+             date '2026-05-15', 'GOAT_SALE', 2.0000, 'head', 2600000.00, 5200000.00,
+             null, null, null, 'DEV DEMO livestock sale for profit split', v_mgr)
+        on conflict (id) do nothing;
+
+        insert into com_partnership_settlements (
+            id, organization_id, farm_id, partnership_id, settlement_code,
+            period_start, period_end, scheme, advance_count, return_count, unpriced_item_count,
+            total_advances_idr, total_gross_returns_idr, net_profit_idr,
+            partner_profit_share_pct, partner_share_idr, owner_share_idr, net_partner_entitlement_idr,
+            offspring_total_head, offspring_partner_head, offspring_owner_head,
+            notes, recorded_by
+        ) values (
+            '99000000-0000-0000-0000-000000000592', v_org, v_farm, v_p2, 'STL-P2-01',
+            date '2026-01-01', date '2026-05-31', 'gaduhan', 2, 2, 0,
+            1200000.00, 5200000.00, 4000000.00,
+            50.00, 2000000.00, 2000000.00, 2000000.00,
+            2, 1, 1,
+            'DEV DEMO gaduhan management settlement (no payment executed)', v_mgr
+        ) on conflict (id) do nothing;
+    end if;
+end $$;
+
+-- worker_runs (migration 126) needs no demo rows: running background workers fill it.
+
+-- ---------------------------------------------------------------------
+-- Vet follow-ups: one overdue by 2 days, one due in 5, one closed with a note
+-- ---------------------------------------------------------------------
+do $$
+declare
+    v_farm uuid := 'c0000000-0000-0000-0000-000000000001';
+    v_user uuid := 'b0000000-0000-0000-0000-000000000003';
+    v_dairy uuid := '00000000-0000-0000-0012-000000000101';
+    v_layers uuid := '00000000-0000-0000-0012-000000000102';
+begin
+    insert into vet_visits (id, farm_id, group_id, visit_date, observed_at, vet_name, reason, advisory_note,
+                            follow_up_date, recorded_by)
+    select v.id, v_farm, v.group_id, current_date - v.ago, now() - make_interval(days => v.ago),
+           'drh. Demo', v.reason, v.note, current_date + v.due, v_user
+      from (values
+            ('99000000-0000-0000-0000-000000000901'::uuid, v_dairy, 16, -2, 'DEV DEMO lameness check',
+             'DEV DEMO keep the floor dry and look again'),
+            ('99000000-0000-0000-0000-000000000902'::uuid, v_layers, 9, 5, 'DEV DEMO laying drop check', null),
+            ('99000000-0000-0000-0000-000000000903'::uuid, null::uuid, 30, -7, 'DEV DEMO farm biosecurity visit', null)
+           ) as v(id, group_id, ago, due, reason, note)
+     where exists (select 1 from farms where id = v_farm)
+       and (v.group_id is null or exists (select 1 from animal_groups g where g.id = v.group_id))
+    on conflict (id) do nothing;
+
+    insert into vet_follow_up_closures (id, farm_id, visit_id, note, closed_by)
+    select '99000000-0000-0000-0000-000000000904', v_farm, id, 'DEV DEMO checked by phone', v_user
+      from vet_visits where id = '99000000-0000-0000-0000-000000000903'
+    on conflict do nothing;
+end $$;
+
+-- ---------------------------------------------------------------------
 -- Sick animal care plans (119): one active case on an animal, one
 -- recovering case on a flock. Instructions are demo text, not advice.
 -- ---------------------------------------------------------------------
@@ -471,7 +637,7 @@ select '99000000-0000-0000-0000-000000000b04', '99000000-0000-0000-0000-00000000
  order by v.version desc limit 1
 on conflict do nothing;
 
--- Mother care (129): one dam checked pregnant, one mated and not yet checked, and demo trait values on the demo
+-- Mother care (136): one dam checked pregnant, one mated and not yet checked, and demo trait values on the demo
 -- goat profile. PLACEHOLDER values for dev only; no expert has confirmed them.
 insert into lvs_animals (id, organization_id, farm_id, group_id, tag, sex, created_by) values
     ('99000000-0000-0000-0000-000000000c01', 'a0000000-0000-0000-0000-000000000001',

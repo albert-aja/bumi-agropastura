@@ -28,11 +28,14 @@ Checkboxes inside the plans are not reliable: finished plans were never ticked. 
 | [Biological care and stage-aware cues](2026-12-31-biological-care-cues.md) | 0 of 13; sick-animal care plans were already on `main` (`119`) | all, in 6 slices; slice A first | next free (`124`+) | owner's go; merge `perf/sync-and-web-load` first; expert values for several cues |
 | [Phone sync traffic](2026-12-31-phone-sync-traffic.md) | 4 of 5 and docs | server before app | none | physical phone check |
 | [First web load](2026-12-31-first-web-load.md) | 4 of 4 | none | none | photo credit for `plant-soil.jpg` |
+| [Procurement workflow and supplier scorecards](2026-12-31-procurement-workflow.md) | 0 of 9; purchase orders are half built on `main` (`069`) | all, in 4 slices; slice A first | next free (`132`+), three files | approved 31 Dec 2026; slice A can start |
+| [Observability and maintainability](2026-12-31-observability-and-maintainability.md) | 4 of 5 tasks on `main` (slices A and B) | task 5: split `CommercePanel.tsx` and `field_work_controller.dart` after `feat/care-cues` merges | `126` and `127` used | the other three splits are done |
 
 ## 2. Plans already built
 
 Code is in `main`; leftovers are in §4.
 
+- [Drafts for secondary forms](2026-12-31-drafts-for-secondary-forms.md): phone check still open
 - [Calculation platform and IoT (F0, F1)](2026-12-18-f0-f1-calc-platform-and-iot.md), [hardening brief](../../phase1-hardening-brief.md)
 - Phone: [phase 2](2026-12-23-mobile-phase2-field-ops.md), [phase 3](2026-12-23-mobile-phase3-core-ops.md), [phase 4](2026-12-23-mobile-phase4-equipment.md), [UI revamp](2026-12-24-mobile-ui-revamp.md)
 - Web: [UI revamp part 1](2026-12-24-web-ui-revamp-part1.md)

@@ -1,5 +1,6 @@
 package com.bumi.agropastura.platform.jobs;
 
+import com.bumi.agropastura.ops.WorkerRun;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.bumi.agropastura.dto.ApiDtos.RunResultDto;
 import com.bumi.agropastura.entity.CalcJob;
@@ -100,13 +101,15 @@ public class JobWorker {
             int n = claimTx.execute(s -> jobs.reclaimStale(lease.toSeconds(), MAX_ATTEMPTS));
             if (n > 0) log.warn("reclaimed {} stale running calc jobs (lease {})", n, lease);
         } catch (RuntimeException e) {
+            WorkerRun.failed(e);
             log.error("stale calc job reclaim failed: {}", e.toString());
         }
     }
 
     private void process(CalcJob job) {
         for (ModuleRunner runner : runners) {
-            if (runner.subjectType(job.getModuleKey()) != null) {
+            if (runner.supports(job.getModuleKey(), job.getSubjectType())
+                    || runner.subjectType(job.getModuleKey()) != null) {
                 processSubjectModule(job, runner);
                 return;
             }
@@ -126,12 +129,12 @@ public class JobWorker {
 
     /** Most subject modules have nothing to cascade; flora.npk carries into the next day (ModuleRunner.afterJob). */
     private void processSubjectModule(CalcJob job, ModuleRunner runner) {
-        if (!runner.subjectType(job.getModuleKey()).equals(job.getSubjectType())) {
+        if (!runner.supports(job.getModuleKey(), job.getSubjectType())) {
             throw new IllegalStateException("no executor for " + job.getModuleKey() + "/" + job.getSubjectType());
         }
         Object before = runner.beforeJob(job);
-        ModuleRunRecorder.Outcome o = runner.run(job.getModuleKey(), job.getFarmId(), job.getSubjectId(),
-                job.getPeriodDate(), "job:" + job.getId(), null);
+        ModuleRunRecorder.Outcome o = runner.run(job.getModuleKey(), job.getFarmId(), job.getSubjectType(),
+                job.getSubjectId(), job.getPeriodDate(), "job:" + job.getId(), null);
         jobs.update(null, new LambdaUpdateWrapper<CalcJob>().eq(CalcJob::getId, job.getId())
                 .set(CalcJob::getStatus, "done")
                 .set(CalcJob::getRunId, o.runId())

@@ -181,6 +181,8 @@ public class TransferService {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("transferId", transferId);
         payload.put("transferKind", r.transferKind());
+        payload.put("destDomain", r.destDomain());
+        if (r.destEntityId() != null) payload.put("destEntityId", r.destEntityId());
         payload.put("quantity", r.quantity());
         payload.put("uomCode", uom);
         payload.put("traceLotId", transferLotId);

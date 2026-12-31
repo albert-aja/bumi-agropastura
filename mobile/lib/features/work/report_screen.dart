@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -50,9 +48,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
     return {
       'templateId': _templateId,
       'answers': answers,
-      'photos': [
-        for (final p in _photos) {'path': p.path, 'mimeType': p.mimeType},
-      ],
+      'photos': [for (final p in _photos) encodePhoto(p)],
       if (_gps case final gps?) 'gps': [gps.latitude, gps.longitude, gps.accuracyM],
     };
   }
@@ -65,12 +61,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
       ..addAll(Map<String, Object?>.from(data['answers'] as Map? ?? const {}));
     _photos
       ..clear()
-      ..addAll([
-        for (final p in data['photos'] as List? ?? const [])
-          // the OS may have emptied the camera cache since
-          if (File((p as Map)['path'] as String).existsSync())
-            CapturedPhoto(p['path'] as String, p['mimeType'] as String),
-      ]);
+      ..addAll([for (final p in data['photos'] as List? ?? const []) ?decodePhoto(p)]);
     final gps = data['gps'] as List?;
     _gps = gps == null
         ? null
@@ -86,6 +77,9 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
     applyDraft({'templateId': _templateId});
     _showErrors = false;
   }
+
+  @override
+  void applyRecoveredPhoto(CapturedPhoto photo) => _photos.add(photo);
 
   bool _answered(TemplateField f) {
     final v = _answers[f.key];
@@ -110,7 +104,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
   Future<void> _photo() async {
     final l10n = AppLocalizations.of(context)!;
     try {
-      final photo = await ref.read(photoCaptureProvider)();
+      final photo = await captureDraftPhoto();
       if (photo != null && mounted) setState(() => _photos.add(photo));
     } catch (_) {
       if (mounted) _message(l10n.photoFailed);

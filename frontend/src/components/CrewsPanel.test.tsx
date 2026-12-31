@@ -141,6 +141,45 @@ describe('CrewsView SSR', () => {
       )
       expect(html).not.toContain('150,000')
       expect(html).not.toContain(locale === 'en' ? 'Earnings' : 'Upah')
+      expect(html).not.toContain(locale === 'en' ? 'Edit worker' : 'Ubah pekerja')
+      expect(html).toContain(locale === 'en' ? 'Active' : 'Aktif')
+    })
+
+    it(`shows worker edit action and active badge for managers (${locale})`, () => {
+      const html = renderToString(
+        <CrewsView
+          locale={locale}
+          canManageRates
+          tab="roster"
+          onTab={() => {}}
+          crews={crews}
+          workers={[...workers, { ...workers[0], id: 'w2', code: 'W-2', name: 'Andi', active: false }]}
+          rates={[]}
+          attendance={[]}
+          pieceEntries={[]}
+          earnings={null}
+          fromDate="2026-12-01"
+          toDate="2026-12-31"
+          onFromDate={() => {}}
+          onToDate={() => {}}
+          error=""
+          busy={false}
+          onExportCsv={() => {}}
+          onAddCrew={() => {}}
+          onAddWorker={() => {}}
+          onUpdateWorker={() => {}}
+          onAddRate={() => {}}
+          onLogAttendance={() => {}}
+          onVoidAttendance={() => {}}
+          onLogPieceEntry={() => {}}
+          onVoidPieceEntry={() => {}}
+          zones={[]}
+        />,
+      )
+      expect(html).toContain(locale === 'en' ? 'Edit worker' : 'Ubah pekerja')
+      expect(html).toContain(locale === 'en' ? 'Active' : 'Aktif')
+      expect(html).toContain(locale === 'en' ? 'Inactive' : 'Nonaktif')
+      expect(html).not.toMatch(/crews\.(editWorker|activeStatus|active|inactive)/)
     })
   }
 })
