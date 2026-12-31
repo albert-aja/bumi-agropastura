@@ -150,6 +150,11 @@ bumi:
     # Raw telemetry_readings and device_positions older than this are purged nightly in small batches (<= 0 disables).
     retention-days: ${BUMI_TELEMETRY_RETENTION_DAYS:180}
     retention-batch-size: ${BUMI_TELEMETRY_RETENTION_BATCH_SIZE:5000}
+    # batches per table and night; a night that reaches the limit logs a warning
+    retention-max-batches: ${BUMI_TELEMETRY_RETENTION_MAX_BATCHES:20}
+  # Finished calc jobs, idempotency keys, published events and closed notification deliveries (<= 0 keeps them).
+  technical-rows:
+    retention-days: ${BUMI_TECHNICAL_ROWS_RETENTION_DAYS:180}
   ops:
     # On-demand Micrometer gauge cache TTL and stale-job threshold (zero extra scheduled threads).
     metrics-cache-ttl: ${BUMI_OPS_METRICS_CACHE_TTL:PT30S}

@@ -297,12 +297,23 @@ class LocalDatabase {
     if (!encrypted) {
       final db = await factory.openDatabase(dbPath, options: options);
       await backupHook(dbPath);
-      return LocalDatabase._(db)..owner = legacyOwner ?? '';
+      return _opened(db, legacyOwner);
     }
     final key = await _databaseKey(keyStore!);
     final db = await _openEncrypted(dbPath, key, options);
     await backupHook(dbPath);
-    return LocalDatabase._(db)..owner = legacyOwner ?? '';
+    return _opened(db, legacyOwner);
+  }
+
+  static Future<LocalDatabase> _opened(Database db, String? legacyOwner) async {
+    final local = LocalDatabase._(db)..owner = legacyOwner ?? '';
+    try {
+      await local.purgeAccepted(DateTime.now());
+    } on DatabaseException catch (e) {
+      // old rows can wait for the next start; the app must open
+      debugPrint('cleanup of accepted records failed: $e');
+    }
+    return local;
   }
 
   /// No-op off iOS and in headless unit tests where the platform channel is absent.
@@ -648,6 +659,26 @@ class LocalDatabase {
       where: 'local_attachment_id = ?',
       whereArgs: [id],
     );
+  }
+
+  /// How long the phone keeps what the server accepted. The Work screen shows the last two days.
+  static const acceptedRetention = Duration(days: 30);
+
+  /// Removes everyone's accepted records and uploaded photo rows older than [acceptedRetention] and returns how
+  /// many went. Unsent, refused and conflicting entries are never removed here.
+  Future<int> purgeAccepted(DateTime now) async {
+    final before = now.subtract(acceptedRetention).toUtc().toIso8601String();
+    final records = await _db.delete(
+      'sync_records',
+      where: "sync_status = 'synced' AND last_synced_at < ?",
+      whereArgs: [before],
+    );
+    final photos = await _db.delete(
+      'attachment_queue',
+      where: "upload_status = 'uploaded' AND created_at < ?",
+      whereArgs: [before],
+    );
+    return records + photos;
   }
 
   Future<void> discardAttachment(String id) async {
