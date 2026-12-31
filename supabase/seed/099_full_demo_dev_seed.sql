@@ -529,3 +529,5 @@ begin
         ) on conflict (id) do nothing;
     end if;
 end $$;
+
+-- worker_runs (migration 126) needs no demo rows: running background workers fill it.

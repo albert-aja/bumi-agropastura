@@ -1,5 +1,6 @@
 package com.bumi.agropastura.iot.agg;
 
+import com.bumi.agropastura.ops.WorkerRun;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.bumi.agropastura.aquaculture.ProbeReadings;
@@ -192,6 +193,7 @@ public class AggregationService {
         try {
             late[0] += tx.execute(status -> recentFirst(now));
         } catch (RuntimeException e) {
+            WorkerRun.failed(e);
             log.error("aggregation: recent hours failed; running late data and chunks anyway", e);
         }
         // after the recent hours, so repeating them does not slow down catching up
@@ -199,6 +201,7 @@ public class AggregationService {
         try {
             lateData(now, deadline, late);
         } catch (RuntimeException e) {
+            WorkerRun.failed(e);
             log.error("aggregation: late-data slice failed; watermark kept at the last committed slice, "
                     + "running chunks anyway", e);
         }

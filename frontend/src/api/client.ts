@@ -128,7 +128,7 @@ const BASE = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? '/api/v
 export const API_BASE = BASE
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string, public code?: string) {
+  constructor(public status: number, message: string, public code?: string, public requestId?: string) {
     super(message)
   }
 }
@@ -147,8 +147,10 @@ export async function toApiError(res: Response): Promise<ApiError> {
   const statusText = (res.statusText ?? '').trim()
   let serverDetail = ''
   let code: string | undefined
+  let requestId: string | undefined
   try {
     const body = await res.json()
+    requestId = typeof body?.requestId === 'string' && body.requestId ? body.requestId : undefined
     const rawDetail = typeof body?.detail === 'string' ? body.detail.trim() : ''
     const rawMessage = typeof body?.message === 'string' ? body.message.trim() : ''
     serverDetail = rawDetail || rawMessage
@@ -178,7 +180,11 @@ export async function toApiError(res: Response): Promise<ApiError> {
   } else {
     msg = t(locale, 'apiError.unknown' as Parameters<typeof t>[1])
   }
-  return new ApiError(res.status, msg, code)
+  // only a server fault needs a reference; a 4xx message already says what to fix
+  if (res.status >= 500 && requestId) {
+    msg = `${msg} ${t(locale, 'apiError.reference', { id: requestId })}`
+  }
+  return new ApiError(res.status, msg, code, requestId)
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {

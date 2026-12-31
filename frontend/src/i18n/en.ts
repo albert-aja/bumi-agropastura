@@ -4568,6 +4568,7 @@ export const en = {
   'apiError.INTERNAL_ERROR': 'An unexpected server error occurred.',
   'apiError.status.4xx': 'The request could not be completed. Please review your input and try again.',
   'apiError.status.5xx': 'The server encountered an error. Please try again shortly.',
+  'apiError.reference': 'Reference: {id}',
   'apiError.unknown': 'An unexpected error occurred.',
   'outbox.heading': 'Outbox events',
   'outbox.subtitle': 'Inspect background domain events for {farm} and safely retry failed deliveries.',

@@ -12,6 +12,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
+import org.springframework.web.ErrorResponse;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -105,6 +106,7 @@ public class ApiExceptionHandler {
         if (detail == null || detail.isBlank()) {
             detail = resolved != null ? resolved.getReasonPhrase() : "Request failed";
         }
+        if (statusCode.is5xxServerError()) log.error("Request failed with {}", statusCode.value(), e);
         ProblemDetail body = ProblemDetail.forStatusAndDetail(statusCode, detail);
         body.setProperty("code", codeForStatus(statusCode));
         return body;
@@ -120,6 +122,7 @@ public class ApiExceptionHandler {
     /** CHECK / FK violations that slipped past validation; do not leak SQL text. */
     @ExceptionHandler(DataIntegrityViolationException.class)
     ProblemDetail integrity(DataIntegrityViolationException e) {
+        log.warn("Database constraint violated", e);
         ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, "data violates a database constraint");
         body.setProperty("code", "VALIDATION_ERROR");
         return body;
@@ -181,6 +184,7 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(com.bumi.agropastura.storage.AttachmentStorageException.class)
     ProblemDetail storageFailure(com.bumi.agropastura.storage.AttachmentStorageException e) {
+        if (e.status().is5xxServerError()) log.error("Attachment storage failed", e);
         ProblemDetail body = ProblemDetail.forStatusAndDetail(e.status(), e.getMessage());
         body.setProperty("code", e.code());
         return body;
@@ -209,6 +213,16 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     ProblemDetail unexpected(Exception e) {
+        // Spring's own refusals (unknown URL, wrong method or content type) keep their status.
+        if (e instanceof ErrorResponse refusal) {
+            HttpStatusCode status = refusal.getStatusCode();
+            if (status.is5xxServerError()) log.error("Request failed with {}", status.value(), e);
+            HttpStatus known = HttpStatus.resolve(status.value());
+            ProblemDetail body = ProblemDetail.forStatusAndDetail(
+                    status, known != null ? known.getReasonPhrase() : "Request failed");
+            body.setProperty("code", codeForStatus(status));
+            return body;
+        }
         log.error("Unhandled exception", e);
         ProblemDetail body = ProblemDetail.forStatusAndDetail(
                 HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred.");

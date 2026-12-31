@@ -1,5 +1,6 @@
 package com.bumi.agropastura.fire;
 
+import com.bumi.agropastura.ops.WorkerRun;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.bumi.agropastura.engine.AlertDraft;
 import com.bumi.agropastura.engine.alert.AlertLifecycle;
@@ -76,6 +77,7 @@ public class HotspotSyncService {
             try {
                 detections.addAll(client.area(source, box, DAYS));
             } catch (IllegalStateException e) {
+                WorkerRun.failed(e);
                 failures.add(source + " " + e.getMessage());
             }
         }

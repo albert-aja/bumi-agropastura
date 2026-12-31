@@ -1,5 +1,6 @@
 package com.bumi.agropastura.gis.service;
 
+import com.bumi.agropastura.ops.WorkerRun;
 import com.bumi.agropastura.gis.mapper.SpatialQueryDao;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -14,6 +15,7 @@ import java.util.Optional;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Background worker executing queued DEM terrain processing runs outside synchronous HTTP requests.
@@ -32,6 +34,8 @@ public class TerrainWorker {
     private final TransactionTemplate requiresNewTx;
     private final Executor rasterExecutor;
     private final AtomicBoolean dispatched = new AtomicBoolean(false);
+    /** A claim that failed on the raster thread, for the next poll to report: no queue row records it. */
+    private final AtomicReference<RuntimeException> lastFailure = new AtomicReference<>();
 
     public TerrainWorker(SpatialQueryDao spatialDao,
                          GisTerrainService terrainService,
@@ -46,6 +50,8 @@ public class TerrainWorker {
 
     @Scheduled(fixedDelayString = "${bumi.gis.terrain-worker-delay-ms:10000}")
     public void pollAndExecuteOne() {
+        RuntimeException failed = lastFailure.getAndSet(null);
+        if (failed != null) WorkerRun.failed(failed);
         if (!dispatched.compareAndSet(false, true)) {
             return;
         }
@@ -53,6 +59,9 @@ public class TerrainWorker {
             rasterExecutor.execute(() -> {
                 try {
                     runOnce();
+                } catch (RuntimeException e) {
+                    lastFailure.set(e);
+                    log.error("terrain worker failed outside a run", e);
                 } finally {
                     dispatched.set(false);
                 }
@@ -61,6 +70,7 @@ public class TerrainWorker {
             dispatched.set(false);
             log.warn("terrain worker dispatch skipped: raster executor queue is full");
         } catch (RuntimeException e) {
+            WorkerRun.failed(e);
             dispatched.set(false);
             log.warn("terrain worker dispatch failed: {}", e.getMessage(), e);
         }

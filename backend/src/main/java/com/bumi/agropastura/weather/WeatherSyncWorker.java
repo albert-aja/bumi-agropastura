@@ -1,5 +1,6 @@
 package com.bumi.agropastura.weather;
 
+import com.bumi.agropastura.ops.WorkerRun;
 import com.bumi.agropastura.entity.Farm;
 import com.bumi.agropastura.mapper.FarmMapper;
 import lombok.extern.slf4j.Slf4j;
@@ -55,6 +56,7 @@ public class WeatherSyncWorker {
             try {
                 action.accept(farm);
             } catch (RuntimeException e) {
+                WorkerRun.failed(e);
                 log.error("weather sync of farm {} failed", farm.getId(), e);
             }
         }

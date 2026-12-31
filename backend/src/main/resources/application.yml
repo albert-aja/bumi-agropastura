@@ -46,6 +46,9 @@ spring:
         size: 22
 
 logging:
+  pattern:
+    # request ID (or a background run's job-... ID) on every log line
+    correlation: "[%X{requestId:-}] "
   level:
     # SQL logging, off by default. Set BUMI_SQL_LOG=DEBUG to print every statement with its parameters
     # (MyBatis mappers and JdbcTemplate). Parameters may contain personal data: dev use only.

@@ -2,6 +2,7 @@ package com.bumi.agropastura.security;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.MDC;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -20,6 +21,7 @@ class RateLimitFilterTest {
     @AfterEach
     void cleanup() {
         TenantContext.clear();
+        MDC.clear();
     }
 
     @Test
@@ -42,6 +44,18 @@ class RateLimitFilterTest {
         MockHttpServletResponse res3 = new MockHttpServletResponse();
         filter.doFilter(new MockHttpServletRequest("GET", "/api/v1/farms"), res3, new MockFilterChain());
         assertEquals(200, res3.getStatus());
+    }
+
+    @Test
+    void refusalBodyCarriesTheRequestId() throws Exception {
+        RateLimitFilter filter = new RateLimitFilter(new RateLimiter(1, fixed), new RateLimiter(1, fixed));
+        TenantContext.setUserId(UUID.fromString("00000000-0000-0000-0000-000000000003"));
+        MDC.put("requestId", "req-12345678");
+        filter.doFilter(new MockHttpServletRequest("GET", "/api/v1/farms"), new MockHttpServletResponse(), new MockFilterChain());
+        MockHttpServletResponse refused = new MockHttpServletResponse();
+        filter.doFilter(new MockHttpServletRequest("GET", "/api/v1/farms"), refused, new MockFilterChain());
+        assertEquals(429, refused.getStatus());
+        assertTrue(refused.getContentAsString().contains("\"requestId\":\"req-12345678\""));
     }
 
     @Test
