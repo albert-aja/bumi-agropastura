@@ -421,7 +421,7 @@ export function IrrigationPage({ farm, zones, locale, onChanged }: {
         <TableCard><thead><tr><th>{t(locale, 'irrigation.date')}</th><th>{t(locale, 'irrigation.zone')}</th><th>{t(locale, 'irrigation.depth')}</th><th>{t(locale, 'ui.status')}</th></tr></thead>
           <tbody>{visibleEvents.map((event) => <tr key={event.id}>
             <td>{fmtDate(event.eventDate, locale)}</td><td>{zoneName(event.zoneId)}</td>
-            <td>{event.volumeL == null ? '—' : `${fmtNum(event.volumeL, locale)} L`} · {fmtNum(event.durationMin, locale)} min</td>
+            <td>{event.volumeL == null ? '—' : `${fmtNum(event.volumeL, locale)} L`} · {fmtNum(event.durationMin, locale)} {t(locale, 'common.minutesShort')}</td>
             <td>{formatEnumLabel(event.quality, locale)}</td>
           </tr>)}</tbody>
         </TableCard>

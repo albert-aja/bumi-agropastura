@@ -7,7 +7,7 @@ import { atLeast } from '../lib/roles'
 import { makeIdempotencyKey } from '../lib/wizard'
 import type { AuditEvidencePack, Farm, PestScoutingRecord, ZoneSummary } from '../types/api'
 import { AlertTriangle, Bug, ClipboardCheck, ShieldAlert, Stethoscope } from 'lucide-react'
-import { Badge, Button, Card, EmptyState, KpiCard, Notice, SectionHeader, TableCard } from './ui'
+import { Badge, Button, Card, EmptyState, KpiCard, Notice, SectionHeader, TableCard, useConfirm } from './ui'
 import { farmTodayIso } from '../lib/farmDate'
 
 const CATEGORIES = ['pest', 'disease', 'weed', 'nutrient_sign', 'other'] as const
@@ -190,7 +190,9 @@ export default function HealthScoutingSection({
     }
   }
 
+  const [ask, confirmDialog] = useConfirm(locale)
   const voidRecord = async (rec: PestScoutingRecord) => {
+    if (!(await ask(t(locale, 'health.confirmVoid')))) return
     setBusy(true); setErr('')
     try {
       await api.recordPestScouting(farm.id, {
@@ -274,6 +276,7 @@ export default function HealthScoutingSection({
 
       {err && <Notice tone="error">{err}</Notice>}
       <ScoutingAuditView locale={locale} records={records} pack={pack} canVoid={canVoid} onVoid={voidRecord} onExportPack={exportPack} />
+      {confirmDialog}
     </div>
   )
 }

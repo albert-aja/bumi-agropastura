@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { api } from '../api/client'
+import { createLatest } from '../lib/loads'
 import { t, type Locale } from '../i18n'
 import { fmtDate, fmtNum } from '../lib/locale'
 import { atLeast } from '../lib/roles'
@@ -494,6 +495,7 @@ function WaterTab({ farm, locale, units, cohorts, profiles, onError }: {
 function EventsTab({ farm, locale, cohorts, canManage, run, onError }: {
   farm: Farm; locale: Locale; cohorts: AquaCohort[]; canManage: boolean; run: Run; onError: (e: string) => void
 }) {
+  const latestLoad = useMemo(() => createLatest(), [])
   const [cohortId, setCohortId] = useState('')
   const [rows, setRows] = useState<CohortEvent[]>([])
   const [perf, setPerf] = useState<import('../types/api').CohortPerformance | null>(null)
@@ -509,6 +511,7 @@ function EventsTab({ farm, locale, cohorts, canManage, run, onError }: {
   const isHarvest = type === 'cutting_harvest' || type === 'full_harvest'
 
   const load = useCallback(async () => {
+    const isLatest = latestLoad.next()
     if (!cohortId) {
       setRows([])
       setPerf(null)
@@ -520,10 +523,11 @@ function EventsTab({ farm, locale, cohorts, canManage, run, onError }: {
       api.aquaCohortPerformance(farm.id, cohortId).catch(() => null),
       api.aquaCohortGrowth(farm.id, cohortId).catch(() => null),
     ])
+    if (!isLatest()) return
     setRows(ev)
     setPerf(pf)
     setGrowth(gr)
-  }, [farm.id, cohortId])
+  }, [farm.id, cohortId, latestLoad])
 
   const loadSupport = useCallback(async () => {
     try {

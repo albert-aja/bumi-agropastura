@@ -712,7 +712,20 @@ export const api = {
   mixFeed: (farmId: string, body: import('../types/api').FeedMillMixRequest, key: string) =>
     post<import('../types/api').FeedMillRun>(`/farms/${farmId}/livestock/feed-mill/mix`, body, { 'Idempotency-Key': key }),
   setPenArea: (farmId: string, penId: string, body: { areaM2: number }) => patch(`/farms/${farmId}/pens/${penId}`, body),
-  livestockAnimals: (farmId: string) => request<LivestockAnimal[]>(`/farms/${farmId}/livestock/animals`),
+  livestockAnimals: async (farmId: string) => {
+    const page = 200
+    const byId = new Map<string, LivestockAnimal>()
+    for (let offset = 0; offset < 50 * page; offset += page) {
+      const data = await request<PageResponse<LivestockAnimal> | LivestockAnimal[]>(
+        `/farms/${farmId}/livestock/animals?paged=true&limit=${page}&offset=${offset}`,
+      )
+      const parsed = toPage(data, page, offset)
+      const before = byId.size
+      for (const row of parsed.items) byId.set(row.id, row)
+      if (!parsed.hasMore || parsed.items.length < page || byId.size === before) return [...byId.values()]
+    }
+    return [...byId.values()]
+  },
   livestockAnimalsPage: async (farmId: string, groupId?: string, limit = 25, offset = 0) => {
     const params = new URLSearchParams({ paged: 'true', limit: String(limit), offset: String(offset) })
     if (groupId) params.set('groupId', groupId)

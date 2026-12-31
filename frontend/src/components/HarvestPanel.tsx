@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { api } from '../api/client'
+import { createLatest } from '../lib/loads'
 import { fmtDate, fmtNum } from '../lib/locale'
 import { formatGap, REASONS, reasonText, tripStatus, type Reason } from '../lib/harvest'
 import { canSeePayment, GRADING_REASONS, gradingDifference, type GradingReason } from '../lib/delivery'
@@ -62,7 +63,15 @@ export function TripTable({
           const bunches = tr.load.lines.reduce((s, l) => s + l.bunches, 0)
           return (
             <tr key={tr.rootId} className="cursor-pointer" onClick={() => onSelect(tr)}>
-              <td>{fmtDate(tr.load.loadedAt.slice(0, 10), locale)}</td>
+              <td>
+                <button
+                  type="button"
+                  className="map-link-btn"
+                  onClick={(e) => { e.stopPropagation(); onSelect(tr) }}
+                >
+                  {fmtDate(tr.load.loadedAt.slice(0, 10), locale)}
+                </button>
+              </td>
               <td>
                 <strong>{tr.load.plate}</strong>
                 <br />
@@ -197,6 +206,7 @@ export default function HarvestPanel({
 
   // Ticket entry/correction form inside drawer
   const [ticketGross, setTicketGross] = useState('')
+  const latestLoad = useMemo(() => createLatest(), [])
   const [ticketTare, setTicketTare] = useState('')
   const [ticketCut, setTicketCut] = useState('')
   const [ticketNo, setTicketNo] = useState('')
@@ -204,6 +214,7 @@ export default function HarvestPanel({
   const [gradingRows, setGradingRows] = useState<{ reason: GradingReason; kg: string; percent: string }[]>([])
 
   const loadAll = useCallback(async () => {
+    const isLatest = latestLoad.next()
     setLoading(true)
     setErr('')
     try {
@@ -217,6 +228,7 @@ export default function HarvestPanel({
         api.harvestAdvisories(farmId).catch((e) => { loadErrors.push(message(e)); return null }),
         canReconcileSettlements ? api.harvestSettlements(farmId).catch((e) => { loadErrors.push(message(e)); return [] as SettlementMatch[] }) : Promise.resolve([] as SettlementMatch[]),
       ])
+      if (!isLatest()) return
       if (loadErrors.length > 0) setErr(loadErrors.join(' · '))
       setData(rec)
       setPalmEntries(pe)
@@ -228,11 +240,12 @@ export default function HarvestPanel({
       setStartDateInput(rec.startDate ?? '')
       setSelected((cur) => (cur ? rec.trips.find((tr) => tr.rootId === cur.rootId) ?? null : null))
     } catch (e) {
+      if (!isLatest()) return
       setErr(message(e))
     } finally {
-      setLoading(false)
+      if (isLatest()) setLoading(false)
     }
-  }, [farmId, from, to, canReconcileSettlements])
+  }, [farmId, from, to, canReconcileSettlements, latestLoad])
 
   useEffect(() => { void loadAll() }, [loadAll])
 

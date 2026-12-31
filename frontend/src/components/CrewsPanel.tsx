@@ -14,7 +14,7 @@ import type {
   PieceRate,
   ZoneSummary,
 } from '../types/api'
-import { Button, Card, EmptyState, Notice, SegmentedTabs, TableCard } from './ui'
+import { Button, Card, EmptyState, Notice, SegmentedTabs, TableCard, useConfirm } from './ui'
 
 export type CrewsTab = 'roster' | 'attendance' | 'piece' | 'earnings'
 
@@ -597,6 +597,7 @@ export default function CrewsPanel({ farm, zones, locale }: { farm: Farm; zones:
   const [tab, setTab] = useState<CrewsTab>('roster')
   const [fromDate, setFromDate] = useState(monthStart)
   const [toDate, setToDate] = useState(today)
+  const [ask, confirmDialog] = useConfirm(locale)
   const [crews, setCrews] = useState<Crew[]>([])
   const [workers, setWorkers] = useState<CrewWorker[]>([])
   const [rates, setRates] = useState<PieceRate[]>([])
@@ -672,6 +673,7 @@ export default function CrewsPanel({ farm, zones, locale }: { farm: Farm; zones:
   }
 
   return (
+    <>
     <CrewsView
       locale={locale}
       canManageRates={canManageRates}
@@ -694,28 +696,36 @@ export default function CrewsPanel({ farm, zones, locale }: { farm: Farm; zones:
       onAddWorker={(body) => void act(() => api.createCrewWorker(farm.id, body, makeIdempotencyKey()))}
       onAddRate={(body) => void act(() => api.createCrewPieceRate(farm.id, body, makeIdempotencyKey()))}
       onLogAttendance={(body) => void act(() => api.recordCrewAttendance(farm.id, { ...body, id: makeIdempotencyKey() }, makeIdempotencyKey()))}
-      onVoidAttendance={(row) => void act(() => api.recordCrewAttendance(farm.id, {
-        id: makeIdempotencyKey(),
-        workerId: row.workerId,
-        crewId: row.crewId,
-        workDate: row.workDate,
-        status: row.status,
-        correctsId: row.id,
-        voided: true,
-      }, makeIdempotencyKey()))}
+      onVoidAttendance={async (row) => {
+        if (!(await ask(t(locale, 'crews.confirmVoid')))) return
+        void act(() => api.recordCrewAttendance(farm.id, {
+          id: makeIdempotencyKey(),
+          workerId: row.workerId,
+          crewId: row.crewId,
+          workDate: row.workDate,
+          status: row.status,
+          correctsId: row.id,
+          voided: true,
+        }, makeIdempotencyKey()))
+      }}
       onLogPieceEntry={(body) => void act(() => api.recordCrewPieceEntry(farm.id, { ...body, id: makeIdempotencyKey() }, makeIdempotencyKey()))}
-      onVoidPieceEntry={(row) => void act(() => api.recordCrewPieceEntry(farm.id, {
-        id: makeIdempotencyKey(),
-        workerId: row.workerId,
-        crewId: row.crewId,
-        workDate: row.workDate,
-        taskCode: row.taskCode,
-        quantity: row.quantity,
-        uomCode: row.uomCode,
-        correctsId: row.id,
-        voided: true,
-      }, makeIdempotencyKey()))}
+      onVoidPieceEntry={async (row) => {
+        if (!(await ask(t(locale, 'crews.confirmVoid')))) return
+        void act(() => api.recordCrewPieceEntry(farm.id, {
+          id: makeIdempotencyKey(),
+          workerId: row.workerId,
+          crewId: row.crewId,
+          workDate: row.workDate,
+          taskCode: row.taskCode,
+          quantity: row.quantity,
+          uomCode: row.uomCode,
+          correctsId: row.id,
+          voided: true,
+        }, makeIdempotencyKey()))
+      }}
       zones={zones.filter((z) => z.farmId === farm.id)}
     />
+    {confirmDialog}
+    </>
   )
 }

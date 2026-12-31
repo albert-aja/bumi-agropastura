@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
+import { createLatest } from '../lib/loads'
 import { downloadCsv } from '../lib/csv'
 import { fmtDate, fmtNum } from '../lib/locale'
 import { makeIdempotencyKey } from '../lib/wizard'
@@ -17,7 +18,7 @@ import type {
   ZoneSummary,
 } from '../types/api'
 import { AlertTriangle, Coins, TrendingDown, TrendingUp, Wallet } from 'lucide-react'
-import { Badge, Button, Card, EmptyState, KpiCard, Notice, PageHeader, SectionHeader, SegmentedTabs, TableCard } from './ui'
+import { Badge, Button, Card, EmptyState, KpiCard, Notice, PageHeader, SectionHeader, SegmentedTabs, TableCard, useConfirm } from './ui'
 import { BatchCostingCard } from './BatchCostingCard'
 import { farmTodayIso } from '../lib/farmDate'
 
@@ -275,6 +276,8 @@ export default function FinancePanel({ farm, zones, locale }: {
   zones: ZoneSummary[]
   locale: Locale
 }) {
+  const [ask, confirmDialog] = useConfirm(locale)
+  const latestLoad = useMemo(() => createLatest(), [])
   const init = defaultRange(farm.timezone)
   const [tab, setTab] = useState<FinanceTab>('margin')
   const [from, setFrom] = useState(init.from)
@@ -317,6 +320,7 @@ export default function FinancePanel({ farm, zones, locale }: {
   }
 
   const load = useCallback(async () => {
+    const isLatest = latestLoad.next()
     setError('')
     try {
       const [m, e, i, v, b, p] = await Promise.all([
@@ -327,12 +331,14 @@ export default function FinancePanel({ farm, zones, locale }: {
         api.budgets(farm.id),
         api.allocationPolicy(farm.id),
       ])
+      if (!isLatest()) return
       setMargin(m); setExpenses(e); setIncomes(i); setVariances(v); setBudgets(b); setPolicy(p)
       setPolForm({ cropBasis: p.cropBasis, livestockBasis: p.livestockBasis, overheadSplit: p.overheadSplit })
     } catch (err) {
+      if (!isLatest()) return
       setError(message(err))
     }
-  }, [farm.id, from, to])
+  }, [farm.id, from, to, latestLoad])
 
   useEffect(() => { void load() }, [load])
 
@@ -534,8 +540,16 @@ export default function FinancePanel({ farm, zones, locale }: {
           incomes={incomes}
           variances={variances}
           policy={policy}
-          onVoidExpense={(r) => void voidExpense(r)}
-          onVoidIncome={(r) => void voidIncome(r)}
+          onVoidExpense={async (r) => {
+            if (await ask(t(locale, 'fin.confirmVoidExpense', { label: r.description }))) {
+              void voidExpense(r)
+            }
+          }}
+          onVoidIncome={async (r) => {
+            if (await ask(t(locale, 'fin.confirmVoidIncome', { label: r.productLabel }))) {
+              void voidIncome(r)
+            }
+          }}
           onArchiveBudget={(id) => void archiveBudget(id)}
           onExport={tab === 'policy' ? undefined : exportCsv}
         />
@@ -631,6 +645,7 @@ export default function FinancePanel({ farm, zones, locale }: {
           </form>
         </Card>
       )}
+      {confirmDialog}
     </section>
   )
 }

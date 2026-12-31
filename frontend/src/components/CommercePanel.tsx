@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { ClipboardList, FileSpreadsheet, Plus, Receipt, Scale, Trash2, Truck, Users } from 'lucide-react'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
@@ -702,10 +702,26 @@ export default function CommercePanel({ farm, locale }: { farm: Farm; locale: Lo
 
   const orderSubtotal = useMemo(() => computeOrderSubtotal(orderLines), [orderLines])
 
+  const [busy, setBusy] = useState(false)
+  const idemRefs = useRef<Record<string, { body: string; key: string }>>({})
+  const keyFor = (slot: string, body: unknown) => {
+    const text = JSON.stringify(body)
+    const cur = idemRefs.current[slot]
+    if (cur && cur.body === text) return cur.key
+    const key = makeIdempotencyKey()
+    idemRefs.current[slot] = { body: text, key }
+    return key
+  }
+  const clearKey = (slot: string) => { delete idemRefs.current[slot] }
+
   const submitCounterparty = async (e: FormEvent) => {
     e.preventDefault()
+    if (busy) return
+    const body = { code: cpCode, name: cpName, partyKind: cpKind }
+    setBusy(true)
     try {
-      await api.createCommerceCounterparty(farm.id, { code: cpCode, name: cpName, partyKind: cpKind }, makeIdempotencyKey())
+      await api.createCommerceCounterparty(farm.id, body, keyFor('cp', body))
+      clearKey('cp')
       setCpCode(''); setCpName('')
       toast.success(t(locale, 'com.toast.created'))
       await load()
@@ -713,29 +729,35 @@ export default function CommercePanel({ farm, locale }: { farm: Farm; locale: Lo
       const m = msgOf(err)
       setError(m)
       toast.error(m)
+    } finally {
+      setBusy(false)
     }
   }
 
   const submitContract = async (e: FormEvent) => {
     e.preventDefault()
+    if (busy) return
     if (ctValidTo && ctValidTo < ctValidFrom) {
       setError(t(locale, 'com.error.invalidDateRange'))
       return
     }
+    const body = {
+      contractCode: ctCode,
+      direction: ctDir,
+      counterpartyId: ctCpId,
+      productCode: ctProduct,
+      uomCode: ctUom,
+      unitPriceIdr: ctPrice.trim() === '' ? null : Number(ctPrice),
+      minQty: ctMinQty.trim() === '' ? null : Number(ctMinQty),
+      maxQty: ctMaxQty.trim() === '' ? null : Number(ctMaxQty),
+      validFrom: ctValidFrom,
+      validTo: ctValidTo || null,
+      notes: ctNotes.trim() || null,
+    }
+    setBusy(true)
     try {
-      await api.createCommerceContract(farm.id, {
-        contractCode: ctCode,
-        direction: ctDir,
-        counterpartyId: ctCpId,
-        productCode: ctProduct,
-        uomCode: ctUom,
-        unitPriceIdr: ctPrice.trim() === '' ? null : Number(ctPrice),
-        minQty: ctMinQty.trim() === '' ? null : Number(ctMinQty),
-        maxQty: ctMaxQty.trim() === '' ? null : Number(ctMaxQty),
-        validFrom: ctValidFrom,
-        validTo: ctValidTo || null,
-        notes: ctNotes.trim() || null,
-      }, makeIdempotencyKey())
+      await api.createCommerceContract(farm.id, body, keyFor('ct', body))
+      clearKey('ct')
       setCtCode(''); setCtProduct(''); setCtPrice(''); setCtMinQty(''); setCtMaxQty(''); setCtValidTo(''); setCtNotes('')
       toast.success(t(locale, 'com.toast.contractCreated'))
       await load()
@@ -743,6 +765,8 @@ export default function CommercePanel({ farm, locale }: { farm: Farm; locale: Lo
       const m = msgOf(err)
       setError(m)
       toast.error(m)
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -848,16 +872,22 @@ export default function CommercePanel({ farm, locale }: { farm: Farm; locale: Lo
 
   const submitTicket = async (e: FormEvent) => {
     e.preventDefault()
+    if (busy) return
+    const body = {
+      ticketNo: tkNo,
+      orderId: tkOrderId || null,
+      vehiclePlate: tkPlate,
+      grossKg: Number(tkGross),
+      tareKg: Number(tkTare),
+      deductionKg: Number(tkDed || '0'),
+    }
+    setBusy(true)
     try {
       await api.createCommerceWeighbridgeTicket(farm.id, {
-        ticketNo: tkNo,
-        orderId: tkOrderId || null,
-        vehiclePlate: tkPlate,
-        grossKg: Number(tkGross),
-        tareKg: Number(tkTare),
-        deductionKg: Number(tkDed || '0'),
+        ...body,
         weighedAt: new Date().toISOString(),
-      }, makeIdempotencyKey())
+      }, keyFor('ticket', body))
+      clearKey('ticket')
       setTkNo(''); setTkOrderId(''); setTkPlate(''); setTkGross(''); setTkTare(''); setTkDed('0')
       toast.success(t(locale, 'com.toast.created'))
       await load()
@@ -865,20 +895,26 @@ export default function CommercePanel({ farm, locale }: { farm: Farm; locale: Lo
       const m = msgOf(err)
       setError(m)
       toast.error(m)
+    } finally {
+      setBusy(false)
     }
   }
 
   const submitInvoice = async (e: FormEvent) => {
     e.preventDefault()
+    if (busy) return
+    const body = {
+      invoiceNo: invNo,
+      direction: 'sale',
+      counterpartyId: invCpId,
+      issuedOn: today,
+      subtotalIdr: Number(invSub),
+      taxIdr: Number(invTax || '0'),
+    }
+    setBusy(true)
     try {
-      await api.createCommerceInvoice(farm.id, {
-        invoiceNo: invNo,
-        direction: 'sale',
-        counterpartyId: invCpId,
-        issuedOn: today,
-        subtotalIdr: Number(invSub),
-        taxIdr: Number(invTax || '0'),
-      }, makeIdempotencyKey())
+      await api.createCommerceInvoice(farm.id, body, keyFor('invoice', body))
+      clearKey('invoice')
       setInvNo(''); setInvSub(''); setInvTax('0')
       toast.success(t(locale, 'com.toast.created'))
       await load()
@@ -886,6 +922,8 @@ export default function CommercePanel({ farm, locale }: { farm: Farm; locale: Lo
       const m = msgOf(err)
       setError(m)
       toast.error(m)
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -939,39 +977,39 @@ export default function CommercePanel({ farm, locale }: { farm: Farm; locale: Lo
           <Card>
             <h4 className="m-0 mb-2 text-sm font-semibold">{t(locale, 'com.addContact')}</h4>
             <form className="form-row" onSubmit={(e) => void submitCounterparty(e)}>
-              <input placeholder={t(locale, 'com.code')} value={cpCode} onChange={(e) => setCpCode(e.target.value)} required />
-              <input placeholder={t(locale, 'com.name')} value={cpName} onChange={(e) => setCpName(e.target.value)} required />
-              <select value={cpKind} onChange={(e) => setCpKind(e.target.value)}>
+              <input aria-label={t(locale, 'com.code')} placeholder={t(locale, 'com.code')} value={cpCode} onChange={(e) => setCpCode(e.target.value)} required />
+              <input aria-label={t(locale, 'com.name')} placeholder={t(locale, 'com.name')} value={cpName} onChange={(e) => setCpName(e.target.value)} required />
+              <select aria-label={t(locale, 'com.counterparty')} value={cpKind} onChange={(e) => setCpKind(e.target.value)}>
                 <option value="customer">{t(locale, 'com.kind.customer')}</option>
                 <option value="supplier">{t(locale, 'com.kind.supplier')}</option>
                 <option value="both">{t(locale, 'com.kind.both')}</option>
               </select>
-              <Button type="submit">{t(locale, 'com.addContact')}</Button>
+              <Button type="submit" disabled={busy}>{t(locale, 'com.addContact')}</Button>
             </form>
           </Card>
 
           <Card>
             <h4 className="m-0 mb-2 text-sm font-semibold">{t(locale, 'com.addContract')}</h4>
             <form className="grid gap-2 md:grid-cols-4" onSubmit={(e) => void submitContract(e)}>
-              <input placeholder={t(locale, 'com.code')} value={ctCode} onChange={(e) => setCtCode(e.target.value)} required />
-              <select value={ctDir} onChange={(e) => setCtDir(e.target.value)}>
+              <input aria-label={t(locale, 'com.code')} placeholder={t(locale, 'com.code')} value={ctCode} onChange={(e) => setCtCode(e.target.value)} required />
+              <select aria-label={t(locale, 'com.direction')} value={ctDir} onChange={(e) => setCtDir(e.target.value)}>
                 <option value="sale">{t(locale, 'com.dir.sale')}</option>
                 <option value="purchase">{t(locale, 'com.dir.purchase')}</option>
               </select>
-              <select value={ctCpId} onChange={(e) => setCtCpId(e.target.value)} required>
+              <select aria-label={t(locale, 'com.counterparty')} value={ctCpId} onChange={(e) => setCtCpId(e.target.value)} required>
                 <option value="">{t(locale, 'com.counterparty')}</option>
                 {counterparties.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
-              <input placeholder={t(locale, 'com.product')} value={ctProduct} onChange={(e) => setCtProduct(e.target.value)} required />
-              <input placeholder={t(locale, 'com.unit')} value={ctUom} onChange={(e) => setCtUom(e.target.value)} required />
-              <input className="tabular-nums" type="number" step="0.01" min="0" placeholder={t(locale, 'com.unitPrice')} value={ctPrice} onChange={(e) => setCtPrice(e.target.value)} />
-              <input className="tabular-nums" type="number" step="0.01" min="0" placeholder={t(locale, 'com.minQty')} value={ctMinQty} onChange={(e) => setCtMinQty(e.target.value)} />
-              <input className="tabular-nums" type="number" step="0.01" min="0" placeholder={t(locale, 'com.maxQty')} value={ctMaxQty} onChange={(e) => setCtMaxQty(e.target.value)} />
+              <input aria-label={t(locale, 'com.product')} placeholder={t(locale, 'com.product')} value={ctProduct} onChange={(e) => setCtProduct(e.target.value)} required />
+              <input aria-label={t(locale, 'com.unit')} placeholder={t(locale, 'com.unit')} value={ctUom} onChange={(e) => setCtUom(e.target.value)} required />
+              <input aria-label={t(locale, 'com.unitPrice')} className="tabular-nums" type="number" step="0.01" min="0" placeholder={t(locale, 'com.unitPrice')} value={ctPrice} onChange={(e) => setCtPrice(e.target.value)} />
+              <input aria-label={t(locale, 'com.minQty')} className="tabular-nums" type="number" step="0.01" min="0" placeholder={t(locale, 'com.minQty')} value={ctMinQty} onChange={(e) => setCtMinQty(e.target.value)} />
+              <input aria-label={t(locale, 'com.maxQty')} className="tabular-nums" type="number" step="0.01" min="0" placeholder={t(locale, 'com.maxQty')} value={ctMaxQty} onChange={(e) => setCtMaxQty(e.target.value)} />
               <input className="tabular-nums" type="date" aria-label={t(locale, 'com.validFrom')} value={ctValidFrom} onChange={(e) => setCtValidFrom(e.target.value)} required />
               <input className="tabular-nums" type="date" aria-label={t(locale, 'com.validTo')} value={ctValidTo} onChange={(e) => setCtValidTo(e.target.value)} />
-              <input placeholder={t(locale, 'com.notes')} value={ctNotes} onChange={(e) => setCtNotes(e.target.value)} className="md:col-span-2" />
+              <input aria-label={t(locale, 'com.notes')} placeholder={t(locale, 'com.notes')} value={ctNotes} onChange={(e) => setCtNotes(e.target.value)} className="md:col-span-2" />
               <div>
-                <Button type="submit">{t(locale, 'com.addContract')}</Button>
+                <Button type="submit" disabled={busy}>{t(locale, 'com.addContract')}</Button>
               </div>
             </form>
           </Card>
@@ -980,27 +1018,27 @@ export default function CommercePanel({ farm, locale }: { farm: Farm; locale: Lo
             <h4 className="m-0 mb-2 text-sm font-semibold">{t(locale, 'com.addQuote')}</h4>
             {quoteWarning && <Notice tone="warn">{quoteWarning}</Notice>}
             <form className="grid gap-2 md:grid-cols-4" onSubmit={(e) => void submitQuote(e)}>
-              <input placeholder={t(locale, 'com.code')} value={qtCode} onChange={(e) => setQtCode(e.target.value)} required />
-              <select value={qtDir} onChange={(e) => setQtDir(e.target.value)}>
+              <input aria-label={t(locale, 'com.code')} placeholder={t(locale, 'com.code')} value={qtCode} onChange={(e) => setQtCode(e.target.value)} required />
+              <select aria-label={t(locale, 'com.direction')} value={qtDir} onChange={(e) => setQtDir(e.target.value)}>
                 <option value="sale">{t(locale, 'com.dir.sale')}</option>
                 <option value="purchase">{t(locale, 'com.dir.purchase')}</option>
               </select>
-              <select value={qtCpId} onChange={(e) => setQtCpId(e.target.value)} required>
+              <select aria-label={t(locale, 'com.counterparty')} value={qtCpId} onChange={(e) => setQtCpId(e.target.value)} required>
                 <option value="">{t(locale, 'com.counterparty')}</option>
                 {counterparties.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
-              <select value={qtContractId} onChange={(e) => setQtContractId(e.target.value)}>
+              <select aria-label={t(locale, 'com.optionalContract')} value={qtContractId} onChange={(e) => setQtContractId(e.target.value)}>
                 <option value="">{t(locale, 'com.optionalContract')}</option>
                 {contracts.map((ct) => <option key={ct.id} value={ct.id}>{ct.contractCode} · {ct.productCode}</option>)}
               </select>
-              <input placeholder={t(locale, 'com.product')} value={qtProduct} onChange={(e) => setQtProduct(e.target.value)} required />
-              <input className="tabular-nums" type="number" step="0.01" min="0.01" placeholder={t(locale, 'com.qty')} value={qtQty} onChange={(e) => setQtQty(e.target.value)} required />
-              <input placeholder={t(locale, 'com.unit')} value={qtUom} onChange={(e) => setQtUom(e.target.value)} required />
-              <input className="tabular-nums" type="number" step="0.01" min="0" placeholder={t(locale, 'com.unitPrice')} value={qtPrice} onChange={(e) => setQtPrice(e.target.value)} />
+              <input aria-label={t(locale, 'com.product')} placeholder={t(locale, 'com.product')} value={qtProduct} onChange={(e) => setQtProduct(e.target.value)} required />
+              <input aria-label={t(locale, 'com.qty')} className="tabular-nums" type="number" step="0.01" min="0.01" placeholder={t(locale, 'com.qty')} value={qtQty} onChange={(e) => setQtQty(e.target.value)} required />
+              <input aria-label={t(locale, 'com.unit')} placeholder={t(locale, 'com.unit')} value={qtUom} onChange={(e) => setQtUom(e.target.value)} required />
+              <input aria-label={t(locale, 'com.unitPrice')} className="tabular-nums" type="number" step="0.01" min="0" placeholder={t(locale, 'com.unitPrice')} value={qtPrice} onChange={(e) => setQtPrice(e.target.value)} />
               <input className="tabular-nums" type="date" aria-label={t(locale, 'com.validUntil')} value={qtValidUntil} onChange={(e) => setQtValidUntil(e.target.value)} />
-              <input placeholder={t(locale, 'com.notes')} value={qtNotes} onChange={(e) => setQtNotes(e.target.value)} className="md:col-span-2" />
+              <input aria-label={t(locale, 'com.notes')} placeholder={t(locale, 'com.notes')} value={qtNotes} onChange={(e) => setQtNotes(e.target.value)} className="md:col-span-2" />
               <div>
-                <Button type="submit">{t(locale, 'com.addQuote')}</Button>
+                <Button type="submit" disabled={busy}>{t(locale, 'com.addQuote')}</Button>
               </div>
             </form>
           </Card>

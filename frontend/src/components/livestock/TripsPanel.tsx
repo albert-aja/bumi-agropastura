@@ -154,7 +154,15 @@ export default function TripsPanel({ farm, locale }: Props) {
             <tbody>
               {list.map((tr) => (
                 <tr key={tr.id} style={{ cursor: 'pointer' }} onClick={() => openTrip(tr.id)}>
-                  <td><strong>{tr.code}</strong></td>
+                  <td>
+                    <button
+                      type="button"
+                      className="map-link-btn"
+                      onClick={(e) => { e.stopPropagation(); openTrip(tr.id) }}
+                    >
+                      <strong>{tr.code}</strong>
+                    </button>
+                  </td>
                   <td>
                     <Badge tone={tr.status === 'closed' ? 'ok' : tr.status === 'cancelled' ? 'muted' : 'warn'}>
                       {t(locale, `trip.status.${tr.status}`)}
