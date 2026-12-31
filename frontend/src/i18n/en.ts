@@ -5119,6 +5119,14 @@ export const en = {
   'aqua.limit.targetHarvestWeightG': 'Target harvest weight (g)',
   'herd.placedOn': 'Placement date (optional)',
   'herd.hatchSetOn': 'Incubation set date (optional)',
+  'alertCode.RESISTANCE_ROTATION_WARNING': 'Mode-of-action rotation warning',
+  'cropProtection.modeOfActionGroup': 'Mode-of-action group (optional)',
+  'cropProtection.modeOfActionPlaceholder': 'e.g. FRAC 11, IRAC 6, HRAC 10',
+  'inv.field.modeOfActionGroup': 'Mode-of-action group',
+  'rotation.warningBanner': 'Advisory: {group} will be used {count} times in a row on {scope}. Consider rotating mode of action.',
+  'rotation.warningSaved': 'Advisory: {group} has now been used {count} times in a row on {scope}. Consider rotating mode of action.',
+  'livestock.vetStockItem': 'Veterinary stock item (optional)',
+  'livestock.vetStockItemNone': '— Manual entry —',
 } as const
 
 export type TranslationKey = keyof typeof en

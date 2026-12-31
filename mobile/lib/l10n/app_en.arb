@@ -856,6 +856,7 @@
   "alertPhiConflictOnHarvest": "Harvest inside pre-harvest interval",
   "alertRetroactivePhi": "Spray recorded after harvest",
   "alertRetroactiveWithdrawal": "Produce left during withdrawal",
+  "alertResistanceRotationWarning": "Mode-of-action rotation warning",
   "alertFaunaHeatMild": "Mild heat stress risk",
   "alertFaunaHeatCritical": "Critical heat stress risk",
   "alertAppetiteDrop": "Feed intake dropped",
