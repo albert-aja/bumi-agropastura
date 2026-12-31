@@ -531,3 +531,33 @@ begin
 end $$;
 
 -- worker_runs (migration 126) needs no demo rows: running background workers fill it.
+
+-- ---------------------------------------------------------------------
+-- Vet follow-ups: one overdue by 2 days, one due in 5, one closed with a note
+-- ---------------------------------------------------------------------
+do $$
+declare
+    v_farm uuid := 'c0000000-0000-0000-0000-000000000001';
+    v_user uuid := 'b0000000-0000-0000-0000-000000000003';
+    v_dairy uuid := '00000000-0000-0000-0012-000000000101';
+    v_layers uuid := '00000000-0000-0000-0012-000000000102';
+begin
+    insert into vet_visits (id, farm_id, group_id, visit_date, observed_at, vet_name, reason, advisory_note,
+                            follow_up_date, recorded_by)
+    select v.id, v_farm, v.group_id, current_date - v.ago, now() - make_interval(days => v.ago),
+           'drh. Demo', v.reason, v.note, current_date + v.due, v_user
+      from (values
+            ('99000000-0000-0000-0000-000000000901'::uuid, v_dairy, 16, -2, 'DEV DEMO lameness check',
+             'DEV DEMO keep the floor dry and look again'),
+            ('99000000-0000-0000-0000-000000000902'::uuid, v_layers, 9, 5, 'DEV DEMO laying drop check', null),
+            ('99000000-0000-0000-0000-000000000903'::uuid, null::uuid, 30, -7, 'DEV DEMO farm biosecurity visit', null)
+           ) as v(id, group_id, ago, due, reason, note)
+     where exists (select 1 from farms where id = v_farm)
+       and (v.group_id is null or exists (select 1 from animal_groups g where g.id = v.group_id))
+    on conflict (id) do nothing;
+
+    insert into vet_follow_up_closures (id, farm_id, visit_id, note, closed_by)
+    select '99000000-0000-0000-0000-000000000904', v_farm, id, 'DEV DEMO checked by phone', v_user
+      from vet_visits where id = '99000000-0000-0000-0000-000000000903'
+    on conflict do nothing;
+end $$;

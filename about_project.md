@@ -7,7 +7,7 @@
 | Part | Scope | Key Sections |
 |---|---|---|
 | [**1. System Overview, Architecture, Formulas & Schema**](#s-1) | Product purpose, invariants, stack, module/scope matrix, biological catalog, verified math, and migrations | [Roles](#s-1-1) · [Invariants](#s-1-2) · [Architecture](#s-1-3) · [Modules & Scopes](#s-1-4) · [Biological Catalog](#s-1-5) · [Formula Reference](#s-1-6) · [Migrations & Seeds](#s-1-7) |
-| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.57`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
+| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.58`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
 | [**3. Open Risks & Known Gaps**](#s-3) | Current scientific sign-offs, operational readiness items, server/UI gaps, open defects, and unverified hardware | [Agronomic Sign-Offs](#s-3-1) · [Operational Readiness](#s-3-2) · [Server/UI Gaps](#s-3-3) · [Known Open Issues](#s-3-4) · [Live Hardware & Services](#s-3-5) |
 | [**4. Todo List & Future Ideas**](#s-4) | Strictly unfinished engineering work, pre-pilot checklists, and unscheduled product ideas (`💡`) | [Pre-Pilot & Sign-Off](#s-4-1) · [Active Engineering Backlog](#s-4-2) · [Future Ideas (`💡`)](#s-4-3) |
 
@@ -20,7 +20,7 @@
 |---|---|---|---|
 | **547** API endpoints across **64** REST controllers (+ **2** exception advice handlers) | **34** registered views across **6** navigation groups (`menuRegistry.ts`) | **34** feature screens & **32** offline-queued mutation types | **246** PostgreSQL + PostGIS tables (+ **24** views) |
 | **28** calculation module descriptors (**26** keys; `water_balance` and `fauna.ration` `@1` & `@2`) | **4,624** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,607** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **121** SQL migration files (`001`–`054`, `056`–`122`; `055` unused) + **16** dev-only seed files |
-| **22** `@Scheduled` background workers | Light & dark design-token theme (`theme/colors.ts`), lazy-loaded views | Offline SQLCipher DB, Shift PIN + biometric unlock, offline Field Coach & 10-drill hub | **19** sensor & GPS tracker types; **93** seeded global crop, soil, medium, species, aqua, product, crop-protection & bioconversion profiles |
+| **23** `@Scheduled` background workers | Light & dark design-token theme (`theme/colors.ts`), lazy-loaded views | Offline SQLCipher DB, Shift PIN + biometric unlock, offline Field Coach & 10-drill hub | **19** sensor & GPS tracker types; **93** seeded global crop, soil, medium, species, aqua, product, crop-protection & bioconversion profiles |
 
 ---
 
@@ -554,6 +554,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `124` | `124_water_network_unified_model.sql` | Converges operational water tables (`pumps`, `manifolds`, `irrigation_lines`) and GIS hydraulic topology (`water_sources`, `hydraulic_nodes`, `hydraulic_edges`) non-destructively: adds soft-retire `status` columns on operational tables, adds farm-scoped link trigger `check_hydraulic_node_linked_farm()` and lookup indexes, idempotently backfills missing GIS node/edge projections with `NULL` geometry for unplaced assets, updates hydraulic RLS policies for `supervisor+` writes, and calls `apply_api_policies()`. |
 | `125` | `125_contract_farming_kemitraan.sql` | Contract farming and livestock caretaking (*kemitraan*: *inti–plasma* & *titip ternak / gaduhan*): extends `com_counterparties.party_kind` with `'partner'`, adds `ownership_mode` (`own`, `inti_plasma`, `gaduhan`) and farm-scoped `partner_id` to `blocks`, `animal_groups`, and `water_units`, creates `com_partnerships` (with farm-scoped polymorphic asset trigger `check_com_partnership_asset_farm()`) and append-only `com_partnership_advances`, `com_partnership_returns`, and `com_partnership_settlements` (management records only, zero payment columns), enables RLS, and calls `apply_api_policies()`. |
 | `126` | `126_worker_runs.sql` | `worker_runs`: one row per background worker with its last start, success, and failure ([§2.57](#s-2-57)). Updated in place; row-level security lets only the server's `bumi_api` role read it. |
+| `127` | `127_vet_follow_up_closures.sql` | `vet_follow_up_closures`: append-only record of a veterinary follow-up marked as done by hand, one per visit ([§2.58](#s-2-58)). |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -589,7 +590,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 
 ## 2. Features
 
-Every capability below reflects the live state of `main`, grouped into 10 functional domains (`§2.1`–`§2.57`). Each section begins with a plain-English summary followed by a single expandable technical reference covering database objects, invariants, API routes, and client surfaces.
+Every capability below reflects the live state of `main`, grouped into 10 functional domains (`§2.1`–`§2.58`). Each section begins with a plain-English summary followed by a single expandable technical reference covering database objects, invariants, API routes, and client surfaces.
 
 | Domain | Sections | Focus |
 |---|---|---|
@@ -1164,6 +1165,24 @@ Moving animals off a pen for sale, slaughter, inter-farm transfer, or temporary 
   - Qurban projections extrapolate latest weighing ADG to the target festival date and isolate buyer contact fields behind scoped reservation endpoints.
 - **API routes:** 13 endpoints under `/api/v1/farms/{farmId}/trips/*` (`TripController`) and Qurban routes on `LivestockController`.
 - **Web & mobile surfaces:** **Trips** (`TripsPanel.tsx`, `TripPapers.tsx`, printable `TripPrint.tsx`) and **Qurban** tabs in Web **Livestock**; mobile `TripsScreen` and `TripDetailScreen`.
+
+</details>
+
+---
+
+<a id="s-2-58"></a>
+
+### §2.58 Veterinary Follow-Up Due List
+
+Follow-up dates recorded on vet visits are listed when they are due, and raise an alert on the day.
+
+<details>
+<summary>Technical detail</summary>
+
+- **What is open:** calculated from `current_vet_visits`. A follow-up closes when a later visit to the same animal or herd takes place no earlier than 3 days before the due date, or sets a follow-up date of its own, or when a supervisor or vet closes it with a note (`vet_follow_up_closures`, `127`). Animals that are sold, dead, or culled are left out. A voided or corrected visit no longer counts.
+- **Routes:** `GET /farms/{farmId}/health/vet-follow-ups` (same access as vet visits) returns overdue rows and those due within 14 days of the farm's local date; `POST …/vet-follow-ups/{visitId}/close` needs `supervisor+` or `vet` and an idempotency key.
+- **Alert:** `VetFollowUpAlerts` runs hourly and keeps one `VET_FOLLOW_UP_DUE` warning per open follow-up from its due date. It resolves when the follow-up closes or `health_biosecurity` is switched off.
+- **Clients:** the web vet visits page lists the follow-ups above the form and shows the date in the visit table and CSV; the alert also reaches the phone. Phones have no vet visit screen.
 
 </details>
 
@@ -1898,7 +1917,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 
 #### Observability & Maintainability
 - [ ] **`P3` Split oversized files when next changed** `S`: split `CommercePanel.tsx`, `field_work_controller.dart`, `farm_map_screen.dart`, `FinanceService`, and `CommerceService` when they are next changed.
-- [ ] **`P2` Veterinary follow-up due list** `S`: `HealthService.java:47,325` stores a follow-up date that no list or alert uses.
 
 <a id="s-4-3"></a>
 

@@ -13,7 +13,7 @@ import type {
 } from '../types/api'
 import type { BiogasRate, BiogasValuation, ManureSpread, BiogasSummary, Digester, GasLog, ManureLot, CropObservation, CropStageTimeline, FertAvailability, FertBatch, HarvestReport, IrrigationEvent, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, IrrigationPlanRejectRequest, IrrigationPlanReplaceRequest, NutrientCredit, ZoneAttribute, BlockBalance, BlockHold, FertPolicyOverview, NutrientEntry, PlanCoverage } from '../types/api'
 import type {
-  InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, MrpForecast, TransferSummary, AuditEvidencePack, PestScoutingRecord, VetVisit, NurseryBatch, PlantationStand, PlantationSummary, ReplantingPlan, HarvestPlan, ProductionCurve, TargetWeightPlan, PaddockRest,
+  InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, MrpForecast, TransferSummary, AuditEvidencePack, PestScoutingRecord, VetFollowUp, VetVisit, NurseryBatch, PlantationStand, PlantationSummary, ReplantingPlan, HarvestPlan, ProductionCurve, TargetWeightPlan, PaddockRest,
   Alert,
   AuditLogPage,
   ComplianceConflictsResponse,
@@ -655,6 +655,9 @@ export const api = {
     const suffix = q.toString() ? `?${q}` : ''
     return request<VetVisit[]>(`/farms/${farmId}/health/vet-visits${suffix}`)
   },
+  vetFollowUps: (farmId: string) => request<VetFollowUp[]>(`/farms/${farmId}/health/vet-follow-ups`),
+  closeVetFollowUp: (farmId: string, visitId: string, body: unknown, key: string) =>
+    post<unknown>(`/farms/${farmId}/health/vet-follow-ups/${visitId}/close`, body, { 'Idempotency-Key': key }),
   recordVetVisit: (farmId: string, body: unknown, key: string) =>
     post<VetVisit>(`/farms/${farmId}/health/vet-visits`, body, { 'Idempotency-Key': key }),
   healthAuditPack: (farmId: string, from: string, to: string) =>
