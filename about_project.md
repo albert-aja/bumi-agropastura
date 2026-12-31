@@ -7,7 +7,7 @@
 | Part | Scope | Key Sections |
 |---|---|---|
 | [**1. System Overview, Architecture, Formulas & Schema**](#s-1) | Product purpose, invariants, stack, module/scope matrix, biological catalog, verified math, and migrations | [Roles](#s-1-1) · [Invariants](#s-1-2) · [Architecture](#s-1-3) · [Modules & Scopes](#s-1-4) · [Biological Catalog](#s-1-5) · [Formula Reference](#s-1-6) · [Migrations & Seeds](#s-1-7) |
-| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.56`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
+| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.57`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
 | [**3. Open Risks & Known Gaps**](#s-3) | Current scientific sign-offs, operational readiness items, server/UI gaps, open defects, and unverified hardware | [Agronomic Sign-Offs](#s-3-1) · [Operational Readiness](#s-3-2) · [Server/UI Gaps](#s-3-3) · [Known Open Issues](#s-3-4) · [Live Hardware & Services](#s-3-5) |
 | [**4. Todo List & Future Ideas**](#s-4) | Strictly unfinished engineering work, pre-pilot checklists, and unscheduled product ideas (`💡`) | [Pre-Pilot & Sign-Off](#s-4-1) · [Active Engineering Backlog](#s-4-2) · [Future Ideas (`💡`)](#s-4-3) |
 
@@ -553,6 +553,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `123` | `123_specialist_roles_and_expiry.sql` | Extends `farm_memberships.role` and `org_member_invites.farm_role` CHECK constraints to allow parallel specialist roles (`vet`, `agronomist`, `role_rank = 0`), adds optional `farm_memberships.expires_at`, enforces expiry in `auth_farm_role_rank`/`auth_has_farm_scope`, adds `auth_is_farm_specialist`/`auth_has_farm_role_or_specialist` RLS helpers, configures explicit vet/agronomist RLS policies, and re-runs `apply_api_policies()`. |
 | `124` | `124_water_network_unified_model.sql` | Converges operational water tables (`pumps`, `manifolds`, `irrigation_lines`) and GIS hydraulic topology (`water_sources`, `hydraulic_nodes`, `hydraulic_edges`) non-destructively: adds soft-retire `status` columns on operational tables, adds farm-scoped link trigger `check_hydraulic_node_linked_farm()` and lookup indexes, idempotently backfills missing GIS node/edge projections with `NULL` geometry for unplaced assets, updates hydraulic RLS policies for `supervisor+` writes, and calls `apply_api_policies()`. |
 | `125` | `125_contract_farming_kemitraan.sql` | Contract farming and livestock caretaking (*kemitraan*: *inti–plasma* & *titip ternak / gaduhan*): extends `com_counterparties.party_kind` with `'partner'`, adds `ownership_mode` (`own`, `inti_plasma`, `gaduhan`) and farm-scoped `partner_id` to `blocks`, `animal_groups`, and `water_units`, creates `com_partnerships` (with farm-scoped polymorphic asset trigger `check_com_partnership_asset_farm()`) and append-only `com_partnership_advances`, `com_partnership_returns`, and `com_partnership_settlements` (management records only, zero payment columns), enables RLS, and calls `apply_api_policies()`. |
+| `126` | `126_worker_runs.sql` | `worker_runs`: one row per background worker with its last start, success, and failure ([§2.57](#s-2-57)). Updated in place, row-level security with no policy (server only). |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -588,7 +589,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 
 ## 2. Features
 
-Every capability below reflects the live state of `main`, grouped into 10 functional domains (`§2.1`–`§2.56`). Each section begins with a plain-English summary followed by a single expandable technical reference covering database objects, invariants, API routes, and client surfaces.
+Every capability below reflects the live state of `main`, grouped into 10 functional domains (`§2.1`–`§2.57`). Each section begins with a plain-English summary followed by a single expandable technical reference covering database objects, invariants, API routes, and client surfaces.
 
 | Domain | Sections | Focus |
 |---|---|---|
@@ -1686,6 +1687,24 @@ Operational hardening covers mobile release signing templates and iOS backup exc
 
 ---
 
+<a id="s-2-57"></a>
+
+### §2.57 Request Tracing & Background Worker Health
+
+Every request gets an ID that appears in the server logs and in error messages, so a reported failure can be found. Each background worker records when it last succeeded and failed.
+
+<details>
+<summary>Technical detail</summary>
+
+- **Request ID:** `RequestIdFilter` runs before every other filter. It accepts a client `X-Request-Id` only if it matches `[A-Za-z0-9-]{8,64}`, otherwise it makes a UUID; the ID goes into the log context (`logging.pattern.correlation`), the response header (exposed through CORS), and `requestId` in error bodies, including the hand-written `429` and `413` bodies. The web shows it as "Reference: …" for `5xx` errors only.
+- **Error logging:** `ApiExceptionHandler` logs unexpected errors, `5xx` statuses, attachment storage failures, and database constraint violations. Spring's own refusals (unknown URL, wrong method or content type) keep their status instead of becoming `500`.
+- **Worker records (`126`):** `WorkerRunHandler` observes every `@Scheduled` run and writes `worker_runs`, at most once a minute per worker unless the outcome changes. A worker that catches a failure reports it with `WorkerRun.failed`, so a run in which any farm failed is not a success. Failures that a queue already records (calculation jobs, outbox, push deliveries, raster runs) are not repeated. Only the exception class name is stored; the run's `job-…` ID leads to the log lines.
+- **Health:** `WorkerHealth` marks each worker `OK`, `FAILING`, `OVERDUE` (more than twice its interval plus 10 minutes since the last success), or `WAITING` (no run yet), with intervals taken from Spring's task list. `/actuator/health` shows them in the authorized `operational` details and stays `UP`; `/actuator/metrics` has `bumi.worker.seconds_since_success` and `bumi.worker.failing`. There is no screen.
+
+</details>
+
+---
+
 <a id="s-2-51"></a>
 
 ### §2.51 Unified Compliance View & Commerce Form Builders
@@ -1878,7 +1897,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **`P1B` Connect remaining built features to screens** `M`: feed-stock triggers, phone morning briefing sources, and the smaller missing screens in [§3.3](#s-3-3).
 
 #### Observability & Maintainability
-- [ ] **`P2` Trace requests and worker health** `M`: add a request ID to logs and error responses, log unexpected errors in `ApiExceptionHandler.java`, and record each worker's last success, because failures in `OrgDigestScheduler.java:24`, `NightlyScheduler.java:63`, and `WeatherSyncWorker.java:57` are visible only as log lines.
 - [ ] **`P3` Split oversized files when next changed** `S`: split `CommercePanel.tsx`, `field_work_controller.dart`, `farm_map_screen.dart`, `FinanceService`, and `CommerceService` when they are next changed.
 - [ ] **`P2` Veterinary follow-up due list** `S`: `HealthService.java:47,325` stores a follow-up date that no list or alert uses.
 
