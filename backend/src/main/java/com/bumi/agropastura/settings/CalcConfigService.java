@@ -29,7 +29,8 @@ public class CalcConfigService {
             "company.machine_risk",
             "fire.dry_day",
             "livestock.calendar",
-            "livestock.vaccine_drafts"
+            "livestock.vaccine_drafts",
+            "care.cues"
     );
 
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};

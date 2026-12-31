@@ -395,3 +395,39 @@ insert into field_drill_badges (farm_id, user_id, drill_id, last_practised_at) v
     ('c0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000004',
      'paddy_drying', now() - interval '1 day')
 on conflict (farm_id, user_id, drill_id) do nothing;
+
+-- ---------------------------------------------------------------------
+-- Sick animal care plans (119): one active case on an animal, one
+-- recovering case on a flock. Instructions are demo text, not advice.
+-- ---------------------------------------------------------------------
+insert into lvs_animals (id, organization_id, farm_id, group_id, tag, sex, created_by) values
+    ('99000000-0000-0000-0000-000000000a01', 'a0000000-0000-0000-0000-000000000001',
+     'c0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0012-000000000101', 'COW-CARE-01', 'female',
+     'b0000000-0000-0000-0000-000000000003')
+on conflict do nothing;
+
+insert into lvs_care_cases (id, organization_id, farm_id, animal_id, group_id, condition_name, severity,
+                            care_instructions, isolation_required, opened_on, opened_by) values
+    ('99000000-0000-0000-0000-000000000a11', 'a0000000-0000-0000-0000-000000000001',
+     'c0000000-0000-0000-0000-000000000001', '99000000-0000-0000-0000-000000000a01', null,
+     'Sore hind leg (demo)', 'moderate',
+     'Keep on dry bedding. Offer water and feed within reach. Tell the supervisor if the cow stops eating.',
+     true, current_date - 2, 'b0000000-0000-0000-0000-000000000003'),
+    ('99000000-0000-0000-0000-000000000a12', 'a0000000-0000-0000-0000-000000000001',
+     'c0000000-0000-0000-0000-000000000001', null, '00000000-0000-0000-0012-000000000102',
+     'Low appetite in the flock (demo)', 'mild',
+     'Check drinkers twice a day and count birds that do not come to feed.',
+     false, current_date - 6, 'b0000000-0000-0000-0000-000000000003')
+on conflict do nothing;
+
+insert into lvs_care_case_events (id, care_case_id, farm_id, status, note, recorded_by, recorded_at) values
+    ('99000000-0000-0000-0000-000000000a21', '99000000-0000-0000-0000-000000000a11',
+     'c0000000-0000-0000-0000-000000000001', 'active', 'Case opened.',
+     'b0000000-0000-0000-0000-000000000003', now() - interval '2 days'),
+    ('99000000-0000-0000-0000-000000000a22', '99000000-0000-0000-0000-000000000a12',
+     'c0000000-0000-0000-0000-000000000001', 'active', 'Case opened.',
+     'b0000000-0000-0000-0000-000000000003', now() - interval '6 days'),
+    ('99000000-0000-0000-0000-000000000a23', '99000000-0000-0000-0000-000000000a12',
+     'c0000000-0000-0000-0000-000000000001', 'recovering', 'Eating again.',
+     'b0000000-0000-0000-0000-000000000003', now() - interval '1 day')
+on conflict do nothing;

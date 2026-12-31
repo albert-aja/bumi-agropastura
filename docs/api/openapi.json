@@ -20841,6 +20841,33 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/care-cues" : {
+      "get" : {
+        "tags" : [ "care-cue-controller" ],
+        "operationId" : "careCues",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CareCueListDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/calculations/runs/{runId}" : {
       "get" : {
         "tags" : [ "api-controller" ],
@@ -23447,6 +23474,9 @@
           "productVersionId" : {
             "type" : "string",
             "format" : "uuid"
+          },
+          "deductStock" : {
+            "type" : "boolean"
           }
         }
       },
@@ -28078,6 +28108,10 @@
             "minimum" : 0,
             "exclusiveMinimum" : false,
             "type" : "number"
+          },
+          "cropProtectionProductId" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },
@@ -36023,6 +36057,13 @@
           },
           "clearReorderThreshold" : {
             "type" : "boolean"
+          },
+          "cropProtectionProductId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "clearCropProtectionProductId" : {
+            "type" : "boolean"
           }
         }
       },
@@ -36047,6 +36088,31 @@
           },
           "reorderThreshold" : {
             "type" : "number"
+          },
+          "cropProtectionProductId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "cropProtectionProductCode" : {
+            "type" : "string"
+          },
+          "cropProtectionProductName" : {
+            "type" : "string"
+          },
+          "cropProtectionActiveIngredient" : {
+            "type" : "string"
+          },
+          "cropProtectionVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "defaultPhiDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "defaultReiHours" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -45108,6 +45174,63 @@
           },
           "placeholder" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "CareCueDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "subjectType" : {
+            "type" : "string"
+          },
+          "subjectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "subjectLabel" : {
+            "type" : "string"
+          },
+          "showFrom" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "showUntil" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "params" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "object"
+            }
+          },
+          "placeholder" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "CareCueListDto" : {
+        "type" : "object",
+        "properties" : {
+          "generatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "cues" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CareCueDto"
+            }
+          },
+          "recentSprayHours" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
