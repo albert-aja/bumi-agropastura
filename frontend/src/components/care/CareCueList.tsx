@@ -13,6 +13,15 @@ export const CARE_CUE_TEXT_KEYS: Record<string, TranslationKey> = {
   REENTRY_CAUTION: 'careCue.reentry',
   RECENT_SPRAY_NO_REENTRY: 'careCue.recentSpray',
   POND_WATER_CHECK: 'careCue.pondWater',
+  HOLD_FEED: 'careCue.holdFeed.transport',
+}
+
+/** The sentence of HOLD_FEED depends on why the feed is held. */
+function textKey(cue: CareCue): TranslationKey {
+  const reason = cue.params.reason
+  if (cue.code === 'HOLD_FEED' && reason === 'slaughter') return 'careCue.holdFeed.slaughter'
+  if (cue.code === 'HOLD_FEED' && reason === 'harvest') return 'careCue.holdFeed.harvest'
+  return CARE_CUE_TEXT_KEYS[cue.code]
 }
 
 const REASON_KEYS: Record<string, TranslationKey> = {
@@ -30,6 +39,10 @@ function textParams(cue: CareCue, locale: Locale): Record<string, string | numbe
     if (TIME_PARAMS.includes(name)) {
       return [name, new Date(String(value)).toLocaleString(locale === 'id' ? 'id-ID' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })]
     }
+    if (name === 'plannedOn') {
+      return [name, new Date(`${String(value)}T00:00:00`).toLocaleDateString(locale === 'id' ? 'id-ID' : 'en-GB', { dateStyle: 'medium' })]
+    }
+    if (name === 'animalTags' && Array.isArray(value)) return [name, value.join(', ')]
     if (name === 'reasons' && Array.isArray(value)) {
       return [name, value.map((reason) => (REASON_KEYS[reason] ? t(locale, REASON_KEYS[reason]) : String(reason))).join(', ')]
     }
@@ -73,7 +86,8 @@ export default function CareCueList({ farms, locale }: { farms: Farm[]; locale: 
               <li key={`${farm.id}:${cue.id}`}>
                 <strong>{cue.subjectLabel}</strong>
                 {farms.length > 1 && <span className="muted"> · {farm.name}</span>}
-                <div>{t(locale, CARE_CUE_TEXT_KEYS[cue.code], textParams(cue, locale))}</div>
+                <div>{t(locale, textKey(cue), textParams(cue, locale))}</div>
+                {Array.isArray(cue.params.animalTags) && <div>{t(locale, 'careCue.onlyAnimals', textParams(cue, locale))}</div>}
                 {cue.placeholder && <div className="muted">{t(locale, 'careCue.placeholder')}</div>}
               </li>
             ))}

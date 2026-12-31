@@ -581,6 +581,8 @@ export const api = {
     }),
   waterUnits: (farmId: string) => request<WaterUnit[]>(`/farms/${farmId}/aquaculture/water-units`),
   createWaterUnit: (farmId: string, body: unknown) => post<WaterUnit>(`/farms/${farmId}/aquaculture/water-units`, body),
+  setAquaPlannedHarvest: (farmId: string, cohortId: string, plannedHarvestOn: string | null) =>
+    request<AquaCohort>(`/farms/${farmId}/aquaculture/cohorts/${cohortId}/planned-harvest`, { method: 'PATCH', body: JSON.stringify({ plannedHarvestOn }) }),
   aquaCohorts: (farmId: string) => request<AquaCohort[]>(`/farms/${farmId}/aquaculture/cohorts`),
   createAquaCohort: (farmId: string, body: unknown) => post<AquaCohort>(`/farms/${farmId}/aquaculture/cohorts`, body),
   setAquaCohortStatus: (farmId: string, cohortId: string, status: string) =>

@@ -18,6 +18,7 @@ final Map<String, CareCueText> careCueTexts = {
     '${cue.params['product'] ?? '—'}',
   ),
   recentSprayNoReentry: (l10n, cue) => l10n.careCueRecentSpray,
+  holdFeed: _holdFeedText,
   pondWaterCheck: (l10n, cue) => l10n.careCuePondWater(
     [
       for (final reason in cue.params['reasons'] as List? ?? const [])
@@ -32,6 +33,22 @@ final Map<String, CareCueText> careCueTexts = {
     _time(l10n, DateTime.tryParse('${cue.params['readingAt']}') ?? cue.showFrom),
   ),
 };
+
+String _date(AppLocalizations l10n, Object? value) {
+  final date = DateTime.tryParse('$value');
+  return date == null ? '—' : DateFormat.MMMd(l10n.localeName).format(date);
+}
+
+String _holdFeedText(AppLocalizations l10n, CareCue cue) {
+  final date = _date(l10n, cue.params['plannedOn']);
+  final text = switch (cue.params['reason']) {
+    'harvest' => l10n.careCueHoldFeedHarvest(date),
+    'slaughter' => l10n.careCueHoldFeedSlaughter(date),
+    _ => l10n.careCueHoldFeedTransport(date),
+  };
+  final tags = cue.params['animalTags'];
+  return tags is List && tags.isNotEmpty ? '$text ${l10n.careCueOnlyAnimals(tags.join(', '))}' : text;
+}
 
 /// Cues about people's safety: shown in the critical tone with a warning icon.
 const _criticalCodes = {reentryCaution, recentSprayNoReentry};
@@ -157,8 +174,14 @@ class CareTodaySection extends StatefulWidget {
 class _CareTodaySectionState extends State<CareTodaySection> {
   bool _all = false;
 
-  /// An aquaculture cohort has no passport of its own.
   static const _passportTypes = {'zone', 'block', 'herd', 'animal', 'water_unit'};
+
+  /// An aquaculture cohort has no passport of its own, so it opens its pond.
+  static String? _passportRoute(CareCue cue) {
+    if (_passportTypes.contains(cue.subjectType)) return '/passport/${cue.subjectType}/${cue.subjectId}';
+    final unit = cue.params['waterUnitId'];
+    return unit == null ? null : '/passport/water_unit/$unit';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -187,9 +210,7 @@ class _CareTodaySectionState extends State<CareTodaySection> {
                       if (cue.placeholder) const _Placeholder(),
                     ],
                   ),
-                  onTap: _passportTypes.contains(cue.subjectType)
-                      ? () => context.push('/passport/${cue.subjectType}/${cue.subjectId}')
-                      : null,
+                  onTap: _passportRoute(cue) == null ? null : () => context.push(_passportRoute(cue)!),
                 ),
               if (!_all && known.length > CareTodaySection.collapsedCount)
                 TextButton(

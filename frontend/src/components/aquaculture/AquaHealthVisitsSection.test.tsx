@@ -27,7 +27,7 @@ const cohort: AquaCohort = {
   densityStatus: 'ok',
   stockingDensity: 5,
   maxStockingDensity: 10,
-  stockingUnit: 'kg/m3',
+  plannedHarvestOn: null, stockingUnit: 'kg/m3',
 }
 
 const visits: AquaHealthVisit[] = [

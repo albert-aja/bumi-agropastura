@@ -247,7 +247,12 @@ void main() {
       },
     );
 
-    Future<void> pump(WidgetTester tester, {List<SyncRecord> records = const [], bool feeding = true}) async {
+    Future<void> pump(
+      WidgetTester tester, {
+      List<SyncRecord> records = const [],
+      List<CareCue>? cues,
+      bool feeding = true,
+    }) async {
       await tester.pumpWidget(wrapRoutes(
         [
           GoRoute(
@@ -256,7 +261,7 @@ void main() {
           ),
         ],
         state: session(),
-        work: FieldWorkState(careCues: [cue], records: records),
+        work: FieldWorkState(careCues: cues ?? [cue], records: records),
       ));
       await tester.pumpAndSettle();
       if (!feeding) return;
@@ -306,6 +311,24 @@ void main() {
       ]);
 
       expect(find.text('A newer reading is waiting to be sent'), findsOneWidget);
+    });
+
+    testWidgets('holds feed before harvest without mentioning drinking water', (tester) async {
+      final hold = CareCue(
+        id: 'h',
+        code: 'HOLD_FEED',
+        subjectType: 'aqua_cohort',
+        subjectId: 'c1',
+        subjectLabel: 'c1',
+        showFrom: now.subtract(const Duration(hours: 1)),
+        showUntil: now.add(const Duration(hours: 24)),
+        params: const {'reason': 'harvest', 'plannedOn': '2027-01-10', 'waterUnitId': 'u1'},
+      );
+      await pump(tester, cues: [hold]);
+
+      expect(find.textContaining('Hold feed before harvest'), findsOneWidget);
+      expect(find.textContaining('water available'), findsNothing);
+      expect(find.text('Record a water reading'), findsNothing);
     });
 
     testWidgets('is absent for another event type', (tester) async {

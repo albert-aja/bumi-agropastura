@@ -15902,6 +15902,51 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/aquaculture/cohorts/{cohortId}/planned-harvest" : {
+      "patch" : {
+        "tags" : [ "aquaculture-controller" ],
+        "operationId" : "setPlannedHarvest",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "cohortId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlannedHarvestRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AquaCohortDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/aquaculture/cohorts/{cohortId}/profile-version" : {
       "patch" : {
         "tags" : [ "aquaculture-controller" ],
@@ -35238,9 +35283,22 @@
           }
         }
       },
+      "PlannedHarvestRequest" : {
+        "type" : "object",
+        "properties" : {
+          "plannedHarvestOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
       "AquaCohortDto" : {
         "type" : "object",
         "properties" : {
+          "plannedHarvestOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
           "id" : {
             "type" : "string",
             "format" : "uuid"

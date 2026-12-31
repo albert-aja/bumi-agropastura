@@ -10235,6 +10235,30 @@ abstract class AppLocalizations {
   /// **'Check the pond water before feeding: {reasons}. Reading taken {time}.'**
   String careCuePondWater(String reasons, String time);
 
+  /// No description provided for @careCueHoldFeedTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold feed, keep water available. Transport planned {date}.'**
+  String careCueHoldFeedTransport(String date);
+
+  /// No description provided for @careCueHoldFeedSlaughter.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold feed, keep water available. Slaughter planned {date}.'**
+  String careCueHoldFeedSlaughter(String date);
+
+  /// No description provided for @careCueHoldFeedHarvest.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold feed before harvest. Harvest planned {date}.'**
+  String careCueHoldFeedHarvest(String date);
+
+  /// No description provided for @careCueOnlyAnimals.
+  ///
+  /// In en, this message translates to:
+  /// **'Only these animals: {tags}.'**
+  String careCueOnlyAnimals(String tags);
+
   /// No description provided for @careCueReasonDoLow.
   ///
   /// In en, this message translates to:

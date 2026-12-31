@@ -418,8 +418,9 @@ class _AquaEventFormState extends ConsumerState<AquaEventForm>
     final work = ref.watch(fieldWorkProvider);
     final pondCues = selectedType == 'feeding'
         ? [
+            // The pond's water check, and the cues of the selected cohort only.
             for (final c in activeCues(work.careCues, DateTime.now(), subjectId: cohort.waterUnitId))
-              if (c.code == pondWaterCheck) c,
+              if (c.code == pondWaterCheck || c.subjectId == cohort.id) c,
           ]
         : const <CareCue>[];
     final feedItems = work
@@ -435,14 +436,17 @@ class _AquaEventFormState extends ConsumerState<AquaEventForm>
             cues: pondCues,
             asOf: work.careCuesAt,
             footer: [
-              if (_newerReadingWaiting(work.records, cohort.waterUnitId, pondCues))
-                Text(l10n.careCueNewerReading),
-              TextButton.icon(
-                style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                icon: const Icon(Icons.water_drop_outlined),
-                label: Text(l10n.careCueRecordWater),
-                onPressed: () => _recordWater(cohort.waterUnitId),
-              ),
+              if (pondCues.any((c) => c.code == pondWaterCheck)) ...[
+                if (_newerReadingWaiting(
+                    work.records, cohort.waterUnitId, [for (final c in pondCues) if (c.code == pondWaterCheck) c]))
+                  Text(l10n.careCueNewerReading),
+                TextButton.icon(
+                  style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                  icon: const Icon(Icons.water_drop_outlined),
+                  label: Text(l10n.careCueRecordWater),
+                  onPressed: () => _recordWater(cohort.waterUnitId),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: AppSpace.gap),

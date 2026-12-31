@@ -18,8 +18,8 @@
 
 | Backend & Engine | Web Application | Mobile Application | Data & IoT Catalog |
 |---|---|---|---|
-| **548** API endpoints across **65** REST controllers (+ **2** exception advice handlers) | **34** registered views across **6** navigation groups (`menuRegistry.ts`) | **34** feature screens & **32** offline-queued mutation types | **246** PostgreSQL + PostGIS tables (+ **24** views) |
-| **28** calculation module descriptors (**26** keys; `water_balance` and `fauna.ration` `@1` & `@2`) | **4,793** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,688** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **123** SQL migration files (`001`–`054`, `056`–`123`, `125`; `055` and `124` unused) + **16** dev-only seed files |
+| **549** API endpoints across **65** REST controllers (+ **2** exception advice handlers) | **34** registered views across **6** navigation groups (`menuRegistry.ts`) | **34** feature screens & **32** offline-queued mutation types | **246** PostgreSQL + PostGIS tables (+ **24** views) |
+| **28** calculation module descriptors (**26** keys; `water_balance` and `fauna.ration` `@1` & `@2`) | **4,798** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,692** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **124** SQL migration files (`001`–`054`, `056`–`123`, `125`–`126`; `055` and `124` unused) + **16** dev-only seed files |
 | **22** `@Scheduled` background workers | Light & dark design-token theme (`theme/colors.ts`), lazy-loaded views | Offline SQLCipher DB, Shift PIN + biometric unlock, offline Field Coach & 10-drill hub | **19** sensor & GPS tracker types; **93** seeded global crop, soil, medium, species, aqua, product, crop-protection & bioconversion profiles |
 
 ---
@@ -129,7 +129,7 @@ bumi-agropastura/
 ├── frontend/                 # React + TypeScript web app (components/ui/, theme/colors.ts, i18n/{en,id}.ts, lib/menuRegistry.ts)
 ├── mobile/                   # Flutter Android/iOS app (lib/core/, lib/features/, lib/widgets/ui/, lib/l10n/app_{en,id}.arb)
 ├── supabase/
-│   ├── migrations/           # 123 ordered SQL migrations (001_v1_schema.sql .. 125_care_cues.sql)
+│   ├── migrations/           # 124 ordered SQL migrations (001_v1_schema.sql .. 126_aqua_planned_harvest.sql)
 │   └── seed/                 # 16 repeatable LOCAL DEV / DEMO seeds (never apply to production)
 ├── docs/
 │   ├── api/openapi.json      # Generated OpenAPI 3.0 contract verified by OpenApiTest & ContractTest
@@ -425,7 +425,7 @@ $$
 
 ### 1.7 Database Schema, Migrations & Seed Reference
 
-All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`123` SQL files numbered `001`–`054`, `056`–`123` and `125`; `055` and `124` are unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
+All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`124` SQL files numbered `001`–`054`, `056`–`123` and `125`–`126`; `055` and `124` are unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
 
 | Migration | File | What it adds or changes |
 |---|---|---|
@@ -552,6 +552,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `122` | `122_work_order_checklist_farm_idx.sql` | Adds composite index `ix_work_order_checklist_items_farm_order (farm_id, work_order_id, position)` so page-scoped work-order checklist fetches avoid full-table scans. |
 | `123` | `123_specialist_roles_and_expiry.sql` | Extends `farm_memberships.role` and `org_member_invites.farm_role` CHECK constraints to allow parallel specialist roles (`vet`, `agronomist`, `role_rank = 0`), adds optional `farm_memberships.expires_at`, enforces expiry in `auth_farm_role_rank`/`auth_has_farm_scope`, adds `auth_is_farm_specialist`/`auth_has_farm_role_or_specialist` RLS helpers, configures explicit vet/agronomist RLS policies, and re-runs `apply_api_policies()`. |
 | `125` | `125_care_cues.sql` | Seeds the global `PLACEHOLDER` row of `care.cues@1` in `calc_config_versions` (care reminder windows and thresholds). No new tables. |
+| `126` | `126_aqua_planned_harvest.sql` | Adds nullable `aqua_cohorts.planned_harvest_on` (not before `start_date`), used by the fasting reminder before harvest. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -1434,7 +1435,7 @@ Operational finance and executive analytics combine seasonal farm budgets, direc
 
 #### §2.56 Biological Care Cues
 
-The server can turn recorded dates, stages and readings into short care reminders, and the phone and web show the ones that apply now. The phone keeps the list for offline use. Two reminders exist: a sprayed zone asks workers not to enter yet, and a pond with a reading outside its limits asks for a water check before feeding. Reminders never block saving. The other planned reminders are listed in [§4.3](#s-4-3).
+The server can turn recorded dates, stages and readings into short care reminders, and the phone and web show the ones that apply now. The phone keeps the list for offline use. Three reminders exist: a sprayed zone asks workers not to enter yet, a pond with a reading outside its limits asks for a water check before feeding, and a herd or pond cohort asks to hold feed before transport, slaughter or harvest. Reminders never block saving. The other planned reminders are listed in [§4.3](#s-4-3).
 
 <details><summary>Technical detail</summary>
 
@@ -1444,6 +1445,7 @@ The server can turn recorded dates, stages and readings into short care reminder
 - **Web:** `CareCueList.tsx` on the Dashboard.
 - **Spray and re-entry (`SprayRules`):** read from `crop_treatments` for members with the `crop` scope when crop plantation or horticulture is on. `REENTRY_CAUTION` runs until the recorded re-entry time; `RECENT_SPRAY_NO_REENTRY` covers a spray with no recorded interval for `recent_spray_hours`. A zone gets one cue of each kind, ending with the later spray; an interval of `0` gives none. The phone builds the same cue from a spray still waiting to be sent, and shows it on the zone passport, on field forms with a selected zone and on work orders linked to a zone, with a warning icon in the critical tone. These places also show the age of the list, and after 24 hours ask the worker to check with a supervisor before entering.
 - **Pond water check (`PondRules`, `PondWaterStatusService`):** `POND_WATER_CHECK` compares the latest current, non-simulated oxygen, temperature, pH and salinity readings of the last 24 hours with the strictest limits of the pond's active and quarantined cohorts, and ends 24 hours after the reading. `aqua.growth@1` uses the same service but treats only oxygen and temperature as unsafe. The mobile feeding form shows the banner above the cohort selector with a button to record a water reading, and says when a newer reading is waiting to be sent. A pond whose cohort profiles have no limits gets no cue; the global pond profiles have no oxygen limit yet.
+- **Hold feed (`FeedingRules`, `AquaFeedingRules`):** `HOLD_FEED` starts `fasting_days_before` days before the planned date and ends after that day. Herds come from movement trips still in draft (sale, slaughter or own farm, not there-and-back) with a `planned_on` date; when only tagged animals of a herd travel, the cue names their tags. Ponds come from active cohorts that use feed and have a planned harvest date, set by a supervisor or above on the web cohort table (`PATCH /api/v1/farms/{farmId}/aquaculture/cohorts/{cohortId}/planned-harvest`). The reminder shows above the herd and pond feeding forms; the livestock text says to keep water available, the pond text does not.
 
 </details>
 
@@ -1915,7 +1917,6 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 All cues are reminders, not diagnoses. Expert-set periods and factors start as `PLACEHOLDER` values, and a cue stays hidden when its date or stage is missing.
 
 - [ ] 💡 **Mother and newborn care tracker** `M`: due dates, heat checks, and the breeding calendar exist (`LivestockService.java:292-317`). Still missing: a pregnancy-check record; pregnant, lactating, and dry badges; optional late-pregnancy and lactation feed factors in `fauna.ration` (which adjusts only for heat, `FaunaRationModule.java:57`) and the 90-day forecast; newborn age linked to the mother; and dry-off, weaning, and next-breeding dates. This item owns those three dates.
-- [ ] 💡 **Fasting reminder before transport or harvest** `S`: *Hold feed, keep water available* notice on the phone feeding form during a configurable window before a movement trip or slaughter (`056`, `planned_on`). The fish and shrimp part needs a planned harvest date, which cohorts do not have.
 - [ ] 💡 **Flock age and feed-stage cues** `S`: add a placement date to `animal_groups` (`014`, lines 49–61, stores no age), then show brooding heat and drinker checks, the starter-to-grower change, and late-growth heat reminders.
 - [ ] 💡 **Pond grading and feed-tray cues** `S`: age-based size-grading (*sortir*) reminders for catfish and tilapia, and feed-tray (*anco*) checks for shrimp during molting or low appetite. Today this is static text in `careEncyclopedia.ts:189,218`.
 - [ ] 💡 **Critical crop-stage badges** `S–M`: mark transplanting, corn silking, paddy flowering, and chili fruit-set on **Today** and the spray form. Stage data does not name these stages yet and is empty for the first Tier 2 crops (`086`, line 22), so an agronomist must define them first.

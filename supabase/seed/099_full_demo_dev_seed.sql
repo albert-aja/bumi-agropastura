@@ -88,6 +88,10 @@ begin
     end if;
 end $$;
 
+-- planned harvest of the demo cohort, for the fasting reminder
+update aqua_cohorts set planned_harvest_on = current_date + 1
+where id = '99000000-0000-0000-0000-000000000411' and planned_harvest_on is null;
+
 insert into water_quality_readings (id, farm_id, water_unit_id, reading_at, temp_c, do_mg_l, ph, salinity_psu, nh3_mg_l, source, quality, revision, is_current, recorded_by) values
     ('99000000-0000-0000-0000-000000000421', 'c0000000-0000-0000-0000-000000000001', '99000000-0000-0000-0000-000000000401', timestamptz '2026-03-04T07:00:00Z', 27.8, 5.4, 7.2, null, null, 'manual', 'measured', 1, true, 'b0000000-0000-0000-0000-000000000004')
 on conflict do nothing;

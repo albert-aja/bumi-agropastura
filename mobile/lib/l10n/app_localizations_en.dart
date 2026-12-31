@@ -5649,6 +5649,26 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String careCueHoldFeedTransport(String date) {
+    return 'Hold feed, keep water available. Transport planned $date.';
+  }
+
+  @override
+  String careCueHoldFeedSlaughter(String date) {
+    return 'Hold feed, keep water available. Slaughter planned $date.';
+  }
+
+  @override
+  String careCueHoldFeedHarvest(String date) {
+    return 'Hold feed before harvest. Harvest planned $date.';
+  }
+
+  @override
+  String careCueOnlyAnimals(String tags) {
+    return 'Only these animals: $tags.';
+  }
+
+  @override
   String get careCueReasonDoLow => 'low dissolved oxygen';
 
   @override

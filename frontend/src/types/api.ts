@@ -4465,6 +4465,7 @@ export interface AquaCohort {
   stockingDensity: number | null
   maxStockingDensity: number | null
   stockingUnit: string | null
+  plannedHarvestOn: string | null
 }
 
 export interface WaterReading {

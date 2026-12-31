@@ -5683,6 +5683,26 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String careCueHoldFeedTransport(String date) {
+    return 'Tahan pakan, air minum tetap tersedia. Pengangkutan direncanakan $date.';
+  }
+
+  @override
+  String careCueHoldFeedSlaughter(String date) {
+    return 'Tahan pakan, air minum tetap tersedia. Pemotongan direncanakan $date.';
+  }
+
+  @override
+  String careCueHoldFeedHarvest(String date) {
+    return 'Tahan pakan sebelum panen. Panen direncanakan $date.';
+  }
+
+  @override
+  String careCueOnlyAnimals(String tags) {
+    return 'Hanya hewan ini: $tags.';
+  }
+
+  @override
   String get careCueReasonDoLow => 'oksigen terlarut rendah';
 
   @override
