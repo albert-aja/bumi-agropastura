@@ -124,9 +124,14 @@ class ArrivalRulesTest {
     void headsReceivedThroughATrip_countAsArrivals() {
         UUID herd = herd(0);
         UUID trip = UUID.randomUUID();
-        jdbc.update("insert into lvs_trips (id, organization_id, farm_id, code, purpose, route, species)"
-                + " select ?, organization_id, id, 'T1', 'own_farm', 'within_regency', 'goat' from farms where id = ?",
-                trip, farm);
+        UUID source = UUID.randomUUID();
+        jdbc.update("insert into farms (id, organization_id, code, name)"
+                + " select ?, organization_id, 'SRC', 'Source' from farms where id = ?", source, farm);
+        // the trip belongs to the farm the heads left; this farm is its destination
+        jdbc.update("insert into lvs_trips (id, organization_id, farm_id, code, purpose, route, species,"
+                        + " dest_farm_id, created_by) select ?, organization_id, ?, 'T1', 'own_farm',"
+                        + " 'within_regency', 'goat', id, ? from farms where id = ?",
+                trip, source, UUID.randomUUID(), farm);
         jdbc.update("insert into livestock_events (id, farm_id, group_id, event_type, head, trip_id, observed_at,"
                         + " recorded_by) values (?, ?, ?, 'transfer_in', 3, ?, ?::timestamptz, ?)",
                 UUID.randomUUID(), farm, herd, trip, TODAY + "T05:00:00Z", UUID.randomUUID());

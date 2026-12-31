@@ -58,7 +58,7 @@ class CalcConfigServiceTest {
                 "fire.dry_day", 3, 1, null, LocalDate.of(2027, 1, 1), false, true,
                 Map.of("wet_day_mm", 2.0), "Confirmed by agronomy", OffsetDateTime.now());
         when(jdbc.queryForObject(contains("insert into calc_config_versions"), any(RowMapper.class),
-                eq("fire.dry_day"), eq(3), eq(1), isNull(), eq(LocalDate.of(2027, 1, 1)), anyString(), eq("Confirmed by agronomy"), eq(ORG_A)))
+                eq("fire.dry_day"), eq(3), eq(1), isNull(), eq(1), eq(LocalDate.of(2027, 1, 1)), anyString(), eq("Confirmed by agronomy"), eq(ORG_A)))
                 .thenReturn(returned);
 
         CalcConfigService service = new CalcConfigService(jdbc, new ObjectMapper());
@@ -91,7 +91,7 @@ class CalcConfigServiceTest {
                 "fire.dry_day", 2, 2, priorId, sameDate, false, true,
                 Map.of("wet_day_mm", 2.5), "Same-day correction", OffsetDateTime.now());
         when(jdbc.queryForObject(contains("insert into calc_config_versions"), any(RowMapper.class),
-                eq("fire.dry_day"), eq(2), eq(2), eq(priorId), eq(sameDate), anyString(), eq("Same-day correction"), eq(ORG_A)))
+                eq("fire.dry_day"), eq(2), eq(2), eq(priorId), eq(1), eq(sameDate), anyString(), eq("Same-day correction"), eq(ORG_A)))
                 .thenReturn(returned);
 
         CalcConfigService service = new CalcConfigService(jdbc, new ObjectMapper());

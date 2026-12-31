@@ -65,8 +65,8 @@ class SeedSmokeTest {
         assertEquals(2, jdbc.queryForObject("select count(*) from farms where organization_id='a0000000-0000-0000-0000-000000000001'", Integer.class));
         assertEquals(4, jdbc.queryForObject("select count(*) from zones where farm_id in ('c0000000-0000-0000-0000-000000000001','c0000000-0000-0000-0000-000000000002')", Integer.class));
         assertTrue(jdbc.queryForObject("select count(*) from zone_irrigation_lines zl where irrigation_line_id='f3000000-0000-0000-0000-00000000000a'", Integer.class) == 2, "shared line");
-        // 35 before Tier 2 part 2 + 15 crop profiles (10 fruits/spices, 5 hydroponic greens) + 2 bee species profiles
-        assertEquals(52, jdbc.queryForObject("select count(*) from (select code from soil_profiles union all select code from crop_profiles union all select code from species_profiles) x", Integer.class));
+        // 35 before Tier 2 part 2 + 15 crop profiles (10 fruits/spices, 5 hydroponic greens) + 2 bee species profiles + the 2 demo-org profiles of the care-cue seed (1 crop, 1 species)
+        assertEquals(54, jdbc.queryForObject("select count(*) from (select code from soil_profiles union all select code from crop_profiles union all select code from species_profiles) x", Integer.class));
         assertEquals(3, jdbc.queryForObject("select count(*) from aqua_profiles where organization_id is null and code in ('EEL_SIDAT', 'EEL_BELUT', 'OYSTER')", Integer.class));
         // every new global version is a placeholder; aquaculture limits stay NULL; oyster never uses feed
         assertEquals(15, jdbc.queryForObject("select count(*) from crop_profile_versions v join crop_profiles p on p.id = v.crop_profile_id where p.code in ('CITRUS','DURIAN','AVOCADO','PINEAPPLE','MANGO','GINGER','TURMERIC','BLACK_PEPPER','GRAPES','STRAWBERRY','LETTUCE','PAK_CHOI','KALE','SPINACH_BAYAM','KANGKUNG') and v.version = 1 and v.is_placeholder", Integer.class));

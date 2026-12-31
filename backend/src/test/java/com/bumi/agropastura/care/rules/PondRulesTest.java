@@ -89,7 +89,8 @@ class PondRulesTest {
         jdbc.update("insert into aqua_profile_versions (id, aqua_profile_id, version_no, effective_from)"
                 + " values (?, ?, 1, '2026-01-01')", version, profile);
         jdbc.update("insert into aqua_cohorts (farm_id, water_unit_id, aqua_profile_version_id, code, status,"
-                + " start_date) values (?, ?, ?, 'C1', ?, ?::date)", farm, unit, version, status, start);
+                + " start_date, end_date) values (?, ?, ?, 'C1', ?, ?::date, ?::date)", farm, unit, version, status,
+                start, "harvested".equals(status) ? start : null);
     }
 
     private List<CareCueDto> scheduled(Instant now) {

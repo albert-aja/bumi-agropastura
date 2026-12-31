@@ -229,7 +229,9 @@ class LivestockApiTest {
         String dam = animal(a, "female");
         idOf(send(SUPERVISOR, BASE + "/matings", "{'damId':'" + dam + "','bredOn':'" + TODAY.minusDays(283)
                 + "','method':'ai'}"));
-        read(BASE + "/matings").andExpect(jsonPath("$[0].expectedDueOn").value(TODAY.toString()));
+        // by dam: the dev seed has matings of its own on this farm
+        read(BASE + "/matings")
+                .andExpect(jsonPath("$[?(@.damId == '" + dam + "')].expectedDueOn").value(TODAY.toString()));
 
         String calf = "C-" + suffix();
         idOf(send(OPERATOR, BASE + "/births", "{'damId':'" + dam + "','bornOn':'" + TODAY

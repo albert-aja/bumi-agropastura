@@ -252,7 +252,11 @@ void main() {
         ),
       ],
       state: session(),
-      work: FieldWorkState(careCuesAt: DateTime.now().subtract(const Duration(hours: 25))),
+      // offline, the passport of a zone is built from the cached zone list
+      work: FieldWorkState(
+        zones: const [{'id': 'z1', 'code': 'Z1', 'name': 'Corn field 1'}],
+        careCuesAt: DateTime.now().subtract(const Duration(hours: 25)),
+      ),
     ));
     await tester.pumpAndSettle();
 

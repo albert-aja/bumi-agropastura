@@ -57,15 +57,18 @@ class FeedingRulesTest {
         jdbc.update("insert into livestock_pens (id, farm_id, code, name) values (?, ?, 'PEN', 'Pen')", pen, farm);
         jdbc.update("insert into animal_groups (id, farm_id, code, name, species, pen_id, initial_head)"
                 + " values (?, ?, 'G1', 'Goats', 'goat', ?, 5)", herd, farm, pen);
-        jdbc.update("insert into lvs_animals (id, organization_id, farm_id, group_id, tag, sex, status)"
-                + " values (?, ?, ?, ?, 'T-1', 'female', 'active')", animal, org, farm, herd);
+        jdbc.update("insert into lvs_animals (id, organization_id, farm_id, group_id, tag, sex, status,"
+                + " created_by) values (?, ?, ?, ?, 'T-1', 'female', 'active', ?)",
+                animal, org, farm, herd, UUID.randomUUID());
     }
 
     private UUID trip(String purpose, String status, String plannedOn) {
         UUID id = UUID.randomUUID();
         jdbc.update("insert into lvs_trips (id, organization_id, farm_id, code, purpose, route, species, planned_on,"
-                        + " status) values (?, ?, ?, ?, ?, 'within_regency', 'goat', ?::date, ?)",
-                id, org, farm, "TR-" + id.toString().substring(0, 8), purpose, plannedOn, status);
+                        + " status, left_on, created_by)"
+                        + " values (?, ?, ?, ?, ?, 'within_regency', 'goat', ?::date, ?, ?::date, ?)",
+                id, org, farm, "TR-" + id.toString().substring(0, 8), purpose, plannedOn, status,
+                "left".equals(status) || "closed".equals(status) ? plannedOn : null, UUID.randomUUID());
         return id;
     }
 
