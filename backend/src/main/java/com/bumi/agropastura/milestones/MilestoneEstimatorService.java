@@ -295,7 +295,7 @@ public class MilestoneEstimatorService {
                   ) rg on true
                  where b.farm_id = ?
                    and b.status = 'active'
-                   and apv.params ? 'gdd'
+                   and jsonb_exists(apv.params, 'gdd')
                 """);
         List<Object> args = new ArrayList<>();
         args.add(Date.valueOf(asOf));
