@@ -231,6 +231,18 @@ class ContractTest {
         pairs.put("InvAllocation", com.bumi.agropastura.inventory.InventoryDtos.AllocationDto.class);
         pairs.put("InvIssueResult", com.bumi.agropastura.inventory.InventoryDtos.IssueResultDto.class);
         pairs.put("InvItemCost", com.bumi.agropastura.inventory.InventoryDtos.ItemCostValuationDto.class);
+        pairs.put("StockOrder", com.bumi.agropastura.procurement.ProcurementDtos.StockOrderDto.class);
+        pairs.put("StockOrderLine", com.bumi.agropastura.procurement.ProcurementDtos.StockOrderLineDto.class);
+        pairs.put("GoodsReceipt", com.bumi.agropastura.procurement.ProcurementDtos.GoodsReceiptDto.class);
+        pairs.put("GoodsReceiptLine", com.bumi.agropastura.procurement.ProcurementDtos.GoodsReceiptLineDto.class);
+        pairs.put("PurchaseSuggestion", com.bumi.agropastura.procurement.ProcurementDtos.SuggestionDto.class);
+        pairs.put("PurchaseSuggestions", com.bumi.agropastura.procurement.ProcurementDtos.SuggestionsDto.class);
+        pairs.put("PurchaseRequest", com.bumi.agropastura.procurement.ProcurementDtos.PurchaseRequestDto.class);
+        pairs.put("PurchaseRequestLine", com.bumi.agropastura.procurement.ProcurementDtos.PurchaseRequestLineDto.class);
+        pairs.put("Scorecard", com.bumi.agropastura.procurement.ProcurementDtos.ScorecardDto.class);
+        pairs.put("Supplier", com.bumi.agropastura.commerce.CommerceDtos.CounterpartyDto.class);
+        pairs.put("StockCount", com.bumi.agropastura.inventory.StockCountDtos.StockCountDto.class);
+        pairs.put("StockCountLine", com.bumi.agropastura.inventory.StockCountDtos.StockCountLineDto.class);
         pairs.put("InvConsumerCost", com.bumi.agropastura.inventory.InventoryDtos.IssueCostByConsumerDto.class);
         pairs.put("InvCostSummary", com.bumi.agropastura.inventory.InventoryDtos.InventoryCostSummaryDto.class);
         pairs.put("MrpForecast", com.bumi.agropastura.inventory.MrpForecastDtos.MrpForecastDto.class);

@@ -561,3 +561,93 @@ begin
       from vet_visits where id = '99000000-0000-0000-0000-000000000903'
     on conflict do nothing;
 end $$;
+
+-- Procurement (132-134): one supplier, a part-delivered order, two purchase requests and two stock counts.
+do $$
+declare
+    v_org  uuid := 'a0000000-0000-0000-0000-000000000001';
+    v_farm uuid := 'c0000000-0000-0000-0000-000000000001';
+    v_user uuid := 'b0000000-0000-0000-0000-000000000003';
+    v_item uuid := '99000000-0000-0000-0000-000000009a01';
+    v_lot  uuid := '99000000-0000-0000-0000-000000009a21';
+    v_bin  uuid := '99000000-0000-0000-0000-000000009a12';
+    v_supplier uuid := '99000000-0000-0000-0000-00000000b001';
+    v_order    uuid := '99000000-0000-0000-0000-00000000b011';
+    v_line     uuid := '99000000-0000-0000-0000-00000000b012';
+    v_receipt  uuid := '99000000-0000-0000-0000-00000000b021';
+    v_waiting  uuid := '99000000-0000-0000-0000-00000000b022';
+    v_request  uuid := '99000000-0000-0000-0000-00000000b031';
+    v_approved uuid := '99000000-0000-0000-0000-00000000b032';
+    v_posted   uuid := '99000000-0000-0000-0000-00000000b041';
+    v_open     uuid := '99000000-0000-0000-0000-00000000b042';
+    v_count_line uuid := '99000000-0000-0000-0000-00000000b051';
+    v_code text;
+    v_uom  text;
+    v_lot_code text;
+    v_book numeric;
+    v_ledger uuid := '99000000-0000-0000-0000-00000000b061';
+begin
+    if not exists (select 1 from inv_lots where id = v_lot)
+       or exists (select 1 from com_counterparties where id = v_supplier) then
+        return;
+    end if;
+    select code, uom_code into v_code, v_uom from inv_items where id = v_item;
+    select lot_code into v_lot_code from inv_lots where id = v_lot;
+
+    insert into com_counterparties (id, organization_id, farm_id, code, name, party_kind, notes, created_by)
+    values (v_supplier, v_org, v_farm, 'SUP-DEMO', 'DEV DEMO Feed Supplier', 'supplier', 'DEV DEMO', v_user);
+    insert into com_orders (id, organization_id, farm_id, order_code, direction, counterparty_id, order_date,
+                            expected_date, status, created_by)
+    values (v_order, v_org, v_farm, 'PO-DEMO-1', 'purchase', v_supplier, current_date - 7, current_date + 3,
+            'partial', v_user);
+    insert into com_order_lines (id, organization_id, farm_id, order_id, line_no, product_code, quantity, uom_code,
+                                 unit_price_idr, line_total_idr, inv_item_id)
+    values (v_line, v_org, v_farm, v_order, 1, v_code, 500, v_uom, 900, 450000, v_item);
+
+    insert into prc_goods_receipts (id, organization_id, farm_id, order_id, delivered_on, delivery_note_no, status,
+                                    recorded_by, decided_by, decided_at, no_photo_reason)
+    values (v_receipt, v_org, v_farm, v_order, current_date - 4, 'SJ-DEMO-1', 'confirmed', v_user, v_user, now(),
+            'DEV DEMO');
+    insert into prc_goods_receipt_lines (organization_id, farm_id, receipt_id, order_line_id, accepted_qty,
+                                         lot_code, bin_id)
+    values (v_org, v_farm, v_receipt, v_line, 200, v_lot_code, v_bin);
+    insert into inv_ledger (farm_id, item_id, lot_id, bin_id, movement_type, quantity, reference_type, reference_id,
+                            unit_cost_idr, total_cost_idr, recorded_by)
+    values (v_farm, v_item, v_lot, v_bin, 'receipt', 200, 'goods_receipt', v_receipt, 900, 180000, v_user);
+    insert into prc_goods_receipts (id, organization_id, farm_id, order_id, delivered_on, delivery_note_no,
+                                    recorded_by)
+    values (v_waiting, v_org, v_farm, v_order, current_date - 1, 'SJ-DEMO-2', v_user);
+    insert into prc_goods_receipt_lines (organization_id, farm_id, receipt_id, order_line_id, accepted_qty,
+                                         rejected_qty, reject_reason, lot_code, bin_id)
+    values (v_org, v_farm, v_waiting, v_line, 100, 10, 'damaged', v_lot_code, v_bin);
+
+    insert into prc_purchase_requests (id, organization_id, farm_id, note, created_by)
+    values (v_request, v_org, v_farm, 'DEV DEMO waiting for approval', v_user),
+           (v_approved, v_org, v_farm, 'DEV DEMO ready to order', v_user);
+    insert into prc_purchase_request_lines (organization_id, farm_id, request_id, inv_item_id, quantity, needed_by)
+    values (v_org, v_farm, v_request, v_item, 100, current_date + 14),
+           (v_org, v_farm, v_approved, v_item, 250, current_date + 21);
+    update prc_purchase_requests set status = 'submitted' where id = v_request;
+    update prc_purchase_requests set status = 'approved', decided_by = v_user, decided_at = now()
+     where id = v_approved;
+
+    select coalesce(sum(quantity), 0) into v_book from inv_ledger
+     where farm_id = v_farm and bin_id = v_bin and lot_id = v_lot;
+    insert into inv_stock_counts (id, organization_id, farm_id, bin_id, counted_at, notes, recorded_by)
+    values (v_posted, v_org, v_farm, v_bin, now(), 'DEV DEMO posted count', v_user);
+    insert into inv_stock_count_lines (id, organization_id, farm_id, count_id, item_id, lot_id, counted_qty)
+    values (v_count_line, v_org, v_farm, v_posted, v_item, v_lot, greatest(v_book - 5, 0));
+    insert into inv_ledger (id, farm_id, item_id, lot_id, bin_id, movement_type, quantity, reference_type,
+                            reference_id, reason, recorded_by)
+    values (v_ledger, v_farm, v_item, v_lot, v_bin, 'adjustment', greatest(v_book - 5, 0) - v_book, 'stock_count',
+            v_posted, 'DEV DEMO count', v_user);
+    insert into inv_stock_count_postings (organization_id, farm_id, line_id, applied, book_qty, correction_qty,
+                                          reason, ledger_id)
+    values (v_org, v_farm, v_count_line, true, v_book, greatest(v_book - 5, 0) - v_book, 'DEV DEMO count', v_ledger);
+    update inv_stock_counts set status = 'posted', decided_by = v_user, decided_at = now() where id = v_posted;
+
+    insert into inv_stock_counts (id, organization_id, farm_id, bin_id, counted_at, notes, recorded_by)
+    values (v_open, v_org, v_farm, v_bin, now(), 'DEV DEMO waiting count', v_user);
+    insert into inv_stock_count_lines (organization_id, farm_id, count_id, item_id, lot_id, counted_qty)
+    values (v_org, v_farm, v_open, v_item, v_lot, greatest(v_book - 12, 0));
+end $$;
