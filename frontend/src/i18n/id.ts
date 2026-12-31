@@ -4836,4 +4836,9 @@ export const id: Record<TranslationKey, string> = {
   'careCue.placeholder': 'Belum dikonfirmasi oleh ahli',
   'careCue.reentry': 'Jangan masuk sampai {reentryAllowedAt}. {product} telah disemprotkan.',
   'careCue.recentSpray': 'Baru disemprot, waktu boleh masuk kembali tidak dicatat. Tanyakan pengawas Anda.',
+  'careCue.pondWater': 'Periksa air kolam sebelum memberi pakan: {reasons}. Pembacaan diambil {readingAt}.',
+  'careCue.reason.doLow': 'oksigen terlarut rendah',
+  'careCue.reason.temp': 'suhu air di luar batas',
+  'careCue.reason.ph': 'pH di luar batas',
+  'careCue.reason.salinity': 'salinitas di luar batas',
 }

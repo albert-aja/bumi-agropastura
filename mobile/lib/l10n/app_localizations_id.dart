@@ -5676,4 +5676,28 @@ class AppLocalizationsId extends AppLocalizations {
   String careCueStaleNotice(String time) {
     return 'Informasi penyemprotan terakhir diperbarui $time. Tanyakan pengawas Anda sebelum masuk.';
   }
+
+  @override
+  String careCuePondWater(String reasons, String time) {
+    return 'Periksa air kolam sebelum memberi pakan: $reasons. Pembacaan diambil $time.';
+  }
+
+  @override
+  String get careCueReasonDoLow => 'oksigen terlarut rendah';
+
+  @override
+  String get careCueReasonTemp => 'suhu air di luar batas';
+
+  @override
+  String get careCueReasonPh => 'pH di luar batas';
+
+  @override
+  String get careCueReasonSalinity => 'salinitas di luar batas';
+
+  @override
+  String get careCueNewerReading =>
+      'Pembacaan yang lebih baru menunggu dikirim';
+
+  @override
+  String get careCueRecordWater => 'Catat pembacaan air';
 }

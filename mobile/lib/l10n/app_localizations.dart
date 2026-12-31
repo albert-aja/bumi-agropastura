@@ -10228,6 +10228,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Spray information last updated {time}. Check with your supervisor before entering.'**
   String careCueStaleNotice(String time);
+
+  /// No description provided for @careCuePondWater.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the pond water before feeding: {reasons}. Reading taken {time}.'**
+  String careCuePondWater(String reasons, String time);
+
+  /// No description provided for @careCueReasonDoLow.
+  ///
+  /// In en, this message translates to:
+  /// **'low dissolved oxygen'**
+  String get careCueReasonDoLow;
+
+  /// No description provided for @careCueReasonTemp.
+  ///
+  /// In en, this message translates to:
+  /// **'water temperature out of range'**
+  String get careCueReasonTemp;
+
+  /// No description provided for @careCueReasonPh.
+  ///
+  /// In en, this message translates to:
+  /// **'pH out of range'**
+  String get careCueReasonPh;
+
+  /// No description provided for @careCueReasonSalinity.
+  ///
+  /// In en, this message translates to:
+  /// **'salinity out of range'**
+  String get careCueReasonSalinity;
+
+  /// No description provided for @careCueNewerReading.
+  ///
+  /// In en, this message translates to:
+  /// **'A newer reading is waiting to be sent'**
+  String get careCueNewerReading;
+
+  /// No description provided for @careCueRecordWater.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a water reading'**
+  String get careCueRecordWater;
 }
 
 class _AppLocalizationsDelegate

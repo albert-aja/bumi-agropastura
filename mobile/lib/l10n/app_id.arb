@@ -1880,5 +1880,13 @@
   "@careCueReentry": {"placeholders": {"time": {"type": "String"}, "product": {"type": "String"}}},
   "careCueRecentSpray": "Baru disemprot, waktu boleh masuk kembali tidak dicatat. Tanyakan pengawas Anda.",
   "careCueStaleNotice": "Informasi penyemprotan terakhir diperbarui {time}. Tanyakan pengawas Anda sebelum masuk.",
-  "@careCueStaleNotice": {"placeholders": {"time": {"type": "String"}}}
+  "@careCueStaleNotice": {"placeholders": {"time": {"type": "String"}}},
+  "careCuePondWater": "Periksa air kolam sebelum memberi pakan: {reasons}. Pembacaan diambil {time}.",
+  "@careCuePondWater": {"placeholders": {"reasons": {"type": "String"}, "time": {"type": "String"}}},
+  "careCueReasonDoLow": "oksigen terlarut rendah",
+  "careCueReasonTemp": "suhu air di luar batas",
+  "careCueReasonPh": "pH di luar batas",
+  "careCueReasonSalinity": "salinitas di luar batas",
+  "careCueNewerReading": "Pembacaan yang lebih baru menunggu dikirim",
+  "careCueRecordWater": "Catat pembacaan air"
 }

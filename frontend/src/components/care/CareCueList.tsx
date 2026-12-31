@@ -12,15 +12,26 @@ import { Card, Notice, SectionHeader } from '../ui'
 export const CARE_CUE_TEXT_KEYS: Record<string, TranslationKey> = {
   REENTRY_CAUTION: 'careCue.reentry',
   RECENT_SPRAY_NO_REENTRY: 'careCue.recentSpray',
+  POND_WATER_CHECK: 'careCue.pondWater',
 }
 
-const TIME_PARAMS = ['reentryAllowedAt']
+const REASON_KEYS: Record<string, TranslationKey> = {
+  DO_LOW: 'careCue.reason.doLow',
+  TEMP_OUT_OF_BAND: 'careCue.reason.temp',
+  PH_OUT_OF_BAND: 'careCue.reason.ph',
+  SALINITY_OUT_OF_BAND: 'careCue.reason.salinity',
+}
 
-/** The cue's params as text: times in the reader's format. */
+const TIME_PARAMS = ['reentryAllowedAt', 'readingAt']
+
+/** The cue's params as text: times in the reader's format, reason codes as words. */
 function textParams(cue: CareCue, locale: Locale): Record<string, string | number> {
   return Object.fromEntries(Object.entries(cue.params).map(([name, value]) => {
     if (TIME_PARAMS.includes(name)) {
       return [name, new Date(String(value)).toLocaleString(locale === 'id' ? 'id-ID' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })]
+    }
+    if (name === 'reasons' && Array.isArray(value)) {
+      return [name, value.map((reason) => (REASON_KEYS[reason] ? t(locale, REASON_KEYS[reason]) : String(reason))).join(', ')]
     }
     return [name, value as string | number]
   }))

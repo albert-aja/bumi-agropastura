@@ -55,6 +55,7 @@ List<CareCue> activeCues(List<CareCue> all, DateTime now, {String? subjectId}) =
 ];
 
 const reentryCaution = 'REENTRY_CAUTION';
+const pondWaterCheck = 'POND_WATER_CHECK';
 const recentSprayNoReentry = 'RECENT_SPRAY_NO_REENTRY';
 
 /// Spray cues from treatments still waiting to be sent, built like the server builds them. A refused

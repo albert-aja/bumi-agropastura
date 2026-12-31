@@ -4834,6 +4834,11 @@ export const en = {
   'careCue.placeholder': 'Not yet confirmed by an expert',
   'careCue.reentry': 'Do not enter until {reentryAllowedAt}. {product} was sprayed.',
   'careCue.recentSpray': 'Recently sprayed, re-entry time not recorded. Ask your supervisor.',
+  'careCue.pondWater': 'Check the pond water before feeding: {reasons}. Reading taken {readingAt}.',
+  'careCue.reason.doLow': 'low dissolved oxygen',
+  'careCue.reason.temp': 'water temperature out of range',
+  'careCue.reason.ph': 'pH out of range',
+  'careCue.reason.salinity': 'salinity out of range',
 } as const
 
 export type TranslationKey = keyof typeof en

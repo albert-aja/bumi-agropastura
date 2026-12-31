@@ -18,6 +18,19 @@ final Map<String, CareCueText> careCueTexts = {
     '${cue.params['product'] ?? '—'}',
   ),
   recentSprayNoReentry: (l10n, cue) => l10n.careCueRecentSpray,
+  pondWaterCheck: (l10n, cue) => l10n.careCuePondWater(
+    [
+      for (final reason in cue.params['reasons'] as List? ?? const [])
+        switch (reason) {
+          'DO_LOW' => l10n.careCueReasonDoLow,
+          'TEMP_OUT_OF_BAND' => l10n.careCueReasonTemp,
+          'PH_OUT_OF_BAND' => l10n.careCueReasonPh,
+          'SALINITY_OUT_OF_BAND' => l10n.careCueReasonSalinity,
+          _ => '$reason',
+        },
+    ].join(', '),
+    _time(l10n, DateTime.tryParse('${cue.params['readingAt']}') ?? cue.showFrom),
+  ),
 };
 
 /// Cues about people's safety: shown in the critical tone with a warning icon.
@@ -62,7 +75,7 @@ class _Placeholder extends StatelessWidget {
 
 /// The cues of one subject. Pass only those active now (see [activeCues]).
 class CareCueBanner extends StatelessWidget {
-  const CareCueBanner({super.key, required this.cues, this.asOf, this.zone = false});
+  const CareCueBanner({super.key, required this.cues, this.asOf, this.zone = false, this.footer = const []});
 
   final List<CareCue> cues;
 
@@ -71,6 +84,9 @@ class CareCueBanner extends StatelessWidget {
 
   /// A zone's banner shows how old the list is even with no cue, so silence never reads as "safe to enter".
   final bool zone;
+
+  /// Extra lines below the cues.
+  final List<Widget> footer;
 
   @override
   Widget build(BuildContext context) {
@@ -107,6 +123,7 @@ class CareCueBanner extends StatelessWidget {
                 ],
               ),
             ),
+          ...footer,
           if (stale)
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,

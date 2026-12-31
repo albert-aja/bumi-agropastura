@@ -2032,5 +2032,13 @@
   "@careCueReentry": {"placeholders": {"time": {"type": "String"}, "product": {"type": "String"}}},
   "careCueRecentSpray": "Recently sprayed, re-entry time not recorded. Ask your supervisor.",
   "careCueStaleNotice": "Spray information last updated {time}. Check with your supervisor before entering.",
-  "@careCueStaleNotice": {"placeholders": {"time": {"type": "String"}}}
+  "@careCueStaleNotice": {"placeholders": {"time": {"type": "String"}}},
+  "careCuePondWater": "Check the pond water before feeding: {reasons}. Reading taken {time}.",
+  "@careCuePondWater": {"placeholders": {"reasons": {"type": "String"}, "time": {"type": "String"}}},
+  "careCueReasonDoLow": "low dissolved oxygen",
+  "careCueReasonTemp": "water temperature out of range",
+  "careCueReasonPh": "pH out of range",
+  "careCueReasonSalinity": "salinity out of range",
+  "careCueNewerReading": "A newer reading is waiting to be sent",
+  "careCueRecordWater": "Record a water reading"
 }

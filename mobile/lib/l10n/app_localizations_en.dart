@@ -5642,4 +5642,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String careCueStaleNotice(String time) {
     return 'Spray information last updated $time. Check with your supervisor before entering.';
   }
+
+  @override
+  String careCuePondWater(String reasons, String time) {
+    return 'Check the pond water before feeding: $reasons. Reading taken $time.';
+  }
+
+  @override
+  String get careCueReasonDoLow => 'low dissolved oxygen';
+
+  @override
+  String get careCueReasonTemp => 'water temperature out of range';
+
+  @override
+  String get careCueReasonPh => 'pH out of range';
+
+  @override
+  String get careCueReasonSalinity => 'salinity out of range';
+
+  @override
+  String get careCueNewerReading => 'A newer reading is waiting to be sent';
+
+  @override
+  String get careCueRecordWater => 'Record a water reading';
 }

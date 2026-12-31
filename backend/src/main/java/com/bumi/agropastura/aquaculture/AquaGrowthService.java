@@ -12,9 +12,7 @@ import com.bumi.agropastura.service.ModuleRunner;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.sql.Date;
-import java.sql.Timestamp;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
@@ -35,7 +33,6 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class AquaGrowthService implements ModuleRunner {
 
-    private static final Duration FRESH_WINDOW = Duration.ofHours(24);
 
     private final ModuleRunRecorder recorder;
     private final ModuleConfigService modules;
@@ -43,6 +40,7 @@ public class AquaGrowthService implements ModuleRunner {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final Clock clock;
+    private final PondWaterStatusService pondWater;
 
     @Override
     public String subjectType(String moduleKey) {
@@ -95,7 +93,7 @@ public class AquaGrowthService implements ModuleRunner {
         }
         CohortPerformanceDto perf = performanceService.performance(farmId, cohortId);
         BigDecimal sampleAvgWeightG = latestSampleAvgWeightG(cohortId, c.zone());
-        boolean waterUnsafe = isWaterUnsafe(farmId, c.waterUnitId());
+        boolean waterUnsafe = pondWater.status(farmId, c.waterUnitId()).unsafe();
         boolean invEnabled = modules.isEnabled(c.orgId(), "inventory");
         BigDecimal availableFeedKg = invEnabled ? availableUnheldFeedKg(farmId) : null;
 
@@ -112,54 +110,6 @@ public class AquaGrowthService implements ModuleRunner {
                         + " order by e.event_at desc, e.created_at desc limit 1",
                 BigDecimal.class, cohortId);
         return rows.isEmpty() ? null : rows.get(0);
-    }
-
-    /** True if the newest current non-simulated DO or temperature reading within 24h is outside the strictest band. */
-    private boolean isWaterUnsafe(UUID farmId, UUID waterUnitId) {
-        Timestamp cutoff = Timestamp.from(clock.instant().minus(FRESH_WINDOW));
-
-        BigDecimal doMin = jdbc.queryForObject(
-                "select max(v.do_min_mg_l) from aqua_cohorts c"
-                        + " join aqua_profile_versions v on v.id = c.aqua_profile_version_id"
-                        + " where c.farm_id = ? and c.water_unit_id = ?"
-                        + " and c.status in ('active', 'quarantined')",
-                BigDecimal.class, farmId, waterUnitId);
-        if (doMin != null) {
-            List<BigDecimal> latestDo = jdbc.queryForList(
-                    "select do_mg_l from water_quality_readings"
-                            + " where farm_id = ? and water_unit_id = ? and is_current"
-                            + " and source <> 'simulated' and reading_at >= ? and do_mg_l is not null"
-                            + " order by reading_at desc limit 1",
-                    BigDecimal.class, farmId, waterUnitId, cutoff);
-            if (!latestDo.isEmpty() && latestDo.get(0).compareTo(doMin) < 0) return true;
-        }
-
-        BigDecimal tempMin = jdbc.queryForObject(
-                "select max(v.temp_min_c) from aqua_cohorts c"
-                        + " join aqua_profile_versions v on v.id = c.aqua_profile_version_id"
-                        + " where c.farm_id = ? and c.water_unit_id = ?"
-                        + " and c.status in ('active', 'quarantined')",
-                BigDecimal.class, farmId, waterUnitId);
-        BigDecimal tempMax = jdbc.queryForObject(
-                "select min(v.temp_max_c) from aqua_cohorts c"
-                        + " join aqua_profile_versions v on v.id = c.aqua_profile_version_id"
-                        + " where c.farm_id = ? and c.water_unit_id = ?"
-                        + " and c.status in ('active', 'quarantined')",
-                BigDecimal.class, farmId, waterUnitId);
-        if (tempMin != null || tempMax != null) {
-            List<BigDecimal> latestTemp = jdbc.queryForList(
-                    "select temp_c from water_quality_readings"
-                            + " where farm_id = ? and water_unit_id = ? and is_current"
-                            + " and source <> 'simulated' and reading_at >= ? and temp_c is not null"
-                            + " order by reading_at desc limit 1",
-                    BigDecimal.class, farmId, waterUnitId, cutoff);
-            if (!latestTemp.isEmpty()) {
-                BigDecimal t = latestTemp.get(0);
-                if (tempMin != null && t.compareTo(tempMin) < 0) return true;
-                if (tempMax != null && t.compareTo(tempMax) > 0) return true;
-            }
-        }
-        return false;
     }
 
     /** Available feed stock (kg) excluding any lot currently under hold. */
