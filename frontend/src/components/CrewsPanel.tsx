@@ -21,8 +21,8 @@ export type CrewsTab = 'roster' | 'attendance' | 'piece' | 'earnings'
 const PIECE_UOMS = ['bunch', 'kg', 't', 'crate', 'piece', 'L'] as const
 const ATTENDANCE_STATUSES = ['present', 'half_day', 'absent', 'leave'] as const
 
-function fmtMoney(v: number | null): string {
-  return v === null ? '—' : v.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+function fmtMoney(v: number | null, locale: Locale = 'en'): string {
+  return v === null ? '—' : v.toLocaleString(locale === 'id' ? 'id-ID' : 'en-GB', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
 }
 
 /** Pure presentational view exported for SSR tests. */

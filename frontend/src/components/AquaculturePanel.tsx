@@ -529,17 +529,19 @@ function EventsTab({ farm, locale, cohorts, canManage, run, onError }: {
     try {
       const items = await api.invItems(farm.id)
       setFeedItems(items.filter((i) => i.category === 'feed' && i.uomCode === 'kg'))
-    } catch {
+    } catch (e) {
       setFeedItems([])
+      onError(message(e))
     }
     if (canManage) {
       try {
         setUnsettled(await api.aquaUnsettledFeedings(farm.id))
-      } catch {
+      } catch (e) {
         setUnsettled({ feedings: [], unlinkedIssues: [] })
+        onError(message(e))
       }
     }
-  }, [farm.id, canManage])
+  }, [farm.id, canManage, onError])
 
   useEffect(() => {
     load().catch((e) => onError(message(e)))

@@ -164,7 +164,7 @@ export default function PalmHarvestPanel({ farm, locale }: { farm: Farm; locale:
     let active = true
     api.peatWaterTableLogs(farmId, activeBlock)
       .then((rows) => { if (active) setPeatLogs(rows) })
-      .catch(() => { if (active) setPeatLogs([]) })
+      .catch((e) => { if (active) { setPeatLogs([]); setErr(e instanceof Error ? e.message : String(e)) } })
     return () => { active = false }
   }, [farmId, peatBlockId, summary?.blocks, peatReload])
 

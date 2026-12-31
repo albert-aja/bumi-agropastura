@@ -195,17 +195,33 @@ export function resetRequestCache(): void {
   metaCache.clear()
 }
 
+const REQUEST_TIMEOUT_MS = 30_000
+
 async function exchangeText(path: string, init: RequestInit, token: string | null): Promise<string> {
-  const res = await fetch(`${BASE}${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(init.headers ?? {}),
-    },
-  })
-  if (!res.ok) throw await toApiError(res)
-  return res.text()
+  const controller = new AbortController()
+  const timer = globalThis.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+  try {
+    const res = await fetch(`${BASE}${path}`, {
+      ...init,
+      signal: init.signal ?? controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(init.headers ?? {}),
+      },
+    })
+    if (!res.ok) throw await toApiError(res)
+    return await res.text()
+  } catch (e) {
+    if (e instanceof Error && e.name === 'AbortError') {
+      const err = new Error(t(loadStoredLocale() ?? 'en', 'ui.timeout'))
+      err.name = 'TimeoutError'
+      throw err
+    }
+    throw e
+  } finally {
+    globalThis.clearTimeout(timer)
+  }
 }
 
 async function exchange<T>(path: string, init: RequestInit): Promise<T> {

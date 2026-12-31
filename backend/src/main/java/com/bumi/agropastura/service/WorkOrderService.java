@@ -61,7 +61,9 @@ public class WorkOrderService {
         }, farmId);
         Map<UUID, List<AttachmentRefDto>> photos = attachments.refs(farmId, "work_order");
         List<WorkOrderDto> rows = jdbc.query(
-                SELECT + " where " + where + " order by w.due_date nulls last, w.created_at, w.id limit ? offset ?",
+                SELECT + " where " + where
+                        + " order by case when w.status in ('completed', 'cancelled') then 1 else 0 end,"
+                        + " w.due_date nulls last, w.created_at, w.id limit ? offset ?",
                 (rs, i) -> {
                     UUID id = rs.getObject("id", UUID.class);
                     return order(rs, items.getOrDefault(id, List.of()), photos.getOrDefault(id, List.of()));

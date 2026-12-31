@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes
 import { Inbox, type LucideIcon } from 'lucide-react'
 import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
-import { t, type Locale } from '../../i18n'
+import { loadStoredLocale, t, type Locale } from '../../i18n'
 
 export const cn = (...classes: ClassValue[]) => twMerge(clsx(classes))
 
@@ -232,24 +232,49 @@ export function useConfirm(locale: Locale) {
   return [ask, dialog] as const
 }
 
-function Overlay({ title, onClose, closeLabel, side, children }: {
-  title: ReactNode; onClose: () => void; closeLabel: string; side?: boolean; children: ReactNode
+function Overlay({ title, onClose, closeLabel, side, confirmDirty = true, dirtyMessage, children }: {
+  title: ReactNode; onClose: () => void; closeLabel: string; side?: boolean; confirmDirty?: boolean; dirtyMessage?: string; children: ReactNode
 }) {
+  const dirtyRef = useRef(false)
+  const [confirming, setConfirming] = useState(false)
+  const requestClose = () => {
+    if (confirmDirty && dirtyRef.current) {
+      setConfirming(true)
+      return
+    }
+    onClose()
+  }
   return (
     <div className={cn('overlay', side && 'overlay-side')}
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <FocusTrap onClose={onClose} className="overlay-panel" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}>
+      onMouseDown={(e) => { if (e.target === e.currentTarget) requestClose() }}>
+      <FocusTrap
+        onClose={requestClose}
+        onChangeCapture={() => { dirtyRef.current = true }}
+        onInputCapture={() => { dirtyRef.current = true }}
+        className="overlay-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label={typeof title === 'string' ? title : undefined}
+      >
         <div className="mb-3 flex items-start justify-between gap-3">
           <h3 className="m-0">{title}</h3>
-          <Button onClick={onClose} autoFocus>{closeLabel}</Button>
+          <Button onClick={requestClose} autoFocus>{closeLabel}</Button>
         </div>
-        {children}
+        {confirming ? (
+          <div role="alertdialog" aria-label={dirtyMessage ?? t(loadStoredLocale() ?? 'en', 'ui.discardChanges')}>
+            <p className="mb-3">{dirtyMessage ?? t(loadStoredLocale() ?? 'en', 'ui.discardChanges')}</p>
+            <div className="modal-footer">
+              <Button onClick={() => setConfirming(false)}>{t(loadStoredLocale() ?? 'en', 'ui.keepEditing')}</Button>
+              <Button variant="primary" onClick={() => { setConfirming(false); onClose() }}>{t(loadStoredLocale() ?? 'en', 'ui.discard')}</Button>
+            </div>
+          </div>
+        ) : children}
       </FocusTrap>
     </div>
   )
 }
 
-type OverlayProps = { title: ReactNode; onClose: () => void; closeLabel: string; children: ReactNode }
+type OverlayProps = { title: ReactNode; onClose: () => void; closeLabel: string; confirmDirty?: boolean; dirtyMessage?: string; children: ReactNode }
 export const Modal = (props: OverlayProps) => <Overlay {...props} />
 export const SlideOverDrawer = (props: OverlayProps) => <Overlay side {...props} />
 

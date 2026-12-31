@@ -61,13 +61,34 @@ export function SprayComplianceFields({
 export function SprayComplianceSummary({
   locale,
   treatment,
+  timeZone,
 }: {
   locale: Locale
   treatment: Treatment
+  timeZone?: string
 }) {
   const checked = treatment.ppeChecklist
     ? PPE_KEYS.filter((k) => treatment.ppeChecklist?.[k]).map((k) => t(locale, `spray.ppe.${k}`))
     : []
+  const formatReentry = (iso: string) => {
+    const dt = new Date(iso)
+    if (Number.isNaN(dt.getTime())) return iso.replace('T', ' ').slice(0, 16)
+    const tz = timeZone || 'Asia/Jakarta'
+    try {
+      const text = new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-GB', {
+        timeZone: tz,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }).format(dt)
+      return `${text} (${tz})`
+    } catch {
+      return `${iso.replace('T', ' ').slice(0, 16)} UTC`
+    }
+  }
 
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -77,7 +98,7 @@ export function SprayComplianceSummary({
           <Clock size={12} aria-hidden="true" />{' '}
           {treatment.reiActive ? t(locale, 'spray.reiActive') : t(locale, 'spray.reentryAllowedAt')}
           {': '}
-          {treatment.reentryAllowedAt.replace('T', ' ').slice(0, 16)} UTC
+          {formatReentry(treatment.reentryAllowedAt)}
         </Badge>
       ) : treatment.reiHours != null ? (
         <span className="muted">{fmtNum(treatment.reiHours, locale, 1)} h</span>

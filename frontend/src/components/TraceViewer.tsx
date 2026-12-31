@@ -128,11 +128,12 @@ export function TraceSteps({ steps, locale }: { steps: (TraceEntry | TraceStepV2
             </div>
           )
         }
-        const skipped = step.note.startsWith('skipped')
+        const note = step.note ?? ''
+        const skipped = note.startsWith('skipped')
         return (
           <div key={step.seq} className={`step ${skipped ? 'skipped' : ''}`}>
             <button className="step-head" onClick={() => toggle(step.seq)}>
-              {open.has(step.seq) ? '▾' : '▸'} {step.seq}. {stepTitle(step.step, locale)} {step.note && <span className="muted">— {noteText(step.note, locale)}</span>}
+              {open.has(step.seq) ? '▾' : '▸'} {step.seq}. {stepTitle(step.step, locale)} {note && <span className="muted">— {noteText(note, locale)}</span>}
             </button>
             {open.has(step.seq) && (
               <div className="step-body">

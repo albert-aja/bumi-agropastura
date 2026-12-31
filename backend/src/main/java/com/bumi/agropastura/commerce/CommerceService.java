@@ -5,9 +5,11 @@ import com.bumi.agropastura.events.DomainEventPublisher;
 import com.bumi.agropastura.service.ConflictException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -784,12 +786,14 @@ public class CommerceService {
     }
 
     private CounterpartyDto getCounterparty(UUID farmId, UUID id) {
-        return jdbc.queryForObject("""
+        return jdbc.query("""
                 select id, farm_id, code, name, party_kind, tax_id, contact_name, phone, email,
                        address, payment_terms_days, active, notes, created_at
                   from com_counterparties
                  where farm_id = ? and id = ?
-                """, this::mapCounterparty, farmId, id);
+                """, this::mapCounterparty, farmId, id)
+                .stream().findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "counterparty not found"));
     }
 
     private ContractDto getContract(UUID farmId, UUID id) {

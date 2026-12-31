@@ -14,6 +14,13 @@ interface State {
   message: string
 }
 
+const CHUNK_RELOAD_KEY = 'bumi.chunk_reload_attempted'
+
+function isChunkLoadError(error: Error): boolean {
+  const msg = `${error.name} ${error.message}`
+  return /ChunkLoadError|Loading chunk|Failed to fetch dynamically imported module|Importing a module script failed/i.test(msg)
+}
+
 export default class ErrorBoundary extends Component<Props, State> {
   state: State = { hasError: false, message: '' }
 
@@ -27,12 +34,28 @@ export default class ErrorBoundary extends Component<Props, State> {
     }
   }
 
-  componentDidCatch(_error: Error, _info: ErrorInfo) {
-    // Error is already surfaced via calm recovery UI.
+  componentDidCatch(error: Error, _info: ErrorInfo) {
+    if (isChunkLoadError(error) && typeof window !== 'undefined') {
+      try {
+        if (!window.sessionStorage.getItem(CHUNK_RELOAD_KEY)) {
+          window.sessionStorage.setItem(CHUNK_RELOAD_KEY, '1')
+          window.location.reload()
+        }
+      } catch {
+        // sessionStorage unavailable; keep calm recovery UI visible
+      }
+    }
   }
 
   private reloadView = () => {
     this.setState({ hasError: false, message: '' })
+  }
+
+  private fullReload = () => {
+    if (typeof window !== 'undefined') {
+      try { window.sessionStorage.removeItem(CHUNK_RELOAD_KEY) } catch { /* ignore */ }
+      window.location.reload()
+    }
   }
 
   render() {
@@ -47,6 +70,7 @@ export default class ErrorBoundary extends Component<Props, State> {
           )}
           <div className="mt-3 flex flex-wrap gap-2">
             <Button onClick={this.reloadView}>{t(this.props.locale, 'errorBoundary.reload')}</Button>
+            <Button onClick={this.fullReload}>{t(this.props.locale, 'errorBoundary.hardReload')}</Button>
             {this.props.onBackToToday && (
               <Button onClick={this.props.onBackToToday}>{t(this.props.locale, 'errorBoundary.backToToday')}</Button>
             )}

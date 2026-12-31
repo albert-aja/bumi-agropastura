@@ -880,8 +880,13 @@ export default function CommercePanel({ farm, locale }: { farm: Farm; locale: Lo
         taxIdr: Number(invTax || '0'),
       }, makeIdempotencyKey())
       setInvNo(''); setInvSub(''); setInvTax('0')
+      toast.success(t(locale, 'com.toast.created'))
       await load()
-    } catch (err) { setError(msgOf(err)) }
+    } catch (err) {
+      const m = msgOf(err)
+      setError(m)
+      toast.error(m)
+    }
   }
 
   const submitBatch = async (e: FormEvent) => {

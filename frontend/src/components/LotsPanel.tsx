@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
+import { createLatest } from '../lib/loads'
+import { fetchAll } from '../lib/paging'
 import { atLeast } from '../lib/roles'
 import { makeIdempotencyKey } from '../lib/wizard'
 import type { Farm, LotBackfillResult, LotDetail, ProductionLot } from '../types/api'
@@ -313,7 +315,9 @@ export function LotsView({
 
 export default function LotsPanel({ farm, locale }: { farm: Farm; locale: Locale }) {
   const [ask, dialog] = useConfirm(locale)
+  const latestLots = useMemo(() => createLatest(), [])
   const [lots, setLots] = useState<ProductionLot[]>([])
+  const [lotsTruncated, setLotsTruncated] = useState(false)
   const [detail, setDetail] = useState<LotDetail | null>(null)
   const [statusFilter, setStatusFilter] = useState('')
   const [kindFilter, setKindFilter] = useState('')
@@ -325,20 +329,25 @@ export default function LotsPanel({ farm, locale }: { farm: Farm; locale: Locale
   const [busy, setBusy] = useState(false)
 
   const loadLots = useCallback(async () => {
+    const isLatest = latestLots.next()
     try {
-      const rows = await api.lots(farm.id, {
+      const { rows, complete } = await fetchAll((offset) => api.lots(farm.id, {
         status: statusFilter || undefined,
         lotKind: kindFilter || undefined,
         from: fromDate || undefined,
         to: toDate || undefined,
-        limit: 100,
-      })
+        limit: 200,
+        offset,
+      }), 200)
+      if (!isLatest()) return
       setLots(rows)
+      setLotsTruncated(!complete)
       setError('')
     } catch (e) {
+      if (!isLatest()) return
       setError(e instanceof Error ? e.message : String(e))
     }
-  }, [farm.id, statusFilter, kindFilter, fromDate, toDate])
+  }, [farm.id, statusFilter, kindFilter, fromDate, toDate, latestLots])
 
   useEffect(() => { void loadLots() }, [loadLots])
 

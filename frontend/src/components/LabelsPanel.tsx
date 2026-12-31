@@ -98,7 +98,13 @@ export default function LabelsPanel({ farms, zones, locale }: { farms: Farm[]; z
             </select>
           </label>
           <input type="search" aria-label={t(locale, 'ui.search')} placeholder={t(locale, 'labels.searchHint')} value={query} onChange={(e) => setQuery(e.target.value)} />
-          <Button variant="primary" icon={Printer} disabled={chosen.length === 0} onClick={() => window.print()}>
+          <Button variant="primary" icon={Printer} disabled={chosen.length === 0} onClick={() => {
+            document.body.classList.add('printing-label')
+            const cleanup = () => document.body.classList.remove('printing-label')
+            window.addEventListener('afterprint', cleanup, { once: true })
+            window.print()
+            window.setTimeout(cleanup, 1000)
+          }}>
             {t(locale, 'labels.print', { count: chosen.length })}
           </Button>
         </div>
