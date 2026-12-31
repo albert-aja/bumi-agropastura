@@ -1679,6 +1679,14 @@ export const api = {
       body,
       idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
     ),
+  checkZoneRotation: (farmId: string, zoneId: string, modeOfActionGroup?: string | null) => {
+    const q = modeOfActionGroup ? `?modeOfActionGroup=${encodeURIComponent(modeOfActionGroup)}` : ''
+    return request<import('../types/api').RotationCheck>(`/farms/${farmId}/zones/${zoneId}/treatments/rotation-check${q}`)
+  },
+  checkHerdRotation: (farmId: string, groupId: string, modeOfActionGroup?: string | null) => {
+    const q = modeOfActionGroup ? `?modeOfActionGroup=${encodeURIComponent(modeOfActionGroup)}` : ''
+    return request<import('../types/api').RotationCheck>(`/farms/${farmId}/animal-groups/${groupId}/treatments/rotation-check${q}`)
+  },
   bioconversionProfiles: (farmId: string) =>
     request<import('../types/api').SubstrateProfile[]>(`/farms/${farmId}/bioconversion/profiles`),
   bioconversionUnits: (farmId: string) =>

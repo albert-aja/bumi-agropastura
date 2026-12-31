@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Integration tests for backup-power readiness (migration 133). */
+/** Integration tests for backup-power readiness (migration 134). */
 @SpringBootTest(properties = {
         "bumi.security.jwt-secret=test-secret-test-secret-test-secret-123456",
         "bumi.gis.terrain-worker-enabled=false",

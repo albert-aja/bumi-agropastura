@@ -1,5 +1,5 @@
 -- =====================================================================
--- 133_backup_power_readiness.sql
+-- 134_backup_power_readiness.sql
 -- Backup-power readiness (record-only, advisory-only):
 --   - generator_spec_versions: effective-dated, append-only generator specs
 --   - generator_asset_links: farm-scoped links from generators to cold rooms,

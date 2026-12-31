@@ -2086,6 +2086,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertRetroactiveWithdrawal => 'Produce left during withdrawal';
 
   @override
+  String get alertResistanceRotationWarning =>
+      'Mode-of-action rotation warning';
+
+  @override
   String get alertFaunaHeatMild => 'Mild heat stress risk';
 
   @override

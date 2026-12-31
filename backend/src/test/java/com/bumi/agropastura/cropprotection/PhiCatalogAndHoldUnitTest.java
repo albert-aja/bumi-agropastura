@@ -71,7 +71,8 @@ class PhiCatalogAndHoldUnitTest {
         CropProtectionCatalogService catalog = mock(CropProtectionCatalogService.class);
 
         com.bumi.agropastura.inventory.InventoryService inventory = mock(com.bumi.agropastura.inventory.InventoryService.class);
-        CropTreatmentService service = new CropTreatmentService(jdbc, alerts, idempotency, lots, catalog, inventory, new ObjectMapper());
+        ResistanceRotationService rotation = mock(ResistanceRotationService.class);
+        CropTreatmentService service = new CropTreatmentService(jdbc, alerts, idempotency, lots, catalog, rotation, inventory, new ObjectMapper());
 
         UUID farmId = UUID.randomUUID();
         UUID zoneId = UUID.randomUUID();
@@ -115,7 +116,8 @@ class PhiCatalogAndHoldUnitTest {
         CropProtectionCatalogService catalog = mock(CropProtectionCatalogService.class);
 
         com.bumi.agropastura.inventory.InventoryService inventory = mock(com.bumi.agropastura.inventory.InventoryService.class);
-        CropTreatmentService service = new CropTreatmentService(jdbc, alerts, idempotency, lots, catalog, inventory, new ObjectMapper());
+        ResistanceRotationService rotation = mock(ResistanceRotationService.class);
+        CropTreatmentService service = new CropTreatmentService(jdbc, alerts, idempotency, lots, catalog, rotation, inventory, new ObjectMapper());
 
         UUID farmId = UUID.randomUUID();
         UUID zoneId = UUID.randomUUID();
@@ -143,7 +145,8 @@ class PhiCatalogAndHoldUnitTest {
         CropProtectionCatalogService catalog = mock(CropProtectionCatalogService.class);
 
         com.bumi.agropastura.inventory.InventoryService inventory = mock(com.bumi.agropastura.inventory.InventoryService.class);
-        CropTreatmentService service = new CropTreatmentService(jdbc, alerts, idempotency, lots, catalog, inventory, new ObjectMapper());
+        ResistanceRotationService rotation = mock(ResistanceRotationService.class);
+        CropTreatmentService service = new CropTreatmentService(jdbc, alerts, idempotency, lots, catalog, rotation, inventory, new ObjectMapper());
 
         UUID farmId = UUID.randomUUID();
         UUID zoneId = UUID.randomUUID();

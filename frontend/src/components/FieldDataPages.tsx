@@ -3,8 +3,8 @@ import { api } from '../api/client'
 import { atLeast } from '../lib/roles'
 import { loadLocale, t, type Locale } from '../i18n'
 import type {
-  AnimalGroup, Equipment, EquipmentLog, Farm, FieldReport, Member, Pen, QuarantineHold, ReportTemplate, WorkOrder,
-  ZoneSummary,
+  AnimalGroup, Equipment, EquipmentLog, Farm, FieldReport, InvItem, Member, Pen, QuarantineHold, ReportTemplate,
+  RotationCheck, WorkOrder, ZoneSummary,
 } from '../types/api'
 import { fmtDate } from '../lib/locale'
 import { formatEnumLabel } from '../lib/format'
@@ -30,6 +30,8 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
   const [equipment, setEquipment] = useState<Equipment[]>([])
   const [pens, setPens] = useState<Pen[]>([])
   const [groups, setGroups] = useState<AnimalGroup[]>([])
+  const [vetItems, setVetItems] = useState<InvItem[]>([])
+  const [herdRotationCheck, setHerdRotationCheck] = useState<RotationCheck | null>(null)
   const [events, setEvents] = useState<Record<string, import('../types/api').LivestockEvent[]>>({})
   const [holds, setHolds] = useState<Record<string, QuarantineHold[]>>({})
   const [selectedEquipment, setSelectedEquipment] = useState('')
@@ -55,8 +57,24 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
       setSelectedEquipment((id) => id || machines[0]?.id || '')
       setSelectedGroup((id) => id || herds[0]?.id || '')
     }).catch((e: unknown) => { if (current) setError(failure(e)) })
+    api.invItems(farm.id)
+      .then((rows) => { if (current) setVetItems(rows.filter((i) => i.category === 'veterinary')) })
+      .catch(() => { if (current) setVetItems([]) })
     return () => { current = false }
   }, [farm.id, revision])
+
+  useEffect(() => {
+    let current = true
+    const chosen = vetItems.find((i) => i.id === values.eventItemId)
+    if (!selectedGroup || (values.eventType ?? '') !== 'treatment' || !chosen?.modeOfActionGroup) {
+      setHerdRotationCheck(null)
+      return
+    }
+    api.checkHerdRotation(farm.id, selectedGroup, chosen.modeOfActionGroup)
+      .then((res) => { if (current) setHerdRotationCheck(res) })
+      .catch(() => { if (current) setHerdRotationCheck(null) })
+    return () => { current = false }
+  }, [farm.id, selectedGroup, values.eventType, values.eventItemId, vetItems])
 
   useEffect(() => {
     if (!selectedEquipment) { setLogs([]); return }
@@ -345,15 +363,30 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
             void action(async () => {
               await api.recordGroupEvent(farm.id, selectedHerd.id, {
                 id: crypto.randomUUID(), type: values.eventType || 'weighing', quantity: values.eventQuantity ? Number(values.eventQuantity) : null,
-                uom: values.eventUom || null, item: values.eventItem?.trim() || null, head: values.eventHead ? Number(values.eventHead) : null,
+                uom: values.eventUom || null, item: values.eventItem?.trim() || null, itemId: values.eventItemId || null,
+                head: values.eventHead ? Number(values.eventHead) : null,
                 note: values.eventNote?.trim() || null, observedAt: now(),
               })
               setValues({})
+              setHerdRotationCheck(null)
             })
           }}>
             <label>{t(locale, 'livestock.eventType')}<select value={values.eventType ?? 'weighing'} onChange={(e) => setValues((v) => ({ ...v, eventType: e.target.value }))}>
               {['weighing', 'health', 'treatment', 'vaccination', 'birth', 'mortality', 'movement', 'output'].map((type) => <option key={type} value={type}>{formatEnumLabel(type, locale)}</option>)}
             </select></label>
+            {values.eventType === 'treatment' && vetItems.length > 0 && (
+              <label>{t(locale, 'livestock.vetStockItem')}<select value={values.eventItemId ?? ''} onChange={(e) => {
+                const hit = vetItems.find((i) => i.id === e.target.value)
+                setValues((v) => ({ ...v, eventItemId: e.target.value, eventItem: hit ? hit.name : (v.eventItem ?? '') }))
+              }}>
+                <option value="">{t(locale, 'livestock.vetStockItemNone')}</option>
+                {vetItems.map((i) => (
+                  <option key={i.id} value={i.id}>
+                    {i.code} · {i.name}{i.modeOfActionGroup ? ` [${i.modeOfActionGroup}]` : ''}
+                  </option>
+                ))}
+              </select></label>
+            )}
             <label>{t(locale, 'livestock.quantity')}<input type="number" min="0" step="any" value={values.eventQuantity ?? ''} onChange={(e) => setValues((v) => ({ ...v, eventQuantity: e.target.value }))} /></label>
             <label>{t(locale, 'livestock.unit')}<input value={values.eventUom ?? ''} onChange={(e) => setValues((v) => ({ ...v, eventUom: e.target.value }))} /></label>
             <label>{t(locale, 'livestock.item')}<input value={values.eventItem ?? ''} onChange={(e) => setValues((v) => ({ ...v, eventItem: e.target.value }))} /></label>
@@ -361,6 +394,15 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
             <label>{t(locale, 'crop.note')}<input value={values.eventNote ?? ''} onChange={(e) => setValues((v) => ({ ...v, eventNote: e.target.value }))} /></label>
             <Button type="submit" variant="primary" disabled={busy}>{t(locale, 'ui.save')}</Button>
           </form>}
+          {herdRotationCheck?.warned && herdRotationCheck.modeOfActionGroup && (
+            <Notice tone="warn">
+              {t(locale, 'rotation.warningBanner', {
+                group: herdRotationCheck.modeOfActionGroup,
+                count: String(herdRotationCheck.consecutiveCount),
+                scope: herdRotationCheck.scopeLabel,
+              })}
+            </Notice>
+          )}
           <TableCard><thead><tr><th>{t(locale, 'ui.date')}</th><th>{t(locale, 'livestock.eventType')}</th><th>{t(locale, 'livestock.quantity')}</th><th>{t(locale, 'crop.note')}</th></tr></thead>
             <tbody>{(events[selectedGroup] ?? []).map((event) => <tr key={event.id}><td>{new Date(event.observedAt).toLocaleString(locale === 'id' ? 'id-ID' : 'en-GB')}</td>
               <td>{formatEnumLabel(event.type, locale)}</td><td>{event.quantity == null ? '—' : `${event.quantity} ${event.uom ?? ''}`}</td><td>{event.note ?? '—'}</td></tr>)}</tbody>

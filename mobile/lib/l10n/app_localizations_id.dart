@@ -2102,6 +2102,10 @@ class AppLocalizationsId extends AppLocalizations {
       'Hasil ternak keluar saat masa henti obat';
 
   @override
+  String get alertResistanceRotationWarning =>
+      'Peringatan rotasi mekanisme kerja';
+
+  @override
   String get alertFaunaHeatMild => 'Risiko cekaman panas ringan';
 
   @override

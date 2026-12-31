@@ -595,7 +595,7 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------
--- Backup-power readiness demo data (migration 133): 2 generators, diesel
+-- Backup-power readiness demo data (migration 134): 2 generators, diesel
 -- fuel stock, specs, critical-asset links (leaving CR-2 & P-2 unlinked),
 -- and 2 load-transfer drills on Farm ALPHA.
 -- ---------------------------------------------------------------------
@@ -790,5 +790,20 @@ begin
         values ('99000000-0000-0000-0000-000000000913', v_farm, v_cohort, now() - interval '3 days',
                 'sampling', 50, 45.0, 'DEV DEMO recent sampling for target-size estimate', v_user)
         on conflict (id) do nothing;
+    end if;
+end $$;
+
+-- ---------------------------------------------------------------------
+-- Resistance rotation warning (migration 133): demo veterinary item with MoA group
+-- ---------------------------------------------------------------------
+do $$
+declare
+    v_org uuid := 'a0000000-0000-0000-0000-000000000001';
+    v_user uuid := 'b0000000-0000-0000-0000-000000000003';
+begin
+    if exists (select 1 from organizations where id = v_org) then
+        insert into inv_items (organization_id, code, name, category, uom_code, mode_of_action_group, created_by)
+        values (v_org, 'VET-IVM-DEMO', 'Ivermectin 1%', 'veterinary', 'mL', 'Macrocyclic Lactone (ML)', v_user)
+        on conflict do nothing;
     end if;
 end $$;

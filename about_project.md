@@ -485,7 +485,7 @@ $$
 
 ### 1.7 Database Schema, Migrations & Seed Reference
 
-All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`130` SQL files numbered `001`–`054`, `056`–`128`, and `131`–`133`; `055`, `129`, and `130` are unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
+All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`131` SQL files numbered `001`–`054`, `056`–`128`, and `131`–`134`; `055`, `129`, and `130` are unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
 
 | Migration | File | What it adds or changes |
 |---|---|---|
@@ -618,7 +618,8 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `128` | `128_weather_hourly_forecasts.sql` | `weather_hourly_forecasts`: hourly Open-Meteo precipitation, rain probability, and wind cache (48-hour look-ahead, NULL-preserving, read-only RLS for `field_operator+` or `agronomist` with `water`/`sensors` scope) powering sub-6-hour spray/fertilizer wash-off and drift timing ([§2.12](#s-2-12)). |
 | `131` | `131_org_member_invites_owner_write.sql` | Restores the owner-only insert and update policies and the no-delete policy on `org_member_invites` for `bumi_api`, which `118` had replaced with policies open to every organization member. |
 | `132` | `132_milestone_date_traits.sql` | Nullable poultry milestone day traits (`point_of_lay_days`, `peak_lay_days`, `culling_days`, `incubation_days`) on `species_profile_versions` with range/ordering checks, nullable `placed_on`/`hatch_set_on` on `animal_groups`, nullable `target_harvest_weight_g` on `aqua_profile_versions`, and appended global `PLACEHOLDER` versions for poultry profiles plus `CATFISH`, `BANDENG`, and `VANNAMEI` ([§2.59](#s-2-59)). |
-| `133` | `133_backup_power_readiness.sql` | Record-only backup-power readiness tables: append-only `generator_spec_versions`, farm-scoped polymorphic `generator_asset_links` (one-way soft unlink), and append-only `generator_transfer_drills` with triggers validating generator category, fuel item/tank references, and cross-farm asset ownership, plus read-only RLS and `apply_api_policies()` ([§2.60](#s-2-60)). |
+| `133` | `133_resistance_rotation_warning.sql` | Optional `mode_of_action_group` on `crop_protection_products` (starter FRAC/IRAC/HRAC groups on the 8 global templates) and `inv_items` (veterinary and spray stock), plus chronological treatment lookup indexes for block/zone and herd rotation checks ([§2.60](#s-2-60)). |
+| `134` | `134_backup_power_readiness.sql` | Record-only backup-power readiness tables: append-only `generator_spec_versions`, farm-scoped polymorphic `generator_asset_links` (one-way soft unlink), and append-only `generator_transfer_drills` with triggers validating generator category, fuel item/tank references, and cross-farm asset ownership, plus read-only RLS and `apply_api_policies()` ([§2.61](#s-2-61)). |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -1899,15 +1900,15 @@ Provides read-only forward date estimates across four biological domains: crop h
 
 </details>
 
-<a id="s-2-60"></a>
+<a id="s-2-61"></a>
 
-### §2.60 Backup-Power Readiness, Critical-Asset Linking & Load-Transfer Drills
+### §2.61 Backup-Power Readiness, Critical-Asset Linking & Load-Transfer Drills
 
 Farms can link cold rooms, aquaculture water units (including intensive biofloc and RAS tanks), and irrigation pumps to standby generators registered under `equipment` (`category = 'generator'`), estimate standalone and shared-pool runtime from recorded fuel inventory or bulk fuel tank sensors, track unlinked critical assets, and log append-only load-transfer drills from both web and offline mobile. The module is strictly record-only and advisory-only, with zero breaker switching, ATS automation, or generator start/stop controls.
 
 <details><summary>Technical detail</summary>
 
-- **Schema & Invariants (`133_backup_power_readiness.sql`):**
+- **Schema & Invariants (`134_backup_power_readiness.sql`):**
   - `generator_spec_versions`: effective-dated, append-only (`forbid_mutation()`) generator specs (`rated_kva`, `rated_kw`, `fuel_consumption_l_per_hr`, `day_tank_capacity_l`, `fuel_item_id`, `fuel_tank_id`, `target_runtime_hours`, `drill_interval_days`). Insert trigger enforces `equipment.category = 'generator'`, org-scoped fuel inventory items, and farm-scoped `tanks.contents = 'fuel'`.
   - `generator_asset_links`: farm-scoped polymorphic links (`cold_room`, `water_unit`, `pump`) with `backup_role` (`primary` | `secondary`), optional `estimated_load_kw`, and `transfer_priority` (`1..99`). Unique partial index prevents duplicate active links; `DELETE` is forbidden and `UPDATE` allows only a one-way `unlinked_at`/`unlinked_by` transition.
   - `generator_transfer_drills`: append-only (`forbid_mutation()`) drill log with `outcome` (`pass` | `pass_with_issues` | `fail`), `transfer_time_sec`, `duration_min`, `load_tested_kw`, `fuel_level_before_l` / `fuel_level_after_l` (enforced `after <= before`), server-resolved `tested_assets` JSONB snapshot, and required `issues_found` when `outcome <> 'pass'`.
@@ -1920,6 +1921,32 @@ Farms can link cold rooms, aquaculture water units (including intensive biofloc 
   - Mobile adds offline-capable `BackupPowerScreen` (`/backup-power`, reachable from `EquipmentScreen` and `FieldOpsLauncherScreen`) backed by cached `backup_power_overview` documents and an append-only `backup_power_drill` offline queue mutation (`ConflictPolicy.appendOnly`), fully localized in EN/ID ARB files.
 - **Contract Parity:** All 9 DTOs (`GeneratorSpec`, `GeneratorAssetLink`, `TestedAssetRef`, `TransferDrill`, `FuelItemOption`, `FuelTankOption`, `CriticalAssetOption`, `GeneratorReadiness`, `BackupPowerOverview`) are registered in `ContractTest.java` and mirrored in `frontend/src/types/api.ts`.
 - **Demo Seed (`099_full_demo_dev_seed.sql`):** Seeds `GEN-01` and `GEN-02`, `FUEL-SOLAR` diesel stock (`480 L`), specs, links to `CR-1`, `P-1`, and one `water_unit` (leaving `CR-2` and `P-2` unlinked), and 2 sample drills on Farm ALPHA.
+
+</details>
+
+---
+
+<a id="s-2-60"></a>
+
+### §2.60 Resistance Rotation Warning
+
+Adds an optional mode-of-action (`MoA`) group to both the crop-protection product catalog and generic inventory items (including veterinary treatments), and raises an advisory `RESISTANCE_ROTATION_WARNING` alert and inline warning notice whenever the same group is used three or more times in a row on a block (falling back to the zone when unassigned) or a herd. Warnings never block recording a treatment, and unclassified (`null`) treatments break the consecutive streak rather than guessing.
+
+<details><summary>Technical detail</summary>
+
+- **Schema & Seed (`133_resistance_rotation_warning.sql`):**
+  - Adds nullable `mode_of_action_group` (max 64 trimmed chars) to `crop_protection_products` and populates starter `FRAC`/`IRAC`/`HRAC` groups on the 8 global templates from `107` without mutating `crop_protection_product_versions`.
+  - Adds nullable `mode_of_action_group` to `inv_items` for veterinary medicines and spray stock items, plus lookup indexes on `crop_treatments (farm_id, zone_id, applied_at desc, id desc)` and `livestock_events (farm_id, group_id, observed_at desc, id desc) where event_type = 'treatment'`.
+  - `supabase/seed/099_full_demo_dev_seed.sql` adds demo veterinary item `VET-IVM-DEMO` (`Ivermectin 1%`, `Macrocyclic Lactone (ML)`).
+- **Backend (`cropprotection/`):**
+  - `ResistanceRotationMath` normalizes case/whitespace, stops consecutive counting immediately on `null` or a different group, and previews upcoming applications (`DEFAULT_THRESHOLD = 3`).
+  - `ResistanceRotationService` evaluates block-wide (or zone-wide if unassigned) crop treatments via `coalesce(cp_ver, cp_item, ii_direct, ii_lot)` and herd treatments via `coalesce(ii_direct, ii_lot, ii_ledger, ii_text)`, raising deduplicated `WARNING` system alerts (`RESISTANCE_ROTATION_WARNING`) without blocking writes.
+  - Wired into `CropProtectionCatalogService`, `InventoryService`, `CropTreatmentService`, `HerdEventService` (now also validating and persisting `livestock_events.item_id`), and `CoreOpsController` read-only preview endpoints (`GET .../zones/{zoneId}/treatments/rotation-check` and `GET .../animal-groups/{id}/treatments/rotation-check`).
+- **Web & Mobile UI (100% EN/ID Parity):**
+  - Adds optional `modeOfActionGroup` input to `ProfilesPanel.tsx` (`CropProtectionCreateForm`) and `FORMS.items` (`inventory.ts`).
+  - Shows MoA tags and inline pre-save/post-save advisory warning banners in `CropTreatmentForm.tsx` and adds an optional veterinary stock item selector with live rotation preview in `FieldDataPages.tsx`.
+  - Registers `RESISTANCE_ROTATION_WARNING` in `frontend/src/i18n/{en,id}.ts`, `mobile/lib/core/theme/enum_formatter.dart`, and `mobile/lib/l10n/app_{en,id}.arb`.
+- **Contract Parity:** `RotationWarning` and `RotationCheck` are registered in `ContractTest.java` and mirrored in `frontend/src/types/api.ts` and `frontend/src/api/client.ts`.
 
 </details>
 
@@ -2049,7 +2076,6 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 
 #### Crops, Oil Palm, Biogas, Livestock & Aquaculture Ideas
 - [ ] 💡 **Advisory photo FFB ripeness check** `L`: advisory-only camera oil palm FFB ripeness helper (no autonomous grading overrides).
-- [ ] 💡 **Resistance rotation warning** `S`: add an optional mode-of-action group to product catalogs, which hold only `active_ingredient` and `category` (`107`, line 71), and warn when one group is used three or more times in a row on a block or herd. Needs the spray stock link in [§3.3](#s-3-3) first.
 - [ ] 💡 **Nursery culling checkpoints and mating ancestry check** `S`: 3, 6, 9, and 12-month selection checkpoints on `nursery_batches` (cull movements already exist in `062`), and a shared-ancestor notice before `LivestockService.java:243-257` records a mating.
 
 ##### Biological Care & Stage-Aware Cues

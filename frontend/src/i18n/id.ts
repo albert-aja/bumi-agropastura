@@ -5252,4 +5252,12 @@ export const id: Record<TranslationKey, string> = {
   'aqua.limit.targetHarvestWeightG': 'Berat panen target (g)',
   'herd.placedOn': 'Tanggal penempatan (opsional)',
   'herd.hatchSetOn': 'Tanggal masuk tetas (opsional)',
+  'alertCode.RESISTANCE_ROTATION_WARNING': 'Peringatan rotasi mekanisme kerja',
+  'cropProtection.modeOfActionGroup': 'Grup mekanisme kerja / MoA (opsional)',
+  'cropProtection.modeOfActionPlaceholder': 'mis. FRAC 11, IRAC 6, HRAC 10',
+  'inv.field.modeOfActionGroup': 'Grup mekanisme kerja (MoA)',
+  'rotation.warningBanner': 'Saran: {group} akan dipakai {count} kali berturut-turut pada {scope}. Pertimbangkan rotasi mekanisme kerja.',
+  'rotation.warningSaved': 'Saran: {group} telah dipakai {count} kali berturut-turut pada {scope}. Pertimbangkan rotasi mekanisme kerja.',
+  'livestock.vetStockItem': 'Stok obat hewan (opsional)',
+  'livestock.vetStockItemNone': '— Isi manual —',
 }
