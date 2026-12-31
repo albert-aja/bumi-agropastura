@@ -13,6 +13,9 @@ export const SATELLITE_SRC = 'bumi-satellite-choropleth'
 export const TWIN_SRC = 'bumi-twin-choropleth'
 export const TRACE_SRC = 'bumi-hydraulic-trace'
 export const ALERT_SRC = 'bumi-hydraulic-alerts'
+export const WN_EDGES_SRC = 'bumi-wn-edges'
+export const WN_NODES_SRC = 'bumi-wn-nodes'
+export const WN_DRAFT_SRC = 'bumi-wn-draft'
 
 export function mapLayerIds(code: string) {
   return {
@@ -288,6 +291,55 @@ export function ensureOverlayLayers(map: MapLibreMap): void {
       source: DRAFT_SRC,
       filter: ['==', ['geometry-type'], 'Point'],
       paint: { 'circle-color': palette.blue700, 'circle-radius': 5, 'circle-stroke-color': palette.white, 'circle-stroke-width': 1.5 },
+    })
+  }
+
+  ensureEmptyGeoJsonSource(map, WN_EDGES_SRC)
+  if (!map.getLayer('bumi-wn-edge-line')) {
+    map.addLayer({
+      id: 'bumi-wn-edge-line',
+      type: 'line',
+      source: WN_EDGES_SRC,
+      paint: {
+        'line-color': ['get', 'color'],
+        'line-width': ['get', 'width'],
+        'line-opacity': 0.92,
+      },
+    })
+  }
+
+  ensureEmptyGeoJsonSource(map, WN_NODES_SRC)
+  if (!map.getLayer('bumi-wn-node-circle')) {
+    map.addLayer({
+      id: 'bumi-wn-node-circle',
+      type: 'circle',
+      source: WN_NODES_SRC,
+      paint: {
+        'circle-color': ['get', 'color'],
+        'circle-radius': ['get', 'radius'],
+        'circle-stroke-color': palette.white,
+        'circle-stroke-width': 2,
+      },
+    })
+  }
+
+  ensureEmptyGeoJsonSource(map, WN_DRAFT_SRC)
+  if (!map.getLayer('bumi-wn-draft-line')) {
+    map.addLayer({
+      id: 'bumi-wn-draft-line',
+      type: 'line',
+      source: WN_DRAFT_SRC,
+      filter: ['==', ['geometry-type'], 'LineString'],
+      paint: { 'line-color': palette.amber600, 'line-width': 3, 'line-dasharray': [2, 2] },
+    })
+  }
+  if (!map.getLayer('bumi-wn-draft-point')) {
+    map.addLayer({
+      id: 'bumi-wn-draft-point',
+      type: 'circle',
+      source: WN_DRAFT_SRC,
+      filter: ['==', ['geometry-type'], 'Point'],
+      paint: { 'circle-color': palette.amber600, 'circle-radius': 6, 'circle-stroke-color': palette.white, 'circle-stroke-width': 1.5 },
     })
   }
 }

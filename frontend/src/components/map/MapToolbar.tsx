@@ -1,5 +1,5 @@
 import {
-  Boxes, Download, Droplets, Layers, Maximize, MousePointer2, Mountain, PenLine, Ruler,
+  Boxes, Download, Droplets, Layers, Maximize, MousePointer2, Mountain, Network, PenLine, Ruler,
   Satellite, Square, Upload, type LucideIcon,
 } from 'lucide-react'
 import { t, type Locale } from '../../i18n'
@@ -27,6 +27,8 @@ interface MapToolbarProps {
   onToggleLayers: () => void
   showHydraulics: boolean
   onToggleHydraulics: () => void
+  showWaterNetwork: boolean
+  onToggleWaterNetwork: () => void
   showTerrain: boolean
   onToggleTerrain: () => void
   showSatellite: boolean
@@ -63,6 +65,8 @@ export default function MapToolbar({
   onToggleLayers,
   showHydraulics,
   onToggleHydraulics,
+  showWaterNetwork,
+  onToggleWaterNetwork,
   showTerrain,
   onToggleTerrain,
   showSatellite,
@@ -145,6 +149,7 @@ export default function MapToolbar({
       <div className="map-toolbar-group">
         {tool(showLayers, Layers, 'gis.toggleLayers', onToggleLayers)}
         {tool(showHydraulics, Droplets, 'gis.hydraulics.toggle', onToggleHydraulics)}
+        {tool(showWaterNetwork, Network, 'gis.waterNet.toggle', onToggleWaterNetwork)}
         {tool(showTerrain, Mountain, 'gis.terrain.toggle', onToggleTerrain)}
         {tool(showSatellite, Satellite, 'gis.sat.toggle', onToggleSatellite)}
         {tool(showTwin, Boxes, 'gis.twin.toggle', onToggleTwin)}
