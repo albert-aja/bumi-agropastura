@@ -1892,7 +1892,7 @@ Consolidates held-harvest PHI conflicts, retroactive holds, veterinary and aquac
 
 - **Backend (`compliance/`):** New read-only `GET /api/v1/farms/{farmId}/compliance/conflicts` (`ComplianceController`, `ComplianceService`, `ComplianceDtos`) gated by `FarmAccessGuard` (`FIELD_OPERATOR+`) with effective domain scope filtering (`crop`, `livestock`, `aquaculture`, `inventory`, `post_production`, `commerce`, `compliance`, or `all`). Aggregates `compliance_conflicts`, `quarantine_holds`, `livestock_events` (withdrawal windows), `aqua_cohorts`, `trace_lots`, and `inv_lot_hold_events` with `type`, `status` (`active` / `resolved`), `from`/`to`, `limit`, and `offset` parameters. Zero SQL migrations and zero auto-release paths.
 - **Compliance Web UI:** New lazy-loaded `CompliancePanel.tsx` registered in `menuRegistry.ts` (`Compliance`, 34 views total), `AppShell.tsx`, and `App.tsx`. Missing dates and lot codes render as `—`. One-click UTF-8 CSV export uses `downloadCsv` with RFC 4180 quoting and leading formula-injection neutralization (`=`, `+`, `-`, `@`, tab, CR).
-- **Commerce Form Builders (`CommercePanel.tsx`):**
+- **Commerce Form Builders (`CommercePanel.tsx` and the tab files in `components/commerce/`):**
   - Inline **Contract** creation form (counterparty dropdown, direction, product, UOM, min/max volume, effective date range validation, optional unit price, notes, toast feedback).
   - Inline **Quote** creation form (counterparty dropdown, optional contract link, quantity `> 0`, optional unit price, valid-until date, notes) surfacing any `QUOTE_BELOW_BREAKEVEN` advisory warning if returned.
   - **Multi-line Order Builder** with dynamic add/remove line rows and live line/order subtotal preview (`tabular-nums`, preserving `null` as `—` for unpriced lines).
@@ -2145,9 +2145,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 
 #### Mobile Application
 - [ ] **End-to-end web & mobile flow suite** `L`: start with a small check that opens every view and tab against a seeded database and fails on any `5xx` response or crashed view, then automated end-to-end daily-operations regression tests across web and Flutter 3.47+.
-
-#### Observability & Maintainability
-- [ ] **`P3` Split oversized files when next changed** `S`: split `CommercePanel.tsx` and `field_work_controller.dart` when they are next changed.
 
 <a id="s-4-3"></a>
 

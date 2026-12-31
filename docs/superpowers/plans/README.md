@@ -29,7 +29,7 @@ Checkboxes inside the plans are not reliable: finished plans were never ticked. 
 | [Phone sync traffic](2026-12-31-phone-sync-traffic.md) | 4 of 5 and docs | server before app | none | physical phone check |
 | [First web load](2026-12-31-first-web-load.md) | 4 of 4 | none | none | photo credit for `plant-soil.jpg` |
 | [Procurement workflow and supplier scorecards](2026-12-31-procurement-workflow.md) | 9 of 9 on local `main` | browser and phone checks | `136`–`138` | merged into local `main`; not pushed |
-| [Observability and maintainability](2026-12-31-observability-and-maintainability.md) | 4 of 5 tasks on `main` (slices A and B) | task 5: split `CommercePanel.tsx` and `field_work_controller.dart` after `feat/care-cues` merges | `126` and `127` used | the other three splits are done |
+| [Observability and maintainability](2026-12-31-observability-and-maintainability.md) | all 5 tasks (the last two file splits arrive with `feat/care-cues`) | none | `126` and `127` used | nothing |
 | [Photo and sign-off for costly losses](2026-12-31-loss-photo-signoff.md) | plan only; 0 of 7 | all | next free (`135`+) | owner's review; merge procurement first |
 
 ## 2. Plans already built
