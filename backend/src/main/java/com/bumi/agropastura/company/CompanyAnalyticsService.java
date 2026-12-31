@@ -514,7 +514,9 @@ public class CompanyAnalyticsService {
         }
 
         SustainabilityIntensities orgInt = computeSustainabilityIntensities(
-                totalOutT, totalWaterM3, totalPurchased, totalReused, totalCircularKg);
+                totalOutT,
+                totalWaterM3.signum() > 0 ? totalWaterM3 : null,
+                totalPurchased, totalReused, totalCircularKg);
 
         return new SustainabilityReportDto(
                 orgId, from, to, farms.size(),
@@ -584,7 +586,9 @@ public class CompanyAnalyticsService {
         }
 
         SustainabilityIntensities ints = computeSustainabilityIntensities(
-                outputTonnes, waterM3, purchasedNpk, reusedNpk, circularKg);
+                outputTonnes,
+                waterM3.signum() > 0 ? waterM3 : null,
+                purchasedNpk, reusedNpk, circularKg);
 
         return new FarmSustainabilityDto(
                 farmId, f.getCode(), f.getName(),

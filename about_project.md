@@ -129,7 +129,7 @@ bumi-agropastura/
 ├── frontend/                 # React + TypeScript web app (components/ui/, theme/colors.ts, i18n/{en,id}.ts, lib/menuRegistry.ts)
 ├── mobile/                   # Flutter Android/iOS app (lib/core/, lib/features/, lib/widgets/ui/, lib/l10n/app_{en,id}.arb)
 ├── supabase/
-│   ├── migrations/           # 118 ordered SQL migrations (001_v1_schema.sql .. 119_animal_care_cases.sql)
+│   ├── migrations/           # 120 ordered SQL migrations (001_v1_schema.sql .. 120_cold_room_nullable_inputs.sql)
 │   └── seed/                 # 16 repeatable LOCAL DEV / DEMO seeds (never apply to production)
 ├── docs/
 │   ├── api/openapi.json      # Generated OpenAPI 3.0 contract verified by OpenApiTest & ContractTest
@@ -547,6 +547,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `117` | `117_attachment_supabase_provider.sql` | Allows `supabase` as an `attachments.storage_provider`, so photo uploads work with Supabase Storage. |
 | `118` | `118_org_wide_api_policies.sql` | Updates `public.apply_api_policies()` so tables with both `organization_id` and nullable `farm_id` (such as `org_digest_schedules`, `biogas_energy_rates`, and `domain_events_outbox`) allow `bumi_api` reads and writes when `farm_id IS NULL` for authorized organization members while keeping strict farm-level isolation when `farm_id IS NOT NULL`; upgrades previously generated `*_api_*` policies and runs `call public.apply_api_policies();`. |
 | `119` | `119_animal_care_cases.sql` | Adds append-only `lvs_care_cases` and `lvs_care_case_events` (both protected by `forbid_mutation()`) plus `security_invoker` view `current_lvs_care_cases` joining latest status, effective vet/supervisor instructions, ear tag, pen name, active quarantine, active withdrawal end date, and linked work order status. |
+| `120` | `120_cold_room_nullable_inputs.sql` | Drops `NOT NULL` and `DEFAULT 0` on `cold_room_spec_versions` (`ach_per_day`, `equip_load_w`, `defrost_heat_kwh_day`) and `cold_room_rate_versions` (`maintenance_per_day`, `labor_per_day`) so blank unrecorded cold-room inputs remain `NULL` instead of being coerced to `0`. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -1784,9 +1785,7 @@ Unless an item says otherwise, these defects were reproduced on a local system w
 
 #### Broken or misleading features
 
-- **D5 — Some web lists stop at 100 or 200 rows without saying so (`P1`):** the server reports `X-Has-More: true`, but these web lists read one page only (mobile work orders and animals follow `X-Has-More: true`). The animal list is capped at 200 (`LivestockService.java:82-85`), so later animals are missing in the web herd, trip, vaccination, and device screens (`client.ts:665`). The compliance CSV exports only the 200 loaded rows (`CompliancePanel.tsx:226,243`), and the lot list stops at 100 (`LotsPanel.tsx:334`).
-- **D6 — QR labels print as a blank page (`P1`):** the print rule at `style.css:163` hides every page in `.content` except the morning sheet, which includes `LabelsPanel.tsx:85` and the manure label in `ManurePanel.tsx:73`. The label case prints one empty page; the manure case follows from the same rule and was not printed. The morning sheet itself prints correctly.
-- **D7 — Morning round loses values and their source (`P1`):** after a partial save, `onChanged()` refreshes `zones`, and the effect at `DailyAndComparison.tsx:55-64` clears both the unsaved values and the error naming the failed zones, which stays visible for less than a second. The screen also accepts any number, for example a maximum temperature of 999 °C, without a question. The same screen saves every value as `manual` / `measured` (`:79-87`), including untouched values that came from the weather service.
+- **D5 — Web animal list still reads one page only (`P1`):** mobile work orders and animals follow `X-Has-More: true`, and web work orders, lots, and compliance CSV export now fetch all pages (`WorkOrderService` orders open orders ahead of completed/cancelled). However, `livestockAnimals` in `frontend/src/api/client.ts:715` still requests a single page without looping or reading `X-Has-More`, so herds over 200 head can be truncated on web screens that call it.
 
 #### Security and access
 
@@ -1796,9 +1795,6 @@ Unless an item says otherwise, these defects were reproduced on a local system w
 
 #### Dates and missing values
 
-- **D13 — Missing measurements shown as zero or normal (`P2`):** water per tonne reads `0.00` when no irrigation is recorded (`CompanyAnalyticsService.java:540-544`); a pen without heat data shows `0 / 0` hours and a green *Normal* badge (`RoleDashboardSection.tsx:43,47`); **Morning round** tells a `field_operator` that no machines are at risk although the request was refused with `403` (`DailyAndComparison.tsx:49`); blank cold-room labor, maintenance, and heat inputs are stored as `0` (`ColdStorageService.java:142-146,187-188`); and failed requests become empty lists in `AquaculturePanel.tsx:538`, `HarvestPanel.tsx:215,217`, `FertilizerPanel.tsx:55`, and `PalmHarvestPanel.tsx:167`.
-- **D14 — Re-entry time shown in UTC (`P2`):** `SprayComplianceFields.tsx:80` does not convert the end of the re-entry interval to farm time.
-
 #### Phone entries and retries
 
 - **D18 — A retry can create a duplicate (`P2`):** the phone sends an `Idempotency-Key` with new work orders and soil tests, but `FieldOpsController.java:73` and `SoilNutrientController.java:45` ignore it, so the same key creates two rows. Bioconversion lot outputs have no key at all (`BioconversionService.java:307-335`).
@@ -1807,27 +1803,10 @@ Unless an item says otherwise, these defects were reproduced on a local system w
 
 - **D21 — Map jobs can stay `running` forever (`P2`):** if the server stops during a job, `TerrainWorker.java:69-91` and `SatelliteWorker` never claim it again, and retry accepts only `failed` (`GisTerrainService.java:191`).
 - **D22 — Any order status change is accepted (`P3`):** `CommerceService.java:370-383` lets a cancelled order become confirmed and sends the confirmed event again.
-- **D23 — A passport link can open nothing (`P2`):** `#/passport/{type}/{id}` shows **Today** without a message when no farm was chosen before (`App.tsx:311-312,708`), and the link does not carry a farm ID.
-- **D24 — Benchmark median row is almost invisible (`P3`):** `style.css:146` gives a computed contrast of 1.24:1 in the light theme and 1.37:1 in the dark theme.
 
 #### Broken requests and error reporting
 
-- **D28 — Cold-room results never link to their calculation (`P2`):** `ColdStorageService.java:557-565` compares `period_start`, a timestamp at farm midnight, with a plain date. On a server running in UTC, `runId` is therefore empty for farms in Indonesia and the trace cannot be opened.
-- **D29 — One incomplete trace step stops the whole Zones page (`P2`):** `TraceViewer.tsx:131` reads `step.note` without a check. The traces in `015_mixed_pilot_test_seed.sql:120,133` have no `note`, so **Zones** shows only *Something went wrong in this view* with that seed.
-- **D30 — Raw text keys on screen (`P3`):** `form.choose`, `form.save`, and `form.saving` are missing from both language files (`CropTreatmentForm.tsx:266,333`), and stock issues with the reference type `manual` show `inv.consumer.manual` (`InventoryCostSection.tsx:96`).
 - **D31 — A few open browsers can use up the database connections (`P2`):** the connection pool has its default size of 10, and one **Today** page sends about 18 requests at once. With eight pages loading together on a busy development computer, 41 requests waited for a connection and one failed with `500` after 31 seconds. In a separate run, eight simulated users had a median wait of 4.7 seconds, compared with 0.3 seconds for one user. These figures come from a shared computer and are not a capacity test.
-- **D32 — Editing an unknown counterparty returns `500` (`P3`):** `CommerceService.java:733` expects exactly one row, so a missing ID is not answered with `404`.
-
-#### Web forms
-
-The web forms were filled in and saved in a browser under `bumi_api`. Most of them work; these do not.
-
-- **D33 — Equipment cannot be managed from the web (`P1`):** the add form does not ask for starting hours, so the server refuses every category except *Facility* (`FieldDataPages.tsx:171`, `EquipmentService.java:54-55`, `400` *initialHours is required*). The equipment log form never sends the required `id` (`FieldDataPages.tsx:193`, `EquipmentDtos.java:37`), so every maintenance, fuel, hours, breakdown, or repair entry is refused with `400` and no message. The same requests succeed when these fields are added.
-- **D34 — A visible choice is sent as empty (`P1`):** the mating form shows the first dam and the ration form shows the first feed item as selected, but the values are read without that default (`LivestockOperations.tsx:195,273`). Unless the user picks another entry and returns, the request has an empty ID and is refused with `400` and no message.
-- **D35 — A double click can save a record twice (`P1`):** `CommercePanel.tsx`, `AquaculturePanel.tsx`, and the setup tab of `HarvestPanel.tsx` do not disable **Save** while a request is running. Where an idempotency key is sent, each click creates a new one (`CommercePanel.tsx:849-862`). Two weighbridge tickets with the same number, two pond events (stocking, and by the same form mortality and harvest), two water-quality readings, and two bunch weights were stored. Forms with a unique code store one record but show an error after a successful save.
-- **D36 — Some forms ask for an internal ID (`P2`):** processing, certificates of analysis, bulk handoff, and recall trace need the lot's internal UUID typed by hand (`PostProductionPanel.tsx:467,511,531,550`), and linking a birth needs the event UUID (`LivestockOperations.tsx:241`). A lot code is refused.
-- **D37 — Several forms save without saying so (`P3`):** the entry is stored and the form is cleared or left as it was, with no confirmation, for example in **Finance**, **Work**, **Livestock** herd operations, **Aquaculture**, and **Palm harvest**.
-- **D38 — Field operators see patrol point buttons that they may not use (`P2`):** **Fire watch** shows **Add point**, **Edit**, and **Retire** to every role (`PatrolPointsCard.tsx`), but the server allows only supervisors and above (`FireController.java`). Saving a point as an operator returns `403`, and the form shows no message.
 
 #### Phone app on a real device
 
@@ -1879,9 +1858,7 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 `P0`–`P3` show priority. `D` codes refer to the evidence in [§3.4](#s-3-4).
 
 #### Priority Fixes
-- [ ] **`P1` Repair the broken web forms** `S`: add starting hours and the log ID to the equipment forms (`D33`), send the choice that is shown (`D34`), and disable **Save** while a request runs and reuse one idempotency key per form entry (`D35`). `ApiForm.tsx` already handles the busy state, the key, the error, and the confirmation (`D37`); moving these forms to it would fix them in one place.
-- [ ] **`P1` Page long lists fully** `S`: load all animal pages on web and phone, page the lot list, and export every compliance row (`D5`).
-- [ ] **`P1` Fix label printing and the morning round** `S`: scope the print rule to the morning sheet, keep unsaved values after a partial save, keep each value's source, and ask before saving an unlikely reading (`D6`, `D7`).
+- [ ] **`P1` Page the remaining web animal list fetcher** `S`: update `livestockAnimals` (`frontend/src/api/client.ts:715`) to follow `X-Has-More` / loop offsets so herds over 200 head are not truncated on web (`D5` web remainder).
 - [ ] **`P1` Protect phone entries** `M`: use one number parser that accepts a decimal comma and explains rejected text on every form (`D15`; also `mill_ticket_screen.dart:110,243`, `bumi_numeric_field.dart:64-76`), and keep a copy of an unreadable database and tell the user (`D16`).
 
 #### Security & Tenancy
@@ -1904,13 +1881,9 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **`P2` Prepare for more than one server** `M`: upload parts are staged on local disk even with remote storage (`AttachmentService.java:144-153`), digest runs have no lock (`OrgDigestScheduler.java:16`), the push lease can end before a slow batch does (`DeliveryWorker.java:27-28`), and `application.yml` does not enable graceful shutdown.
 
 #### Web Experience & Accessibility
-- [ ] **`P2` Prevent lost or wrong input** `M`: ask before discarding a half-filled dialog (`ui/index.tsx:208,240`) and before one-click voids or cancellations (`FinancePanel.tsx:192,221`, `CrewsPanel.tsx:409,479`, `HealthScoutingSection.tsx:67`, `VetVisitsSection.tsx:69`, `HorticultureSection.tsx:159`, `FieldDataPages.tsx:156`, `TripView.tsx:124`, `TripPapers.tsx:117`).
-- [ ] **`P2` Show failures and ignore late responses** `M`: replace silent empty lists and false *Normal* states (`D13`), show re-entry time in farm time (`D14`), use `createLatest` for period and cohort loaders (`HarvestPanel.tsx:206`, `FinancePanel.tsx:300`, `CompliancePanel.tsx:218`, `LotsPanel.tsx:327`, `AquaculturePanel.tsx:511`), add request timeouts (`client.ts:176`), reload the page after a failed chunk (`ErrorBoundary.tsx:34`), and explain unopened passport links (`D23`).
-- [ ] **`P2` Complete keyboard and screen-reader access** `M`: add names to unlabeled fields, starting with `CommercePanel.tsx` (21 on its first tab), the map panels, and `FarmSteps.tsx`; add buttons to rows that open only by mouse (`HarvestPanel.tsx:64`, `DeliveryPanel.tsx:41`, `TripsPanel.tsx:156`); respect reduced-motion settings (`theme.css:784,2157`); and fix the median row (`D24`).
-- [ ] **`P2` Hide patrol point editing from operators** `S`: show the add, edit, and retire buttons only to supervisors and above (`D38`).
-- [ ] **`P2` Pick lots by code** `S`: replace the typed UUID fields with searchable lists of lots and birth events (`D36`).
-- [ ] **`P2` Contain a bad record** `S`: accept trace steps without a note and keep a failed card from replacing the whole view (`D29`), match cold-room runs by farm day (`D28`), and answer unknown IDs with `404` (`D32`).
-- [ ] **`P3` Finish language and number formatting** `S`: add the missing text keys and a test that every key used in code exists (`D30`), translate the technical and English phone text (`D44`), move hardcoded text from `TripPrint.tsx:7,25,42-65`, `LivestockOperations.tsx:338`, and `OperationsPages.tsx:424` into the language files, and use the app language for numbers in `CrewsPanel.tsx:25` and `HarvestEnhancementsSection.tsx:39`.
+- [ ] **`P2` Remaining accessibility & dialog confirmations** `M`: add names to unlabeled inputs (`CommercePanel.tsx`, map panels, `FarmSteps.tsx`), add keyboard-focusable buttons to clickable rows (`HarvestPanel.tsx:64`, `DeliveryPanel.tsx:41`, `TripsPanel.tsx:156`), and add confirmations before remaining one-click voids/cancellations (`FinancePanel.tsx`, `CrewsPanel.tsx`, `HealthScoutingSection.tsx`, `VetVisitsSection.tsx`, `HorticultureSection.tsx`, `TripView.tsx`, `TripPapers.tsx`).
+- [ ] **`P2` Complete lot-code pickers & double-submit migration** `M`: finish migrating remaining custom write forms onto `ApiForm.tsx` (or shared idempotent busy-state hook) and replace remaining typed lot UUID inputs in `PostProductionPanel.tsx`.
+- [ ] **`P3` Finish phone language formatting** `S`: translate the technical and English phone text (`D44`) and move remaining hardcoded print strings from `TripPrint.tsx` into the language files.
 
 #### Mobile Application
 - [ ] **`P1` Edit and resend refused entries** `M`: `sync_sheet.dart:193-227` offers only compare or discard. Open the refused entry in its form, show the reason in the user's language from the stable error code (`api_client.dart:316` shows English server text), and label every queue type (`sync_sheet.dart:58`, `profile_screen.dart:44-62`).

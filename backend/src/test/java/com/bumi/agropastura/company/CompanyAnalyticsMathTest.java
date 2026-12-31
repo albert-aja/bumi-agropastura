@@ -117,5 +117,10 @@ class CompanyAnalyticsMathTest {
         assertNull(zeroOut.waterM3PerTonne());
         assertNull(zeroOut.purchasedNutrientKgPerTonne());
         assertNull(zeroOut.nutrientReuseSharePct());
+
+        var noIrrigation = CompanyAnalyticsService.computeSustainabilityIntensities(
+                new BigDecimal("10"), null, new BigDecimal("50"), BigDecimal.ZERO, BigDecimal.ZERO);
+        assertNull(noIrrigation.waterM3PerTonne());
+        assertEquals(new BigDecimal("5.00"), noIrrigation.purchasedNutrientKgPerTonne());
     }
 }

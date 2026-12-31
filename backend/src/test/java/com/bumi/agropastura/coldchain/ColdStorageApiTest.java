@@ -149,5 +149,31 @@ class ColdStorageApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalDailyCost").value(210000.0))
                 .andExpect(jsonPath("$.lotAllocations.length()").value(1));
+
+        // D28: Heat-load analysis links back to its persisted runId under farm timezone (Asia/Jakarta)
+        mvc.perform(get(BASE + "/rooms/" + roomId + "/heat-load?date=" + today)
+                        .with(jwt().jwt(j -> j.subject(OPERATOR))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.runId").isNotEmpty());
+
+        // D13: Blank heat/maintenance/labor inputs are preserved as NULL (not coerced to 0)
+        LocalDate tomorrow = today.plusDays(1);
+        mvc.perform(post(BASE + "/rooms/" + roomId + "/specs")
+                        .with(jwt().jwt(j -> j.subject(MANAGER)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"effectiveFrom\":\"" + tomorrow + "\",\"volumeM3\":40,"
+                                + "\"designTempC\":4,\"surfaces\":[{\"surface\":\"wall\",\"uWM2K\":0.3,\"areaM2\":20}]}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.achPerDay").doesNotExist())
+                .andExpect(jsonPath("$.equipLoadW").doesNotExist())
+                .andExpect(jsonPath("$.defrostHeatKwhDay").doesNotExist());
+
+        mvc.perform(post(BASE + "/rooms/" + roomId + "/rates")
+                        .with(jwt().jwt(j -> j.subject(MANAGER)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"effectiveFrom\":\"" + tomorrow + "\",\"tariffPerKwh\":1500,\"currency\":\"IDR\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.maintenancePerDay").doesNotExist())
+                .andExpect(jsonPath("$.laborPerDay").doesNotExist());
     }
 }

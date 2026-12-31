@@ -36,9 +36,9 @@ export interface HarvestEnhancementsSectionProps {
   onSettlementRecorded?: () => void
 }
 
-function fmtNum(v: number | null | undefined, digits = 0): string {
+function fmtNum(v: number | null | undefined, digits = 0, locale: Locale = 'en'): string {
   if (v == null || !Number.isFinite(v)) return '—'
-  return v.toLocaleString(undefined, { maximumFractionDigits: digits, minimumFractionDigits: digits })
+  return v.toLocaleString(locale === 'id' ? 'id-ID' : 'en-GB', { maximumFractionDigits: digits, minimumFractionDigits: digits })
 }
 
 export function HarvestEnhancementsSection({

@@ -36,20 +36,27 @@ function PenHeatTable({ pens, locale }: { pens: PenHeatCard[]; locale: Locale })
             </tr>
           </thead>
           <tbody>
-            {pens.map((p) => (
-              <tr key={p.penId}>
-                <td><strong>{p.penCode}</strong><div className="muted text-xs">{p.penName}</div></td>
-                <td>{p.maxThi == null ? '—' : fmtNum(p.maxThi, locale, 1)}</td>
-                <td>{p.hoursMild ?? 0} / {p.hoursCritical ?? 0}</td>
-                <td>{p.totalHeads ?? '—'}</td>
-                <td>{p.stockingUtilization == null ? '—' : `${fmtNum(p.stockingUtilization * 100, locale, 0)}%`}</td>
-                <td>
-                  <Badge tone={p.heatAlertActive ? 'warn' : 'ok'}>
-                    {t(locale, p.heatAlertActive ? 'roledash.heatAlert' : 'roledash.heatNormal')}
-                  </Badge>
-                </td>
-              </tr>
-            ))}
+            {pens.map((p) => {
+              const hasHeatData = p.maxThi != null || p.hoursMild != null || p.hoursCritical != null
+              return (
+                <tr key={p.penId}>
+                  <td><strong>{p.penCode}</strong><div className="muted text-xs">{p.penName}</div></td>
+                  <td>{p.maxThi == null ? '—' : fmtNum(p.maxThi, locale, 1)}</td>
+                  <td>{hasHeatData ? `${p.hoursMild ?? '—'} / ${p.hoursCritical ?? '—'}` : '—'}</td>
+                  <td>{p.totalHeads ?? '—'}</td>
+                  <td>{p.stockingUtilization == null ? '—' : `${fmtNum(p.stockingUtilization * 100, locale, 0)}%`}</td>
+                  <td>
+                    {hasHeatData ? (
+                      <Badge tone={p.heatAlertActive ? 'warn' : 'ok'}>
+                        {t(locale, p.heatAlertActive ? 'roledash.heatAlert' : 'roledash.heatNormal')}
+                      </Badge>
+                    ) : (
+                      <Badge tone="muted">—</Badge>
+                    )}
+                  </td>
+                </tr>
+              )
+            })}
           </tbody>
         </TableCard>
       )}

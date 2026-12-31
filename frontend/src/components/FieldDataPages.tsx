@@ -11,6 +11,8 @@ import { formatEnumLabel } from '../lib/format'
 import CrewsPanel from './CrewsPanel'
 import DrillReadinessPanel from './DrillReadiness'
 import { Badge, Button, Card, EmptyState, Notice, PageHeader, Pagination, SectionHeader, TableCard, useConfirm } from './ui'
+import { useToast } from './ui/Toast'
+import { newKey } from '../lib/idempotency'
 import EquipmentCostSection from './EquipmentCostSection'
 
 const failure = (e: unknown) => e instanceof Error ? e.message : String(e)
@@ -20,6 +22,7 @@ type WorkTab = 'orders' | 'crews' | 'readiness' | 'equipment' | 'livestock'
 
 export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSummary[]; locale: Locale }) {
   const [ask, dialog] = useConfirm(locale)
+  const toast = useToast()
   const [tab, setTab] = useState<WorkTab>('orders')
   const [orders, setOrders] = useState<WorkOrder[]>([])
   const [members, setMembers] = useState<Member[]>([])
@@ -72,9 +75,14 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
     return () => { current = false }
   }, [farm.id, selectedGroup, revision])
 
-  const action = async (run: () => Promise<unknown>) => {
+  const action = async (run: () => Promise<unknown>, showSaved = false) => {
+    if (busy) return
     setBusy(true); setError('')
-    try { await run(); setRevision((n) => n + 1) } catch (e) { setError(failure(e)) } finally { setBusy(false) }
+    try {
+      await run()
+      setRevision((n) => n + 1)
+      if (showSaved) toast.success(t(locale, 'form.saved'))
+    } catch (e) { setError(failure(e)) } finally { setBusy(false) }
   }
 
   const createOrder = async (e: FormEvent) => {
@@ -153,7 +161,11 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
                 {order.status === 'assigned' && <Button disabled={busy} onClick={() => void action(() => api.beginWorkOrder(farm.id, order.id, now()))}>{t(locale, 'work.begin')}</Button>}
                 {order.status === 'in_progress' && <Button disabled={busy} onClick={() => void action(() => api.completeWorkOrder(farm.id, order.id, now(), values.completionNote))}>{t(locale, 'work.complete')}</Button>}
                 {canManage && ['assigned', 'in_progress'].includes(order.status) &&
-                  <Button disabled={busy} onClick={() => void action(() => api.cancelWorkOrder(farm.id, order.id))}>{t(locale, 'work.cancel')}</Button>}
+                  <Button disabled={busy} onClick={async () => {
+                    if (await ask(t(locale, 'work.confirmCancel'))) {
+                      void action(() => api.cancelWorkOrder(farm.id, order.id), true)
+                    }
+                  }}>{t(locale, 'work.cancel')}</Button>}
               </td>
             </tr>)}</tbody>
           </TableCard>
@@ -167,16 +179,26 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
           <SectionHeader title={t(locale, 'work.newEquipment')} />
           <form className="form-grid" onSubmit={(e) => {
             e.preventDefault()
+            const category = values.category || 'other'
+            const isFacility = category === 'facility'
             void action(async () => {
-              await api.createEquipment(farm.id, { code: values.equipmentCode.trim(), name: values.equipmentName.trim(), category: values.category || 'other' })
+              await api.createEquipment(farm.id, {
+                code: values.equipmentCode.trim(),
+                name: values.equipmentName.trim(),
+                category,
+                initialHours: isFacility ? null : Number(values.initialHours || '0'),
+              })
               setValues({})
-            })
+            }, true)
           }}>
             <label>{t(locale, 'work.equipmentCode')}<input required maxLength={40} value={values.equipmentCode ?? ''} onChange={(e) => setValues((v) => ({ ...v, equipmentCode: e.target.value }))} /></label>
             <label>{t(locale, 'work.equipmentName')}<input required maxLength={100} value={values.equipmentName ?? ''} onChange={(e) => setValues((v) => ({ ...v, equipmentName: e.target.value }))} /></label>
             <label>{t(locale, 'work.category')}<select value={values.category ?? 'other'} onChange={(e) => setValues((v) => ({ ...v, category: e.target.value }))}>
               {['tractor', 'vehicle', 'pump', 'generator', 'implement', 'facility', 'other'].map((category) => <option key={category} value={category}>{formatEnumLabel(category, locale)}</option>)}
             </select></label>
+            {(values.category ?? 'other') !== 'facility' && (
+              <label>{t(locale, 'work.initialHours')}<input type="number" required min="0" step="any" value={values.initialHours ?? '0'} onChange={(e) => setValues((v) => ({ ...v, initialHours: e.target.value }))} /></label>
+            )}
             <Button type="submit" variant="primary" disabled={busy}>{t(locale, 'ui.save')}</Button>
           </form>
         </Card>}
@@ -191,6 +213,7 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
               if (!selectedEquipment) return
               void action(async () => {
                 await api.addEquipmentLog(farm.id, selectedEquipment, {
+                  id: newKey(),
                   type: values.logType || 'maintenance', engineHours: values.engineHours ? Number(values.engineHours) : null,
                   fuelLitres: values.fuelLitres ? Number(values.fuelLitres) : null,
                   description: values.logDescription?.trim() || null, observedAt: now(), backInService: false,
@@ -201,7 +224,7 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
                   } : {}),
                 })
                 setValues({})
-              })
+              }, true)
             }}>
               <label>{t(locale, 'work.logType')}<select value={values.logType ?? 'maintenance'} onChange={(e) => setValues((v) => ({ ...v, logType: e.target.value }))}>
                 {['hours', 'fuel', 'maintenance', 'breakdown', 'repair'].map((type) => <option key={type} value={type}>{formatEnumLabel(type, locale)}</option>)}

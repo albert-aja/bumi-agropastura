@@ -139,11 +139,11 @@ public class ColdStorageService implements ModuleRunner {
                 coldRoomId, farmId, nextVer, Date.valueOf(r.effectiveFrom()), r.volumeM3(), surfacesJson,
                 r.designTempC(), r.designRhPct(), r.installedCapacityW(),
                 r.compressorRunTimeH() == null ? BigDecimal.valueOf(18.0) : r.compressorRunTimeH(),
-                r.achPerDay() == null ? BigDecimal.ZERO : r.achPerDay(),
-                r.equipLoadW() == null ? BigDecimal.ZERO : r.equipLoadW(),
+                r.achPerDay(),
+                r.equipLoadW(),
                 r.pulldownHours() == null ? BigDecimal.valueOf(18.0) : r.pulldownHours(),
                 defrostJson,
-                r.defrostHeatKwhDay() == null ? BigDecimal.ZERO : r.defrostHeatKwhDay(),
+                r.defrostHeatKwhDay(),
                 r.notes(), user);
         return listSpecs(farmId, coldRoomId).stream().filter(s -> id.equals(s.id())).findFirst().orElseThrow();
     }
@@ -184,8 +184,8 @@ public class ColdStorageService implements ModuleRunner {
                 returning id
                 """, UUID.class,
                 coldRoomId, farmId, nextVer, Date.valueOf(r.effectiveFrom()), r.tariffPerKwh(),
-                r.maintenancePerDay() == null ? BigDecimal.ZERO : r.maintenancePerDay(),
-                r.laborPerDay() == null ? BigDecimal.ZERO : r.laborPerDay(),
+                r.maintenancePerDay(),
+                r.laborPerDay(),
                 curr, r.notes(), user);
         return listRates(farmId, coldRoomId).stream().filter(s -> id.equals(s.id())).findFirst().orElseThrow();
     }
@@ -223,7 +223,7 @@ public class ColdStorageService implements ModuleRunner {
         ColdRoomSpecDto spec = specOn(farmId, coldRoomId, d);
         HeatLoadInput in = buildHeatLoadInput(farmId, coldRoomId, d, spec, Map.of());
         HeatLoadOutput out = ColdHeatLoadModule.compute(in);
-        UUID runId = latestRunId(ColdHeatLoadModule.KEY, coldRoomId, d);
+        UUID runId = latestRunId(farmId, ColdHeatLoadModule.KEY, coldRoomId, d);
         return new HeatLoadAnalysisDto(
                 coldRoomId, d, runId,
                 out.qTransW(), out.qInfW(), out.qEquipW(),
@@ -242,7 +242,7 @@ public class ColdStorageService implements ModuleRunner {
         ZoneId tz = farmZone(farmId);
         StorageInput in = buildStorageInput(farmId, coldRoomId, d, tz, spec, Map.of());
         StorageOutput out = ColdStorageModule.compute(in);
-        UUID runId = latestRunId(ColdStorageModule.KEY, coldRoomId, d);
+        UUID runId = latestRunId(farmId, ColdStorageModule.KEY, coldRoomId, d);
         List<LotShrinkPostingDto> postings = out.shrinkPostings().stream()
                 .map(p -> new LotShrinkPostingDto(UUID.fromString(p.lotId()), p.shrinkKg(), p.holdDays(), p.agingWarn()))
                 .toList();
@@ -259,7 +259,7 @@ public class ColdStorageService implements ModuleRunner {
         ColdRoomRateDto rate = rateOn(farmId, coldRoomId, d);
         UnitCostInput in = buildUnitCostInput(farmId, coldRoomId, d, rate, Map.of());
         UnitCostOutput out = ColdUnitCostModule.compute(in);
-        UUID runId = latestRunId(ColdUnitCostModule.KEY, coldRoomId, d);
+        UUID runId = latestRunId(farmId, ColdUnitCostModule.KEY, coldRoomId, d);
         if (!showCosts) {
             return new ColdUnitCostAnalysisDto(
                     coldRoomId, d, runId, null, null, null, null,
@@ -554,13 +554,15 @@ public class ColdStorageService implements ModuleRunner {
                 rs.getString("notes"));
     }
 
-    private UUID latestRunId(String moduleKey, UUID coldRoomId, LocalDate date) {
+    private UUID latestRunId(UUID farmId, String moduleKey, UUID coldRoomId, LocalDate date) {
+        String zoneId = farmZone(farmId).getId();
         return jdbc.query(
                 "select run_id from calculation_results"
-                        + " where module_key = ? and subject_type = ? and subject_id = ? and period_start = ?"
+                        + " where module_key = ? and subject_type = ? and subject_id = ?"
+                        + " and (period_start at time zone ?)::date = ?"
                         + " order by is_latest_accepted desc, created_at desc limit 1",
                 (rs, i) -> rs.getObject(1, UUID.class),
-                moduleKey, ColdHeatLoadModule.SUBJECT, coldRoomId, Date.valueOf(date))
+                moduleKey, ColdHeatLoadModule.SUBJECT, coldRoomId, zoneId, Date.valueOf(date))
                 .stream().findFirst().orElse(null);
     }
 

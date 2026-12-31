@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { createLatest } from '../lib/loads'
 import { Download, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
@@ -206,6 +207,7 @@ export function ComplianceView({
 }
 
 export default function CompliancePanel({ farm, locale }: { farm: Farm; locale: Locale }) {
+  const latestLoad = useMemo(() => createLatest(), [])
   const [items, setItems] = useState<ComplianceConflictItem[]>([])
   const [total, setTotal] = useState(0)
   const [typeFilter, setTypeFilter] = useState('')
@@ -213,9 +215,11 @@ export default function CompliancePanel({ farm, locale }: { farm: Farm; locale: 
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
   const [loading, setLoading] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const [error, setError] = useState('')
 
   const load = useCallback(async () => {
+    const isLatest = latestLoad.next()
     setLoading(true)
     try {
       const res = await api.complianceConflicts(farm.id, {
@@ -226,23 +230,55 @@ export default function CompliancePanel({ farm, locale }: { farm: Farm; locale: 
         limit: 200,
         offset: 0,
       })
+      if (!isLatest()) return
       setItems(res.items)
       setTotal(res.total)
       setError('')
     } catch (e) {
+      if (!isLatest()) return
       setError(msgOf(e))
     } finally {
-      setLoading(false)
+      if (isLatest()) setLoading(false)
     }
-  }, [farm.id, typeFilter, statusFilter, fromDate, toDate])
+  }, [farm.id, typeFilter, statusFilter, fromDate, toDate, latestLoad])
 
   useEffect(() => {
     void load()
   }, [load])
 
-  const exportCsv = () => {
-    if (items.length === 0) return
-    downloadCsv(`compliance-conflicts-${farm.code}.csv`, complianceRowsToCsv(items))
+  const exportCsv = async () => {
+    if (exporting || total === 0) return
+    setExporting(true)
+    try {
+      const pageSize = 200
+      const all: ComplianceConflictItem[] = []
+      const seen = new Set<string>()
+      for (let offset = 0; ; offset += pageSize) {
+        const res = await api.complianceConflicts(farm.id, {
+          type: typeFilter || undefined,
+          status: statusFilter || undefined,
+          from: fromDate || undefined,
+          to: toDate || undefined,
+          limit: pageSize,
+          offset,
+        })
+        const before = seen.size
+        for (const item of res.items) {
+          if (!seen.has(item.id)) {
+            seen.add(item.id)
+            all.push(item)
+          }
+        }
+        if (all.length >= res.total || res.items.length < pageSize || seen.size === before) break
+      }
+      if (all.length > 0) {
+        downloadCsv(`compliance-conflicts-${farm.code}.csv`, complianceRowsToCsv(all))
+      }
+    } catch (e) {
+      setError(msgOf(e))
+    } finally {
+      setExporting(false)
+    }
   }
 
   return (
@@ -261,7 +297,7 @@ export default function CompliancePanel({ farm, locale }: { farm: Farm; locale: 
       onFromDate={setFromDate}
       onToDate={setToDate}
       onRefresh={() => void load()}
-      onExportCsv={exportCsv}
+      onExportCsv={() => void exportCsv()}
     />
   )
 }

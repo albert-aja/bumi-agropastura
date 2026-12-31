@@ -9,6 +9,7 @@ import type {
   BreedingEvent, LivestockGrazing, LivestockMating, Ration, Vaccination,
 } from '../types/api'
 import { Badge, Button, Card, EmptyState, Notice, SectionHeader, TableCard } from './ui'
+import { useToast } from './ui/Toast'
 import UnsettledFeedings from './livestock/UnsettledFeedings'
 import FeedNutrients from './livestock/FeedNutrients'
 import FeedMill from './livestock/FeedMill'
@@ -21,6 +22,8 @@ const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - D
 const failure = (error: unknown) => error instanceof Error ? error.message : String(error)
 
 export default function LivestockOperations({ farm, locale }: { farm: Farm; locale: Locale }) {
+  const toast = useToast()
+  const [birthEvents, setBirthEvents] = useState<Array<{ id: string; label: string }>>([])
   const [groups, setGroups] = useState<AnimalGroup[]>([])
   const [animals, setAnimals] = useState<LivestockAnimal[]>([])
   const [blocks, setBlocks] = useState<LivestockBlock[]>([])
@@ -91,6 +94,24 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
     return () => { current = false }
   }, [farm.id, groupId, revision])
 
+  useEffect(() => {
+    if (!canManage || groups.length === 0) { setBirthEvents([]); return }
+    let current = true
+    Promise.all(groups.map(async (g) => {
+      try {
+        const rows = await api.groupEvents(farm.id, g.id)
+        return rows
+          .filter((ev) => ev.type === 'birth')
+          .map((ev) => ({ id: ev.id, label: `${g.code} · ${fmtDate(ev.observedAt.slice(0, 10), locale)} (${ev.head ?? 1})` }))
+      } catch {
+        return []
+      }
+    })).then((lists) => {
+      if (current) setBirthEvents(lists.flat())
+    })
+    return () => { current = false }
+  }, [farm.id, groups, canManage, locale, revision])
+
   // null until loaded: an animal registered before the answer could never get its herd shots added later
   const registerGroupId = value('registerGroup', groupId)
   useEffect(() => {
@@ -107,12 +128,14 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
 
   const submit = async (event: FormEvent, run: () => Promise<unknown>) => {
     event.preventDefault()
+    if (busy) return
     setBusy(true)
     setError('')
     try {
       await run()
       setForm({})
       setRevision((n) => n + 1)
+      toast.success(t(locale, 'form.saved'))
     } catch (e) { setError(failure(e)) } finally { setBusy(false) }
   }
   const field = (key: string, label: string, props: Record<string, string | number | boolean> = {}, fallback = '') => (
@@ -193,7 +216,7 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
       <Card className="mt-4">
         <SectionHeader title={t(locale, 'livestock.breeding')} />
         {canManage && <form className="form-grid" onSubmit={(e) => void submit(e, () => api.recordLivestockMating(farm.id, {
-          damId: value('matingDam'), sireId: value('matingSire') || null,
+          damId: value('matingDam', mothers[0]?.id ?? ''), sireId: value('matingSire') || null,
           bredOn: value('bredOn', today), method: value('method', 'natural'),
         }))}>
           {select('matingDam', t(locale, 'livestock.dam'), mothers.map((animal) => <option key={animal.id} value={animal.id}>{animal.tag}</option>), mothers[0]?.id)}
@@ -232,15 +255,18 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
           <form className="form-grid mt-3" onSubmit={(e) => void submit(e, () => api.linkMatingBirth(
             farm.id,
             value('linkMatingId', matings[0].id),
-            value('linkBirthEventId').trim(),
+            value('linkBirthEventId', birthEvents[0]?.id ?? '').trim(),
           ))}>
             {select('linkMatingId', t(locale, 'livestock.linkBirth'), matings.map((m) => (
               <option key={m.id} value={m.id}>
                 {(animals.find((a) => a.id === m.damId)?.tag ?? m.damId)} · {fmtDate(m.bredOn, locale)}
               </option>
             )), matings[0].id)}
-            {field('linkBirthEventId', t(locale, 'livestock.linkBirthPlaceholder'), { required: true })}
-            <Button type="submit" disabled={busy}>{t(locale, 'livestock.linkBirthSubmit')}</Button>
+            {select('linkBirthEventId', t(locale, 'livestock.linkBirthPlaceholder'), birthEvents.length === 0
+              ? <option value="">{t(locale, 'livestock.noBirthEvents')}</option>
+              : birthEvents.map((ev) => <option key={ev.id} value={ev.id}>{ev.label}</option>),
+              birthEvents[0]?.id ?? '')}
+            <Button type="submit" disabled={busy || birthEvents.length === 0}>{t(locale, 'livestock.linkBirthSubmit')}</Button>
           </form>
         )}
       </Card>
@@ -271,7 +297,7 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
           </form>
           <h4 className="mt-4">{t(locale, 'livestock.ration')}</h4>
           {canManage && <form className="form-grid" onSubmit={(e) => void submit(e, () => api.planLivestockRation(farm.id, {
-            groupId, itemId: value('rationItem'), kgPerHeadDay: Number(value('rationRate')),
+            groupId, itemId: value('rationItem', items[0]?.id ?? ''), kgPerHeadDay: Number(value('rationRate')),
             validFrom: value('rationDate', today),
           }))}>
             {select('rationItem', t(locale, 'livestock.feedItem'), items.map((item) => <option key={item.id} value={item.id}>{item.code} · {item.name}</option>), items[0]?.id)}
@@ -336,7 +362,7 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
                       {select('feedUom', t(locale, 'livestock.unit'), <>
                         <option value="kg">kg</option>
                         <option value="l">l</option>
-                        <option value="piece">piece</option>
+                        <option value="piece">{t(locale, 'livestock.unitPiece')}</option>
                       </>, 'kg')}
                     </>
                   ) : (

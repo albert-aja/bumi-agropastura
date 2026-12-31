@@ -31,7 +31,7 @@ export function pointFormError(v: PointFormValues): string | null {
 
 /** Pure presentational view for SSR testing and rendering inside PatrolPointsCard. */
 export function PatrolPointsView({ visits, activePoints, date, locale, when, farmLat, farmLon, editing, values,
-  busy, error, onDateChange, onStartAdd, onStartEdit, onRetire, onPick, onChangeValues, onSubmit, onCancel }: {
+  busy, error, canManage = true, onDateChange, onStartAdd, onStartEdit, onRetire, onPick, onChangeValues, onSubmit, onCancel }: {
   visits: PatrolPointVisit[]
   activePoints: PatrolPoint[]
   date: string
@@ -43,6 +43,7 @@ export function PatrolPointsView({ visits, activePoints, date, locale, when, far
   values?: PointFormValues
   busy?: boolean
   error?: string
+  canManage?: boolean
   onDateChange?: (date: string) => void
   onStartAdd?: () => void
   onStartEdit?: (p: PatrolPoint) => void
@@ -85,7 +86,7 @@ export function PatrolPointsView({ visits, activePoints, date, locale, when, far
             <span className="muted">{tr('date')}</span>
             <input type="date" value={date} onChange={(e) => onDateChange?.(e.target.value)} />
           </label>
-          {!formOpen && onStartAdd && (
+          {canManage && !formOpen && onStartAdd && (
             <Button variant="secondary" onClick={onStartAdd}>{tr('add')}</Button>
           )}
         </div>
@@ -163,7 +164,7 @@ export function PatrolPointsView({ visits, activePoints, date, locale, when, far
                       <span className="muted">{when(v.visitedAt!)}</span>
                       <Badge tone={v.proven ? 'ok' : 'warn'}>{tr(v.proven ? 'proven' : 'notProven')}</Badge>
                     </div>
-                    {active && (
+                    {canManage && active && (
                       <div className="flex gap-2">
                         <Button variant="secondary" onClick={() => onStartEdit?.(active)}>{tr('edit')}</Button>
                         <Button variant="secondary" disabled={busy} onClick={() => onRetire?.(active.id)}>{tr('retire')}</Button>
@@ -180,7 +181,7 @@ export function PatrolPointsView({ visits, activePoints, date, locale, when, far
   )
 }
 
-export default function PatrolPointsCard({ farmId, farmLat, farmLon, locale, when, defaultDate, timeZone }: {
+export default function PatrolPointsCard({ farmId, farmLat, farmLon, locale, when, defaultDate, timeZone, canManage = false }: {
   farmId: string
   farmLat?: number | null
   farmLon?: number | null
@@ -188,6 +189,7 @@ export default function PatrolPointsCard({ farmId, farmLat, farmLon, locale, whe
   when: (iso: string) => string
   defaultDate?: string
   timeZone?: string
+  canManage?: boolean
 }) {
   const [date, setDate] = useState(() => defaultDate ?? farmTodayIso(timeZone))
   const [visits, setVisits] = useState<PatrolPointVisit[] | null>(null)
@@ -279,10 +281,11 @@ export default function PatrolPointsCard({ farmId, farmLat, farmLon, locale, whe
       values={values}
       busy={busy}
       error={error}
+      canManage={canManage}
       onDateChange={setDate}
-      onStartAdd={startAdd}
-      onStartEdit={startEdit}
-      onRetire={retire}
+      onStartAdd={canManage ? startAdd : undefined}
+      onStartEdit={canManage ? startEdit : undefined}
+      onRetire={canManage ? retire : undefined}
       onPick={(lat, lon) => setValues((cur) => ({ ...cur, lat: lat.toFixed(6), lon: lon.toFixed(6) }))}
       onChangeValues={setValues}
       onSubmit={submit}

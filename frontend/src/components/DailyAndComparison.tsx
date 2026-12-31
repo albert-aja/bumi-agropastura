@@ -8,19 +8,52 @@ import { t, type Locale } from '../i18n'
 import type { CropStageTimeline, Farm, IrrigationPlan, MachineRiskItem, ReadingRequest, Snapshot, WorkOrder, ZoneSummary } from '../types/api'
 import { MorningPmPrompts } from './MorningPmPrompts'
 import BriefingActions, { type BriefingSource } from './BriefingActions'
-import { Button, Card, EmptyState, Notice, PageHeader, TableCard, CardTable } from './ui'
+import { Button, Card, EmptyState, Notice, PageHeader, TableCard, CardTable, useConfirm } from './ui'
 import CareEncyclopediaPanel from './CareEncyclopediaPanel'
 import { FarmBenchmarkPanel } from './FarmBenchmarkPanel'
 import { loadErrorText, loadPerFarm } from '../lib/loads'
 
 type ReadingValues = { rain: string; temp: string; et0: string; soil: string }
+type ReadingSource = ReadingRequest['rainfallSource']
+type ReadingQuality = ReadingRequest['rainfallQuality']
+type ReadingMeta = Record<keyof ReadingValues, { source: ReadingSource | null; quality: ReadingQuality | null }>
 const emptyReading = (): ReadingValues => ({ rain: '', temp: '', et0: '', soil: '' })
+const manualMeta = (): ReadingMeta => ({
+  rain: { source: 'manual', quality: 'measured' },
+  temp: { source: 'manual', quality: 'measured' },
+  et0: { source: 'manual', quality: 'measured' },
+  soil: { source: 'manual', quality: 'measured' },
+})
 const valuesFrom = (reading?: ReadingRequest): ReadingValues => reading ? ({
   rain: reading.rainfallMm == null ? '' : String(reading.rainfallMm),
   temp: reading.tempMaxC == null ? '' : String(reading.tempMaxC),
   et0: reading.et0Mm == null ? '' : String(reading.et0Mm),
   soil: reading.soilMoistureMm == null ? '' : String(reading.soilMoistureMm),
 }) : emptyReading()
+const metaFrom = (reading?: ReadingRequest): ReadingMeta => ({
+  rain: { source: reading?.rainfallSource ?? null, quality: reading?.rainfallQuality ?? null },
+  temp: { source: reading?.tempMaxSource ?? null, quality: reading?.tempMaxQuality ?? null },
+  et0: { source: reading?.et0Source ?? null, quality: reading?.et0Quality ?? null },
+  soil: { source: reading?.soilMoistureSource ?? null, quality: reading?.soilMoistureQuality ?? null },
+})
+function readingOutliers(zones: ZoneSummary[], values: Record<string, ReadingValues>): string[] {
+  const flags: string[] = []
+  for (const zone of zones) {
+    const row = values[zone.id]
+    if (!row) continue
+    const check = (raw: string, label: string, low: number, high: number) => {
+      if (raw.trim() === '') return
+      const n = Number(raw)
+      if (!Number.isFinite(n)) return
+      if (n < low || n > high) flags.push(`${zone.code} ${label}: ${n}`)
+    }
+    check(row.temp, 'Tmax', -10, 60)
+    check(row.rain, 'rain', 0, 500)
+    check(row.et0, 'ET0', 0, 30)
+    check(row.soil, 'soil', 0, 1000)
+  }
+  return flags
+}
 function numberOrNull(value: string, invalidMessage: string) {
   if (value.trim() === '') return null
   const parsed = Number(value)
@@ -34,8 +67,11 @@ export function MorningRound({ farm, zones, locale, canRun, onChanged, briefing 
   farm: Farm; zones: ZoneSummary[]; locale: Locale; canRun: boolean; onChanged: () => void
   briefing?: Omit<BriefingSource, 'farms' | 'zones' | 'locale'>
 }) {
+  const [ask, dialog] = useConfirm(locale)
   const [date, setDate] = useState(() => farmLocalDate(farm.timezone))
   const [values, setValues] = useState<Record<string, ReadingValues>>({})
+  const [meta, setMeta] = useState<Record<string, ReadingMeta>>({})
+  const [dirtyZones, setDirtyZones] = useState<Set<string>>(() => new Set())
   const [sheetZone, setSheetZone] = useState(zones[0]?.id ?? '')
   const [loading, setLoading] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -43,59 +79,102 @@ export function MorningRound({ farm, zones, locale, canRun, onChanged, briefing 
   const [message, setMessage] = useState('')
   const [attempted, setAttempted] = useState(false)
   const [riskMachines, setRiskMachines] = useState<MachineRiskItem[]>([])
+  const [riskUnavailable, setRiskUnavailable] = useState(false)
 
   useEffect(() => {
     let current = true
+    setRiskUnavailable(false)
     api.companyMachineRisk(farm.id, date, 365)
-      .then((res) => { if (current) setRiskMachines(res.machines) })
-      .catch(() => { if (current) setRiskMachines([]) })
+      .then((res) => { if (current) { setRiskMachines(res.machines); setRiskUnavailable(false) } })
+      .catch(() => { if (current) { setRiskMachines([]); setRiskUnavailable(true) } })
     return () => { current = false }
   }, [farm.id, date])
 
   useEffect(() => {
     let current = true
-    setLoading(true); setError(''); setValues({})
+    setLoading(true)
     Promise.all(zones.map((zone) => api.currentReading(farm.id, zone.id, date)))
       .then((readings) => {
-        if (current) setValues(Object.fromEntries(zones.map((zone, i) => [zone.id, valuesFrom(readings[i])])))
+        if (!current) return
+        setValues((prev) => {
+          const next: Record<string, ReadingValues> = {}
+          zones.forEach((zone, i) => {
+            next[zone.id] = dirtyZones.has(zone.id) && prev[zone.id] ? prev[zone.id] : valuesFrom(readings[i])
+          })
+          return next
+        })
+        setMeta((prev) => {
+          const next: Record<string, ReadingMeta> = {}
+          zones.forEach((zone, i) => {
+            next[zone.id] = dirtyZones.has(zone.id) && prev[zone.id] ? prev[zone.id] : metaFrom(readings[i])
+          })
+          return next
+        })
       }).catch((e: unknown) => { if (current) setError(errorMessage(e)) })
       .finally(() => { if (current) setLoading(false) })
     return () => { current = false }
-  }, [farm.id, zones, date])
+  }, [farm.id, zones, date]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const update = (zoneId: string, key: keyof ReadingValues, value: string) =>
+  const update = (zoneId: string, key: keyof ReadingValues, value: string) => {
     setValues((old) => ({ ...old, [zoneId]: { ...(old[zoneId] ?? emptyReading()), [key]: value } }))
+    setMeta((old) => ({
+      ...old,
+      [zoneId]: { ...(old[zoneId] ?? manualMeta()), [key]: { source: 'manual', quality: value.trim() ? 'measured' : 'missing' } },
+    }))
+    setDirtyZones((old) => {
+      const next = new Set(old)
+      next.add(zoneId)
+      return next
+    })
+  }
   const saveAndRun = async (e: FormEvent) => {
-    e.preventDefault(); setAttempted(true); setBusy(true); setError(''); setMessage('')
+    e.preventDefault()
+    if (busy) return
+    const outliers = readingOutliers(zones, values)
+    if (outliers.length > 0 && !(await ask(t(locale, 'morning.confirmOutlier', { details: outliers.join(', ') })))) {
+      return
+    }
+    setAttempted(true); setBusy(true); setError(''); setMessage('')
     const failures: string[] = []
+    const failedIds = new Set<string>()
     let saved = 0
     let completed = 0
     let incomplete = 0
+    const fieldSource = (zoneId: string, key: keyof ReadingValues, raw: string): { source: ReadingSource; quality: ReadingQuality } => {
+      const m = meta[zoneId]?.[key]
+      if (!raw.trim()) return { source: m?.source ?? 'manual', quality: m?.quality ?? 'missing' }
+      return { source: m?.source ?? 'manual', quality: m?.quality ?? 'measured' }
+    }
     for (const zone of zones) {
       const row = values[zone.id] ?? emptyReading()
       try {
+        const rainMeta = fieldSource(zone.id, 'rain', row.rain)
+        const tempMeta = fieldSource(zone.id, 'temp', row.temp)
+        const et0Meta = fieldSource(zone.id, 'et0', row.et0)
+        const soilMeta = fieldSource(zone.id, 'soil', row.soil)
         await api.saveReading(farm.id, {
           zoneId: zone.id, readingDate: date,
-          rainfallMm: numberOrNull(row.rain, t(locale, 'morning.invalidNumber')), rainfallSource: 'manual',
-          rainfallQuality: row.rain.trim() ? 'measured' : 'missing',
-          tempMaxC: numberOrNull(row.temp, t(locale, 'morning.invalidNumber')), tempMaxSource: 'manual',
-          tempMaxQuality: row.temp.trim() ? 'measured' : 'missing',
-          et0Mm: numberOrNull(row.et0, t(locale, 'morning.invalidNumber')), et0Source: 'manual',
-          et0Quality: row.et0.trim() ? 'measured' : 'missing',
+          rainfallMm: numberOrNull(row.rain, t(locale, 'morning.invalidNumber')),
+          rainfallSource: rainMeta.source, rainfallQuality: row.rain.trim() ? rainMeta.quality : 'missing',
+          tempMaxC: numberOrNull(row.temp, t(locale, 'morning.invalidNumber')),
+          tempMaxSource: tempMeta.source, tempMaxQuality: row.temp.trim() ? tempMeta.quality : 'missing',
+          et0Mm: numberOrNull(row.et0, t(locale, 'morning.invalidNumber')),
+          et0Source: et0Meta.source, et0Quality: row.et0.trim() ? et0Meta.quality : 'missing',
           soilMoistureMm: numberOrNull(row.soil, t(locale, 'morning.invalidNumber')),
-          soilMoistureSource: row.soil.trim() ? 'manual' : null,
-          soilMoistureQuality: row.soil.trim() ? 'measured' : null,
+          soilMoistureSource: row.soil.trim() ? soilMeta.source : null,
+          soilMoistureQuality: row.soil.trim() ? soilMeta.quality : null,
         })
         saved++
         if (canRun) {
           const result = await api.run(farm.id, zone.id, date, crypto.randomUUID())
           if (result.status === 'completed') completed++
           else if (result.status === 'incomplete') incomplete++
-          else failures.push(`${zone.code}: ${result.errorDetail ?? t(locale, 'morning.runFailed')}`)
+          else { failures.push(`${zone.code}: ${result.errorDetail ?? t(locale, 'morning.runFailed')}`); failedIds.add(zone.id) }
         }
-      } catch (e2) { failures.push(`${zone.code}: ${errorMessage(e2)}`) }
+      } catch (e2) { failures.push(`${zone.code}: ${errorMessage(e2)}`); failedIds.add(zone.id) }
     }
     setBusy(false)
+    setDirtyZones(failedIds)
     if (saved > 0) onChanged()
     if (failures.length) {
       setError(t(locale, 'morning.partial', { saved, total: zones.length, failed: failures.join('; '), incomplete }))
@@ -116,7 +195,13 @@ export function MorningRound({ farm, zones, locale, canRun, onChanged, briefing 
           <label>{t(locale, 'morning.print')}<select value={sheetZone} onChange={(e) => setSheetZone(e.target.value)}>
             {zones.map((zone) => <option key={zone.id} value={zone.id}>{zone.code} · {zone.name}</option>)}
           </select></label>
-          <Button onClick={() => window.print()}>{t(locale, 'morning.print')}</Button>
+          <Button onClick={() => {
+            document.body.classList.add('printing-morning')
+            const cleanup = () => document.body.classList.remove('printing-morning')
+            window.addEventListener('afterprint', cleanup, { once: true })
+            window.print()
+            window.setTimeout(cleanup, 1000)
+          }}>{t(locale, 'morning.print')}</Button>
         </>} />
       {error && <Notice tone="error">{error}</Notice>}
       {message && <p role="status">{message}</p>}
@@ -139,7 +224,8 @@ export function MorningRound({ farm, zones, locale, canRun, onChanged, briefing 
           <Button type="submit" variant="primary" disabled={busy || loading}>{t(locale, 'morning.saveRun')}</Button>
         </form>
       )}
-      <MorningPmPrompts locale={locale} machines={riskMachines} />
+      {riskUnavailable ? <p className="muted no-print">{t(locale, 'morning.machineRiskUnavailable')}</p> : <MorningPmPrompts locale={locale} machines={riskMachines} />}
+      {dialog}
       {printable && <div className="print-only daily-sheet">
         <h1>{t(locale, 'morning.heading')} · {farm.name}</h1>
         <h2>{printable.code} · {printable.name} · {date}</h2>

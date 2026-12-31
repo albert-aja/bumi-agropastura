@@ -207,15 +207,17 @@ export default function HarvestPanel({
     setLoading(true)
     setErr('')
     try {
+      const loadErrors: string[] = []
       const [rec, pe, ms, bw, cmp, adv, stm] = await Promise.all([
         api.harvestReconciliation(farmId, from, to),
         api.palmHarvestEntries(farmId, from, to),
         api.harvestMills(farmId),
         api.harvestBunchWeights(farmId),
-        api.harvestMillComparison(farmId, from, to).catch(() => [] as MillComparison[]),
-        api.harvestAdvisories(farmId).catch(() => null),
-        canReconcileSettlements ? api.harvestSettlements(farmId).catch(() => [] as SettlementMatch[]) : Promise.resolve([] as SettlementMatch[]),
+        api.harvestMillComparison(farmId, from, to).catch((e) => { loadErrors.push(message(e)); return [] as MillComparison[] }),
+        api.harvestAdvisories(farmId).catch((e) => { loadErrors.push(message(e)); return null }),
+        canReconcileSettlements ? api.harvestSettlements(farmId).catch((e) => { loadErrors.push(message(e)); return [] as SettlementMatch[] }) : Promise.resolve([] as SettlementMatch[]),
       ])
+      if (loadErrors.length > 0) setErr(loadErrors.join(' · '))
       setData(rec)
       setPalmEntries(pe)
       setMills(ms)

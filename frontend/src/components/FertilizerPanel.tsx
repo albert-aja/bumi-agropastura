@@ -52,7 +52,7 @@ export default function FertilizerPanel({ farms, locale }: { farms: Farm[]; loca
     api.nutrientCredits(id).then((c) => { if (current) setCredits(c) }).catch(fail)
     // refused for roles or organisations without commerce; the rest of the page still works
     api.fertAvailability(id).then((o) => { if (current) setOffers(o) }).catch(() => { if (current) setOffers(null) })
-    api.fertDispatches(id).then((d) => { if (current) setDispatches(d) }).catch(() => { if (current) setDispatches([]) })
+    api.fertDispatches(id).then((d) => { if (current) setDispatches(d) }).catch((e) => { if (current) { setDispatches([]); setErr(message(e)) } })
     // refused without the livestock module; batches then work without the lot picker
     api.manureLots(id, true).then((rows) => { if (current) setLots({ farmId: id, rows }) })
       .catch(() => { if (current) setLots({ farmId: id, rows: [] }) })

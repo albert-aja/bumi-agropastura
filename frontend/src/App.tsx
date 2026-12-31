@@ -28,7 +28,7 @@ import Dashboard from './components/Dashboard'
 import { ZoneHeader, Snapshots } from './components/ZoneWorkspace'
 import ZoneNpkCard from './components/ZoneNpkCard'
 import ZoneDiagnosticsCard from './components/ZoneDiagnosticsCard'
-import { EmptyState, ErrorBoundary, KpiCard, Notice, SectionHeader, SegmentedTabs, SkeletonLoader, ToastProvider } from './components/ui'
+import { Button, EmptyState, ErrorBoundary, KpiCard, Modal, Notice, SectionHeader, SegmentedTabs, SkeletonLoader, ToastProvider } from './components/ui'
 import { Cpu, FlaskConical, Wifi, WifiOff } from 'lucide-react'
 const DeviceAdmin = lazy(() => import('./components/DeviceAdmin'))
 const FinancePanel = lazy(() => import('./components/FinancePanel'))
@@ -599,7 +599,7 @@ function Workspace({ email }: { email: string }) {
           ? <BioconversionPanel key={active.id} farm={active} locale={locale} />
           : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Fire' ? (
-        active && <FireWatchPage key={active.id} farmId={active.id} locale={locale} timeZone={active.timezone} />
+        active && <FireWatchPage key={active.id} farmId={active.id} locale={locale} timeZone={active.timezone} canManage={atLeast(active.role, 'supervisor')} />
       ) : view === 'Setup' ? (
         <>
         <SetupPanel
@@ -718,6 +718,30 @@ function Workspace({ email }: { email: string }) {
             }
           }}
         />
+      )}
+      {passportRoute && !active && (
+        <Modal
+          title={t(locale, 'passport.pickFarmTitle')}
+          closeLabel={t(locale, 'ui.close')}
+          onClose={() => {
+            setPassportRoute(null)
+            if (window.location.hash.startsWith('#/passport/')) {
+              window.location.hash = `/${view.toLowerCase()}`
+            }
+          }}
+        >
+          <p className="muted">{t(locale, 'passport.pickFarmHint')}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {farms.map((f) => (
+              <Button key={f.id} variant="secondary" onClick={() => {
+                setFarmChoice(f.id)
+                try { localStorage.setItem(FARM_KEY, f.id) } catch { /* ignore */ }
+              }}>
+                {f.name}
+              </Button>
+            ))}
+          </div>
+        </Modal>
       )}
     </AppShell>
     </ToastProvider>

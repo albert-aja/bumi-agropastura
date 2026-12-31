@@ -143,7 +143,7 @@ th { background: var(--c-line); }
 .bench-table td, .bench-table th { white-space: nowrap; }
 .bench-table tr.bench-ref td { background: var(--c-line); font-weight: 600; }
 .bench-table tr.bench-ref td:first-child { box-shadow: inset 3px 0 0 var(--c-brand); }
-.bench-table tr.bench-median td { border-top: 2px solid var(--c-line); font-style: italic; color: var(--c-line); }
+.bench-table tr.bench-median td { border-top: 2px solid var(--c-line); font-style: italic; color: var(--c-muted); }
 .hyd-subform { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--c-line); border-radius: 4px; background: var(--c-line); }
 .map-link-btn { background: none; border: 0; padding: 0; color: var(--c-brand); font-size: 0.75rem; text-decoration: underline; cursor: pointer; }
 
@@ -160,8 +160,8 @@ th { background: var(--c-line); }
   body.printing-label .label-sheet, body.printing-label .label-sheet * { visibility: visible; }
   body.printing-label .label-sheet { position: fixed; top: 0; left: 0; }
   .label-sheet { margin: 0; }
-  .content > :not(.morning-page) { display: none !important; }
-  .morning-page > :not(.daily-sheet) { display: none !important; }
+  body.printing-morning .content > :not(.morning-page) { display: none !important; }
+  body.printing-morning .morning-page > :not(.daily-sheet) { display: none !important; }
   .daily-sheet { color: var(--c-printInk); background: var(--c-printBg); }
   .print-only { display: block !important; }
   body.printing-trip .content > * { display: block !important; }
