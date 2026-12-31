@@ -31,7 +31,11 @@ public final class SetupDtos {
     public record SetupProgressDto(boolean location, int blocks, int zones, int crops, int waterLines,
                                    boolean baseline, boolean device, boolean reading) {}
 
-    public record BlockDto(UUID id, String code, String name) {}
+    public record BlockDto(UUID id, String code, String name, String ownershipMode, UUID partnerId, String partnerName) {
+        public BlockDto(UUID id, String code, String name) {
+            this(id, code, name, "own", null, null);
+        }
+    }
 
     public record SoilOption(UUID versionId, String code, String name) {}
 
@@ -41,7 +45,13 @@ public final class SetupDtos {
 
     public record BlockCreateRequest(@NotBlank @Size(max = 40) String code,
                                      @NotBlank @Size(max = 120) String name,
-                                     @Positive BigDecimal areaM2) {}
+                                     @Positive BigDecimal areaM2,
+                                     @Pattern(regexp = "own|inti_plasma|gaduhan") String ownershipMode,
+                                     UUID partnerId) {
+        public BlockCreateRequest(String code, String name, BigDecimal areaM2) {
+            this(code, name, areaM2, null, null);
+        }
+    }
 
     public record ZoneCreateRequest(@NotBlank @Size(max = 40) String code,
                                     @NotBlank @Size(max = 120) String name,

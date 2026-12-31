@@ -14,6 +14,7 @@ import com.bumi.agropastura.aquaculture.AquacultureDtos.WaterReadingDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.WaterReadingRequest;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.WaterUnitDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.WaterUnitRequest;
+import com.bumi.agropastura.commerce.partnership.PartnershipService;
 import com.bumi.agropastura.lots.ProductionLotService;
 import com.bumi.agropastura.service.ConflictException;
 import com.bumi.agropastura.service.WorkOrderService;
@@ -64,29 +65,38 @@ public class AquacultureService {
     // ------------------------------------------------------------------ water units
 
     public List<WaterUnitDto> waterUnits(UUID farmId) {
-        return jdbc.query("select * from water_units where farm_id = ? order by code",
+        return jdbc.query("select w.*, cp.name as partner_name from water_units w"
+                        + " left join com_counterparties cp on cp.id = w.partner_id and cp.farm_id = w.farm_id"
+                        + " where w.farm_id = ? order by w.code",
                 (rs, i) -> waterUnit(rs), farmId);
     }
 
     @Transactional
     public WaterUnitDto createWaterUnit(UUID farmId, WaterUnitRequest r) {
+        String ownershipMode = PartnershipService.normalizeOwnershipMode(r.ownershipMode());
+        PartnershipService.validateAssetOwnership(jdbc, farmId, ownershipMode, r.partnerId());
         UUID id = UUID.randomUUID();
         try {
             jdbc.update("insert into water_units (id, farm_id, code, name, unit_type, water_type, volume_m3,"
-                            + " area_m2, depth_m, line_length_m) values (?,?,?,?,?,?,?,?,?,?)",
+                            + " area_m2, depth_m, line_length_m, ownership_mode, partner_id)"
+                            + " values (?,?,?,?,?,?,?,?,?,?,?,?)",
                     id, farmId, r.code().trim(), r.name().trim(), r.unitType(), r.waterType(), r.volumeM3(),
-                    r.areaM2(), r.depthM(), r.lineLengthM());
+                    r.areaM2(), r.depthM(), r.lineLengthM(), ownershipMode, r.partnerId());
         } catch (DuplicateKeyException e) {
             throw new ConflictException("water unit code already used");
         }
-        return jdbc.queryForObject("select * from water_units where id = ?", (rs, i) -> waterUnit(rs), id);
+        return jdbc.queryForObject("select w.*, cp.name as partner_name from water_units w"
+                        + " left join com_counterparties cp on cp.id = w.partner_id and cp.farm_id = w.farm_id"
+                        + " where w.id = ?",
+                (rs, i) -> waterUnit(rs), id);
     }
 
     private static WaterUnitDto waterUnit(ResultSet rs) throws SQLException {
         return new WaterUnitDto(uuid(rs, "id"), rs.getString("code"), rs.getString("name"),
                 rs.getString("unit_type"), rs.getString("water_type"), rs.getBigDecimal("volume_m3"),
                 rs.getBigDecimal("area_m2"), rs.getBigDecimal("depth_m"), rs.getBigDecimal("line_length_m"),
-                rs.getBoolean("is_active"));
+                rs.getBoolean("is_active"), rs.getString("ownership_mode"), uuid(rs, "partner_id"),
+                rs.getString("partner_name"));
     }
 
     // ------------------------------------------------------------------ cohorts

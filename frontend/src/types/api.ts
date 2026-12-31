@@ -1837,6 +1837,9 @@ export interface AnimalGroup {
   headCount: number
   quarantined: boolean
   withdrawalUntil: string | null
+  ownershipMode?: OwnershipMode
+  partnerId?: string | null
+  partnerName?: string | null
 }
 
 export interface LivestockAnimal {
@@ -3116,6 +3119,9 @@ export interface SetupBlock {
   id: string
   code: string
   name: string
+  ownershipMode?: OwnershipMode
+  partnerId?: string | null
+  partnerName?: string | null
 }
 
 export interface SoilOption {
@@ -3303,6 +3309,8 @@ export interface BlockCreateRequest {
   code: string
   name: string
   areaM2?: number
+  ownershipMode?: OwnershipMode
+  partnerId?: string | null
 }
 
 export interface ZoneCreateRequest {
@@ -4370,12 +4378,14 @@ export interface CommerceSummary {
   pricesMasked: boolean
 }
 
+export type OwnershipMode = 'own' | 'inti_plasma' | 'gaduhan'
+
 export interface Counterparty {
   id: string
   farmId: string
   code: string
   name: string
-  partyKind: string
+  partyKind: 'customer' | 'supplier' | 'both' | 'partner' | string
   taxId: string | null
   contactName: string | null
   phone: string | null
@@ -4383,6 +4393,118 @@ export interface Counterparty {
   address: string | null
   paymentTermsDays: number | null
   active: boolean
+  notes: string | null
+  createdAt: string
+}
+
+export interface PartnershipSummary {
+  activeAgreementCount: number
+  partnerOperatedBlockCount: number
+  partnerOperatedHerdCount: number
+  partnerOperatedPondCount: number
+  settlementCount: number
+  totalAdvancesIdr: number | null
+  totalGrossReturnsIdr: number | null
+  netPartnerEntitlementIdr: number | null
+  pricesMasked: boolean
+}
+
+export interface PartnerAssetOption {
+  assetType: 'block' | 'herd' | 'pond'
+  assetId: string
+  code: string
+  name: string
+  ownershipMode: OwnershipMode
+  partnerId: string | null
+  partnerName: string | null
+}
+
+export interface Partnership {
+  id: string
+  farmId: string
+  agreementCode: string
+  scheme: 'inti_plasma' | 'gaduhan'
+  partnerId: string
+  partnerCode: string
+  partnerName: string
+  assetType: 'block' | 'herd' | 'pond'
+  assetId: string
+  assetCode: string | null
+  assetName: string | null
+  commodityCode: string
+  startDate: string
+  endDate: string | null
+  buybackUnitPriceIdr: number | null
+  buybackUomCode: string | null
+  partnerProfitSharePct: number | null
+  partnerOffspringSharePct: number | null
+  offspringSplitRule: 'maro_50_50' | 'mertelu_1_3' | 'custom_pct' | 'alternate_head' | null
+  status: 'draft' | 'active' | 'settled' | 'terminated'
+  notes: string | null
+  createdAt: string
+}
+
+export interface PartnershipAdvance {
+  id: string
+  farmId: string
+  partnershipId: string
+  advanceCode: string
+  category: 'saprodi' | 'doc_seedling' | 'feed' | 'vet_supply' | 'other'
+  itemName: string
+  quantity: number
+  uomCode: string
+  unitValueIdr: number | null
+  totalValueIdr: number | null
+  issuedOn: string
+  voidsAdvanceId: string | null
+  voided: boolean
+  notes: string | null
+  createdAt: string
+}
+
+export interface PartnershipReturn {
+  id: string
+  farmId: string
+  partnershipId: string
+  returnCode: string
+  returnKind: 'harvest_buyback' | 'offspring_split' | 'profit_split'
+  recordedOn: string
+  productCode: string | null
+  quantity: number | null
+  uomCode: string | null
+  unitPriceIdr: number | null
+  grossValueIdr: number | null
+  offspringTotalHead: number | null
+  offspringPartnerHead: number | null
+  offspringOwnerHead: number | null
+  voidsReturnId: string | null
+  voided: boolean
+  notes: string | null
+  createdAt: string
+}
+
+export interface PartnershipSettlement {
+  id: string
+  farmId: string
+  partnershipId: string
+  settlementCode: string
+  periodStart: string
+  periodEnd: string
+  scheme: 'inti_plasma' | 'gaduhan'
+  advanceCount: number
+  returnCount: number
+  unpricedItemCount: number
+  totalAdvancesIdr: number | null
+  totalGrossReturnsIdr: number | null
+  netProfitIdr: number | null
+  partnerProfitSharePct: number | null
+  partnerShareIdr: number | null
+  ownerShareIdr: number | null
+  netPartnerEntitlementIdr: number | null
+  offspringTotalHead: number
+  offspringPartnerHead: number
+  offspringOwnerHead: number
+  supersedesSettlementId: string | null
   notes: string | null
   createdAt: string
 }
@@ -4580,6 +4702,9 @@ export interface WaterUnit {
   depthM: number | null
   lineLengthM: number | null
   active: boolean
+  ownershipMode?: OwnershipMode
+  partnerId?: string | null
+  partnerName?: string | null
 }
 
 export interface AquaCohort {

@@ -107,11 +107,21 @@ public final class CoreOpsDtos {
     public record GroupRequest(@NotBlank @Size(max = 40) String code, @NotBlank @Size(max = 100) String name,
                                @NotBlank @Pattern(regexp = "cattle|buffalo|goat|sheep|pig|poultry|fish|bee|other")
                                String species,
-                               @NotNull UUID penId, @NotNull @PositiveOrZero Integer initialHead) {
+                               @NotNull UUID penId, @NotNull @PositiveOrZero Integer initialHead,
+                               @Pattern(regexp = "own|inti_plasma|gaduhan") String ownershipMode,
+                               UUID partnerId) {
+        public GroupRequest(String code, String name, String species, UUID penId, Integer initialHead) {
+            this(code, name, species, penId, initialHead, null, null);
+        }
     }
 
     public record GroupDto(UUID id, String code, String name, String species, UUID penId, long headCount,
-                           boolean quarantined, OffsetDateTime withdrawalUntil) {
+                           boolean quarantined, OffsetDateTime withdrawalUntil,
+                           String ownershipMode, UUID partnerId, String partnerName) {
+        public GroupDto(UUID id, String code, String name, String species, UUID penId, long headCount,
+                        boolean quarantined, OffsetDateTime withdrawalUntil) {
+            this(id, code, name, species, penId, headCount, quarantined, withdrawalUntil, "own", null, null);
+        }
     }
 
     public record LivestockEventRequest(
