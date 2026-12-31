@@ -55,19 +55,35 @@ public class WorkOrderService {
         Object[] args = updatedSince == null
                 ? new Object[]{farmId, safeLimit, safeOffset}
                 : new Object[]{farmId, Timestamp.from(updatedSince.toInstant()), safeLimit, safeOffset};
-        Map<UUID, List<ChecklistItemDto>> items = new HashMap<>();
-        jdbc.query("select * from work_order_checklist_items where farm_id = ? order by position", rs -> {
-            items.computeIfAbsent(rs.getObject("work_order_id", UUID.class), k -> new ArrayList<>()).add(item(rs));
-        }, farmId);
-        Map<UUID, List<AttachmentRefDto>> photos = attachments.refs(farmId, "work_order");
-        List<WorkOrderDto> rows = jdbc.query(
+        List<WorkOrderDto> headers = jdbc.query(
                 SELECT + " where " + where
                         + " order by case when w.status in ('completed', 'cancelled') then 1 else 0 end,"
                         + " w.due_date nulls last, w.created_at, w.id limit ? offset ?",
-                (rs, i) -> {
-                    UUID id = rs.getObject("id", UUID.class);
-                    return order(rs, items.getOrDefault(id, List.of()), photos.getOrDefault(id, List.of()));
-                }, args);
+                (rs, i) -> order(rs, List.of(), List.of()), args);
+        if (headers.isEmpty()) {
+            return com.bumi.agropastura.dto.PageResponse.of(List.of(), safeLimit, safeOffset, total);
+        }
+        UUID[] ids = headers.stream().map(WorkOrderDto::id).toArray(UUID[]::new);
+        Map<UUID, List<ChecklistItemDto>> items = new HashMap<>();
+        jdbc.query(con -> {
+            var ps = con.prepareStatement(
+                    "select * from work_order_checklist_items where farm_id = ? and work_order_id = any(?) order by position");
+            ps.setObject(1, farmId);
+            ps.setArray(2, con.createArrayOf("uuid", ids));
+            return ps;
+        }, rs -> {
+            items.computeIfAbsent(rs.getObject("work_order_id", UUID.class), k -> new ArrayList<>()).add(item(rs));
+        });
+        Map<UUID, List<AttachmentRefDto>> photos = attachments.refs(farmId, "work_order");
+        List<WorkOrderDto> rows = headers.stream()
+                .map(h -> new WorkOrderDto(
+                        h.id(), h.zoneId(), h.equipmentId(), h.groupId(), h.targetName(),
+                        h.title(), h.description(), h.status(), h.priority(),
+                        h.assignedTo(), h.dueDate(), h.createdAt(), h.startedAt(), h.completedAt(),
+                        h.completionNote(), h.updatedAt(),
+                        items.getOrDefault(h.id(), List.of()),
+                        photos.getOrDefault(h.id(), List.of())))
+                .toList();
         return com.bumi.agropastura.dto.PageResponse.of(rows, safeLimit, safeOffset, total);
     }
 

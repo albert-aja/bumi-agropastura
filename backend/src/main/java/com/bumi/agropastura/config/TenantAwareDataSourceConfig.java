@@ -13,7 +13,6 @@ import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -90,30 +89,32 @@ public class TenantAwareDataSourceConfig {
         }
 
         private void applyContext(Connection conn, String userId, boolean isLocal) throws SQLException {
-            try (PreparedStatement ps = conn.prepareStatement("select set_config('request.jwt.claim.sub', ?, ?)")) {
-                ps.setString(1, userId);
-                ps.setBoolean(2, isLocal);
-                ps.execute();
-            }
             if (rlsRole != null) {
-                try (Statement st = conn.createStatement()) {
-                    st.execute((isLocal ? "set local role " : "set role ") + rlsRole);
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "select set_config('request.jwt.claim.sub', ?, ?), set_config('role', ?, ?)")) {
+                    ps.setString(1, userId);
+                    ps.setBoolean(2, isLocal);
+                    ps.setString(3, rlsRole);
+                    ps.setBoolean(4, isLocal);
+                    ps.execute();
+                }
+            } else {
+                try (PreparedStatement ps = conn.prepareStatement("select set_config('request.jwt.claim.sub', ?, ?)")) {
+                    ps.setString(1, userId);
+                    ps.setBoolean(2, isLocal);
+                    ps.execute();
                 }
             }
         }
 
         private void resetSessionContext(Connection conn) {
-            try (PreparedStatement ps = conn.prepareStatement("select set_config('request.jwt.claim.sub', '', false)")) {
+            String sql = rlsRole != null
+                    ? "select set_config('request.jwt.claim.sub', '', false), set_config('role', 'none', false)"
+                    : "select set_config('request.jwt.claim.sub', '', false)";
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 ps.execute();
             } catch (SQLException ignored) {
                 // Connection closing anyway; do not mask primary errors.
-            }
-            if (rlsRole != null) {
-                try (Statement st = conn.createStatement()) {
-                    st.execute("reset role");
-                } catch (SQLException ignored) {
-                    // Connection closing anyway.
-                }
             }
         }
     }

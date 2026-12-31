@@ -129,7 +129,7 @@ bumi-agropastura/
 ├── frontend/                 # React + TypeScript web app (components/ui/, theme/colors.ts, i18n/{en,id}.ts, lib/menuRegistry.ts)
 ├── mobile/                   # Flutter Android/iOS app (lib/core/, lib/features/, lib/widgets/ui/, lib/l10n/app_{en,id}.arb)
 ├── supabase/
-│   ├── migrations/           # 121 ordered SQL migrations (001_v1_schema.sql .. 121_security_hardening_rls.sql)
+│   ├── migrations/           # 122 ordered SQL migrations (001_v1_schema.sql .. 122_work_order_checklist_farm_idx.sql)
 │   └── seed/                 # 16 repeatable LOCAL DEV / DEMO seeds (never apply to production)
 ├── docs/
 │   ├── api/openapi.json      # Generated OpenAPI 3.0 contract verified by OpenApiTest & ContractTest
@@ -549,6 +549,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `119` | `119_animal_care_cases.sql` | Adds append-only `lvs_care_cases` and `lvs_care_case_events` (both protected by `forbid_mutation()`) plus `security_invoker` view `current_lvs_care_cases` joining latest status, effective vet/supervisor instructions, ear tag, pen name, active quarantine, active withdrawal end date, and linked work order status. |
 | `120` | `120_cold_room_nullable_inputs.sql` | Drops `NOT NULL` and `DEFAULT 0` on `cold_room_spec_versions` (`ach_per_day`, `equip_load_w`, `defrost_heat_kwh_day`) and `cold_room_rate_versions` (`maintenance_per_day`, `labor_per_day`) so blank unrecorded cold-room inputs remain `NULL` instead of being coerced to `0`. |
 | `121` | `121_security_hardening_rls.sql` | Enables `security_invoker = true` on `current_block_palm_counts`, replaces blanket `true` policies from `082_api_role.sql` on `user_profiles`, `push_tokens`, `run_input_refs`, and `lvs_vaccination_animals` with explicit user-/parent-scoped policies, and updates `apply_api_policies()` to fail closed (`false`) instead of generating blanket `true` policies on tables without `farm_id`/`organization_id`. |
+| `122` | `122_work_order_checklist_farm_idx.sql` | Adds composite index `ix_work_order_checklist_items_farm_order (farm_id, work_order_id, position)` so page-scoped work-order checklist fetches avoid full-table scans. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -1851,12 +1852,11 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **`P1` Protect phone entries** `M`: use one number parser that accepts a decimal comma and explains rejected text on every form (`D15`; also `mill_ticket_screen.dart:110,243`, `bumi_numeric_field.dart:64-76`), and keep a copy of an unreadable database and tell the user (`D16`).
 
 #### Performance & Scalability
-- [ ] **`P2` Size the connection pool and load the dashboard in fewer requests** `M`: set the pool size and a shorter wait in `application.yml`, combine the reads of **Today**, and measure response times with a realistic number of users (`D31`). `TenantAwareDataSourceConfig.java:64-120` also adds round trips to each borrowed connection, which matters with a remote database.
+- [ ] **`P2` Collapse **Today** dashboard fan-out and benchmark** `M`: consolidate the ~18 concurrent requests fired by **Today** onto `GET /api/v1/farms/{farmId}/overview` and measure 1-user vs. 8-user latency (`D31`; HikariCP pool sizing, `statement_timeout`, and batched `TenantAwareDataSourceConfig` GUC setup are already configured).
 - [ ] **`P2` Reduce phone sync traffic** `M`: `field_work_controller.dart:403-431` makes two requests per zone, plus one per herd and one per trip, after every save. Replace them with a batch endpoint, stop refused records from forcing a sync every two minutes (`mobile_shell.dart:83`), and avoid decoding every cached list on each save (`field_work_controller.dart:248-320`).
 - [ ] **`P2` Shrink the first web load** `M`: `App.tsx:22-31` and `i18n/index.ts` put several pages, charts, the care encyclopedia, and both languages in the main bundle, and the sign-in photo `plant-soil.jpg` is 3.2 MB (`Login.tsx:14`).
-- [ ] **`P2` Free database connections sooner** `S`: `RainSyncService.java:43-49,90` holds a connection and a lock during a weather request. `application.yml` keeps the default pool of 10 connections for 22 workers plus all users, with no statement timeout.
 - [ ] **`P2` Remove old technical rows** `S`: `calc_jobs`, `api_idempotency_keys`, `domain_events_outbox`, and `notification_deliveries` are never cleaned, telemetry cleanup stops at 100,000 rows per table per night without a log (`TelemetryRetentionWorker.java:41`), and accepted phone records are kept forever (`local_database.dart:653,856`).
-- [ ] **`P3` Bound and batch heavy queries** `M`: work-order pages load every checklist item of the farm, and that table has no `farm_id` index (`WorkOrderService.java:59-62`); eight commerce lists have no limit (`CommerceService.java:131,183,233,281,385,422,478,550`); role and company dashboards query once per farm and machine (`RoleDashboardService.java:214-250`, `CompanyAnalyticsService.java:361-368`).
+- [ ] **`P3` Eliminate remaining dashboard N+1 loops** `M`: batch per-farm and per-machine loops in `RoleDashboardService.java:214-250` and `CompanyAnalyticsService.java:361-368` (work-order checklist scoping + index `122` and `LIMIT 500` commerce bounds are done).
 
 #### Reliability & Concurrency
 - [ ] **`P2` Harden phone retries** `S`: let users remove a stuck record (`D17`), stop the queue when there is no connection or the session has expired (`api_client.dart:314-323`), share one token refresh between callers (`farm_context_provider.dart:295-319`), send waiting entries at once when the user asks for a sync (`D42`), and treat a photo-limit `409` as final (`attachment_uploader.dart:71`).
