@@ -592,6 +592,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `128` | `128_weather_hourly_forecasts.sql` | `weather_hourly_forecasts`: hourly Open-Meteo precipitation, rain probability, and wind cache (48-hour look-ahead, NULL-preserving, read-only RLS for `field_operator+` or `agronomist` with `water`/`sensors` scope) powering sub-6-hour spray/fertilizer wash-off and drift timing ([§2.12](#s-2-12)). |
 | `131` | `131_org_member_invites_owner_write.sql` | Restores the owner-only insert and update policies and the no-delete policy on `org_member_invites` for `bumi_api`, which `118` had replaced with policies open to every organization member. |
 | `132` | `132_milestone_date_traits.sql` | Nullable poultry milestone day traits (`point_of_lay_days`, `peak_lay_days`, `culling_days`, `incubation_days`) on `species_profile_versions` with range/ordering checks, nullable `placed_on`/`hatch_set_on` on `animal_groups`, nullable `target_harvest_weight_g` on `aqua_profile_versions`, and appended global `PLACEHOLDER` versions for poultry profiles plus `CATFISH`, `BANDENG`, and `VANNAMEI` ([§2.59](#s-2-59)). |
+| `133` | `133_contractor_jobs.sql` | Contractor (*borongan*) job records, append-only photo-backed progress logs, supervisor sign-off decisions, `contractor_progress` attachment subject type, and sign-off-before-expense `contractor_job_id` link on `farm_expenses` and `current_farm_expenses` ([§2.60](#s-2-60)). Record-only with zero payments. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -1427,6 +1428,27 @@ Farms track tractors, pumps, generators, vehicles, and facilities with hour-mete
 
 </details>
 
+<a id="s-2-60"></a>
+
+#### §2.60 Contractor (*Borongan*) Progress Log & Sign-Off
+
+Farms can track outsourced contractor (*borongan*) jobs such as clearing, pruning, weeding, and dredging with photo-backed progress logs and supervisor sign-off before a manager records a linked farm expense. The feature is strictly record-only, with no banking or payment execution.
+
+<details><summary>Technical detail</summary>
+
+- **Tables & migration (`133_contractor_jobs.sql`):** `contractor_jobs` (snapshots contractor code, name, and company from `crew_workers` so field operators never join supervisor-only pay rates), append-only `contractor_job_progress` (client-chosen UUIDs for offline mobile sync), and append-only `contractor_job_signoffs` (immutable `approved` or `rejected` decisions with `self_signed` flag and partial unique index on one approval per job). Extends `attachments.subject_type` with `contractor_progress` (max 5 photos per progress entry while the job is `open` or `in_progress`). Adds nullable `contractor_job_id` to `farm_expenses` and appends it to `current_farm_expenses`.
+- **Rules & invariants:**
+  - `planned_quantity`, `uom_code`, `agreed_amount_idr`, `completed_quantity`, and `due_date` remain `NULL` when unrecorded (rendered as `—`).
+  - `check_contractor_job_insert()` requires `crew_workers.worker_kind = 'contractor'` and farm-scoped `work_order_id`; `guard_contractor_job()` forbids deletion and locks jobs once `signed_off` or `cancelled`.
+  - Approving a job requires at least one progress entry and at least one completed `contractor_progress` photo, or an explicit `no_photo_reason` when a field photo is unavailable. Rejecting requires a note and leaves the job open for rework.
+  - Money fields (`agreedAmountIdr`, `expenseId`, `expenseAmountIdr`, `expenseReceiptRef`) are masked to `null` for non-managers; only managers can set `agreedAmountIdr` or link a farm expense.
+  - Defense-in-depth trigger `trg_farm_expenses_contractor_job_signed_off` and `FinanceLedgerService.recordExpense` block any non-voided expense referencing a contractor job unless it is `signed_off` with an `approved` sign-off row, and block duplicate active expenses for the same job.
+- **API routes:** 6 endpoints under `/api/v1/farms/{farmId}/crews/contractor-jobs` (`ContractorJobController`: list, detail, create, update/cancel, progress, sign-off), plus `POST /api/v1/farms/{farmId}/finance/expenses` accepting optional `contractorJobId`.
+- **Web & mobile surfaces:** **Contractor jobs** tab inside Web **Work orders → Crews** (`ContractorJobsSection.tsx`) with resumable chunked photo upload (`uploadAttachment.ts`, `AttachmentPhoto`), supervisor sign-off, and manager-only **Record expense** action; optional signed-off job picker and badge inside Web **Finance → Expenses** (`FinancePanel.tsx`); offline-first mobile `ContractorJobsScreen` (`/ops/contractor-jobs`) with camera capture, offline `contractor_progress` queueing (holding photos until synced), and online supervisor sign-off.
+- **Dev seed:** `supabase/seed/099_full_demo_dev_seed.sql` seeds `BOR-2026-001` (signed off with linked expense) and `BOR-2026-002` (in progress with `NULL` agreed amount, awaiting photos and sign-off).
+
+</details>
+
 <a id="s-2-36"></a>
 
 #### §2.36 Warehouse Inventory Ledger, FEFO Allocation, Reservations & Stock Costing
@@ -1988,7 +2010,6 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 - [ ] 💡 **Road, bridge, and drainage access log** `M`: append-only map incidents (`road_impassable`, `bridge_weight_limit`, `canal_blocked`, `fence_breach`) that warn the harvest round planner and truck loads when a block's route is blocked. No table holds access incidents today.
 - [ ] 💡 **Rain-delay tag** `S`: one-tap *Rain-delayed* mark on work orders and harvest rounds, stamped with that day's rainfall through the existing `RainGaugeLookup.java:47,58`. The work-order statuses in migration `010` have no delay reason. A missing rainfall value stays `—`.
 - [ ] 💡 **Photo and sign-off for costly losses** `S`: optional organization setting that requires a photo and supervisor sign-off before a cattle death, mass pond mortality, harvest write-off, or cold-room spoilage is final. No photo-required setting exists today.
-- [ ] 💡 **Contractor (*borongan*) progress log** `S–M`: photo-backed progress and sign-off for outsourced clearing, pruning, weeding, or dredging before an expense is recorded. Contractor workers already exist (`058`, lines 34–35); the job record does not. Record-only, with no payments.
 - [ ] 💡 **Fire and pest buffer around the boundary** `S`: hotspot alerts already use a configurable 1–50 km radius (`049_fire_settings.sql:7`), but measure from one farm point (`HotspotSyncService.java:71,96`). Measure from the estate boundary instead, and warn when pest scouting alerts appear on a neighboring block of the same farm.
 - [ ] 💡 **Backup-power readiness** `S–M`: link cold rooms, intensive ponds, and pumps to generators (`equipment` already has a `generator` category, `016`), estimate runtime from recorded fuel stock, and log load-transfer drills. Record-only, with no switching.
 - [ ] 💡 **Biosecurity gate & visitor log (`health_biosecurity`)** `M`: give the `health_biosecurity` switch an append-only gate check-in workflow (offline mobile + QR scan for feed trucks, buyers, and visitors logging vehicle plate, wheel-dip/disinfection check, and prior farm visited to reduce PMK/ASF/WSSV transmission risk; operational log only, non-diagnostic).

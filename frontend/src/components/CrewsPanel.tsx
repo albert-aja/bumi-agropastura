@@ -15,8 +15,9 @@ import type {
   ZoneSummary,
 } from '../types/api'
 import { Badge, Button, Card, EmptyState, Notice, SegmentedTabs, TableCard, useConfirm } from './ui'
+import ContractorJobsSection from './ContractorJobsSection'
 
-export type CrewsTab = 'roster' | 'attendance' | 'piece' | 'earnings'
+export type CrewsTab = 'roster' | 'attendance' | 'piece' | 'contractor_jobs' | 'earnings'
 
 const PIECE_UOMS = ['bunch', 'kg', 't', 'crate', 'piece', 'L'] as const
 const ATTENDANCE_STATUSES = ['present', 'half_day', 'absent', 'leave'] as const
@@ -195,6 +196,7 @@ export function CrewsView({
     { id: 'roster', label: t(locale, 'crews.tab.roster') },
     { id: 'attendance', label: t(locale, 'crews.tab.attendance') },
     { id: 'piece', label: t(locale, 'crews.tab.piece') },
+    { id: 'contractor_jobs', label: t(locale, 'crews.tab.contractor_jobs') },
     ...(canManageRates ? [{ id: 'earnings' as CrewsTab, label: t(locale, 'crews.tab.earnings') }] : []),
   ]
 
@@ -827,6 +829,17 @@ export default function CrewsPanel({ farm, zones, locale }: { farm: Farm; zones:
       }}
       zones={zones.filter((z) => z.farmId === farm.id)}
     />
+    {tab === 'contractor_jobs' && (
+      <div className="mt-4">
+        <ContractorJobsSection
+          farm={farm}
+          zones={zones.filter((z) => z.farmId === farm.id)}
+          workers={workers}
+          canManageMoney={canManageRates}
+          locale={locale}
+        />
+      </div>
+    )}
     {confirmDialog}
     </>
   )

@@ -3910,6 +3910,83 @@ export interface AllocationPolicy {
   currency: string
 }
 
+export interface AttachmentInitResult {
+  id: string
+  receivedBytes: number
+  byteSize: number
+  status: string
+  chunkSize: number
+}
+
+export type ContractorWorkType = 'clearing' | 'pruning' | 'weeding' | 'dredging' | 'other'
+export type ContractorTargetType = 'farm' | 'block' | 'zone' | 'water_unit'
+export type ContractorJobStatus = 'open' | 'in_progress' | 'signed_off' | 'cancelled'
+export type ContractorSignOffDecision = 'approved' | 'rejected'
+
+export interface ContractorJobSignOff {
+  id: string
+  jobId: string
+  decision: ContractorSignOffDecision
+  note: string
+  noPhotoReason: string | null
+  photoCount: number
+  selfSigned: boolean
+  decidedBy: string
+  decidedAt: string
+}
+
+export interface ContractorJobProgress {
+  id: string
+  jobId: string
+  progressDate: string
+  progressPct: number
+  completedQuantity: number | null
+  note: string
+  recordedBy: string
+  createdAt: string
+  attachments: AttachmentRef[]
+}
+
+export interface ContractorJob {
+  id: string
+  jobCode: string
+  contractorWorkerId: string
+  contractorCode: string
+  contractorName: string
+  contractorCompany: string | null
+  workType: ContractorWorkType
+  title: string
+  description: string | null
+  targetType: ContractorTargetType
+  blockId: string | null
+  zoneId: string | null
+  waterUnitId: string | null
+  targetLabel: string
+  plannedQuantity: number | null
+  uomCode: string | null
+  agreedAmountIdr: number | null
+  currency: string
+  startDate: string
+  dueDate: string | null
+  status: ContractorJobStatus
+  workOrderId: string | null
+  latestProgressPct: number | null
+  latestCompletedQuantity: number | null
+  progressCount: number
+  photoCount: number
+  latestSignOff: ContractorJobSignOff | null
+  expenseId: string | null
+  expenseAmountIdr: number | null
+  expenseReceiptRef: string | null
+  createdAt: string
+}
+
+export interface ContractorJobDetail {
+  job: ContractorJob
+  progress: ContractorJobProgress[]
+  signOffs: ContractorJobSignOff[]
+}
+
 export interface FarmExpense {
   id: string
   farmId: string
@@ -3929,6 +4006,8 @@ export interface FarmExpense {
   note: string | null
   correctsId: string | null
   voided: boolean
+  contractorJobId: string | null
+  contractorJobCode: string | null
 }
 
 export interface FarmIncome {
