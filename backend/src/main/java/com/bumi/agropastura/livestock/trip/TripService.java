@@ -89,6 +89,12 @@ public class TripService {
         return toDto(farmId, row, day, true, true);
     }
 
+    /** The list the phone keeps, each trip with its detail. */
+    @Transactional(readOnly = true)
+    public List<TripDto> openDetails(UUID farmId) {
+        return list(farmId, false).stream().map(t -> get(farmId, t.id(), null)).toList();
+    }
+
     /** Trips from another farm of the same organization destined for this farm, status {@code left}. */
     @Transactional(readOnly = true)
     public List<TripDto> arriving(UUID farmId, UUID orgId) {
