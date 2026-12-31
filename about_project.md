@@ -1772,11 +1772,9 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 ### 3.3 Built on Server, Missing UI or Prepared Only
 
 - **Dual water-network schemas:** Calculation modules evaluate operational `pumps`, `manifolds`, and `irrigation_lines`, whereas GIS topology renders `water_sources`, `hydraulic_nodes`, and `hydraulic_edges`; the two representations are linked by foreign keys rather than unified into one editing model.
-- **Domain outbox subscribers:** `domain_events_outbox` drives herd-occupancy, fertilizer-credit, ration, and fire handlers, and harvests and stock issues trigger `flora.npk@1` directly (`CropOpsService.java:81`, `InventoryService.java:227`). Still unwired: feed-stock changes do not refresh ration runway (`FaunaRationTrigger.java:56`), and no event triggers `costing.batch@1`.
-- **Mobile morning briefing sources:** pending irrigation plans, unsettled feed shortfalls, and shift handovers are not cached on the phone (`morning_briefing_formatter.dart:105-106`), so the offline briefing ([§2.44](#s-2-44)) reads them as *Unavailable*.
 - **Organization digest email:** the only mail sender is `NoOpDigestMailSender`, so scheduled digests cannot be delivered (`OrgDigestService.java:136-157`).
 - **Push sources:** only fire alerts create phone notifications (`FireNotificationHandler.java:93`).
-- **Server actions without a screen:** retire equipment (`EquipmentController.java:58`), edit a reorder threshold (`InventoryService.java:99`), create grading runs and storage movements (`client.ts:1310,1315`), palm recount and replanting-plan update (`client.ts:612,622`), edit a crew worker and add a crop-protection product (`client.ts:1167,1479`), and create or retry satellite observations (`client.ts:952,972`).
+- **Server actions without a screen:** create grading runs and storage movements (`client.ts:1310,1315`), palm recount and replanting-plan update (`client.ts:612,622`), and edit a crew worker (`client.ts:1167`).
 - **Overlapping bioconversion routes:** the older lot and organization-profile endpoints (`BioconversionController.java:21-78`) have no client and overlap the batch API.
 
 <a id="s-3-4"></a>

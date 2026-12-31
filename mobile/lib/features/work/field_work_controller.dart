@@ -108,6 +108,9 @@ class FieldWorkState {
     this.waterAdvice = const [],
     this.herdFed = const [],
     this.careCases = const [],
+    this.pendingPlans,
+    this.feedShortfalls,
+    this.handovers,
     this.sent = const [],
   });
 
@@ -116,6 +119,11 @@ class FieldWorkState {
 
   /// Herds the server showed a feeding for on the day in `date`.
   final List<Map<String, Object?>> herdFed;
+
+  /// Cached briefing sources: null means never downloaded (prints Unavailable).
+  final List<Map<String, Object?>>? pendingPlans;
+  final List<Map<String, Object?>>? feedShortfalls;
+  final List<Map<String, Object?>>? handovers;
 
   /// Active/recovering sick animal care plans cached for offline Home & Passport access.
   final List<Map<String, Object?>> careCases;
@@ -290,6 +298,13 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     final waterAdvice = await db.readDocs(farm.id, 'water_advice');
     final herdFed = await db.readDocs(farm.id, 'herd_fed');
     final careCases = await db.readDocs(farm.id, 'care_case');
+    final briefingMeta = await db.readDocs(farm.id, 'briefing_cache');
+    final hasBriefingPlans = briefingMeta.any((d) => d['id'] == 'plans');
+    final hasBriefingFeed = briefingMeta.any((d) => d['id'] == 'feed_shortfalls');
+    final hasBriefingHandovers = briefingMeta.any((d) => d['id'] == 'handovers');
+    final pendingPlans = hasBriefingPlans ? await db.readDocs(farm.id, 'briefing_plan') : null;
+    final feedShortfalls = hasBriefingFeed ? await db.readDocs(farm.id, 'briefing_feed_shortfall') : null;
+    final handovers = hasBriefingHandovers ? await db.readDocs(farm.id, 'briefing_handover') : null;
     final sent = await db.syncedRecords(
       since: DateTime.now().subtract(const Duration(days: 2)),
     );
@@ -325,6 +340,9 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       waterAdvice: waterAdvice,
       herdFed: herdFed,
       careCases: careCases,
+      pendingPlans: pendingPlans,
+      feedShortfalls: feedShortfalls,
+      handovers: handovers,
       sent: sent,
     );
   }
@@ -609,6 +627,79 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
           } catch (_) {
             // older server or failure: feeding form falls back to typed name
           }
+        }
+      }),
+      SyncStep('briefing', () async {
+        final meta = <Map<String, Object?>>[];
+        final crop = farm.isModuleEnabled('crop_plantation') || farm.isModuleEnabled('horticulture_hydroponics');
+        if (crop && farm.hasScope('water')) {
+          try {
+            final plans = await api.irrigationPlans(farm.id);
+            await db.cacheDocs(
+              farm.id,
+              'briefing_plan',
+              plans
+                  .where((p) => p['status'] == 'planned' || p['status'] == null)
+                  .toList(),
+            );
+            meta.add({'id': 'plans', 'ok': true});
+          } catch (_) {
+            // keep Unavailable on failure
+          }
+        }
+        final shortfalls = <Map<String, Object?>>[];
+        var fetchedFeed = false;
+        if (farm.isModuleEnabled('livestock') && farm.hasScope('livestock')) {
+          try {
+            final res = await api.livestockUnsettledFeedings(farm.id);
+            final list = (res['feedings'] as List?) ?? const [];
+            for (final item in list) {
+              if (item is Map<String, Object?>) {
+                shortfalls.add({
+                  'id': 'lvs:${item['eventId'] ?? shortfalls.length}',
+                  'domain': 'livestock',
+                  'label': '${item['groupCode'] ?? item['groupName'] ?? '—'} · ${item['itemText'] ?? '—'}',
+                  'stockStatus': item['stockStatus'],
+                });
+              }
+            }
+            fetchedFeed = true;
+          } catch (_) {}
+        }
+        if (farm.isModuleEnabled('aquaculture') && farm.hasScope('aquaculture')) {
+          try {
+            final res = await api.aquaUnsettledFeedings(farm.id);
+            final list = (res['feedings'] as List?) ?? const [];
+            for (final item in list) {
+              if (item is Map<String, Object?>) {
+                shortfalls.add({
+                  'id': 'aqua:${item['eventId'] ?? shortfalls.length}',
+                  'domain': 'aquaculture',
+                  'label': '${item['cohortCode'] ?? item['unitCode'] ?? '—'} · ${item['itemText'] ?? '—'}',
+                  'stockStatus': item['stockStatus'],
+                });
+              }
+            }
+            fetchedFeed = true;
+          } catch (_) {}
+        }
+        if (fetchedFeed) {
+          await db.cacheDocs(farm.id, 'briefing_feed_shortfall', shortfalls);
+          meta.add({'id': 'feed_shortfalls', 'ok': true});
+        }
+        if (farm.hasScope('field_ops')) {
+          try {
+            final list = await api.shiftHandovers(farm.id, limit: 3);
+            await db.cacheDocs(
+              farm.id,
+              'briefing_handover',
+              list.take(3).toList(),
+            );
+            meta.add({'id': 'handovers', 'ok': true});
+          } catch (_) {}
+        }
+        if (meta.isNotEmpty) {
+          await db.cacheDocs(farm.id, 'briefing_cache', meta);
         }
       }),
       SyncStep('map', () async {

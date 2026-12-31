@@ -102,6 +102,28 @@ void main() {
     expect(input.handovers, isNull);
   });
 
+  test('synced briefing populates cached plans, feed shortfalls, and handovers', () {
+    final input = briefingInput(
+      farm: farm(modules: const {'field_ops': true, 'crop_plantation': true, 'livestock': true}),
+      session: session().copyWith(dataAsOf: DateTime(2026, 12, 29, 6)),
+      work: const FieldWorkState(
+        pendingPlans: [
+          {'zoneCode': 'Z1', 'planDate': '2026-12-29', 'plannedDepthMm': 12},
+        ],
+        feedShortfalls: [
+          {'label': 'H1 · Silage', 'stockStatus': 'short'},
+        ],
+        handovers: [
+          {'shiftLabel': 'Morning', 'note': 'Pump 2 checked'},
+        ],
+      ),
+      now: DateTime(2026, 12, 29, 7),
+    );
+    expect(input.pendingPlans, ['Z1 · 2026-12-29 (12 mm)']);
+    expect(input.feedShortfalls, ['H1 · Silage (short)']);
+    expect(input.handovers, ['Morning: Pump 2 checked']);
+  });
+
   testWidgets('HomeScreen copies the briefing and confirms', (tester) async {
     phoneScreen(tester);
     String? copied;
