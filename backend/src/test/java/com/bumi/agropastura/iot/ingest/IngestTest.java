@@ -94,6 +94,11 @@ class IngestTest {
                 Integer.class, serial);
     }
 
+    /** The request ID is new on every call and says nothing about why the call was refused. */
+    private static String withoutRequestId(String body) {
+        return body.replaceAll("\"requestId\":\"[^\"]*\"", "");
+    }
+
     @Test
     void wrongKeyOrUnknownSerial_is401_sameBody() throws Exception {
         device("SN-A", "SOIL_PROBE", true, "active");
@@ -103,7 +108,7 @@ class IngestTest {
         String unknown = mvc.perform(ingest("SN-NOPE", DeviceKeys.generate(), b))
                 .andExpect(status().isUnauthorized()).andReturn().getResponse().getContentAsString();
         assertFalse(wrongKey.isBlank());
-        assertEquals(wrongKey, unknown);
+        assertEquals(withoutRequestId(wrongKey), withoutRequestId(unknown));
         assertEquals(0, rows("SN-A"));
     }
 
@@ -312,8 +317,8 @@ class IngestTest {
                 .andExpect(status().isUnauthorized()).andReturn().getResponse().getContentAsString();
         String noHeaders = mvc.perform(ingest(null, null, "{\"readings\":[ not json"))
                 .andExpect(status().isUnauthorized()).andReturn().getResponse().getContentAsString();
-        assertEquals(expected, malformed);
-        assertEquals(expected, noHeaders);
+        assertEquals(withoutRequestId(expected), withoutRequestId(malformed));
+        assertEquals(withoutRequestId(expected), withoutRequestId(noHeaders));
     }
 
     @Test
