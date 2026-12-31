@@ -37,6 +37,10 @@ create policy lvs_matings_spec_sel on lvs_matings
 create policy lvs_mating_birth_links_spec_sel on lvs_mating_birth_links
     for select using (auth_is_farm_specialist(farm_id, 'vet', 'livestock'));
 
+-- ...and the species profile assigned to the mother's herd.
+create policy herd_profile_assignments_spec_sel on herd_profile_assignments
+    for select using (auth_is_farm_specialist(farm_id, 'vet', 'livestock'));
+
 -- Mother-care traits, in days. Null means unknown: the matching state, badge or cue is not shown.
 alter table species_profile_versions
     add column dry_off_days_before_due int check (dry_off_days_before_due > 0),

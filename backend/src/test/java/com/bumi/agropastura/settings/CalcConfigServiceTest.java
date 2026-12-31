@@ -75,6 +75,38 @@ class CalcConfigServiceTest {
     }
 
     @Test
+    void publishConfig_validatesCareCueSettings() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        stubManager(jdbc, ORG_A, MANAGER);
+        CalcConfigService service = new CalcConfigService(jdbc, new ObjectMapper());
+
+        for (Map<String, Object> config : List.<Map<String, Object>>of(
+                Map.of("recent_spray_hours", "24"),
+                Map.of("horizon_days", 14),
+                Map.of("recent_spray_hours", 0),
+                Map.of("recent_spray_hours", 1.5),
+                Map.of("recent_spray_hours", 24, "horizon_days", "14"),
+                Map.of("recent_spray_hours", 24, "fasting_days_before", 1),
+                Map.of("recent_spray_hours", 24, "fasting_days_before", Map.of("livestock", "1")),
+                Map.of("recent_spray_hours", 24, "flock", Map.of("BROILER", Map.of("grower_from_day", "15"))))) {
+            IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                    () -> service.publishConfig(MANAGER, ORG_A, "care.cues",
+                            new PublishCalcConfigRequest(LocalDate.of(2027, 1, 1), config, null)), config.toString());
+            assertFalse(e.getMessage().startsWith("unknown"), e.getMessage());
+        }
+        verify(jdbc, never()).queryForObject(contains("insert into calc_config_versions"), any(RowMapper.class),
+                any(Object[].class));
+
+        // the shape 125 seeds, with its unknown values left empty
+        Map<String, Object> harvest = new java.util.HashMap<>();
+        harvest.put("fish", null);
+        assertDoesNotThrow(() -> service.publishConfig(MANAGER, ORG_A, "care.cues",
+                new PublishCalcConfigRequest(LocalDate.of(2027, 1, 1), Map.of("recent_spray_hours", 24,
+                        "horizon_days", 14, "fasting_days_before", Map.of("livestock", 1), "flock", Map.of(),
+                        "harvest_target_hours", harvest), null)));
+    }
+
+    @Test
     void publishConfig_sameEffectiveDateIncrementsRevisionAndSetsSupersedesId() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         stubManager(jdbc, ORG_A, MANAGER);

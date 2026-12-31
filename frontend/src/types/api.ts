@@ -1839,6 +1839,7 @@ export interface AnimalGroup {
   withdrawalUntil: string | null
   placedOn: string | null
   ageDays: number | null
+  placedAgeDays: number | null
 }
 
 export interface LivestockAnimal {
@@ -5602,4 +5603,7 @@ export interface CareCueList {
   generatedAt: string
   cues: CareCue[]
   recentSprayHours: number | null
+  /** Rule families the server could not compute; their missing cues mean nothing. */
+  failedFamilies: string[]
+  sprayVisible: boolean
 }

@@ -43,17 +43,18 @@ public class FeedingRules implements CueRule {
         String species;
         boolean slaughter;
         boolean untagged;
+        int heads;
         final TreeSet<String> tags = new TreeSet<>();
     }
 
     @Override
     public List<CareCueDto> cues(CueContext ctx) {
         Map<Key, Herd> herds = new LinkedHashMap<>();
-        jdbc.query("select t.planned_on, t.purpose, g.id as group_id, g.name, g.species, m.tag"
+        jdbc.query("select t.planned_on, t.purpose, g.id as group_id, g.name, g.species, m.tag, m.heads"
                         + " from lvs_trips t join ("
-                        + "  select trip_id, group_id, null::text as tag from lvs_trip_heads where farm_id = ?"
+                        + "  select trip_id, group_id, null::text as tag, heads from lvs_trip_heads where farm_id = ?"
                         + "  union all"
-                        + "  select a.trip_id, a.group_id, n.tag from lvs_trip_animals a"
+                        + "  select a.trip_id, a.group_id, n.tag, 1 from lvs_trip_animals a"
                         + "    join lvs_animals n on n.id = a.animal_id where a.farm_id = ?"
                         + " ) m on m.trip_id = t.id"
                         + " join animal_groups g on g.id = m.group_id"
@@ -65,6 +66,7 @@ public class FeedingRules implements CueRule {
                     herd.name = rs.getString("name");
                     herd.species = rs.getString("species");
                     herd.slaughter |= "slaughter".equals(rs.getString("purpose"));
+                    herd.heads += rs.getInt("heads");
                     String tag = rs.getString("tag");
                     if (tag == null) herd.untagged = true;
                     else herd.tags.add(tag);
@@ -78,6 +80,7 @@ public class FeedingRules implements CueRule {
             Map<String, Object> params = new LinkedHashMap<>();
             params.put("reason", herd.slaughter ? "slaughter" : "transport");
             params.put("plannedOn", key.plannedOn().toString());
+            params.put("heads", herd.heads);
             if (!herd.untagged) params.put("animalTags", List.copyOf(herd.tags));
             out.add(CareCueDto.of("HOLD_FEED", "herd", key.groupId(), herd.name,
                     ctx.dayStart(key.plannedOn().minusDays(days)), ctx.dayStart(key.plannedOn().plusDays(1)),

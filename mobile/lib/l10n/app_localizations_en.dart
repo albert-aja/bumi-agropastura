@@ -5726,6 +5726,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get careCueSprayUnavailable =>
+      'Spray information unavailable. Ask your supervisor.';
+
+  @override
+  String get careCueSprayHidden =>
+      'Spray information is not visible to you. Ask your supervisor.';
+
+  @override
+  String careCueHeads(String heads) {
+    return 'Heads travelling: $heads.';
+  }
+
+  @override
   String careCuePondWater(String reasons, String time) {
     return 'Check the pond water before feeding: $reasons. Reading taken $time.';
   }

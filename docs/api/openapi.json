@@ -5148,6 +5148,50 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/livestock/pregnancy-checks" : {
+      "post" : {
+        "tags" : [ "livestock-controller" ],
+        "operationId" : "checkPregnancy",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PregnancyCheckRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/IdDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/livestock/movements" : {
       "post" : {
         "tags" : [ "livestock-controller" ],
@@ -5702,50 +5746,6 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/BirthRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "201" : {
-            "description" : "Created",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/IdDto"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/farms/{farmId}/livestock/pregnancy-checks" : {
-      "post" : {
-        "tags" : [ "livestock-controller" ],
-        "operationId" : "checkPregnancy",
-        "parameters" : [ {
-          "name" : "farmId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        }, {
-          "name" : "Idempotency-Key",
-          "in" : "header",
-          "required" : false,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/PregnancyCheckRequest"
               }
             }
           },
@@ -15413,6 +15413,51 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/livestock/groups/{groupId}/placement" : {
+      "patch" : {
+        "tags" : [ "core-ops-controller" ],
+        "operationId" : "setPlacement",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "groupId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GroupPlacementRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GroupDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/inventory/items/{itemId}" : {
       "patch" : {
         "tags" : [ "inventory-controller" ],
@@ -15946,51 +15991,6 @@
         }
       }
     },
-    "/api/v1/farms/{farmId}/aquaculture/cohorts/{cohortId}/planned-harvest" : {
-      "patch" : {
-        "tags" : [ "aquaculture-controller" ],
-        "operationId" : "setPlannedHarvest",
-        "parameters" : [ {
-          "name" : "farmId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        }, {
-          "name" : "cohortId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/PlannedHarvestRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/AquaCohortDto"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/farms/{farmId}/aquaculture/cohorts/{cohortId}/profile-version" : {
       "patch" : {
         "tags" : [ "aquaculture-controller" ],
@@ -16017,6 +16017,51 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/MoveProfileRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AquaCohortDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/aquaculture/cohorts/{cohortId}/planned-harvest" : {
+      "patch" : {
+        "tags" : [ "aquaculture-controller" ],
+        "operationId" : "setPlannedHarvest",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "cohortId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlannedHarvestRequest"
               }
             }
           },
@@ -20923,51 +20968,6 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/CarcassAnalysisDto"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/farms/{farmId}/livestock/groups/{groupId}/placement" : {
-      "patch" : {
-        "tags" : [ "core-ops-controller" ],
-        "operationId" : "setPlacement",
-        "parameters" : [ {
-          "name" : "farmId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        }, {
-          "name" : "groupId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/GroupPlacementRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/GroupDto"
                 }
               }
             }
@@ -27357,6 +27357,31 @@
           }
         }
       },
+      "PregnancyCheckRequest" : {
+        "required" : [ "checkedOn", "matingId", "method", "result" ],
+        "type" : "object",
+        "properties" : {
+          "matingId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "checkedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "result" : {
+            "type" : "string"
+          },
+          "method" : {
+            "type" : "string"
+          },
+          "note" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
       "MovementRequest" : {
         "required" : [ "eventDate", "fromGroupId", "heads", "toGroupId" ],
         "type" : "object",
@@ -27400,84 +27425,6 @@
             "format" : "date"
           },
           "method" : {
-            "type" : "string"
-          }
-        }
-      },
-      "MotherStateDto" : {
-        "type" : "object",
-        "properties" : {
-          "pregnant" : {
-            "type" : "boolean"
-          },
-          "lactating" : {
-            "type" : "boolean"
-          },
-          "dry" : {
-            "type" : "boolean"
-          },
-          "matedUnchecked" : {
-            "type" : "boolean"
-          },
-          "dueOn" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "dryOffOn" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "weanOn" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "nextBreedingOn" : {
-            "type" : "string",
-            "format" : "date"
-          }
-        }
-      },
-      "NewbornDto" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "tag" : {
-            "type" : "string"
-          },
-          "bornOn" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "ageDays" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        }
-      },
-      "PregnancyCheckRequest" : {
-        "required" : [ "checkedOn", "matingId", "method", "result" ],
-        "type" : "object",
-        "properties" : {
-          "matingId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "checkedOn" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "result" : {
-            "type" : "string"
-          },
-          "method" : {
-            "type" : "string"
-          },
-          "note" : {
-            "maxLength" : 300,
-            "minLength" : 0,
             "type" : "string"
           }
         }
@@ -35450,22 +35397,9 @@
           }
         }
       },
-      "PlannedHarvestRequest" : {
-        "type" : "object",
-        "properties" : {
-          "plannedHarvestOn" : {
-            "type" : "string",
-            "format" : "date"
-          }
-        }
-      },
       "AquaCohortDto" : {
         "type" : "object",
         "properties" : {
-          "plannedHarvestOn" : {
-            "type" : "string",
-            "format" : "date"
-          },
           "id" : {
             "type" : "string",
             "format" : "uuid"
@@ -35546,6 +35480,10 @@
           },
           "stockingUnit" : {
             "type" : "string"
+          },
+          "plannedHarvestOn" : {
+            "type" : "string",
+            "format" : "date"
           }
         }
       },
@@ -36272,6 +36210,66 @@
           }
         }
       },
+      "GroupPlacementRequest" : {
+        "type" : "object",
+        "properties" : {
+          "placedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "placedAgeDays" : {
+            "maximum" : 1000,
+            "minimum" : 0,
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "GroupDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "species" : {
+            "type" : "string"
+          },
+          "penId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "headCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "quarantined" : {
+            "type" : "boolean"
+          },
+          "withdrawalUntil" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "placedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "ageDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "placedAgeDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "ItemUpdateRequest" : {
         "type" : "object",
         "properties" : {
@@ -36590,6 +36588,15 @@
             "maxLength" : 500,
             "minLength" : 0,
             "type" : "string"
+          }
+        }
+      },
+      "PlannedHarvestRequest" : {
+        "type" : "object",
+        "properties" : {
+          "plannedHarvestOn" : {
+            "type" : "string",
+            "format" : "date"
           }
         }
       },
@@ -38717,6 +38724,59 @@
             "items" : {
               "$ref" : "#/components/schemas/NewbornDto"
             }
+          }
+        }
+      },
+      "MotherStateDto" : {
+        "type" : "object",
+        "properties" : {
+          "pregnant" : {
+            "type" : "boolean"
+          },
+          "lactating" : {
+            "type" : "boolean"
+          },
+          "dry" : {
+            "type" : "boolean"
+          },
+          "matedUnchecked" : {
+            "type" : "boolean"
+          },
+          "dueOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "dryOffOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "weanOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "nextBreedingOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "NewbornDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "tag" : {
+            "type" : "string"
+          },
+          "bornOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "ageDays" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -45465,6 +45525,15 @@
           "recentSprayHours" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "failedFamilies" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "sprayVisible" : {
+            "type" : "boolean"
           }
         }
       },
@@ -46191,62 +46260,6 @@
             "items" : {
               "type" : "string"
             }
-          }
-        }
-      },
-      "GroupPlacementRequest" : {
-        "type" : "object",
-        "properties" : {
-          "placedOn" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "placedAgeDays" : {
-            "maximum" : 1000,
-            "minimum" : 0,
-            "type" : "integer",
-            "format" : "int32"
-          }
-        }
-      },
-      "GroupDto" : {
-        "type" : "object",
-        "properties" : {
-          "placedOn" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "ageDays" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "code" : {
-            "type" : "string"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "species" : {
-            "type" : "string"
-          },
-          "penId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "headCount" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "quarantined" : {
-            "type" : "boolean"
-          },
-          "withdrawalUntil" : {
-            "type" : "string",
-            "format" : "date-time"
           }
         }
       },

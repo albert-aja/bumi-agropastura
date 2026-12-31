@@ -351,6 +351,7 @@ class HomeScreen extends ConsumerWidget {
               CareTodaySection(
                 cues: activeCues(work.careCues, DateTime.now()),
                 asOf: work.careCuesAt,
+                spray: work.sprayInfo,
               ),
               if (waterZones.isNotEmpty)
                 WaterAdviceSection(zones: waterZones, advice: work.waterAdvice),

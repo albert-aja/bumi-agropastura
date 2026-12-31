@@ -25,11 +25,13 @@ const cue = (code: string, subjectLabel: string, from = -1, until = 1): CareCue 
   placeholder: true,
 })
 
-async function render(cues: CareCue[]) {
-  api.careCues.mockResolvedValue({ generatedAt: new Date().toISOString(), cues, recentSprayHours: 24 })
+async function render(cues: CareCue[], list: object = {}, shown: Farm[] = farms) {
+  api.careCues.mockResolvedValue({
+    generatedAt: new Date().toISOString(), cues, recentSprayHours: 24, failedFamilies: [], sprayVisible: true, ...list,
+  })
   const host = document.body.appendChild(document.createElement('div'))
   const root = createRoot(host)
-  await act(async () => root.render(<CareCueList farms={farms} locale="en" />))
+  await act(async () => root.render(<CareCueList farms={shown} locale="en" />))
   const html = host.innerHTML
   const text = host.textContent ?? ''
   await act(async () => root.unmount())
@@ -58,5 +60,34 @@ describe('CareCueList', () => {
     expect(text).toContain('H1')
     expect(text).toContain('Not yet confirmed by an expert')
     expect(text).not.toContain('Later')
+  })
+
+  it('gives re-entry times in the farm timezone, with the zone named', async () => {
+    const spray = { ...cue('REENTRY_CAUTION', 'Z1'), params: { product: 'Copper', reentryAllowedAt: '2027-01-10T08:00:00Z' } }
+
+    const { text } = await render([spray], {}, [{ ...farm, timezone: 'Asia/Jayapura' }])
+
+    expect(text).toMatch(/17:00 (GMT\+9|WIT)/)
+  })
+
+  it('puts re-entry rows first, in the critical tone with a warning icon', async () => {
+    const { html, text } = await render([cue('GRADE_SIZES', 'Pond'), cue('RECENT_SPRAY_NO_REENTRY', 'Z1')])
+
+    expect(text.indexOf('Z1')).toBeLessThan(text.indexOf('Pond'))
+    const critical = new DOMParser().parseFromString(html, 'text/html').querySelectorAll('li .error')
+    expect(critical).toHaveLength(1)
+    expect(critical[0].querySelector('svg')).not.toBeNull()
+  })
+
+  it('says when spray information is unavailable, even with no reminder', async () => {
+    const { text } = await render([], { failedFamilies: ['spray'] })
+
+    expect(text).toContain('Spray information unavailable. Ask your supervisor.')
+  })
+
+  it('says how many heads travel', async () => {
+    const hold = { ...cue('HOLD_FEED', 'H1'), params: { reason: 'transport', plannedOn: '2027-01-10', heads: 5 } }
+
+    expect((await render([hold])).text).toContain('Heads travelling: 5.')
   })
 })

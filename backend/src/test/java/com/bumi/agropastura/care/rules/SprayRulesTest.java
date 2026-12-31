@@ -121,4 +121,20 @@ class SprayRulesTest {
 
         assertEquals(List.of(), cues(null));
     }
+
+    @Test
+    void agronomist_readsSpraysAsTheApiRole() {
+        UUID agronomist = UUID.randomUUID();
+        jdbc.update("insert into auth.users (id) values (?)", agronomist);
+        jdbc.update("insert into organization_memberships (organization_id, user_id, role)"
+                + " select organization_id, ?, 'field_operator' from farms where id = ?", agronomist, farm);
+        jdbc.update("insert into farm_memberships (farm_id, user_id, role, scopes)"
+                + " values (?, ?, 'agronomist', array['crop'])", farm, agronomist);
+        spray(AT_EIGHT, 24);
+
+        jdbc.execute("set local role bumi_api");
+        jdbc.execute("set local \"request.jwt.claim.sub\" = '" + agronomist + "'");
+
+        assertEquals(1, cues(24).size());
+    }
 }

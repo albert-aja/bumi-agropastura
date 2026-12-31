@@ -10,6 +10,9 @@ public final class CareCueDtos {
 
     /**
      * @param recentSprayHours how long a spray with no recorded re-entry time counts as recent; null when not set
+     * @param failedFamilies   rule families that could not be computed; their missing cues mean nothing
+     * @param sprayVisible     false when this caller is not sent spray cues at all (no crop scope)
      */
-    public record CareCueListDto(OffsetDateTime generatedAt, List<CareCueDto> cues, Integer recentSprayHours) {}
+    public record CareCueListDto(OffsetDateTime generatedAt, List<CareCueDto> cues, Integer recentSprayHours,
+                                 List<String> failedFamilies, boolean sprayVisible) {}
 }

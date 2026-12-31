@@ -123,6 +123,15 @@ class LivestockApiTest {
     }
 
     @Test
+    void storedPlacementAge_isReadBack() throws Exception {
+        String flock = group("poultry", 50);
+        placement(SUPERVISOR, flock, TODAY).andExpect(status().isOk());
+
+        read(FARM_API + "/animal-groups")
+                .andExpect(jsonPath("$[?(@.id == '" + flock + "')].placedAgeDays").value(3));
+    }
+
+    @Test
     void futurePlacement_is400() throws Exception {
         placement(SUPERVISOR, group("poultry", 50), TODAY.plusDays(2)).andExpect(status().isBadRequest());
     }

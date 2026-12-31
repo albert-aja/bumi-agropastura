@@ -79,6 +79,7 @@ public class CalcConfigService {
             throw new IllegalArgumentException("config must not be empty");
         }
         if ("fauna.ration".equals(moduleKey)) requireRationStageConfig(req.config());
+        if ("care.cues".equals(moduleKey)) requireCareCueConfig(req.config());
         Integer maxVersion = jdbc.queryForObject(
                 "select coalesce(max(version), 0) from calc_config_versions"
                         + " where module = ? and organization_id = ?",
@@ -119,6 +120,40 @@ public class CalcConfigService {
                         toOffsetDateTime(rs.getObject("created_at"))),
                 moduleKey, nextVersion, nextRevision, supersedesId, "fauna.ration".equals(moduleKey) ? 3 : 1,
                 req.effectiveFrom(), json, notes, orgId);
+    }
+
+    /**
+     * A value of the wrong type reads as unset, which would silently hide cues, so it is refused here.
+     * {@code recent_spray_hours} is required: without it a spray with no re-entry time warns nobody.
+     */
+    private static void requireCareCueConfig(Map<String, Object> config) {
+        if (config.get("recent_spray_hours") == null) {
+            throw new IllegalArgumentException("recent_spray_hours is required");
+        }
+        for (String key : List.of("recent_spray_hours", "horizon_days", "arrival_watch_days",
+                "post_weaning_watch_days", "harvest_lookback_hours", "late_pregnancy_days", "heat_check_soon_days")) {
+            requireWholeNumber(key, config.get(key));
+        }
+        for (String key : List.of("fasting_days_before", "grading_every_days", "harvest_target_hours")) {
+            requireObject(key, config.get(key)).forEach((k, v) -> requireWholeNumber(key + "." + k, v));
+        }
+        requireObject("flock", config.get("flock")).forEach((species, stages) ->
+                requireObject("flock." + species, stages)
+                        .forEach((k, v) -> requireWholeNumber("flock." + species + "." + k, v)));
+    }
+
+    /** Empty, or a whole number above zero. */
+    private static void requireWholeNumber(String key, Object value) {
+        if (value != null && !(value instanceof Number n && n.doubleValue() >= 1
+                && n.doubleValue() == Math.floor(n.doubleValue()))) {
+            throw new IllegalArgumentException(key + " must be empty or a whole number above 0");
+        }
+    }
+
+    private static Map<?, ?> requireObject(String key, Object value) {
+        if (value == null) return Map.of();
+        if (value instanceof Map<?, ?> map) return map;
+        throw new IllegalArgumentException(key + " must be an object");
     }
 
     private static void requireRationStageConfig(Map<String, Object> config) {

@@ -16,6 +16,11 @@ public interface CueRule {
         return List.of(module());
     }
 
+    /** Name sent to the client when this rule fails, so it knows which silence not to trust. */
+    default String family() {
+        return module();
+    }
+
     /** Farm scope token, for example {@code livestock} or {@code crop}. */
     String scope();
 

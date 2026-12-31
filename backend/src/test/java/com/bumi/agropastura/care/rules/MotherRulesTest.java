@@ -154,4 +154,20 @@ class MotherRulesTest {
         dam("G-1");
         assertTrue(cues().isEmpty());
     }
+
+    @Test
+    void vet_readsTheHerdsAssignedProfileAsTheApiRole() {
+        UUID vet = UUID.randomUUID();
+        jdbc.update("insert into auth.users (id) values (?)", vet);
+        jdbc.update("insert into organization_memberships (organization_id, user_id, role)"
+                + " select organization_id, ?, 'field_operator' from farms where id = ?", vet, farm);
+        jdbc.update("insert into farm_memberships (farm_id, user_id, role, scopes)"
+                + " values (?, ?, 'vet', array['livestock'])", farm, vet);
+
+        jdbc.execute("set local role bumi_api");
+        jdbc.execute("set local \"request.jwt.claim.sub\" = '" + vet + "'");
+
+        assertEquals(1, jdbc.queryForObject(
+                "select count(*) from herd_profile_assignments where farm_id = ?", Integer.class, farm));
+    }
 }

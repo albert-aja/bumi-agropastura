@@ -7,7 +7,11 @@ import 'package:bumi_mobile/features/care/care_cue.dart';
 import 'package:bumi_mobile/features/care/care_cue_banner.dart';
 import 'package:bumi_mobile/features/passport/asset_passport_screen.dart';
 import 'package:bumi_mobile/features/work/field_work_controller.dart';
+import 'package:bumi_mobile/features/work/work_models.dart';
+import 'package:bumi_mobile/features/work/work_order_screen.dart';
+import 'package:bumi_mobile/features/farm_context/farm_context_provider.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -68,6 +72,14 @@ void main() {
       expect(activeCues([cue], cue.showFrom.subtract(const Duration(seconds: 1))), isEmpty);
     });
 
+    test('a re-entry cue shows even when the phone clock is behind its start', () {
+      for (final code in [reentryCaution, recentSprayNoReentry]) {
+        final spray = _cue(code);
+        expect(activeCues([spray], spray.showFrom.subtract(const Duration(hours: 3))), [spray]);
+        expect(activeCues([spray], spray.showUntil), isEmpty);
+      }
+    });
+
     test('filters by subject', () {
       final other = _cue('a', subjectId: 's2');
       expect(activeCues([cue, other], cue.showFrom, subjectId: 's2'), [other]);
@@ -110,6 +122,34 @@ void main() {
       expect((await readCareCues(db, 'f')).cues, hasLength(1));
     });
 
+    Future<void> pull(Map<String, Object?> answer) => pullCareCues(
+      api: _client(_Server({'generatedAt': '2027-01-09T08:00:00Z', 'cues': <Object>[], ...answer})),
+      db: db,
+      farmId: 'f',
+    );
+
+    test('a failed spray rule keeps the old spray cues and says they are unavailable', () async {
+      await pull({'cues': [_json(reentryCaution, subjectId: 'z1'), _json('a')]});
+
+      await pull({'failedFamilies': ['spray'], 'cues': [_json('b')]});
+
+      var cached = await readCareCues(db, 'f');
+      expect(cached.cues.map((c) => c.code), unorderedEquals([reentryCaution, 'b']));
+      expect(cached.spray, SprayInfo.unavailable);
+
+      await pull({'failedFamilies': <Object>[], 'sprayVisible': true});
+
+      cached = await readCareCues(db, 'f');
+      expect(cached.cues, isEmpty);
+      expect(cached.spray, SprayInfo.shown);
+    });
+
+    test('spray information the server withholds is marked as not visible', () async {
+      await pull({'sprayVisible': false});
+
+      expect((await readCareCues(db, 'f')).spray, SprayInfo.hidden);
+    });
+
     test('any other error fails the step', () async {
       expect(
         () => pullCareCues(api: _client(_Server({}, status: 500)), db: db, farmId: 'f'),
@@ -146,7 +186,115 @@ void main() {
     });
   });
 
+  group('zone banner', () {
+    const unavailable = 'Spray information unavailable. Ask your supervisor.';
+    const hidden = 'Spray information is not visible to you. Ask your supervisor.';
+
+    Future<void> pump(WidgetTester tester, {DateTime? asOf, SprayInfo spray = SprayInfo.shown}) async {
+      await tester.pumpWidget(wrapUi(CareCueBanner(cues: const [], asOf: asOf, zone: true, spray: spray)));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('with no list yet asks the supervisor', (tester) async {
+      await pump(tester);
+
+      expect(find.text(unavailable), findsOneWidget);
+    });
+
+    testWidgets('after a failed spray rule shows no "As of" time', (tester) async {
+      await pump(tester, asOf: DateTime.now(), spray: SprayInfo.unavailable);
+
+      expect(find.text(unavailable), findsOneWidget);
+      expect(find.textContaining('As of'), findsNothing);
+    });
+
+    testWidgets('without the crop scope says it is not visible and shows no "As of" time', (tester) async {
+      await pump(tester, asOf: DateTime.now(), spray: SprayInfo.hidden);
+
+      expect(find.text(hidden), findsOneWidget);
+      expect(find.textContaining('As of'), findsNothing);
+    });
+
+    testWidgets('with the phone clock behind the list calls it stale', (tester) async {
+      await pump(tester, asOf: DateTime.now().add(const Duration(hours: 2)));
+
+      expect(find.textContaining('Spray information last updated'), findsOneWidget);
+    });
+
+    testWidgets('a few seconds of clock difference are not stale', (tester) async {
+      await pump(tester, asOf: DateTime.now().add(const Duration(seconds: 20)));
+
+      expect(find.textContaining('As of'), findsOneWidget);
+    });
+
+    testWidgets('the work order of a person without the crop scope says so', (tester) async {
+      await tester.pumpWidget(wrapRoutes(
+        [GoRoute(path: '/home', builder: (_, _) => const WorkOrderScreen(orderId: 'wo1'))],
+        state: session(),
+        work: FieldWorkState(
+          orders: const [WorkOrder(id: 'wo1', title: 'Weed', status: 'open', zoneId: 'z1')],
+          careCuesAt: DateTime.now(),
+          sprayInfo: SprayInfo.hidden,
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.text(hidden), findsOneWidget);
+      expect(find.textContaining('As of'), findsNothing);
+    });
+
+    testWidgets('the zone passport with no list yet asks the supervisor', (tester) async {
+      await tester.pumpWidget(wrapRoutes(
+        [GoRoute(path: '/home', builder: (_, _) => const AssetPassportScreen(assetType: 'zone', assetId: 'z1'))],
+        state: session(),
+        work: const FieldWorkState(zones: [{'id': 'z1', 'code': 'Z1', 'name': 'Corn field 1'}]),
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.text(unavailable), findsOneWidget);
+    });
+  });
+
   group('CareTodaySection', () {
+    testWidgets('shows re-entry cues first and never hides them behind "Show all"', (tester) async {
+      tester.view.physicalSize = const Size(360, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final cues = [
+        for (var i = 0; i < 7; i++) _cue('test.long', subjectId: 's$i'),
+        for (var i = 0; i < 6; i++) _cue(reentryCaution, subjectId: 'z$i'),
+      ];
+
+      await tester.pumpWidget(wrapUi(SingleChildScrollView(child: CareTodaySection(cues: cues))));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Do not enter until'), findsNWidgets(6));
+      expect(find.byType(ListTile), findsNWidgets(6));
+      expect(find.text('Show all'), findsOneWidget);
+    });
+
+    testWidgets('puts a re-entry cue above older reminders', (tester) async {
+      await tester.pumpWidget(wrapUi(SingleChildScrollView(
+        child: CareTodaySection(cues: [_cue('test.long'), _cue(recentSprayNoReentry, subjectId: 'z1')]),
+      )));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getTopLeft(find.textContaining('Recently sprayed')).dy,
+        lessThan(tester.getTopLeft(find.textContaining('A long care reminder')).dy),
+      );
+    });
+
+    testWidgets('says when spray information is unavailable, even with no reminder', (tester) async {
+      await tester.pumpWidget(wrapUi(
+        CareTodaySection(cues: const [], asOf: DateTime.now(), spray: SprayInfo.unavailable),
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Spray information unavailable. Ask your supervisor.'), findsOneWidget);
+      expect(find.textContaining('As of'), findsNothing);
+    });
+
     testWidgets('shows five cues until "Show all"', (tester) async {
       tester.view.physicalSize = const Size(360, 640);
       tester.view.devicePixelRatio = 1;
@@ -199,6 +347,37 @@ void main() {
     expect(find.textContaining('A long care reminder'), findsOneWidget);
   });
 
+  group('offline passport', () {
+    Future<void> pump(WidgetTester tester, FieldWorkState work) async {
+      tester.view.physicalSize = const Size(400, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(wrapRoutes(
+        [GoRoute(path: '/home', builder: (_, _) => const AssetPassportScreen(assetType: 'herd', assetId: 's1'))],
+        state: session(),
+        work: work,
+      ));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('never calls unknown holds clear', (tester) async {
+      await pump(tester, const FieldWorkState(groups: [{'id': 's1', 'name': 'Heifers'}]));
+
+      expect(find.text('Heifers'), findsWidgets);
+      expect(find.text('Clear'), findsNothing);
+      expect(find.text('No active holds or compliance conflicts.'), findsNothing);
+    });
+
+    testWidgets('is not built from an ended reminder or one of an unknown code', (tester) async {
+      final ended = CareCue.fromJson(_json('test.long'));
+      final unknown = CareCue.fromJson({..._json('from.a.newer.server'), 'showUntil': '2100-01-01T00:00:00Z'});
+
+      await pump(tester, FieldWorkState(careCues: [ended, unknown]));
+
+      expect(find.textContaining('Pen 1 heifers'), findsNothing);
+    });
+  });
+
   group('localSprayCues', () {
     final applied = DateTime.utc(2027, 1, 10, 8);
 
@@ -237,9 +416,47 @@ void main() {
 
     test('a spray is not shown twice around its sync', () {
       final local = localSprayCues([spray()]);
+      final sent = localSprayCues([spray(status: 'synced')]);
 
-      expect(localSprayCues([spray(status: 'synced')]), isEmpty);
-      expect(withLocalSprayCues(local, local), hasLength(1));
+      expect(sent.single.showUntil, local.single.showUntil);
+      expect(withLocalSprayCues(local, sent), hasLength(1));
+      expect(localSprayCues([spray(), spray(status: 'synced')]), hasLength(1));
+    });
+
+    test('a sent spray still warns when the sync stopped before the reminders', () async {
+      final db = await LocalDatabase.open(factory: databaseFactoryFfi, pathOverride: inMemoryDatabasePath);
+      addTearDown(db.close);
+      final farmId = session().activeFarm!.id;
+      // sent weeks ago with a long interval: outside the two days of "sent" work, still running
+      final appliedAt = DateTime.now().toUtc().subtract(const Duration(days: 10));
+      await db.enqueue(SyncRecord(
+        localId: 'sent',
+        userId: 'someone-else-on-this-phone',
+        tenantId: 'o',
+        farmId: farmId,
+        recordType: 'crop_treatment',
+        payload: {
+          'group': 'z1',
+          'body': {'appliedAt': appliedAt.toIso8601String(), 'productName': 'Copper', 'reiHours': 24 * 20},
+        },
+        createdAt: appliedAt,
+        updatedAt: appliedAt,
+        lastSyncedAt: appliedAt,
+        syncStatus: 'synced',
+        idempotencyKey: 'sent',
+      ));
+      final container = ProviderContainer(overrides: [
+        localDatabaseProvider.overrideWith((ref) async => db),
+        sessionControllerProvider.overrideWith((ref) => FakeSession(ref, session())),
+        fieldWorkProvider.overrideWith((ref) => FakeWork(ref)),
+      ]);
+      addTearDown(container.dispose);
+      final work = container.read(fieldWorkProvider.notifier);
+
+      await work.load();
+
+      final cue = activeCues(work.state.careCues, DateTime.now(), subjectId: 'z1').single;
+      expect(cue.code, 'REENTRY_CAUTION');
     });
   });
 
@@ -261,6 +478,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Spray information last updated'), findsOneWidget);
+  });
+
+  testWidgets('a hold-feed cue says how many heads travel', (tester) async {
+    final cue = CareCue.fromJson({
+      ..._json(holdFeed),
+      'params': {'reason': 'transport', 'plannedOn': '2027-01-10', 'heads': 5},
+    });
+
+    await tester.pumpWidget(wrapUi(CareCueBanner(cues: [cue])));
+
+    expect(find.textContaining('Heads travelling: 5.'), findsOneWidget);
   });
 
   testWidgets('a critical stage names the crop, now and when expected', (tester) async {

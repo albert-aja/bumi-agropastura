@@ -45,6 +45,11 @@ public class SprayRules implements CueRule {
         return "crop";
     }
 
+    @Override
+    public String family() {
+        return "spray";
+    }
+
     private record Spray(UUID zoneId, String zoneName, String product, OffsetDateTime appliedAt,
                          OffsetDateTime until) {}
 

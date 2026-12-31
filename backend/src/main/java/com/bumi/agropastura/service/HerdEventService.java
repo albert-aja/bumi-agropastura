@@ -126,7 +126,8 @@ public class HerdEventService {
                     return new GroupDto(rs.getObject("id", UUID.class), rs.getString("code"), rs.getString("name"),
                             rs.getString("species"), rs.getObject("pen_id", UUID.class), rs.getLong("head_count"),
                             rs.getBoolean("quarantined"),
-                            until == null ? null : until.toInstant().atOffset(ZoneOffset.UTC), placedOn, ageDays);
+                            until == null ? null : until.toInstant().atOffset(ZoneOffset.UTC), placedOn, ageDays,
+                            placedOn == null ? null : rs.getInt("placed_age_days"));
                 }, farmId);
     }
 

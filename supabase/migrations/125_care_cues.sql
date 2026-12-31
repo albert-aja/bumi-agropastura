@@ -20,4 +20,8 @@ values
      null)
 on conflict do nothing;
 
+-- The re-entry cues are read from crop treatments, whose 029 select policy names no specialist role.
+create policy crop_treatments_spec_sel on crop_treatments
+    for select using (auth_is_farm_specialist(farm_id, 'agronomist', 'crop'));
+
 call public.apply_api_policies();

@@ -5748,6 +5748,19 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get careCueSprayUnavailable =>
+      'Informasi penyemprotan tidak tersedia. Tanyakan pengawas Anda.';
+
+  @override
+  String get careCueSprayHidden =>
+      'Informasi penyemprotan tidak ditampilkan untuk Anda. Tanyakan pengawas Anda.';
+
+  @override
+  String careCueHeads(String heads) {
+    return 'Jumlah ekor diangkut: $heads.';
+  }
+
+  @override
   String careCuePondWater(String reasons, String time) {
     return 'Periksa air kolam sebelum memberi pakan: $reasons. Pembacaan diambil $time.';
   }

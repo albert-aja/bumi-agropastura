@@ -1,3 +1,4 @@
+import { AlertTriangle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api } from '../../api/client'
 import { t, type Locale, type TranslationKey } from '../../i18n'
@@ -52,11 +53,16 @@ const REASON_KEYS: Record<string, TranslationKey> = {
 const TIME_PARAMS = ['reentryAllowedAt', 'readingAt']
 const DATE_PARAMS = ['plannedOn', 'arrivedOn', 'weanedOn', 'expectedOn', 'date']
 
-/** The cue's params as text: times in the reader's format, reason codes as words. */
-function textParams(cue: CareCue, locale: Locale): Record<string, string | number> {
+/** The re-entry codes: they are about people's safety, so they lead the list in the critical tone. */
+const SPRAY_CODES = ['REENTRY_CAUTION', 'RECENT_SPRAY_NO_REENTRY']
+
+/** The cue's params as text: times in the farm's timezone with its name, reason codes as words. */
+function textParams(cue: CareCue, locale: Locale, timeZone?: string): Record<string, string | number> {
   return Object.fromEntries(Object.entries(cue.params).map(([name, value]) => {
     if (TIME_PARAMS.includes(name)) {
-      return [name, new Date(String(value)).toLocaleString(locale === 'id' ? 'id-ID' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })]
+      return [name, new Date(String(value)).toLocaleString(locale === 'id' ? 'id-ID' : 'en-GB', {
+        day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short', timeZone,
+      })]
     }
     if (DATE_PARAMS.includes(name) && value) {
       return [name, new Date(`${String(value)}T00:00:00`).toLocaleDateString(locale === 'id' ? 'id-ID' : 'en-GB', { dateStyle: 'medium' })]
@@ -72,8 +78,8 @@ function textParams(cue: CareCue, locale: Locale): Record<string, string | numbe
 interface Row { farm: Farm; cue: CareCue }
 
 /** The cue as a sentence in the reader's language. */
-export function careCueText(cue: CareCue, locale: Locale): string {
-  return t(locale, textKey(cue), textParams(cue, locale))
+export function careCueText(cue: CareCue, locale: Locale, timeZone?: string): string {
+  return t(locale, textKey(cue), textParams(cue, locale, timeZone))
 }
 
 export function activeNow(cue: CareCue, now: number): boolean {
@@ -83,6 +89,7 @@ export function activeNow(cue: CareCue, now: number): boolean {
 export default function CareCueList({ farms, locale }: { farms: Farm[]; locale: Locale }) {
   const [rows, setRows] = useState<Row[]>([])
   const [errors, setErrors] = useState<string[]>([])
+  const [noSpray, setNoSpray] = useState<Farm[]>([])
 
   useEffect(() => {
     let current = true
@@ -91,17 +98,24 @@ export default function CareCueList({ farms, locale }: { farms: Farm[]; locale: 
       const now = Date.now()
       setRows(loaded.flatMap(({ farm, list }) => list.cues
         .filter((cue) => activeNow(cue, now) && cue.code in CARE_CUE_TEXT_KEYS)
-        .map((cue) => ({ farm, cue }))))
+        .map((cue) => ({ farm, cue })))
+        .sort((a, b) => Number(SPRAY_CODES.includes(b.cue.code)) - Number(SPRAY_CODES.includes(a.cue.code))))
+      setNoSpray(loaded.filter(({ list }) => list.failedFamilies.includes('spray')).map(({ farm }) => farm))
       setErrors(failed.map(({ farm, error }) => `${t(locale, 'ui.farmFailed', { farm: farm.name })} ${loadErrorText(error, locale)}`))
     })
     return () => { current = false }
   }, [farms, locale])
 
-  if (rows.length === 0 && errors.length === 0) return null
+  if (rows.length === 0 && errors.length === 0 && noSpray.length === 0) return null
 
   return (
     <section className="page">
       {errors.map((error) => <Notice key={error} tone="error">{error}</Notice>)}
+      {noSpray.map((farm) => (
+        <Notice key={farm.id} tone="error">
+          {farms.length > 1 && <strong>{farm.name}: </strong>}{t(locale, 'careCue.sprayUnavailable')}
+        </Notice>
+      ))}
       {rows.length > 0 && (
         <Card>
           <SectionHeader title={t(locale, 'careCue.title')} />
@@ -110,7 +124,10 @@ export default function CareCueList({ farms, locale }: { farms: Farm[]; locale: 
               <li key={`${farm.id}:${cue.id}`}>
                 <strong>{cue.subjectLabel}</strong>
                 {farms.length > 1 && <span className="muted"> · {farm.name}</span>}
-                <div>{careCueText(cue, locale)}</div>
+                {SPRAY_CODES.includes(cue.code)
+                  ? <div className="error"><AlertTriangle size={16} aria-hidden="true" /> {careCueText(cue, locale, farm.timezone)}</div>
+                  : <div>{careCueText(cue, locale, farm.timezone)}</div>}
+                {typeof cue.params.heads === 'number' && <div>{t(locale, 'careCue.heads', textParams(cue, locale))}</div>}
                 {Array.isArray(cue.params.animalTags) && <div>{t(locale, 'careCue.onlyAnimals', textParams(cue, locale))}</div>}
                 {cue.placeholder && <div className="muted">{t(locale, 'careCue.placeholder')}</div>}
               </li>

@@ -4879,6 +4879,8 @@ export const en = {
   'careCue.holdFeed.slaughter': 'Hold feed, keep water available. Slaughter planned {plannedOn}.',
   'careCue.holdFeed.harvest': 'Hold feed before harvest. Harvest planned {plannedOn}.',
   'careCue.onlyAnimals': 'Only these animals: {animalTags}.',
+  'careCue.heads': 'Heads travelling: {heads}.',
+  'careCue.sprayUnavailable': 'Spray information unavailable. Ask your supervisor.',
   'careCue.gradeSizes': 'Day {ageDays} since stocking: check fish sizes and grade them.',
   'careCue.brooding': 'Brooding period: check chick warmth, drinking water and behaviour.',
   'careCue.feedStage': 'Day {ageDays}: check whether this flock is due to change to grower feed.',

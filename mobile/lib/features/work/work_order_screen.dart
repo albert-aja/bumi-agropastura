@@ -113,6 +113,7 @@ class _WorkOrderScreenState extends ConsumerState<WorkOrderScreen> {
               cues: activeCues(work.careCues, DateTime.now(), subjectId: order.zoneId),
               asOf: work.careCuesAt,
               zone: true,
+              spray: work.sprayInfo,
             ),
             const SizedBox(height: AppSpace.gap),
           ],

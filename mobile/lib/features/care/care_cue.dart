@@ -48,16 +48,25 @@ class CareCue {
   final bool placeholder;
 }
 
-/// The cues whose window covers [now]: `showFrom` included, `showUntil` excluded. A pond's [subjectId] also
-/// matches the cues of its cohorts, and a herd's those of its animals.
+/// Whether this person's spray cues can be trusted: [unavailable] when the server could not compute them,
+/// [hidden] when it does not send them to this person.
+enum SprayInfo { shown, unavailable, hidden }
+
+/// The cues whose window covers [now]: `showFrom` included, `showUntil` excluded. A re-entry cue ignores
+/// `showFrom`, so a phone clock that is behind never hides a spray. A pond's [subjectId] also matches the cues of
+/// its cohorts, and a herd's those of its animals.
 List<CareCue> activeCues(List<CareCue> all, DateTime now, {String? subjectId}) => [
   for (final c in all)
-    if (!now.isBefore(c.showFrom) && now.isBefore(c.showUntil) && (subjectId == null || c.subjectId == subjectId || c.params['waterUnitId'] == subjectId || c.params['groupId'] == subjectId)) c,
+    if ((sprayCodes.contains(c.code) || !now.isBefore(c.showFrom)) &&
+        now.isBefore(c.showUntil) &&
+        (subjectId == null || c.subjectId == subjectId || c.params['waterUnitId'] == subjectId || c.params['groupId'] == subjectId)) c,
 ];
 
 const reentryCaution = 'REENTRY_CAUTION';
 const pondWaterCheck = 'POND_WATER_CHECK';
 const recentSprayNoReentry = 'RECENT_SPRAY_NO_REENTRY';
+/// Re-entry cues about sprayed zones.
+const sprayCodes = {reentryCaution, recentSprayNoReentry};
 const holdFeed = 'HOLD_FEED';
 const gradeSizes = 'GRADE_SIZES';
 const checkFeedTray = 'CHECK_FEED_TRAY';
@@ -137,8 +146,8 @@ const treeMatureCare = 'TREE_MATURE_CARE';
 /// Tree cues last for years: they show on the block passport and in palm forms, not on Home.
 const treeCareCodes = {treeImmatureCare, treeMatureCare};
 
-/// Spray cues from treatments still waiting to be sent, built like the server builds them. A refused
-/// (conflict) record gives none. [recentSprayHours] null means an untimed spray gives no cue.
+/// Spray cues from treatments recorded on this phone, built like the server builds them. A sent record counts
+/// too: the downloaded list may not hold it yet. A refused (conflict) record gives none. [recentSprayHours] null means an untimed spray gives no cue.
 List<CareCue> localSprayCues(
   List<SyncRecord> records, {
   int? recentSprayHours,
@@ -146,7 +155,7 @@ List<CareCue> localSprayCues(
 }) {
   var cues = <CareCue>[];
   for (final r in records) {
-    if (r.recordType != 'crop_treatment' || r.syncStatus == 'synced' || r.syncStatus == 'conflict') continue;
+    if (r.recordType != 'crop_treatment' || r.syncStatus == 'conflict') continue;
     final zoneId = r.payload['group'];
     final body = r.payload['body'];
     if (zoneId is! String || body is! Map) continue;
@@ -218,16 +227,32 @@ Future<void> pullCareCues({required ApiClient api, required LocalDatabase db, re
     if (e.response?.statusCode == 404) return;
     rethrow;
   }
+  final visible = answer['sprayVisible'] != false;
+  final failed = (answer['failedFamilies'] as List? ?? const []).contains('spray');
+  // the server could not compute the spray cues, so their absence means nothing: keep the ones already here
+  final kept = [
+    if (failed && visible)
+      for (final c in await db.readDocs(farmId, _cueKind))
+        if (sprayCodes.contains(c['code'])) c,
+  ];
   await db.cacheDocs(farmId, _cueKind, [
     for (final c in answer['cues']! as List) Map<String, Object?>.from(c as Map),
+    ...kept,
   ]);
   await db.cacheDocs(farmId, _metaKind, [
-    {'id': 'meta', 'generatedAt': answer['generatedAt'], 'recentSprayHours': answer['recentSprayHours']},
+    {
+      'id': 'meta',
+      'generatedAt': answer['generatedAt'],
+      'recentSprayHours': answer['recentSprayHours'],
+      'sprayUnavailable': failed,
+      'sprayVisible': visible,
+    },
   ]);
 }
 
-/// The cached cues, when the server computed them, and how long an untimed spray counts as recent.
-Future<({List<CareCue> cues, DateTime? asOf, int? recentSprayHours})> readCareCues(
+/// The cached cues, when the server computed them, how long an untimed spray counts as recent, and whether the
+/// spray cues can be trusted.
+Future<({List<CareCue> cues, DateTime? asOf, int? recentSprayHours, SprayInfo spray})> readCareCues(
   LocalDatabase db,
   String farmId,
 ) async {
@@ -238,5 +263,10 @@ Future<({List<CareCue> cues, DateTime? asOf, int? recentSprayHours})> readCareCu
     cues: cues,
     asOf: DateTime.tryParse(meta?['generatedAt'] as String? ?? ''),
     recentSprayHours: meta?['recentSprayHours'] as int?,
+    spray: meta?['sprayVisible'] == false
+        ? SprayInfo.hidden
+        : meta?['sprayUnavailable'] == true
+        ? SprayInfo.unavailable
+        : SprayInfo.shown,
   );
 }

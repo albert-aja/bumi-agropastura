@@ -4881,6 +4881,8 @@ export const id: Record<TranslationKey, string> = {
   'careCue.holdFeed.slaughter': 'Tahan pakan, air minum tetap tersedia. Pemotongan direncanakan {plannedOn}.',
   'careCue.holdFeed.harvest': 'Tahan pakan sebelum panen. Panen direncanakan {plannedOn}.',
   'careCue.onlyAnimals': 'Hanya hewan ini: {animalTags}.',
+  'careCue.heads': 'Jumlah ekor diangkut: {heads}.',
+  'careCue.sprayUnavailable': 'Informasi penyemprotan tidak tersedia. Tanyakan pengawas Anda.',
   'careCue.gradeSizes': 'Hari ke-{ageDays} sejak tebar: periksa ukuran ikan dan lakukan sortir.',
   'careCue.brooding': 'Masa brooding: periksa kehangatan, air minum, dan perilaku anak ayam.',
   'careCue.feedStage': 'Hari ke-{ageDays}: periksa apakah kawanan ini sudah waktunya ganti ke pakan grower.',

@@ -354,6 +354,7 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
               ],
               asOf: work.careCuesAt,
               zone: true,
+              spray: work.sprayInfo,
             ),
           if (widget.action == OpsAction.palmHarvest && _values['blockId'] != null)
             CareCueBanner(

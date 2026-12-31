@@ -134,4 +134,14 @@ class FeedingRulesTest {
 
         assertEquals(List.of("T-1"), cues().get(0).params().get("animalTags"));
     }
+
+    @Test
+    void cueSaysHowManyHeadsTravel() {
+        UUID trip = trip("sale", "draft", "2027-01-10");
+        heads(trip);
+        tagged(trip);
+        heads(trip("sale", "draft", "2027-01-10"));
+
+        assertEquals(5, cues().get(0).params().get("heads"));
+    }
 }

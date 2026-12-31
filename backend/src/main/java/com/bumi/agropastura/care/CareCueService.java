@@ -22,6 +22,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.function.Predicate;
 
@@ -53,19 +54,30 @@ public class CareCueService {
                 .resolveForFarm(jdbc, SETTINGS, now.atZone(zone).toLocalDate(), farmId)
                 .map(row -> CareCueConfig.from(row.config(), row.placeholder()))
                 .orElseGet(() -> CareCueConfig.from(Map.of()));
-        List<CareCueDto> cues = collect(new CueContext(farmId, zone, now, config),
-                guard.effectiveScopes(userId, farmId),
-                module -> modules.isEnabled(farm.getOrganizationId(), module));
-        return new CareCueListDto(now.atOffset(ZoneOffset.UTC), cues, config.recentSprayHours());
+        Set<String> scopes = guard.effectiveScopes(userId, farmId);
+        Set<String> failed = new TreeSet<>();
+        List<CareCueDto> cues = collect(new CueContext(farmId, zone, now, config), scopes,
+                module -> modules.isEnabled(farm.getOrganizationId(), module), failed);
+        return new CareCueListDto(now.atOffset(ZoneOffset.UTC), cues, config.recentSprayHours(),
+                List.copyOf(failed), holds(scopes, "crop"));
+    }
+
+    private static boolean holds(Set<String> scopes, String scope) {
+        return scopes.contains("all") || scopes.contains(scope);
     }
 
     /** Cues that have not ended and start within the horizon, earliest first. */
     List<CareCueDto> collect(CueContext ctx, Set<String> scopes, Predicate<String> moduleEnabled) {
+        return collect(ctx, scopes, moduleEnabled, new TreeSet<>());
+    }
+
+    /** As above, adding the family of each rule that threw to {@code failed}. */
+    List<CareCueDto> collect(CueContext ctx, Set<String> scopes, Predicate<String> moduleEnabled, Set<String> failed) {
         Integer days = ctx.config().horizonDays();
         Instant horizon = days == null ? Instant.MAX : ctx.now().plus(Duration.ofDays(days));
         List<CareCueDto> out = new ArrayList<>();
         for (CueRule rule : rules) {
-            if (!(scopes.contains("all") || scopes.contains(rule.scope())) || rule.modules().stream().noneMatch(moduleEnabled)) {
+            if (!holds(scopes, rule.scope()) || rule.modules().stream().noneMatch(moduleEnabled)) {
                 continue;
             }
             try {
@@ -77,6 +89,7 @@ public class CareCueService {
                 }
             } catch (RuntimeException e) {
                 log.warn("care cue rule {} failed for farm {}", rule.getClass().getName(), ctx.farmId(), e);
+                failed.add(rule.family());
             }
         }
         out.sort(Comparator.comparing((CareCueDto c) -> c.showFrom().toInstant()).thenComparing(CareCueDto::id));

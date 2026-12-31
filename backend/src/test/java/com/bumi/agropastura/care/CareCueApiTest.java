@@ -122,6 +122,23 @@ class CareCueApiTest {
     }
 
     @Test
+    void cropScope_seesSprayInformation_andNoRuleFailed() throws Exception {
+        cues(cropOnly)
+                .andExpect(jsonPath("$.sprayVisible").value(true))
+                .andExpect(jsonPath("$.failedFamilies").isEmpty());
+    }
+
+    @Test
+    void memberWithoutCropScope_isToldSprayInformationIsNotVisible() throws Exception {
+        jdbc.update("update farm_memberships set scopes = array['livestock'] where user_id = ?", cropOnly);
+
+        cues(cropOnly)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sprayVisible").value(false))
+                .andExpect(jsonPath("$.cues[*].code").value(contains("test.livestock")));
+    }
+
+    @Test
     void memberOfOtherFarm_gets403() throws Exception {
         cues(outsider).andExpect(status().isForbidden());
     }

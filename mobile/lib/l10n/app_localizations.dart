@@ -10325,6 +10325,24 @@ abstract class AppLocalizations {
   /// **'Spray information last updated {time}. Check with your supervisor before entering.'**
   String careCueStaleNotice(String time);
 
+  /// No description provided for @careCueSprayUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Spray information unavailable. Ask your supervisor.'**
+  String get careCueSprayUnavailable;
+
+  /// No description provided for @careCueSprayHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Spray information is not visible to you. Ask your supervisor.'**
+  String get careCueSprayHidden;
+
+  /// No description provided for @careCueHeads.
+  ///
+  /// In en, this message translates to:
+  /// **'Heads travelling: {heads}.'**
+  String careCueHeads(String heads);
+
   /// No description provided for @careCuePondWater.
   ///
   /// In en, this message translates to:

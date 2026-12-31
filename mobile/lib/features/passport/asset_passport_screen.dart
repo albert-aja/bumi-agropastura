@@ -110,7 +110,9 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
               'workOrderStatus': c['workOrderStatus'],
             })
         .toList();
-    final cue = work.careCues.where((c) => c.subjectId == widget.assetId).firstOrNull;
+    final cue = activeCues(work.careCues, DateTime.now())
+        .where((c) => c.subjectId == widget.assetId && careCueTexts.containsKey(c.code))
+        .firstOrNull;
     if (hit == null && cachedCare.isEmpty && cue == null) return null;
     return {
       'assetType': norm,
@@ -227,8 +229,13 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
           _ActiveCareBanner(careCases: careCases),
           const SizedBox(height: 12),
         ],
-        if (cues.isNotEmpty || (widget.assetType == 'zone' && work.careCuesAt != null)) ...[
-          CareCueBanner(cues: cues, asOf: work.careCuesAt, zone: widget.assetType == 'zone'),
+        if (cues.isNotEmpty || widget.assetType == 'zone') ...[
+          CareCueBanner(
+            cues: cues,
+            asOf: work.careCuesAt,
+            zone: widget.assetType == 'zone',
+            spray: work.sprayInfo,
+          ),
           const SizedBox(height: 12),
         ],
         // 1. Header & hold status
@@ -246,12 +253,14 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
                     label: _typeLabel(l10n, assetType),
                     tone: Tone.neutral,
                   ),
-                  BumiStatusBadge(
-                    label: holds.isNotEmpty
-                        ? l10n.passportHoldsActive(holds.length)
-                        : l10n.passportClear,
-                    tone: holds.isNotEmpty ? Tone.critical : Tone.ok,
-                  ),
+                  // offline the holds are unknown, which is not the same as clear
+                  if (!_offlineFallback)
+                    BumiStatusBadge(
+                      label: holds.isNotEmpty
+                          ? l10n.passportHoldsActive(holds.length)
+                          : l10n.passportClear,
+                      tone: holds.isNotEmpty ? Tone.critical : Tone.ok,
+                    ),
                   ...motherBadges(l10n, data['motherState']),
                 ],
               ),
@@ -338,7 +347,7 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
         const SizedBox(height: 12),
 
         // 3. Active Holds & Compliance
-        BumiCard(
+        if (!_offlineFallback) BumiCard(
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

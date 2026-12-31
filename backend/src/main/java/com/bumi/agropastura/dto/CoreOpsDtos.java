@@ -112,7 +112,7 @@ public final class CoreOpsDtos {
 
     public record GroupDto(UUID id, String code, String name, String species, UUID penId, long headCount,
                            boolean quarantined, OffsetDateTime withdrawalUntil, LocalDate placedOn,
-                           Integer ageDays) {
+                           Integer ageDays, Integer placedAgeDays) {
     }
 
     /** A null {@code placedOn} clears the placement; a null age counts as 0 (placed at hatch or birth). */

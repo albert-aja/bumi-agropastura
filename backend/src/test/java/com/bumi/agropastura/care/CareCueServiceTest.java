@@ -13,6 +13,7 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -100,6 +101,21 @@ class CareCueServiceTest {
         } finally {
             logger.detachAppender(log);
         }
+    }
+
+    @Test
+    void failingRule_isReportedByItsFamily() {
+        CueRule spray = new CueRule() {
+            @Override public String module() { return "crop_plantation"; }
+            @Override public String scope() { return "crop"; }
+            @Override public String family() { return "spray"; }
+            @Override public List<CareCueDto> cues(CueContext c) { throw new IllegalStateException("boom"); }
+        };
+        CareCueService service = service(spray, rule("livestock", "livestock", c -> List.of(current("kept"))));
+        Set<String> failed = new TreeSet<>();
+
+        assertEquals(List.of("kept"), codes(service.collect(ctx, Set.of("all"), m -> true, failed)));
+        assertEquals(Set.of("spray"), failed);
     }
 
     @Test

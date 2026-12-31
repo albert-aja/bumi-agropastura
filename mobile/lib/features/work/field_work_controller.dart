@@ -112,6 +112,7 @@ class FieldWorkState {
     this.careCues = const [],
     this.careCuesAt,
     this.recentSprayHours,
+    this.sprayInfo = SprayInfo.shown,
     this.pendingPlans,
     this.feedShortfalls,
     this.handovers,
@@ -140,6 +141,9 @@ class FieldWorkState {
 
   /// How long a spray with no recorded re-entry time counts as recent; null when not set.
   final int? recentSprayHours;
+
+  /// Whether the server's spray cues can be trusted for this person.
+  final SprayInfo sprayInfo;
 
   /// This person's mutations the server accepted in the last two days.
   final List<SyncRecord> sent;
@@ -319,6 +323,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     final pendingPlans = hasBriefingPlans ? await db.readDocs(farm.id, 'briefing_plan') : null;
     final feedShortfalls = hasBriefingFeed ? await db.readDocs(farm.id, 'briefing_feed_shortfall') : null;
     final handovers = hasBriefingHandovers ? await db.readDocs(farm.id, 'briefing_handover') : null;
+    final treated = await db.syncedTreatments();
     final sent = await db.syncedRecords(
       since: DateTime.now().subtract(const Duration(days: 2)),
     );
@@ -357,13 +362,14 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       careCues: withLocalSprayCues(
         care.cues,
         localSprayCues(
-          [for (final r in records) if (r.farmId == farm.id) r],
+          [for (final r in [...records, ...treated]) if (r.farmId == farm.id) r],
           recentSprayHours: care.recentSprayHours,
           zones: zones,
         ),
       ),
       careCuesAt: care.asOf,
       recentSprayHours: care.recentSprayHours,
+      sprayInfo: care.spray,
       pendingPlans: pendingPlans,
       feedShortfalls: feedShortfalls,
       handovers: handovers,

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -76,15 +78,23 @@ String _holdFeedText(AppLocalizations l10n, CareCue cue) {
     'slaughter' => l10n.careCueHoldFeedSlaughter(date),
     _ => l10n.careCueHoldFeedTransport(date),
   };
+  final heads = cue.params['heads'];
   final tags = cue.params['animalTags'];
-  return tags is List && tags.isNotEmpty ? '$text ${l10n.careCueOnlyAnimals(tags.join(', '))}' : text;
+  return [
+    text,
+    if (heads != null) l10n.careCueHeads('$heads'),
+    if (tags is List && tags.isNotEmpty) l10n.careCueOnlyAnimals(tags.join(', ')),
+  ].join(' ');
 }
 
-/// Cues about people's safety: shown in the critical tone with a warning icon.
-const _criticalCodes = {reentryCaution, recentSprayNoReentry};
+/// Cues about people's safety: shown first, in the critical tone with a warning icon.
+const _criticalCodes = sprayCodes;
 
 /// Older than this, the list may miss a recent spray.
 const _staleAfter = Duration(hours: 24);
+
+/// A phone this far behind the server's time has a wrong clock, so the age of the list is unknown.
+const _clockTolerance = Duration(minutes: 5);
 
 String _time(AppLocalizations l10n, DateTime time) =>
     DateFormat.MMMd(l10n.localeName).add_Hm().format(time.toLocal());
@@ -93,9 +103,11 @@ Icon _icon(BuildContext context, CareCue cue, {double? size}) => _criticalCodes.
     ? Icon(Icons.warning_amber_rounded, size: size, color: context.colors.critical)
     : Icon(Icons.info_outline, size: size, color: context.colors.warningDark);
 
+/// The cues this app has a sentence for, the safety ones first.
 List<CareCue> _known(List<CareCue> cues) => [
-  for (final c in cues)
-    if (careCueTexts.containsKey(c.code)) c,
+  for (final critical in const [true, false])
+    for (final c in cues)
+      if (careCueTexts.containsKey(c.code) && _criticalCodes.contains(c.code) == critical) c,
 ];
 
 class _AsOf extends StatelessWidget {
@@ -110,6 +122,24 @@ class _AsOf extends StatelessWidget {
   }
 }
 
+/// A line that tells the worker not to rely on the list.
+class _Warning extends StatelessWidget {
+  const _Warning(this.icon, this.text);
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(icon, size: 20, color: context.colors.warningDark),
+      const SizedBox(width: 8),
+      Expanded(child: Text(text)),
+    ],
+  );
+}
+
 class _Placeholder extends StatelessWidget {
   const _Placeholder();
 
@@ -122,14 +152,17 @@ class _Placeholder extends StatelessWidget {
 
 /// The cues of one subject. Pass only those active now (see [activeCues]).
 class CareCueBanner extends StatelessWidget {
-  const CareCueBanner({super.key, required this.cues, this.asOf, this.zone = false, this.footer = const []});
+  const CareCueBanner({super.key, required this.cues, this.asOf, this.zone = false, this.spray = SprayInfo.shown, this.footer = const []});
+
+  final SprayInfo spray;
 
   final List<CareCue> cues;
 
   /// When the server computed the list.
   final DateTime? asOf;
 
-  /// A zone's banner shows how old the list is even with no cue, so silence never reads as "safe to enter".
+  /// A zone's banner is drawn even with no cue, so silence never reads as "safe to enter": it says how old the
+  /// list is, or that there is no spray information to go by.
   final bool zone;
 
   /// Extra lines below the cues.
@@ -138,9 +171,18 @@ class CareCueBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final known = _known(cues);
-    if (known.isEmpty && !(zone && asOf != null)) return const SizedBox.shrink();
-    final stale = zone && asOf != null && DateTime.now().difference(asOf!) > _staleAfter;
+    if (known.isEmpty && !zone) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
+    // no "As of" time next to these: a fresh time would read as permission to enter
+    final missing = !zone
+        ? null
+        : switch (spray) {
+            SprayInfo.hidden => l10n.careCueSprayHidden,
+            SprayInfo.unavailable => l10n.careCueSprayUnavailable,
+            SprayInfo.shown => asOf == null ? l10n.careCueSprayUnavailable : null,
+          };
+    final age = asOf == null ? null : DateTime.now().difference(asOf!);
+    final stale = zone && age != null && (age > _staleAfter || age < -_clockTolerance);
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -171,15 +213,10 @@ class CareCueBanner extends StatelessWidget {
               ),
             ),
           ...footer,
-          if (stale)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.history, size: 20, color: context.colors.warningDark),
-                const SizedBox(width: 8),
-                Expanded(child: Text(l10n.careCueStaleNotice(_time(l10n, asOf!)))),
-              ],
-            )
+          if (missing != null)
+            _Warning(Icons.warning_amber_rounded, missing)
+          else if (stale)
+            _Warning(Icons.history, l10n.careCueStaleNotice(_time(l10n, asOf!)))
           else if (asOf != null)
             _AsOf(asOf!),
         ],
@@ -190,7 +227,9 @@ class CareCueBanner extends StatelessWidget {
 
 /// Today's cues on Home: five at first, each opening its subject's passport.
 class CareTodaySection extends StatefulWidget {
-  const CareTodaySection({super.key, required this.cues, this.asOf});
+  const CareTodaySection({super.key, required this.cues, this.asOf, this.spray = SprayInfo.shown});
+
+  final SprayInfo spray;
 
   static const collapsedCount = 5;
 
@@ -217,9 +256,12 @@ class _CareTodaySectionState extends State<CareTodaySection> {
   Widget build(BuildContext context) {
     // The feed-tray check belongs to the feeding form; on Home it would show every day, as would tree cues.
     final known = _known(widget.cues).where((c) => c.code != checkFeedTray && !treeCareCodes.contains(c.code)).toList();
-    if (known.isEmpty) return const SizedBox.shrink();
+    if (known.isEmpty && widget.spray != SprayInfo.unavailable) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
-    final shown = _all ? known : known.take(CareTodaySection.collapsedCount);
+    // the safety cues come first and are never collapsed
+    final critical = known.where((c) => _criticalCodes.contains(c.code)).length;
+    final limit = max(critical, CareTodaySection.collapsedCount);
+    final shown = _all ? known : known.take(limit);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -243,13 +285,19 @@ class _CareTodaySectionState extends State<CareTodaySection> {
                   ),
                   onTap: _passportRoute(cue) == null ? null : () => context.push(_passportRoute(cue)!),
                 ),
-              if (!_all && known.length > CareTodaySection.collapsedCount)
+              if (!_all && known.length > limit)
                 TextButton(
                   style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                   onPressed: () => setState(() => _all = true),
                   child: Text(l10n.careCueShowAll),
                 ),
-              if (widget.asOf != null) _AsOf(widget.asOf!),
+              if (widget.spray != SprayInfo.shown)
+                _Warning(
+                  Icons.warning_amber_rounded,
+                  widget.spray == SprayInfo.hidden ? l10n.careCueSprayHidden : l10n.careCueSprayUnavailable,
+                )
+              else if (widget.asOf != null)
+                _AsOf(widget.asOf!),
             ],
           ),
         ),
