@@ -111,9 +111,36 @@ class ApiRoleSchemaTest {
                 + " values ('" + ORG + "', 'x@example.com', 'manager', '" + MANAGER + "')");
     }
 
+    /** Migration 118 once replaced these owner-only policies with ones open to every org member. */
+    @Test
+    void orgMemberInvites_areWrittenByOwnersOnly() {
+        actAs(OWNER);
+        assertEquals(1, jdbc.update("insert into org_member_invites (organization_id, email, org_role, invited_by)"
+                + " values (?::uuid, 'rls@example.com', 'manager', ?::uuid)", ORG, OWNER));
+        assertEquals(1, jdbc.update("update org_member_invites set org_role = 'supervisor'"
+                + " where email = 'rls@example.com'"));
+
+        // No WHERE clause: a filtered update would also need the owner-only read policy and hide the hole.
+        for (String member : List.of(MANAGER, SUPERVISOR, OPERATOR)) {
+            actAs(member);
+            assertDenied("insert into org_member_invites (organization_id, email, org_role, invited_by)"
+                    + " values ('" + ORG + "', 'y@example.com', 'owner', '" + member + "')");
+            assertDenied("insert into org_member_invites (organization_id, email, org_role, farm_id, farm_role,"
+                    + " invited_by) values ('" + ORG + "', 'z@example.com', 'owner', '" + FARM + "', 'manager', '"
+                    + member + "')");
+            assertEquals(0, jdbc.update("update org_member_invites set org_role = 'owner'"), member);
+            assertEquals(0, jdbc.update("delete from org_member_invites"), member);
+        }
+
+        actAs(OWNER);
+        assertEquals(0, jdbc.update("delete from org_member_invites"), "invites are revoked, never deleted");
+    }
+
     private static final String ORG = "a0000000-0000-0000-0000-000000000001";
     private static final String FARM = "c0000000-0000-0000-0000-000000000001";
+    private static final String OWNER = "b0000000-0000-0000-0000-000000000001";
     private static final String MANAGER = "b0000000-0000-0000-0000-000000000002";
+    private static final String SUPERVISOR = "b0000000-0000-0000-0000-000000000003";
     private static final String OPERATOR = "b0000000-0000-0000-0000-000000000004";
 
     private void actAs(String userId) {

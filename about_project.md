@@ -425,7 +425,7 @@ $$
 
 ### 1.7 Database Schema, Migrations & Seed Reference
 
-All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`121` SQL files numbered `001`–`054` and `056`–`122`; `055` is unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
+All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`127` SQL files numbered `001`–`054`, `056`–`127`, and `131`; `055` is unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
 
 | Migration | File | What it adds or changes |
 |---|---|---|
@@ -555,6 +555,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `125` | `125_contract_farming_kemitraan.sql` | Contract farming and livestock caretaking (*kemitraan*: *inti–plasma* & *titip ternak / gaduhan*): extends `com_counterparties.party_kind` with `'partner'`, adds `ownership_mode` (`own`, `inti_plasma`, `gaduhan`) and farm-scoped `partner_id` to `blocks`, `animal_groups`, and `water_units`, creates `com_partnerships` (with farm-scoped polymorphic asset trigger `check_com_partnership_asset_farm()`) and append-only `com_partnership_advances`, `com_partnership_returns`, and `com_partnership_settlements` (management records only, zero payment columns), enables RLS, and calls `apply_api_policies()`. |
 | `126` | `126_worker_runs.sql` | `worker_runs`: one row per background worker with its last start, success, and failure ([§2.57](#s-2-57)). Updated in place; row-level security lets only the server's `bumi_api` role read it. |
 | `127` | `127_vet_follow_up_closures.sql` | `vet_follow_up_closures`: append-only record of a veterinary follow-up marked as done by hand, one per visit ([§2.58](#s-2-58)). |
+| `131` | `131_org_member_invites_owner_write.sql` | Restores the owner-only insert and update policies and the no-delete policy on `org_member_invites` for `bumi_api`, which `118` had replaced with policies open to every organization member. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
