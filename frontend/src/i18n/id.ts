@@ -1292,6 +1292,7 @@ export const id: Record<TranslationKey, string> = {
   'gis.waterNet.code': 'Kode',
   'gis.waterNet.name': 'Nama',
   'gis.waterNet.kind': 'Jenis',
+  'gis.waterNet.edgeKind': 'Jenis pipa',
   'gis.waterNet.sourceType': 'Tipe sumber',
   'gis.waterNet.status': 'Status',
   'gis.waterNet.status.active': 'Aktif',

@@ -1290,6 +1290,7 @@ export const en = {
   'gis.waterNet.code': 'Code',
   'gis.waterNet.name': 'Name',
   'gis.waterNet.kind': 'Kind',
+  'gis.waterNet.edgeKind': 'Pipe kind',
   'gis.waterNet.sourceType': 'Source type',
   'gis.waterNet.status': 'Status',
   'gis.waterNet.status.active': 'Active',
