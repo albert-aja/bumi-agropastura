@@ -651,6 +651,37 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
     );
     return res.data ?? const {};
   }
+
+  Future<List<Map<String, Object?>>> listContractorJobs(String farmId) async {
+    final res = await _dio.get<List<dynamic>>(
+      '/farms/$farmId/crews/contractor-jobs',
+    );
+    return (res.data ?? const [])
+        .whereType<Map>()
+        .map((e) => Map<String, Object?>.from(e))
+        .toList();
+  }
+
+  Future<Map<String, Object?>> getContractorJob(String farmId, String jobId) async {
+    final res = await _dio.get<Map<String, dynamic>>(
+      '/farms/$farmId/crews/contractor-jobs/$jobId',
+    );
+    return Map<String, Object?>.from(res.data ?? const {});
+  }
+
+  Future<Map<String, Object?>> signOffContractorJob(
+    String farmId,
+    String jobId,
+    Map<String, Object?> body,
+    String idempotencyKey,
+  ) async {
+    final res = await _dio.post<Map<String, dynamic>>(
+      '/farms/$farmId/crews/contractor-jobs/$jobId/sign-off',
+      data: body,
+      options: Options(headers: {'Idempotency-Key': idempotencyKey}),
+    );
+    return Map<String, Object?>.from(res.data ?? const {});
+  }
 }
 
 class AuthSessionResult {

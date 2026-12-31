@@ -6003,4 +6003,90 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get backupPowerOverload =>
       'Beban terhubung melebihi kapasitas kW terukur.';
+
+  @override
+  String get contractorJobsTitle => 'Pekerjaan borongan';
+
+  @override
+  String get contractorJobsDisclaimer =>
+      'Catatan progres dan persetujuan saja tanpa pembayaran atau perbankan.';
+
+  @override
+  String get contractorJobsEmpty => 'Belum ada pekerjaan borongan tersimpan.';
+
+  @override
+  String get contractorWorkClearing => 'Buka lahan';
+
+  @override
+  String get contractorWorkPruning => 'Pemangkasan';
+
+  @override
+  String get contractorWorkWeeding => 'Penyiangan';
+
+  @override
+  String get contractorWorkDredging => 'Pengerukan';
+
+  @override
+  String get contractorWorkOther => 'Lainnya';
+
+  @override
+  String get contractorStatusOpen => 'Terbuka';
+
+  @override
+  String get contractorStatusInProgress => 'Berjalan';
+
+  @override
+  String get contractorStatusSignedOff => 'Disetujui';
+
+  @override
+  String get contractorStatusCancelled => 'Dibatalkan';
+
+  @override
+  String contractorPhotoCount(int count) {
+    return '$count foto';
+  }
+
+  @override
+  String get contractorProgressPctLabel => 'Progres (%)';
+
+  @override
+  String get contractorCompletedQtyLabel => 'Kuantitas selesai (opsional)';
+
+  @override
+  String get contractorProgressNoteLabel => 'Catatan progres';
+
+  @override
+  String get contractorAddPhoto => 'Tambah foto';
+
+  @override
+  String get contractorSaveProgress => 'Simpan progres offline';
+
+  @override
+  String get contractorProgressInvalid =>
+      'Isi progres 0 sampai 100 dan catatan.';
+
+  @override
+  String get contractorSignOffTitle => 'Persetujuan pengawas (online)';
+
+  @override
+  String get contractorApprove => 'Setujui';
+
+  @override
+  String get contractorReject => 'Perbaikan';
+
+  @override
+  String get contractorNoPhotoReasonLabel => 'Alasan tanpa foto';
+
+  @override
+  String get contractorSignOffNoteLabel => 'Catatan persetujuan';
+
+  @override
+  String get contractorSubmitSignOff => 'Kirim keputusan';
+
+  @override
+  String get contractorSignOffInvalid =>
+      'Isi catatan dan alasan bila menyetujui tanpa foto.';
+
+  @override
+  String get contractorProgressRecord => 'Progres borongan';
 }

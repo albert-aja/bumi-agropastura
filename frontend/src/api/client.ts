@@ -59,6 +59,10 @@ import type {
   HarvestReportRow,
   HarvestSettings,
   BlockCreateRequest,
+  AttachmentInitResult,
+  ContractorJob,
+  ContractorJobDetail,
+  ContractorJobSignOff,
   Crew,
   CrewAttendance,
   CrewPieceEntry,
@@ -292,6 +296,20 @@ async function downloadBlob(path: string): Promise<{ blob: Blob; fileName: strin
   const disp = res.headers.get('Content-Disposition') ?? ''
   const match = disp.match(/filename="([^"]+)"/)
   return { blob: await res.blob(), fileName: match?.[1] ?? null }
+}
+
+async function putBinary<T>(path: string, body: Blob | ArrayBuffer): Promise<T> {
+  const token = await getAccessToken()
+  const res = await fetch(`${BASE}${path}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body,
+  })
+  if (!res.ok) throw await toApiError(res)
+  return res.json() as Promise<T>
 }
 
 /** Every farm-scoped call carries the farm in the URL; the backend re-checks role and ownership of each id. */
@@ -888,6 +906,19 @@ export const api = {
   /** Photos need the bearer token, so they cannot be a plain image source. */
   attachmentContent: async (farmId: string, id: string) =>
     (await downloadBlob(`/farms/${farmId}/attachments/${id}/content`)).blob,
+  initAttachment: (farmId: string, body: {
+    clientId: string
+    subjectType: 'work_order' | 'field_report' | 'fire_stop' | 'mill_ticket' | 'trip_paper' | 'contractor_progress'
+    subjectId: string
+    fileName: string
+    contentType: 'image/jpeg' | 'image/png'
+    byteSize: number
+    sha256: string
+  }) => post<AttachmentInitResult>(`/farms/${farmId}/attachments/init`, body),
+  uploadAttachmentChunk: (farmId: string, id: string, offset: number, chunk: Blob | ArrayBuffer) =>
+    putBinary<AttachmentInitResult>(`/farms/${farmId}/attachments/${id}/chunks?offset=${offset}`, chunk),
+  completeAttachment: (farmId: string, id: string) =>
+    post<AttachmentInitResult>(`/farms/${farmId}/attachments/${id}/complete`),
   equipment: (farmId: string) => request<Equipment[]>(`/farms/${farmId}/equipment`),
   createEquipment: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/equipment`, body),
   retireEquipment: (farmId: string, id: string) => post<void>(`/farms/${farmId}/equipment/${id}/retire`),
@@ -1333,6 +1364,25 @@ export const api = {
     post<{ id: string }>(`/farms/${farmId}/crews/piece-entries`, body, { 'Idempotency-Key': key }),
   crewEarnings: (farmId: string, from: string, to: string) =>
     request<EarningsSummary>(`/farms/${farmId}/crews/earnings?from=${from}&to=${to}`),
+  contractorJobs: (farmId: string, filters?: { status?: string; workType?: string; contractorWorkerId?: string; unbookedOnly?: boolean }) => {
+    const q = new URLSearchParams()
+    if (filters?.status) q.set('status', filters.status)
+    if (filters?.workType) q.set('workType', filters.workType)
+    if (filters?.contractorWorkerId) q.set('contractorWorkerId', filters.contractorWorkerId)
+    if (filters?.unbookedOnly) q.set('unbookedOnly', 'true')
+    const suffix = q.toString() ? `?${q}` : ''
+    return request<ContractorJob[]>(`/farms/${farmId}/crews/contractor-jobs${suffix}`)
+  },
+  contractorJob: (farmId: string, jobId: string) =>
+    request<ContractorJobDetail>(`/farms/${farmId}/crews/contractor-jobs/${jobId}`),
+  createContractorJob: (farmId: string, body: unknown, key: string) =>
+    post<{ id: string }>(`/farms/${farmId}/crews/contractor-jobs`, body, { 'Idempotency-Key': key }),
+  updateContractorJob: (farmId: string, jobId: string, body: unknown) =>
+    request<ContractorJob>(`/farms/${farmId}/crews/contractor-jobs/${jobId}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  recordContractorProgress: (farmId: string, jobId: string, body: unknown, key: string) =>
+    post<{ id: string }>(`/farms/${farmId}/crews/contractor-jobs/${jobId}/progress`, body, { 'Idempotency-Key': key }),
+  signOffContractorJob: (farmId: string, jobId: string, body: unknown, key: string) =>
+    post<ContractorJobSignOff>(`/farms/${farmId}/crews/contractor-jobs/${jobId}/sign-off`, body, { 'Idempotency-Key': key }),
 
   // H2 Slice 7: Garden & Hydroponics
   hortMedia: (farmId: string) => request<GrowingMedium[]>(`/farms/${farmId}/horticulture/media`),

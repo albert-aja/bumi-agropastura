@@ -58,7 +58,9 @@ public final class FinanceDtos {
             String receiptRef,
             String note,
             UUID correctsId,
-            boolean voided
+            boolean voided,
+            UUID contractorJobId,
+            String contractorJobCode
     ) {}
 
     public record ExpenseRequest(
@@ -76,7 +78,8 @@ public final class FinanceDtos {
             @Size(max = 80) String receiptRef,
             @Size(max = 1000) String note,
             UUID correctsId,
-            Boolean voided
+            Boolean voided,
+            UUID contractorJobId
     ) {}
 
     public record FarmIncomeDto(

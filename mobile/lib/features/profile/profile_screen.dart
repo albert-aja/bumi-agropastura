@@ -69,6 +69,7 @@ class ProfileScreen extends ConsumerWidget {
     'aqua_reading' => l10n.syncItemAquaReading,
     'aqua_prep_log' => l10n.syncItemAquaPrepLog,
     'aqua_event' => l10n.syncItemAquaEvent,
+    'contractor_progress' => l10n.contractorProgressRecord,
     'truck_load' || 'mill_ticket' => l10n.harvestMillTicket,
     fieldDrillSharingType => l10n.syncItemDrillSharing,
     fieldDrillBadgesType => l10n.syncItemDrillBadges,

@@ -154,6 +154,12 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
         ],
         _section(context, l10n.fieldOpsResourceSection, Photos.fields),
         _grid(context, [
+          if (fieldOps && farm!.hasScope('field_ops'))
+            open(
+              Icons.engineering_outlined,
+              l10n.contractorJobsTitle,
+              '/ops/contractor-jobs',
+            ),
           if (fieldOps && farm!.hasScope('equipment')) ...[
             open(
               Icons.agriculture_outlined,

@@ -10819,6 +10819,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Connected load exceeds rated kW capacity.'**
   String get backupPowerOverload;
+
+  /// No description provided for @contractorJobsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contractor jobs'**
+  String get contractorJobsTitle;
+
+  /// No description provided for @contractorJobsDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Record-only progress and sign-off log with no payments or banking transactions.'**
+  String get contractorJobsDisclaimer;
+
+  /// No description provided for @contractorJobsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No contractor jobs cached yet.'**
+  String get contractorJobsEmpty;
+
+  /// No description provided for @contractorWorkClearing.
+  ///
+  /// In en, this message translates to:
+  /// **'Clearing'**
+  String get contractorWorkClearing;
+
+  /// No description provided for @contractorWorkPruning.
+  ///
+  /// In en, this message translates to:
+  /// **'Pruning'**
+  String get contractorWorkPruning;
+
+  /// No description provided for @contractorWorkWeeding.
+  ///
+  /// In en, this message translates to:
+  /// **'Weeding'**
+  String get contractorWorkWeeding;
+
+  /// No description provided for @contractorWorkDredging.
+  ///
+  /// In en, this message translates to:
+  /// **'Dredging'**
+  String get contractorWorkDredging;
+
+  /// No description provided for @contractorWorkOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get contractorWorkOther;
+
+  /// No description provided for @contractorStatusOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get contractorStatusOpen;
+
+  /// No description provided for @contractorStatusInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get contractorStatusInProgress;
+
+  /// No description provided for @contractorStatusSignedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed off'**
+  String get contractorStatusSignedOff;
+
+  /// No description provided for @contractorStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get contractorStatusCancelled;
+
+  /// No description provided for @contractorPhotoCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} photo(s)'**
+  String contractorPhotoCount(int count);
+
+  /// No description provided for @contractorProgressPctLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress (%)'**
+  String get contractorProgressPctLabel;
+
+  /// No description provided for @contractorCompletedQtyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed qty (optional)'**
+  String get contractorCompletedQtyLabel;
+
+  /// No description provided for @contractorProgressNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress notes'**
+  String get contractorProgressNoteLabel;
+
+  /// No description provided for @contractorAddPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get contractorAddPhoto;
+
+  /// No description provided for @contractorSaveProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Save progress offline'**
+  String get contractorSaveProgress;
+
+  /// No description provided for @contractorProgressInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter progress between 0 and 100 and a note.'**
+  String get contractorProgressInvalid;
+
+  /// No description provided for @contractorSignOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Supervisor sign-off (online)'**
+  String get contractorSignOffTitle;
+
+  /// No description provided for @contractorApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get contractorApprove;
+
+  /// No description provided for @contractorReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Rework'**
+  String get contractorReject;
+
+  /// No description provided for @contractorNoPhotoReasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason without photo'**
+  String get contractorNoPhotoReasonLabel;
+
+  /// No description provided for @contractorSignOffNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-off note'**
+  String get contractorSignOffNoteLabel;
+
+  /// No description provided for @contractorSubmitSignOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit decision'**
+  String get contractorSubmitSignOff;
+
+  /// No description provided for @contractorSignOffInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a note and, if approving without photos, a reason.'**
+  String get contractorSignOffInvalid;
+
+  /// No description provided for @contractorProgressRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Contractor progress'**
+  String get contractorProgressRecord;
 }
 
 class _AppLocalizationsDelegate
