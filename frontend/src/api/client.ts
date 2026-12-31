@@ -643,7 +643,7 @@ export const api = {
     group: () => request<LabelRow[]>(`/farms/${farmId}/animal-groups`),
     pen: () => request<LabelRow[]>(`/farms/${farmId}/pens`),
     equipment: () => request<LabelRow[]>(`/farms/${farmId}/equipment`),
-    work_order: () => request<LabelRow[]>(`/farms/${farmId}/work-orders`),
+    work_order: (): Promise<LabelRow[]> => api.workOrders(farmId),
   })[type](),
   tanks: (farmId: string) => request<Tank[]>(`/farms/${farmId}/tanks`),
   coldRooms: (farmId: string) => request<ColdRoom[]>(`/farms/${farmId}/cold-rooms`),
@@ -764,7 +764,18 @@ export const api = {
   groupRation: (farmId: string, id: string) => request<Ration[]>(`/farms/${farmId}/livestock/groups/${id}/ration`),
   groupPerformance: (farmId: string, id: string) =>
     request<HerdPerformance>(`/farms/${farmId}/livestock/groups/${id}/performance`),
-  workOrders: (farmId: string) => request<WorkOrder[]>(`/farms/${farmId}/work-orders`),
+  /** Every work order. The server sends at most 200 a call, completed ones included. */
+  workOrders: async (farmId: string) => {
+    const page = 200
+    const byId = new Map<string, WorkOrder>()
+    for (let offset = 0; ; offset += page) {
+      const rows = await request<WorkOrder[]>(`/farms/${farmId}/work-orders?limit=${page}&offset=${offset}`)
+      const before = byId.size
+      // keyed by id: a row can move to the next page when one is added between reads
+      for (const row of rows) byId.set(row.id, row)
+      if (rows.length < page || byId.size === before) return [...byId.values()]
+    }
+  },
   workOrdersPage: async (farmId: string, limit = 25, offset = 0) => {
     const params = new URLSearchParams({ paged: 'true', limit: String(limit), offset: String(offset) })
     const data = await request<PageResponse<WorkOrder> | WorkOrder[]>(`/farms/${farmId}/work-orders?${params.toString()}`)

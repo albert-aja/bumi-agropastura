@@ -86,8 +86,22 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
     return current is Map ? mergeReading(body, current) : body;
   }
 
-  Future<List<Map<String, Object?>>> workOrders(String farmId) =>
-      _list('/farms/$farmId/work-orders');
+  /// Every work order. The server sends at most 200 a call, completed ones included.
+  Future<List<Map<String, Object?>>> workOrders(String farmId) async {
+    const page = 200;
+    // by id: a row added between two pages shifts one onto the next, and the
+    // cache refuses the same id twice
+    final all = <Object?, Map<String, Object?>>{};
+    var offset = 0;
+    while (true) {
+      final batch = await _list('/farms/$farmId/work-orders?offset=$offset');
+      for (final row in batch) {
+        all[row['id']] = row;
+      }
+      if (batch.length < page) return all.values.toList();
+      offset += batch.length;
+    }
+  }
 
   Future<List<Map<String, Object?>>> deviceHealth(String farmId) =>
       _list('/farms/$farmId/devices/health');

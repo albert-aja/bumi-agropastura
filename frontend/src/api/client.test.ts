@@ -64,3 +64,29 @@ describe('api client read coalescing', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('work orders are read page by page', () => {
+  beforeEach(() => resetRequestCache())
+
+  const rows = (from: number, count: number) => Array.from({ length: count }, (_, i) => ({ id: `w${from + i}` }))
+
+  // server cap is 200; the second page repeats a row, as when one is added between reads
+  const serve = () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      const offset = Number(new URL(url, 'http://x').searchParams.get('offset') ?? 0)
+      return json(offset === 0 ? rows(0, 200) : [...rows(199, 1), ...rows(200, 5)])
+    })
+    vi.stubGlobal('fetch', fetchMock)
+  }
+
+  it('returns every work order once', async () => {
+    serve()
+    const all = await api.workOrders('f1')
+    expect(all.map((w) => w.id)).toEqual(rows(0, 205).map((w) => w.id))
+  })
+
+  it('offers every work order for labels', async () => {
+    serve()
+    expect(await api.labelRows('f1', 'work_order')).toHaveLength(205)
+  })
+})
