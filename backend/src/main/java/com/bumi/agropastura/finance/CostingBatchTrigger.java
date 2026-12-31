@@ -14,6 +14,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -72,12 +73,59 @@ public class CostingBatchTrigger implements DomainEventHandler {
                 if (zoneId != null) enqueueActiveBatchesForZone(e.farmId(), zoneId, today);
             }
             case DomainEventPublisher.POST_PRODUCTION_PROCESSED -> {
-                UUID lotId = uuidVal(e.payload().get("lotId"));
-                if (lotId != null) enqueue(e.farmId(), "lot", lotId, today);
+                boolean enqueued = false;
+                Object rawLots = e.payload() == null ? null : e.payload().get("outputLotIds");
+                if (rawLots instanceof List<?> list) {
+                    for (Object item : list) {
+                        UUID lotId = uuidVal(item);
+                        if (lotId != null) {
+                            enqueue(e.farmId(), "lot", lotId, today);
+                            enqueued = true;
+                        }
+                    }
+                }
+                UUID singleLotId = e.payload() == null ? null : uuidVal(e.payload().get("lotId"));
+                if (singleLotId != null) {
+                    enqueue(e.farmId(), "lot", singleLotId, today);
+                    enqueued = true;
+                }
+                if (!enqueued && e.aggregateId() != null) {
+                    List<UUID> outputLots = jdbc.queryForList(
+                            "select output_lot_id from pp_processing_outputs where farm_id = ? and processing_run_id = ?",
+                            UUID.class, e.farmId(), e.aggregateId());
+                    for (UUID lotId : outputLots) {
+                        enqueue(e.farmId(), "lot", lotId, today);
+                    }
+                }
             }
             case DomainEventPublisher.INTERNAL_TRANSFER_RECORDED -> {
-                UUID refId = uuidVal(e.payload().get("targetId"));
-                String targetType = stringVal(e.payload().get("targetType"));
+                Map<String, Object> p = e.payload() == null ? Map.of() : e.payload();
+                UUID traceLotId = uuidVal(p.get("traceLotId"));
+                if (traceLotId != null) {
+                    enqueue(e.farmId(), "lot", traceLotId, today);
+                }
+                String destDomain = stringVal(p.get("destDomain"));
+                UUID destEntityId = uuidVal(p.get("destEntityId"));
+                if (destEntityId != null && destDomain != null) {
+                    switch (destDomain) {
+                        case "post_production" -> enqueue(e.farmId(), "lot", destEntityId, today);
+                        case "livestock" -> {
+                            List<UUID> herds = jdbc.queryForList(
+                                    "select id from animal_groups where id = ? and farm_id = ?",
+                                    UUID.class, destEntityId, e.farmId());
+                            if (!herds.isEmpty()) {
+                                enqueue(e.farmId(), "herd", destEntityId, today);
+                            }
+                        }
+                        case "crop", "horticulture_hydroponics" ->
+                                enqueueActiveBatchesForZone(e.farmId(), destEntityId, today);
+                        default -> {
+                            // ignored
+                        }
+                    }
+                }
+                UUID refId = uuidVal(p.get("targetId"));
+                String targetType = stringVal(p.get("targetType"));
                 if (refId != null && ("herd".equals(targetType) || "batch".equals(targetType)
                         || "lot".equals(targetType) || "aqua_cohort".equals(targetType))) {
                     enqueue(e.farmId(), targetType, refId, today);

@@ -352,6 +352,7 @@ public class PostProductionService {
         }
 
         int seq = 0;
+        List<UUID> outputLotIds = new ArrayList<>();
         for (ProcessingOutputLine outLine : req.outputs()) {
             seq++;
             String childCode = "PRC-" + req.processedOn().format(DateTimeFormatter.BASIC_ISO_DATE) + "-"
@@ -366,6 +367,7 @@ public class PostProductionService {
                     """, UUID.class, orgId, farmId, childCode, runId, outLine.productCode().trim(),
                     scale3(outLine.quantityKg()), scale3(outLine.quantityKg()), blankToNull(outLine.grade()),
                     container, Date.valueOf(req.processedOn()), userId);
+            outputLotIds.add(childLotId);
 
             for (ProcessingInputLine inLine : req.inputs()) {
                 jdbc.update("""
@@ -394,7 +396,8 @@ public class PostProductionService {
 
         events.publish(farmId, DomainEventPublisher.POST_PRODUCTION_PROCESSED, "processing_run", runId,
                 Map.of("runCode", req.runCode().trim(), "processType", req.processType(),
-                        "totalInputKg", totalIn, "totalOutputKg", totalOut, "lossKg", req.lossKg()));
+                        "totalInputKg", totalIn, "totalOutputKg", totalOut, "lossKg", req.lossKg(),
+                        "outputLotIds", outputLotIds));
 
         return listProcessingRuns(farmId, includeCost).stream().filter(p -> runId.equals(p.id())).findFirst().orElseThrow();
     }

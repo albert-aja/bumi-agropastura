@@ -11,6 +11,8 @@ import { Badge, Button, Card, EmptyState, KpiCard, Notice, SectionHeader, Segmen
 import { farmTodayIso } from '../lib/farmDate'
 
 type SubTab = 'stands' | 'nursery' | 'replanting'
+const COUNT_EVENTS = ['census', 'infill', 'mortality', 'cull', 'replant_clear'] as const
+const PLAN_STATUSES = ['planned', 'approved', 'in_progress', 'completed', 'cancelled'] as const
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const uid = () => crypto.randomUUID()
 
@@ -23,6 +25,7 @@ export function PlantationView({
   plans,
   canViewCost,
   onExport,
+  onEditPlan,
 }: {
   locale: Locale
   subTab: SubTab
@@ -32,6 +35,7 @@ export function PlantationView({
   plans: ReplantingPlan[]
   canViewCost: boolean
   onExport?: () => void
+  onEditPlan?: (plan: ReplantingPlan) => void
 }) {
   return (
     <div className="space-y-4">
@@ -153,6 +157,7 @@ export function PlantationView({
               <th>{t(locale, 'plant.shortfall')}</th>
               <th>{t(locale, 'plant.status')}</th>
               {canViewCost && <th>{t(locale, 'plant.estCost')}</th>}
+              {onEditPlan && <th>{t(locale, 'plant.actions')}</th>}
             </tr>
           </thead>
           <tbody>
@@ -171,6 +176,13 @@ export function PlantationView({
                   <td>{p.estimatedCostIdr == null
                     ? <Badge tone="warn">{t(locale, 'plant.incomplete')}</Badge>
                     : `${fmtNum(p.estimatedCostIdr, locale)} ${p.currency ?? 'IDR'}`}</td>
+                )}
+                {onEditPlan && (
+                  <td>
+                    <Button type="button" variant="secondary" onClick={() => onEditPlan(p)}>
+                      {t(locale, 'plant.editPlan')}
+                    </Button>
+                  </td>
                 )}
               </tr>
             ))}
@@ -216,6 +228,18 @@ export default function PlantationSection({
   const [targetSeedlings, setTargetSeedlings] = useState('')
   const [planBatchId, setPlanBatchId] = useState('')
   const [estimatedCostIdr, setEstimatedCostIdr] = useState('')
+
+  const [countStandId, setCountStandId] = useState('')
+  const [countedOn, setCountedOn] = useState(farmTodayIso(farm.timezone))
+  const [countEventType, setCountEventType] = useState<string>('census')
+  const [countValue, setCountValue] = useState('')
+  const [countReason, setCountReason] = useState('')
+
+  const [editingPlan, setEditingPlan] = useState<ReplantingPlan | null>(null)
+  const [editPlanStatus, setEditPlanStatus] = useState('')
+  const [editPlanBatchId, setEditPlanBatchId] = useState('')
+  const [editPlanCost, setEditPlanCost] = useState('')
+  const [editPlanNotes, setEditPlanNotes] = useState('')
 
   const canSupervise = atLeast(farm.role, 'supervisor')
   const canManage = atLeast(farm.role, 'manager')
@@ -289,6 +313,53 @@ export default function PlantationSection({
     } catch (ex) { setErr(message(ex)) } finally { setBusy(false) }
   }
 
+  const recordCount = async (e: FormEvent) => {
+    e.preventDefault()
+    const targetStandId = countStandId || stands[0]?.id || ''
+    const countNum = Number(countValue)
+    if (!targetStandId || !Number.isInteger(countNum)) return
+    if (countEventType === 'census' ? countNum < 0 : countNum <= 0) return
+    setBusy(true); setErr('')
+    try {
+      await api.recordPalmCount(farm.id, targetStandId, {
+        id: uid(),
+        countedOn,
+        eventType: countEventType,
+        count: countNum,
+        reason: countReason.trim() || null,
+      }, makeIdempotencyKey())
+      setCountValue(''); setCountReason('')
+      await load()
+    } catch (ex) { setErr(message(ex)) } finally { setBusy(false) }
+  }
+
+  const startEditPlan = (plan: ReplantingPlan) => {
+    setEditingPlan(plan)
+    setEditPlanStatus(plan.status)
+    setEditPlanBatchId(plan.nurseryBatchId ?? '')
+    setEditPlanCost(plan.estimatedCostIdr == null ? '' : String(plan.estimatedCostIdr))
+    setEditPlanNotes(plan.notes ?? '')
+  }
+
+  const saveEditPlan = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!editingPlan) return
+    setBusy(true); setErr('')
+    try {
+      const body: Record<string, unknown> = { status: editPlanStatus, notes: editPlanNotes.trim() }
+      if (editPlanBatchId && editPlanBatchId !== (editingPlan.nurseryBatchId ?? '')) {
+        body.nurseryBatchId = editPlanBatchId
+      }
+      if (editPlanCost.trim() !== '') {
+        const parsed = Number(editPlanCost)
+        if (Number.isFinite(parsed) && parsed >= 0) body.estimatedCostIdr = parsed
+      }
+      await api.updateReplantingPlan(farm.id, editingPlan.id, body)
+      setEditingPlan(null)
+      await load()
+    } catch (ex) { setErr(message(ex)) } finally { setBusy(false) }
+  }
+
   const exportCsv = () => {
     if (subTab === 'stands') {
       downloadCsv('plantation-stands.csv', stands.map((s) => ({
@@ -357,6 +428,40 @@ export default function PlantationSection({
         </Card>
       )}
 
+      {subTab === 'stands' && canSupervise && stands.length > 0 && (
+        <Card>
+          <SectionHeader title={t(locale, 'plant.recordCount')} />
+          <form className="form-grid" onSubmit={(e) => void recordCount(e)}>
+            <label>{t(locale, 'plant.stand')}
+              <select required value={countStandId || stands[0]?.id || ''} onChange={(e) => setCountStandId(e.target.value)}>
+                {stands.map((s) => (
+                  <option key={s.id} value={s.id}>{s.blockCode} · {s.standCode} ({fmtNum(s.currentPalmCount, locale, 0)})</option>
+                ))}
+              </select>
+            </label>
+            <label>{t(locale, 'plant.countedOn')}<input type="date" required value={countedOn} onChange={(e) => setCountedOn(e.target.value)} /></label>
+            <label>{t(locale, 'plant.countEvent')}
+              <select value={countEventType} onChange={(e) => setCountEventType(e.target.value)}>
+                {COUNT_EVENTS.map((ev) => <option key={ev} value={ev}>{t(locale, `plant.countEvent.${ev}`)}</option>)}
+              </select>
+            </label>
+            <label>{t(locale, 'plant.count')}
+              <input
+                type="number"
+                min={countEventType === 'census' ? '0' : '1'}
+                step="1"
+                required
+                value={countValue}
+                onChange={(e) => setCountValue(e.target.value)}
+              />
+              <span className="muted text-xs">{t(locale, countEventType === 'census' ? 'plant.countCensusHint' : 'plant.countDeltaHint')}</span>
+            </label>
+            <label>{t(locale, 'plant.reason')}<input maxLength={500} value={countReason} onChange={(e) => setCountReason(e.target.value)} /></label>
+            <Button type="submit" variant="primary" disabled={busy}>{t(locale, 'ui.save')}</Button>
+          </form>
+        </Card>
+      )}
+
       {subTab === 'nursery' && canSupervise && (
         <Card>
           <SectionHeader title={t(locale, 'plant.newBatch')} />
@@ -395,6 +500,31 @@ export default function PlantationSection({
         </Card>
       )}
 
+      {subTab === 'replanting' && canManage && editingPlan && (
+        <Card>
+          <SectionHeader title={t(locale, 'plant.editPlanTitle', { code: `${editingPlan.planCode} (${editingPlan.blockCode})` })} />
+          <form className="form-grid" onSubmit={(e) => void saveEditPlan(e)}>
+            <label>{t(locale, 'plant.status')}
+              <select value={editPlanStatus} onChange={(e) => setEditPlanStatus(e.target.value)}>
+                {PLAN_STATUSES.map((s) => <option key={s} value={s}>{t(locale, `plant.planStatus.${s}`)}</option>)}
+              </select>
+            </label>
+            <label>{t(locale, 'plant.nurseryBatch')}
+              <select value={editPlanBatchId} onChange={(e) => setEditPlanBatchId(e.target.value)}>
+                {!editingPlan.nurseryBatchId && <option value="">{t(locale, 'common.none')}</option>}
+                {batches.map((b) => <option key={b.id} value={b.id}>{b.batchCode} ({b.liveSeedlings})</option>)}
+              </select>
+            </label>
+            <label>{t(locale, 'plant.estCost')}<input type="number" min="0" step="any" value={editPlanCost} onChange={(e) => setEditPlanCost(e.target.value)} /></label>
+            <label>{t(locale, 'plant.notes')}<input maxLength={1000} value={editPlanNotes} onChange={(e) => setEditPlanNotes(e.target.value)} /></label>
+            <div className="flex gap-2">
+              <Button type="submit" variant="primary" disabled={busy}>{t(locale, 'ui.save')}</Button>
+              <Button type="button" variant="secondary" disabled={busy} onClick={() => setEditingPlan(null)}>{t(locale, 'ui.cancel')}</Button>
+            </div>
+          </form>
+        </Card>
+      )}
+
       {err && <Notice tone="error">{err}</Notice>}
       {summary && (
         <PlantationView
@@ -406,6 +536,7 @@ export default function PlantationSection({
           plans={plans}
           canViewCost={canSupervise}
           onExport={exportCsv}
+          onEditPlan={canManage ? startEditPlan : undefined}
         />
       )}
     </div>

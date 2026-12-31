@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { PostProductionView } from './PostProductionPanel'
+import { PostProductionView, isGradingBalanced } from './PostProductionPanel'
 import type { BulkHandoff, CoaRecord, PostProdSummary, ProcessingRun, RecallTrace, StorageUnit } from '../types/api'
 
 const summary: PostProdSummary = {
@@ -73,5 +73,21 @@ describe('PostProductionView', () => {
     )
     expect(hoHtml).toContain('PT Surya Boga Nusantara')
     expect(hoHtml).toContain('Terkirim')
+  })
+
+  it('validates grading mass balance accurately', () => {
+    expect(isGradingBalanced('100', '10', [
+      { grade: 'A', containerType: 'sack', packageCount: '2', quantityKg: '60' },
+      { grade: 'B', containerType: 'sack', packageCount: '1', quantityKg: '30' },
+    ])).toBe(true)
+    expect(isGradingBalanced('100', '10', [
+      { grade: 'A', containerType: 'sack', packageCount: '', quantityKg: '85' },
+    ])).toBe(false)
+    expect(isGradingBalanced('100', '0', [
+      { grade: '', containerType: 'sack', packageCount: '', quantityKg: '100' },
+    ])).toBe(false)
+    expect(isGradingBalanced('0', '0', [
+      { grade: 'A', containerType: 'sack', packageCount: '', quantityKg: '0' },
+    ])).toBe(false)
   })
 })

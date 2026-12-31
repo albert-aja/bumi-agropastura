@@ -103,12 +103,21 @@ public class FaunaRationTrigger implements DomainEventHandler {
                 "select category from inv_items where id = ?", String.class, itemId);
         if (categories.isEmpty() || !"feed".equals(categories.get(0))) return;
         LocalDate today = LocalDate.now(clock.withZone(zone(e.farmId())));
-        List<UUID> herds = jdbc.queryForList(
-                "select distinct p.group_id from lvs_ration_plans p"
-                        + " join animal_groups g on g.id = p.group_id"
-                        + " where p.farm_id = ? and p.item_id = ? and p.valid_from <= ?"
-                        + "   and g.head_count > 0",
-                UUID.class, e.farmId(), itemId, java.sql.Date.valueOf(today));
+        List<UUID> herds = jdbc.queryForList("""
+                with plans as (
+                    select distinct on (p.group_id) p.group_id, p.kg_per_head_day
+                      from lvs_ration_plans p
+                     where p.farm_id = ? and p.item_id = ? and p.valid_from <= ?
+                     order by p.group_id, p.valid_from desc, p.created_at desc
+                )
+                select p.group_id
+                  from plans p
+                  join animal_groups g on g.id = p.group_id
+                 where p.kg_per_head_day > 0
+                   and greatest(0, g.initial_head + coalesce(
+                       (select sum(livestock_head_delta(e)) from livestock_events e
+                         where e.group_id = g.id and livestock_day(e.farm_id, e.observed_at) <= ?), 0)) > 0""",
+                UUID.class, e.farmId(), itemId, java.sql.Date.valueOf(today), java.sql.Date.valueOf(today));
         for (UUID herdId : herds) {
             enqueue(e.farmId(), herdId, today, today, "late_data");
         }

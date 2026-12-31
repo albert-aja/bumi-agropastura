@@ -589,77 +589,93 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
         }
       }),
       SyncStep('briefing', () async {
-        final meta = <Map<String, Object?>>[];
+        final existing = await db.readDocs(farm.id, 'briefing_cache');
+        final markers = <String, Map<String, Object?>>{
+          for (final d in existing)
+            if (d['id'] is String) d['id'] as String: Map<String, Object?>.from(d),
+        };
         final crop = farm.isModuleEnabled('crop_plantation') || farm.isModuleEnabled('horticulture_hydroponics');
         if (crop && farm.hasScope('water')) {
           try {
-            final plans = await api.irrigationPlans(farm.id);
+            final plans = await api.irrigationPlans(farm.id, upcoming: false);
             await db.cacheDocs(
               farm.id,
               'briefing_plan',
               plans
-                  .where((p) => p['status'] == 'planned' || p['status'] == null)
+                  .where((p) => p['status'] == 'suggested' || p['status'] == 'pending_approval')
                   .toList(),
             );
-            meta.add({'id': 'plans', 'ok': true});
+            markers['plans'] = {'id': 'plans', 'ok': true};
           } catch (_) {
-            // keep Unavailable on failure
+            // keep prior marker or Unavailable on failure
           }
+        } else {
+          markers.remove('plans');
         }
-        final shortfalls = <Map<String, Object?>>[];
-        var fetchedFeed = false;
-        if (farm.isModuleEnabled('livestock') && farm.hasScope('livestock')) {
-          try {
-            final res = await api.livestockUnsettledFeedings(farm.id);
-            final list = (res['feedings'] as List?) ?? const [];
-            for (final item in list) {
-              if (item is Map<String, Object?>) {
-                shortfalls.add({
-                  'id': 'lvs:${item['eventId'] ?? shortfalls.length}',
-                  'domain': 'livestock',
-                  'label': '${item['groupCode'] ?? item['groupName'] ?? '—'} · ${item['itemText'] ?? '—'}',
-                  'stockStatus': item['stockStatus'],
-                });
+        final needLivestock = farm.isModuleEnabled('livestock');
+        final needAqua = farm.isModuleEnabled('aquaculture');
+        if (needLivestock || needAqua) {
+          final allowed = farm.isSupervisorOrAbove &&
+              (!needLivestock || farm.hasScope('livestock')) &&
+              (!needAqua || farm.hasScope('aquaculture'));
+          if (!allowed) {
+            markers.remove('feed_shortfalls');
+          } else {
+            try {
+              final shortfalls = <Map<String, Object?>>[];
+              if (needLivestock) {
+                final res = await api.livestockUnsettledFeedings(farm.id);
+                final list = (res['feedings'] as List?) ?? const [];
+                for (var i = 0; i < list.length; i++) {
+                  final item = list[i];
+                  if (item is Map) {
+                    shortfalls.add({
+                      'id': 'lvs:${item['eventId'] ?? i}',
+                      'name': item['groupName'],
+                      'code': item['groupCode'],
+                      'requestedKg': item['requestedKg'],
+                      'issuedKg': item['issuedKg'],
+                    });
+                  }
+                }
               }
-            }
-            fetchedFeed = true;
-          } catch (_) {}
-        }
-        if (farm.isModuleEnabled('aquaculture') && farm.hasScope('aquaculture')) {
-          try {
-            final res = await api.aquaUnsettledFeedings(farm.id);
-            final list = (res['feedings'] as List?) ?? const [];
-            for (final item in list) {
-              if (item is Map<String, Object?>) {
-                shortfalls.add({
-                  'id': 'aqua:${item['eventId'] ?? shortfalls.length}',
-                  'domain': 'aquaculture',
-                  'label': '${item['cohortCode'] ?? item['unitCode'] ?? '—'} · ${item['itemText'] ?? '—'}',
-                  'stockStatus': item['stockStatus'],
-                });
+              if (needAqua) {
+                final res = await api.aquaUnsettledFeedings(farm.id);
+                final list = (res['feedings'] as List?) ?? const [];
+                for (var i = 0; i < list.length; i++) {
+                  final item = list[i];
+                  if (item is Map) {
+                    shortfalls.add({
+                      'id': 'aqua:${item['eventId'] ?? i}',
+                      'name': item['cohortCode'],
+                      'code': item['cohortCode'],
+                      'requestedKg': item['requestedKg'],
+                      'issuedKg': item['issuedKg'],
+                    });
+                  }
+                }
               }
+              await db.cacheDocs(farm.id, 'briefing_feed_shortfall', shortfalls);
+              markers['feed_shortfalls'] = {'id': 'feed_shortfalls', 'ok': true};
+            } catch (_) {
+              // never cache a partial shortfall list when any enabled domain fails
             }
-            fetchedFeed = true;
-          } catch (_) {}
+          }
+        } else {
+          markers.remove('feed_shortfalls');
         }
-        if (fetchedFeed) {
-          await db.cacheDocs(farm.id, 'briefing_feed_shortfall', shortfalls);
-          meta.add({'id': 'feed_shortfalls', 'ok': true});
+        try {
+          final list = await api.shiftHandovers(farm.id, limit: 1);
+          await db.cacheDocs(
+            farm.id,
+            'briefing_handover',
+            list.take(1).toList(),
+          );
+          markers['handovers'] = {'id': 'handovers', 'ok': true};
+        } catch (_) {
+          // keep prior marker or Unavailable on failure
         }
-        if (farm.hasScope('field_ops')) {
-          try {
-            final list = await api.shiftHandovers(farm.id, limit: 3);
-            await db.cacheDocs(
-              farm.id,
-              'briefing_handover',
-              list.take(3).toList(),
-            );
-            meta.add({'id': 'handovers', 'ok': true});
-          } catch (_) {}
-        }
-        if (meta.isNotEmpty) {
-          await db.cacheDocs(farm.id, 'briefing_cache', meta);
-        }
+        await db.cacheDocs(farm.id, 'briefing_cache', markers.values.toList());
       }),
       SyncStep('map', () async {
         await db.cacheDocs(farm.id, 'map', [
