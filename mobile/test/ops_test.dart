@@ -41,7 +41,11 @@ class _Work extends FieldWorkController {
   final saved = <Map<String, Object?>>[];
 
   @override
-  Future<String?> submitOp(OpsAction action, Map<String, Object?> values) async {
+  Future<String?> submitOp(
+    OpsAction action,
+    Map<String, Object?> values, {
+    List<CapturedPhoto> photos = const [],
+  }) async {
     saved.add(Map.of(values));
     return null;
   }

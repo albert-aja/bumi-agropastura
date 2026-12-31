@@ -12,6 +12,7 @@ import '../field_coach/visual_guides_sheet.dart';
 import '../field_coach/why_flag_expander.dart';
 import '../work/field_work_controller.dart';
 import '../work/form_draft.dart';
+import '../work/loss_photo.dart';
 import 'aqua_models.dart';
 
 String aquaEventLabel(AppLocalizations l10n, String type) => switch (type) {
@@ -250,6 +251,12 @@ class _AquaEventFormState extends ConsumerState<AquaEventForm>
   final _notesCtrl = TextEditingController();
   bool _saving = false;
 
+  /// Photos of a mortality, sent once the event itself is.
+  final List<CapturedPhoto> _photos = [];
+
+  /// The camera is open: the draft must keep the cohort and type even with nothing typed.
+  bool _takingPhoto = false;
+
   @override
   void initState() {
     super.initState();
@@ -279,8 +286,9 @@ class _AquaEventFormState extends ConsumerState<AquaEventForm>
       for (final e in _textInputs.entries)
         if (e.value.text.isNotEmpty) e.key: e.value.text,
       'feedItemId': ?_feedItemId,
+      if (_photos.isNotEmpty) 'photos': [for (final p in _photos) encodePhoto(p)],
     };
-    return values.isEmpty ? values : {...values, 'cohortId': _cohortId, 'eventType': _eventType};
+    return values.isEmpty && !_takingPhoto ? values : {...values, 'cohortId': _cohortId, 'eventType': _eventType};
   }
 
   @override
@@ -290,6 +298,9 @@ class _AquaEventFormState extends ConsumerState<AquaEventForm>
       _eventType = data['eventType'] as String?;
     }
     _feedItemId = data['feedItemId'] as String?;
+    _photos
+      ..clear()
+      ..addAll([for (final p in data['photos'] as List? ?? const []) ?decodePhoto(p)]);
     for (final e in _textInputs.entries) {
       e.value.text = data[e.key] as String? ?? '';
     }
@@ -297,6 +308,23 @@ class _AquaEventFormState extends ConsumerState<AquaEventForm>
 
   @override
   void resetForm() => applyDraft(const {});
+
+  @override
+  void applyRecoveredPhoto(CapturedPhoto photo) => _photos.add(photo);
+
+  Future<void> _takePhoto() async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _takingPhoto = true);
+    try {
+      final photo = await captureDraftPhoto();
+      if (photo != null && mounted) _photos.add(photo);
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.photoFailed)));
+    } finally {
+      if (mounted) setState(() => _takingPhoto = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -354,6 +382,7 @@ class _AquaEventFormState extends ConsumerState<AquaEventForm>
             cohort.id,
             body,
             holdOnRefusal: shouldHoldAquaEventOnRefusal(type),
+            photos: type == 'mortality' ? _photos : const [],
           );
       if (!mounted) return;
       _countCtrl.clear();
@@ -362,7 +391,10 @@ class _AquaEventFormState extends ConsumerState<AquaEventForm>
       _moistureCtrl.clear();
       _withdrawalCtrl.clear();
       _notesCtrl.clear();
-      setState(() => _feedItemId = null);
+      setState(() {
+        _feedItemId = null;
+        _photos.clear();
+      });
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.aquaSavedQueued)));
     } finally {
@@ -520,6 +552,15 @@ class _AquaEventFormState extends ConsumerState<AquaEventForm>
           maxLines: 2,
           decoration: InputDecoration(labelText: l10n.aquaNotes),
         ),
+        if (selectedType == 'mortality') ...[
+          const SizedBox(height: 12),
+          LossPhotoField(
+            photos: _photos,
+            hint: ref.watch(fieldWorkProvider).lossRuleOn('pond_mortality'),
+            onAdd: _saving ? null : _takePhoto,
+            onRemove: (photo) => setState(() => _photos.remove(photo)),
+          ),
+        ],
         const SizedBox(height: 16),
         FilledButton(
           onPressed: _saving || harvestBlocked ? null : _save,

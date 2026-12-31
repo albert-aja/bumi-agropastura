@@ -21,6 +21,7 @@ import '../field_coach/visual_guides_sheet.dart';
 import '../field_coach/why_flag_expander.dart';
 import '../work/field_work_controller.dart';
 import '../work/form_draft.dart';
+import '../work/loss_photo.dart';
 import 'ops_forms.dart';
 import 'ops_labels.dart';
 
@@ -53,6 +54,9 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
   Map<String, Object?> _initialValues = const {};
   bool _busy = false;
   bool _showErrors = false;
+
+  /// Photos of a death, sent once the death itself is.
+  final List<CapturedPhoto> _photos = [];
 
   /// How often the form itself changed an answer; each time the field is rebuilt to show it.
   final Map<String, int> _resets = {};
@@ -93,6 +97,7 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
       OpsAction.health ||
       OpsAction.headEvent ||
       OpsAction.birth ||
+      OpsAction.birthDeath ||
       OpsAction.scouting =>
         'ops:$farmId:${widget.action.name}:${widget.initial['zoneId'] ?? widget.initial['groupId'] ?? ''}',
       _ => null,
@@ -109,12 +114,17 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
       if (v == null || v == '' || (v is List && v.isEmpty) || v == _initialValues[e.key]) continue;
       data[e.key] = v;
     }
+    if (_photos.isNotEmpty) data['photos'] = [for (final p in _photos) encodePhoto(p)];
     return data;
   }
 
   @override
   void applyDraft(Map<String, Object?> data) {
+    _photos
+      ..clear()
+      ..addAll([for (final p in data['photos'] as List? ?? const []) ?decodePhoto(p)]);
     for (final e in data.entries) {
+      if (e.key == 'photos') continue;
       final v = e.value;
       _values[e.key] = v is Map
           ? decodeTriState(v)
@@ -130,8 +140,25 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
     _values
       ..clear()
       ..addAll(_initialValues);
+    _photos.clear();
     _doseChosen = false;
     _showErrors = false;
+  }
+
+  @override
+  void applyRecoveredPhoto(CapturedPhoto photo) => _photos.add(photo);
+
+  bool get _isDeathEntry => widget.action == OpsAction.birthDeath && _values['type'] == 'mortality';
+
+  Future<void> _takePhoto() async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final photo = await captureDraftPhoto();
+      if (photo != null && mounted) setState(() => _photos.add(photo));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.photoFailed)));
+    }
   }
 
   /// Withdrawal days of the picked disease's schedule, from the last downloaded due list.
@@ -235,7 +262,11 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
       }
     }
     try {
-      final lotCode = await controller.submitOp(widget.action, bodyValues);
+      final lotCode = await controller.submitOp(
+        widget.action,
+        bodyValues,
+        photos: _isDeathEntry ? _photos : const [],
+      );
       if (widget.replaceLocalId != null) {
         await controller.discardRecord(widget.replaceLocalId!);
       }
@@ -433,6 +464,16 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
               ),
             ),
           for (final field in measureFields) buildField(field),
+          if (_isDeathEntry) ...[
+            const SizedBox(height: AppSpace.gap),
+            LossPhotoField(
+              photos: _photos,
+              hint: work.lossRuleOn('cattle_death') &&
+                  const {'cattle', 'buffalo'}.contains(selectedGroup?['species']),
+              onAdd: _busy ? null : _takePhoto,
+              onRemove: (photo) => setState(() => _photos.remove(photo)),
+            ),
+          ],
         ],
       ),
       bottomNavigationBar: BottomActionBar(

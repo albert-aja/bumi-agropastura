@@ -1342,6 +1342,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get photoRejectedBadge => 'Gagal unggah';
 
   @override
+  String get lossPhotoHint =>
+      'Kehilangan besar perlu foto dan persetujuan pengawas. Tambahkan foto jika bisa. Data tetap bisa disimpan tanpa foto.';
+
+  @override
   String get photoRemove => 'Hapus foto';
 
   @override

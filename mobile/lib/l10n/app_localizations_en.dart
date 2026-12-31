@@ -1334,6 +1334,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get photoRejectedBadge => 'Upload failed';
 
   @override
+  String get lossPhotoHint =>
+      'A large loss needs a photo and a supervisor\'s sign-off. Add a photo if you can. You can save without one.';
+
+  @override
   String get photoRemove => 'Remove photo';
 
   @override

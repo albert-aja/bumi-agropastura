@@ -68,7 +68,7 @@ Set<String> unsentPhotoSubjects(List<SyncRecord> unsynced) => {
   for (final r in unsynced)
     if (r.recordType == 'field_report')
       ?syncGroupOf(r)
-    else if (r.recordType == 'fire_stop' || r.recordType == 'mill_ticket')
+    else if (const {'fire_stop', 'mill_ticket', 'livestock_event', 'aqua_event'}.contains(r.recordType))
       r.localId,
 };
 

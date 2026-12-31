@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
@@ -122,7 +123,14 @@ class FieldWorkState {
     this.feedShortfalls,
     this.handovers,
     this.sent = const [],
+    this.lossRules = const [],
   });
+
+  /// Loss rules of the farm, as last downloaded.
+  final List<Map<String, Object?>> lossRules;
+
+  bool lossRuleOn(String lossType) =>
+      lossRules.any((r) => r['lossType'] == lossType && r['enabled'] == true);
 
   /// Per zone: last downloaded moisture and irrigation advice (see [waterAdviceDoc]).
   final List<Map<String, Object?>> waterAdvice;
@@ -308,6 +316,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     final waterAdvice = await db.readDocs(farm.id, 'water_advice');
     final herdFed = await db.readDocs(farm.id, 'herd_fed');
     final careCases = await db.readDocs(farm.id, 'care_case');
+    final lossRules = await db.readDocs(farm.id, 'loss_rule');
     final briefingMeta = await db.readDocs(farm.id, 'briefing_cache');
     final hasBriefingPlans = briefingMeta.any((d) => d['id'] == 'plans');
     final hasBriefingFeed = briefingMeta.any((d) => d['id'] == 'feed_shortfalls');
@@ -350,6 +359,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       waterAdvice: waterAdvice,
       herdFed: herdFed,
       careCases: careCases,
+      lossRules: lossRules,
       pendingPlans: pendingPlans,
       feedShortfalls: feedShortfalls,
       handovers: handovers,
@@ -451,6 +461,17 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
         final livestock = farm.hasScope('livestock') && farm.isModuleEnabled('livestock');
         if (water || livestock) {
           await pullPhoneCache(api: api, db: db, farmId: farm.id, syncedAt: _now());
+        }
+      }),
+      SyncStep('loss_rules', () async {
+        if (!farm.isModuleEnabled('livestock') && !farm.isModuleEnabled('aquaculture')) return;
+        try {
+          await db.cacheDocs(farm.id, 'loss_rule', [
+            for (final rule in await api.lossRules(farm.id)) {...rule, 'id': rule['lossType']},
+          ]);
+        } on DioException catch (e) {
+          // an older server has no loss rules
+          if (e.response?.statusCode != 404) rethrow;
         }
       }),
       SyncStep('palm', () async {
@@ -829,15 +850,29 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     String cohortId,
     Map<String, Object?> body, {
     required bool holdOnRefusal,
-  }) => _enqueue(
-    'aqua_event',
-    cohortId,
-    '/aquaculture/cohorts/$cohortId/events',
-    body,
-    extra: {'holdOnRefusal': holdOnRefusal},
-  );
+    List<CapturedPhoto> photos = const [],
+  }) async {
+    // the phone names the event, so a photo can point at it before it is sent
+    final id = _uuid.v4();
+    await _enqueue(
+      'aqua_event',
+      cohortId,
+      '/aquaculture/cohorts/$cohortId/events',
+      {...body, 'id': id},
+      extra: {'holdOnRefusal': holdOnRefusal},
+      recordId: id,
+    );
+    for (final photo in photos) {
+      await queuePhoto('aqua_event', id, photo);
+    }
+  }
 
-  Future<String?> submitOp(OpsAction action, Map<String, Object?> values) async {
+  /// [photos] belong to a herd event, such as a death.
+  Future<String?> submitOp(
+    OpsAction action,
+    Map<String, Object?> values, {
+    List<CapturedPhoto> photos = const [],
+  }) async {
     final id = _uuid.v4();
     final r = buildRequest(action, values, id: id, now: DateTime.now());
     await _enqueue(
@@ -848,6 +883,10 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       extra: {'holdOnRefusal': r.holdOnRefusal},
       recordId: id,
     );
+    // after the record, so the uploader always knows the photo still waits for it
+    for (final photo in photos) {
+      await queuePhoto('livestock_event', id, photo);
+    }
     return deterministicLotCode(action, r.body);
   }
 
@@ -1191,7 +1230,16 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
   }
 
   Future<void> discardRecord(String localId) async {
-    await (await _db).discardRecord(localId);
+    final db = await _db;
+    await db.discardRecord(localId);
+    // a photo of a discarded death has no record to wait for and would be retried for ever
+    if (!(await db.unsyncedRecords()).any((r) => r.localId == localId)) {
+      for (final a in await db.pendingAttachments()) {
+        if (a.subjectId == localId && const {'livestock_event', 'aqua_event'}.contains(a.subjectType)) {
+          await discardAttachment(a);
+        }
+      }
+    }
     await _session.refreshCounts();
     await load();
   }

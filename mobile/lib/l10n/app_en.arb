@@ -601,6 +601,7 @@
   "workRequiredTag": "Required",
   "photoUploadingBadge": "Queued upload",
   "photoRejectedBadge": "Upload failed",
+  "lossPhotoHint": "A large loss needs a photo and a supervisor's sign-off. Add a photo if you can. You can save without one.",
   "photoRemove": "Remove photo",
   "reportGpsCoords": "{lat}, {lon} (±{accuracy} m)",
   "@reportGpsCoords": {

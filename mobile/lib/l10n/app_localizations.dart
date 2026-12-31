@@ -2574,6 +2574,12 @@ abstract class AppLocalizations {
   /// **'Upload failed'**
   String get photoRejectedBadge;
 
+  /// No description provided for @lossPhotoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A large loss needs a photo and a supervisor\'s sign-off. Add a photo if you can. You can save without one.'**
+  String get lossPhotoHint;
+
   /// No description provided for @photoRemove.
   ///
   /// In en, this message translates to:
