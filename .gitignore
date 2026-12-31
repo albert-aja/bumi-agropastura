@@ -17,3 +17,7 @@ mqtt-keys.properties
 key.properties
 *.jks
 *.keystore
+
+# Local IDE & agent configs
+.idea/
+.claude/
