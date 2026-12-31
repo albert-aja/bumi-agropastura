@@ -46,9 +46,22 @@ class FertilizerAccess {
         return guard.isOrganizationManager(user, farmId);
     }
 
+    boolean canSeeCost(Caller c, UUID farmId) {
+        return guard.effectiveRole(c.user(), farmId).map(r -> r.atLeast(Role.MANAGER)).orElse(false)
+                && modules.isEnabled(c.organizationId(), "ag_business");
+    }
+
     /** The calendar date on the farm, which is not always the server's. */
     LocalDate today(UUID farmId) {
-        return LocalDate.now(ZoneId.of(farms.selectById(farmId).getTimezone()));
+        return today(farmId, java.time.Clock.systemUTC());
+    }
+
+    LocalDate today(UUID farmId, java.time.Clock clock) {
+        Farm farm = farms.selectById(farmId);
+        String tz = (farm != null && farm.getTimezone() != null && !farm.getTimezone().isBlank())
+                ? farm.getTimezone().trim()
+                : "Asia/Jakarta";
+        return LocalDate.now(clock.withZone(ZoneId.of(tz)));
     }
 
     private Caller caller(UUID user, UUID farmId) {

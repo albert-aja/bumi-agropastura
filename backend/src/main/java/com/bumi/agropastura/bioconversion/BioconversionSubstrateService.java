@@ -253,7 +253,7 @@ public class BioconversionSubstrateService {
                 select e.id, e.farm_id, e.batch_id, e.event_type, e.occurred_on,
                        e.quantity_kg, e.output_type, e.trace_lot_id, tl.lot_code as trace_lot_code,
                        e.inv_item_id,
-                       (select l.lot_id from inv_lot_trace_links t join inv_lots l on l.id = t.inv_lot_id
+                       (select l.id from inv_lot_trace_links t join inv_lots l on l.id = t.inv_lot_id
                          where t.trace_lot_id = e.trace_lot_id limit 1) as inv_lot_id,
                        exists (
                            select 1 from inv_lot_hold_events h

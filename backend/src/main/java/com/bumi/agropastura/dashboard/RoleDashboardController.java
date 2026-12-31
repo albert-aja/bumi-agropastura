@@ -12,7 +12,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
@@ -29,13 +29,22 @@ public class RoleDashboardController {
     private final FarmMapper farms;
     private final RoleDashboardService dashboards;
 
+    private static LocalDate farmToday(Farm farm) {
+        String tz = (farm != null && farm.getTimezone() != null && !farm.getTimezone().isBlank())
+                ? farm.getTimezone().trim()
+                : "Asia/Jakarta";
+        return LocalDate.now(ZoneId.of(tz));
+    }
+
     @GetMapping("/supervisor")
     public SupervisorDashboardDto supervisor(
             Authentication auth, @PathVariable UUID farmId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         UUID user = FarmAccessGuard.userId(auth);
         guard.requireAnyScope(user, farmId, Role.SUPERVISOR, SUPERVISOR_SCOPES);
-        LocalDate day = date != null ? date : LocalDate.now(ZoneOffset.UTC);
+        Farm farm = farms.selectById(farmId);
+        if (farm == null) throw new AccessDeniedException("access denied");
+        LocalDate day = date != null ? date : farmToday(farm);
         return dashboards.supervisor(farmId, day);
     }
 
@@ -48,7 +57,7 @@ public class RoleDashboardController {
         guard.requireAnyScope(user, farmId, Role.MANAGER, MANAGER_SCOPES);
         Farm farm = farms.selectById(farmId);
         if (farm == null) throw new AccessDeniedException("access denied");
-        LocalDate end = to != null ? to : LocalDate.now(ZoneOffset.UTC);
+        LocalDate end = to != null ? to : farmToday(farm);
         LocalDate start = from != null ? from : end.minusDays(29);
         return dashboards.manager(farmId, farm.getOrganizationId(), start, end);
     }
@@ -63,7 +72,7 @@ public class RoleDashboardController {
         Farm farm = farms.selectById(farmId);
         if (farm == null) throw new AccessDeniedException("access denied");
         List<Farm> orgFarms = guard.accessibleFarmsInSameOrganization(user, farmId);
-        LocalDate end = to != null ? to : LocalDate.now(ZoneOffset.UTC);
+        LocalDate end = to != null ? to : farmToday(farm);
         LocalDate start = from != null ? from : end.minusDays(29);
         return dashboards.owner(farm.getOrganizationId(), orgFarms, start, end);
     }

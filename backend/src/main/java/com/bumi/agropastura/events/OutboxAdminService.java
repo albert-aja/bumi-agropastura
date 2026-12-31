@@ -68,12 +68,12 @@ public class OutboxAdminService {
         pageArgs.add(safeLimit);
         pageArgs.add(safeOffset);
 
-        List<OutboxEventDto> items = jdbc.query("""
-                select id, event_type, aggregate_type, aggregate_id, status, attempt_count,
-                       last_error, next_attempt_at, created_at, published_at
-                  from domain_events_outbox """ + where + """
-                 order by created_at desc, id desc
-                 limit ? offset ?""",
+        List<OutboxEventDto> items = jdbc.query(
+                "select id, event_type, aggregate_type, aggregate_id, status, attempt_count,"
+                        + " last_error, next_attempt_at, created_at, published_at"
+                        + " from domain_events_outbox " + where
+                        + " order by created_at desc, id desc"
+                        + " limit ? offset ?",
                 OutboxAdminService::mapRow, pageArgs.toArray());
 
         return new OutboxPageDto(items, total == null ? 0 : total, safeLimit, safeOffset);

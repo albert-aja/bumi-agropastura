@@ -6,6 +6,8 @@ import com.bumi.agropastura.company.DigestExportBuilder.DigestPayload;
 import com.bumi.agropastura.security.Role;
 import com.bumi.agropastura.service.ModuleConfigService;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
@@ -27,6 +29,8 @@ import java.util.*;
 @Service
 @RequiredArgsConstructor
 public class OrgDigestService {
+
+    private static final Logger log = LoggerFactory.getLogger(OrgDigestService.class);
 
     private final JdbcTemplate jdbc;
     private final ModuleConfigService modules;
@@ -133,7 +137,6 @@ public class OrgDigestService {
     }
 
     /** Evaluates all enabled schedules in farm/org local timezone and runs any that are due. */
-    @Transactional
     public int runDueSchedules() {
         Instant now = Instant.now(clock);
         List<DigestScheduleDto> enabled = jdbc.query("""
@@ -149,8 +152,12 @@ public class OrgDigestService {
         for (DigestScheduleDto s : enabled) {
             ZoneId tz = resolveTimezone(s.organizationId(), s.farmId());
             if (isDue(s, now, tz)) {
-                executeSchedule(s, now);
-                executed++;
+                try {
+                    executeSchedule(s, now);
+                    executed++;
+                } catch (Exception ex) {
+                    log.error("Digest schedule {} for org {} failed", s.id(), s.organizationId(), ex);
+                }
             }
         }
         return executed;
@@ -228,8 +235,8 @@ public class OrgDigestService {
 
         Integer openAlerts = jdbc.queryForObject(
                 farmId == null
-                        ? "select count(*) from alerts a join farms f on f.id = a.farm_id where f.organization_id = ? and a.status = 'open'"
-                        : "select count(*) from alerts where farm_id = ? and status = 'open'",
+                        ? "select count(*) from anomaly_alerts a join farms f on f.id = a.farm_id where f.organization_id = ? and a.status = 'OPEN'"
+                        : "select count(*) from anomaly_alerts where farm_id = ? and status = 'OPEN'",
                 Integer.class,
                 farmId == null ? orgId : farmId);
         lines.add(new DigestLine("Alerts", "Open Alerts", String.valueOf(openAlerts == null ? 0 : openAlerts), "Advisory"));

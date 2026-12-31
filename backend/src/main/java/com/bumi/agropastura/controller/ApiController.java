@@ -222,10 +222,27 @@ public class ApiController {
     public RunDetailDto runDetail(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID runId) {
         UUID user = requireScope(auth, farmId, Role.FIELD_OPERATOR, "water");
         RunDetailDto detail = queries.runDetail(farmId, runId);
-        if (detail.moduleKey() != null && detail.moduleKey().startsWith("harvest.")) {
+        String moduleKey = detail.moduleKey();
+        if (moduleKey != null && moduleKey.startsWith("harvest.")) {
             guard.require(user, farmId, Role.SUPERVISOR);
         }
+        if (moduleKey != null && isCostModule(moduleKey)) {
+            guard.require(user, farmId, Role.MANAGER);
+            UUID orgId = guard.accessibleFarms(user).stream()
+                    .filter(f -> farmId.equals(f.getId()))
+                    .map(Farm::getOrganizationId)
+                    .findFirst()
+                    .orElseThrow(() -> new AccessDeniedException("access denied"));
+            moduleConfigs.requireEnabled(orgId, "ag_business");
+        }
         return detail;
+    }
+
+    private static boolean isCostModule(String moduleKey) {
+        return moduleKey.startsWith("costing.")
+                || moduleKey.startsWith("finance.")
+                || moduleKey.contains("cost")
+                || moduleKey.equals("biogas.valuation@1");
     }
 
     @GetMapping("/farms/{farmId}/alerts")

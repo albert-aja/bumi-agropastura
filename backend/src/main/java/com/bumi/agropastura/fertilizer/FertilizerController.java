@@ -47,14 +47,15 @@ public class FertilizerController {
 
     @GetMapping("/farms/{farmId}/fertilizer/batches")
     public List<BatchDto> batches(Authentication auth, @PathVariable UUID farmId) {
-        access.reader(auth, farmId);
-        return batches.list(farmId);
+        Caller c = access.reader(auth, farmId);
+        boolean showCost = access.canSeeCost(c, farmId);
+        return batches.list(farmId).stream().map(b -> maskBatch(b, showCost)).toList();
     }
 
     @GetMapping("/farms/{farmId}/fertilizer/batches/{id}")
     public BatchDto batch(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
-        access.reader(auth, farmId);
-        return batches.get(farmId, id);
+        Caller c = access.reader(auth, farmId);
+        return maskBatch(batches.get(farmId, id), access.canSeeCost(c, farmId));
     }
 
     @GetMapping("/farms/{farmId}/fertilizer/batches/{id}/compost-analysis")
@@ -89,9 +90,10 @@ public class FertilizerController {
                                 @RequestHeader(value = "Idempotency-Key", required = false) String key,
                                 @Valid @RequestBody DispositionRequest r) {
         Caller c = access.writer(auth, farmId, Role.MANAGER, INVENTORY);
-        return idempotency.execute(farmId, c.user(), "POST /fertilizer/batches/disposition", key,
+        BatchDto res = idempotency.execute(farmId, c.user(), "POST /fertilizer/batches/disposition", key,
                 Map.of("batchId", id, "request", r), 200,
                 () -> batches.changeDisposition(farmId, id, r, c.user()), BatchDto.class);
+        return maskBatch(res, access.canSeeCost(c, farmId));
     }
 
     @PostMapping("/farms/{farmId}/fertilizer/internal-transfers")
@@ -100,7 +102,9 @@ public class FertilizerController {
                                 @RequestHeader(value = "Idempotency-Key", required = false) String key,
                                 @Valid @RequestBody TransferRequest r) {
         Caller c = access.writer(auth, farmId, Role.SUPERVISOR, INVENTORY);
-        return stock.transfer(farmId, c.organizationId(), r, key, c.user());
+        TransferDto res = stock.transfer(farmId, c.organizationId(), r, key, c.user());
+        return access.canSeeCost(c, farmId) ? res
+                : new TransferDto(res.id(), null, null, res.estimatedNKg(), res.estimatedPKg(), res.estimatedKKg(), res.basis());
     }
 
     @GetMapping("/farms/{farmId}/fertilizer/nutrient-credits")
@@ -126,8 +130,10 @@ public class FertilizerController {
                            @RequestHeader(value = "Idempotency-Key", required = false) String key,
                            @Valid @RequestBody PackingRequest r) {
         Caller c = access.writer(auth, farmId, Role.SUPERVISOR, INVENTORY);
-        return idempotency.execute(farmId, c.user(), "POST /fertilizer/packing-runs", key, r, 201,
+        PackingDto res = idempotency.execute(farmId, c.user(), "POST /fertilizer/packing-runs", key, r, 201,
                 () -> stock.pack(farmId, c.organizationId(), r, c.user()), PackingDto.class);
+        return access.canSeeCost(c, farmId) ? res
+                : new PackingDto(res.id(), res.bulkConsumed(), res.lossQuantity(), null);
     }
 
     @PostMapping("/farms/{farmId}/fertilizer/reservations")
@@ -136,8 +142,9 @@ public class FertilizerController {
                                   @RequestHeader(value = "Idempotency-Key", required = false) String key,
                                   @Valid @RequestBody ReservationRequest r) {
         Caller c = access.writer(auth, farmId, Role.SUPERVISOR, r.type().equals("internal_block") ? INVENTORY : COMMERCE);
-        return idempotency.execute(farmId, c.user(), "POST /fertilizer/reservations", key, r, 201,
+        ReservationDto res = idempotency.execute(farmId, c.user(), "POST /fertilizer/reservations", key, r, 201,
                 () -> stock.reserve(farmId, c.organizationId(), r, c.user()), ReservationDto.class);
+        return access.canSeeCost(c, farmId) ? res : new ReservationDto(res.id(), res.status(), null);
     }
 
     @PostMapping("/farms/{farmId}/fertilizer/reservations/{id}/release")
@@ -145,8 +152,9 @@ public class FertilizerController {
         UUID user = FarmAccessGuard.userId(auth);
         guard.requireAnyScope(user, farmId, Role.SUPERVISOR, INVENTORY, COMMERCE);
         boolean internal = stock.reservation(farmId, id).getType().equals("internal_block");
-        access.writer(auth, farmId, Role.SUPERVISOR, internal ? INVENTORY : COMMERCE);
-        return stock.release(farmId, id);
+        Caller c = access.writer(auth, farmId, Role.SUPERVISOR, internal ? INVENTORY : COMMERCE);
+        ReservationDto res = stock.release(farmId, id);
+        return access.canSeeCost(c, farmId) ? res : new ReservationDto(res.id(), res.status(), null);
     }
 
     @PostMapping("/farms/{farmId}/fertilizer/reservations/{id}/dispatch")
@@ -155,18 +163,42 @@ public class FertilizerController {
                                 @RequestHeader(value = "Idempotency-Key", required = false) String key,
                                 @Valid @RequestBody DispatchRequest r) {
         Caller c = access.writer(auth, farmId, Role.SUPERVISOR, COMMERCE);
-        return stock.dispatch(farmId, id, r, key, c.user());
+        return maskDispatch(stock.dispatch(farmId, id, r, key, c.user()), access.canSeeCost(c, farmId));
     }
 
     @GetMapping("/farms/{farmId}/fertilizer/dispatches")
     public List<DispatchDto> dispatches(Authentication auth, @PathVariable UUID farmId) {
-        access.writer(auth, farmId, Role.FIELD_OPERATOR, COMMERCE);
-        return stock.dispatches(farmId);
+        Caller c = access.writer(auth, farmId, Role.FIELD_OPERATOR, COMMERCE);
+        boolean showCost = access.canSeeCost(c, farmId);
+        return stock.dispatches(farmId).stream().map(d -> maskDispatch(d, showCost)).toList();
     }
 
     @GetMapping("/farms/{farmId}/fertilizer/commercial/availability")
     public List<AvailabilityDto> availability(Authentication auth, @PathVariable UUID farmId) {
         Caller c = access.writer(auth, farmId, Role.FIELD_OPERATOR, COMMERCE);
-        return stock.availability(farmId, c.organizationId());
+        boolean showCost = access.canSeeCost(c, farmId);
+        return stock.availability(farmId, c.organizationId()).stream().map(a -> maskAvailability(a, showCost)).toList();
+    }
+
+    private static BatchDto maskBatch(BatchDto b, boolean showCost) {
+        if (showCost || b == null) return b;
+        return new BatchDto(b.id(), b.batchCode(), b.form(), b.uomCode(), b.disposition(),
+                b.onHandBulk(), b.reservedInternal(), b.reservedCommercial(), b.availableBulk(),
+                null, b.yieldPct(), b.estimatedNPct(), b.estimatedPPct(), b.estimatedKPct(),
+                b.expiresOn(), b.pkUnit());
+    }
+
+    private static DispatchDto maskDispatch(DispatchDto d, boolean showCost) {
+        if (showCost || d == null) return d;
+        return new DispatchDto(d.id(), d.reservationId(), d.batchId(), d.skuId(), d.packs(),
+                d.quantity(), null, null, null, null,
+                d.currency(), d.dispatchDate(), d.documentRef());
+    }
+
+    private static AvailabilityDto maskAvailability(AvailabilityDto a, boolean showCost) {
+        if (showCost || a == null) return a;
+        return new AvailabilityDto(a.batchId(), a.batchCode(), a.skuId(), a.skuCode(),
+                a.availableBulk(), a.availablePacks(), a.uomCode(), null,
+                a.expiresOn(), a.labCertificateRef(), a.labNPct(), a.labPPct(), a.labKPct());
     }
 }

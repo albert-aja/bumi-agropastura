@@ -9,7 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -28,8 +28,19 @@ public class FarmBenchmarkService {
 
     private final FarmBenchmarkDao dao;
 
+    private static ZoneId defaultZone(List<Farm> farms) {
+        if (farms != null) {
+            for (Farm f : farms) {
+                if (f != null && f.getTimezone() != null && !f.getTimezone().isBlank()) {
+                    return ZoneId.of(f.getTimezone().trim());
+                }
+            }
+        }
+        return ZoneId.of("Asia/Jakarta");
+    }
+
     public FarmBenchmarkDto benchmark(List<Farm> accessibleFarms, LocalDate requestedAsOf) {
-        LocalDate asOfDate = requestedAsOf != null ? requestedAsOf : LocalDate.now(ZoneOffset.UTC);
+        LocalDate asOfDate = requestedAsOf != null ? requestedAsOf : LocalDate.now(defaultZone(accessibleFarms));
         List<UUID> farmIds = accessibleFarms == null ? List.of() : accessibleFarms.stream()
                 .map(Farm::getId)
                 .distinct()
@@ -45,7 +56,7 @@ public class FarmBenchmarkService {
                                          LocalDate requestedToDate) {
         String granularity = normalizeGranularity(rawGranularity);
         int weeks = clampWeeks(requestedWeeks);
-        LocalDate toDate = requestedToDate != null ? requestedToDate : LocalDate.now(ZoneOffset.UTC);
+        LocalDate toDate = requestedToDate != null ? requestedToDate : LocalDate.now(defaultZone(accessibleFarms));
         LocalDate fromDate = toDate.minusWeeks(weeks).plusDays(1);
 
         List<UUID> farmIds = accessibleFarms == null ? List.of() : accessibleFarms.stream()

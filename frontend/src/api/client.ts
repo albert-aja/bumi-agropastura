@@ -134,18 +134,40 @@ export async function getUserId(): Promise<string | null> {
   return session?.userId ?? null
 }
 
-async function toApiError(res: Response): Promise<ApiError> {
-  let msg = res.statusText
+export async function toApiError(res: Response): Promise<ApiError> {
+  const statusText = (res.statusText ?? '').trim()
+  let serverDetail = ''
   let code: string | undefined
   try {
     const body = await res.json()
-    msg = body.detail || body.message || msg
-    code = body.code
-  } catch { /* keep statusText */ }
+    const rawDetail = typeof body?.detail === 'string' ? body.detail.trim() : ''
+    const rawMessage = typeof body?.message === 'string' ? body.message.trim() : ''
+    serverDetail = rawDetail || rawMessage
+    code = typeof body?.code === 'string' && body.code.trim() ? body.code.trim() : undefined
+  } catch { /* keep fallback */ }
+
+  const locale = loadStoredLocale() ?? 'en'
+  let translated: string | undefined
   if (code && code !== 'IDEMPOTENCY_KEY_REUSED') {
     const key = `apiError.${code}`
-    const translated = t(loadStoredLocale() ?? 'en', key as Parameters<typeof t>[1])
-    if (translated !== key) msg = translated
+    const candidate = t(locale, key as Parameters<typeof t>[1])
+    if (candidate !== key) translated = candidate
+  }
+
+  let msg: string
+  if (translated) {
+    const same = serverDetail.length === 0 || serverDetail.toLowerCase() === translated.toLowerCase()
+    msg = same ? translated : `${translated} (${serverDetail})`
+  } else if (serverDetail) {
+    msg = serverDetail
+  } else if (statusText) {
+    msg = statusText
+  } else if (res.status >= 500) {
+    msg = t(locale, 'apiError.status.5xx' as Parameters<typeof t>[1])
+  } else if (res.status >= 400) {
+    msg = t(locale, 'apiError.status.4xx' as Parameters<typeof t>[1])
+  } else {
+    msg = t(locale, 'apiError.unknown' as Parameters<typeof t>[1])
   }
   return new ApiError(res.status, msg, code)
 }

@@ -184,7 +184,7 @@ public class FertilizerBatchService {
         if (!hasCertificate && (r.labNPct() != null || r.labPPct() != null || r.labKPct() != null)) {
             throw new IllegalArgumentException("lab values need a certificate reference");
         }
-        LocalDate today = LocalDate.now();
+        LocalDate today = access.today(farmId);
         QaLog log = new QaLog();
         log.setBatchId(b.getId());
         log.setFarmId(farmId);
@@ -327,7 +327,7 @@ public class FertilizerBatchService {
 
     /** Batches that may be offered for sale today. */
     List<BatchDtoWithLog> sellable(UUID farmId) {
-        LocalDate today = LocalDate.now();
+        LocalDate today = access.today(farmId);
         return batches.selectList(new LambdaQueryWrapper<FertilizerBatch>()
                         .eq(FertilizerBatch::getFarmId, farmId).eq(FertilizerBatch::getDisposition, "SELLABLE"))
                 .stream()

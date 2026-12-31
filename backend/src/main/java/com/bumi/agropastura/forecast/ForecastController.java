@@ -1,5 +1,6 @@
 package com.bumi.agropastura.forecast;
 
+import com.bumi.agropastura.entity.Farm;
 import com.bumi.agropastura.forecast.ForecastDtos.ForecastRiskSummaryDto;
 import com.bumi.agropastura.security.FarmAccessGuard;
 import com.bumi.agropastura.security.Role;
@@ -8,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.Authentication;
 
 import java.time.LocalDate;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.UUID;
 
 /** Farm-scoped statistical range forecasts and unusual-value risk flags (advisory only). */
@@ -29,6 +30,12 @@ public class ForecastController {
             @RequestParam(defaultValue = "30") int horizonDays) {
         UUID user = FarmAccessGuard.userId(auth);
         guard.requireAnyScope(user, farmId, Role.SUPERVISOR, ANY_SCOPES);
-        return forecasts.summary(farmId, LocalDate.now(ZoneOffset.UTC), lookbackDays, horizonDays);
+        String tz = guard.accessibleFarms(user).stream()
+                .filter(f -> farmId.equals(f.getId()))
+                .map(Farm::getTimezone)
+                .filter(t -> t != null && !t.isBlank())
+                .findFirst()
+                .orElse("Asia/Jakarta");
+        return forecasts.summary(farmId, LocalDate.now(ZoneId.of(tz)), lookbackDays, horizonDays);
     }
 }

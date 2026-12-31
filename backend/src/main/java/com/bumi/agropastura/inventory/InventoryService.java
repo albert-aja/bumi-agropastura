@@ -48,6 +48,15 @@ public class InventoryService {
     private final JdbcTemplate jdbc;
     private final DomainEventPublisher events;
     private final AutomatedNpkFeedService autoNpkFeeds;
+    java.time.Clock clock = java.time.Clock.systemUTC();
+
+    LocalDate farmToday(UUID farmId) {
+        List<String> rows = jdbc.queryForList("select timezone from farms where id = ?", String.class, farmId);
+        String tz = (!rows.isEmpty() && rows.get(0) != null && !rows.get(0).isBlank())
+                ? rows.get(0).trim()
+                : "Asia/Jakarta";
+        return LocalDate.now(clock.withZone(java.time.ZoneId.of(tz)));
+    }
 
     // ------------------------------------------------------------------ catalog
 
@@ -174,7 +183,7 @@ public class InventoryService {
     @Transactional
     public IssueLedgerResult issueWithLedger(UUID farmId, UUID orgId, UUID user, IssueRequest r, boolean includeCost) {
         lockItem(orgId, r.itemId());
-        LocalDate today = LocalDate.now();
+        LocalDate today = farmToday(farmId);
         requireConsumer(farmId, r.referenceType(), r.referenceId());
         if (r.reservationId() != null) {
             List<Map<String, Object>> rows = jdbc.queryForList(
@@ -257,7 +266,7 @@ public class InventoryService {
         }
         lockItem(orgId, itemId);
         requireConsumer(farmId, referenceType, referenceId);
-        LocalDate day = usableOn != null ? usableOn : LocalDate.now();
+        LocalDate day = usableOn != null ? usableOn : farmToday(farmId);
         List<LotStock> stock = stockLots(farmId, itemId);
         BigDecimal free = FefoAllocator.usable(stock, day)
                 .subtract(activeReserved(farmId, itemId, null))
@@ -355,7 +364,7 @@ public class InventoryService {
     public ReservationDto reserve(UUID farmId, UUID orgId, UUID user, ReservationRequest r) {
         lockItem(orgId, r.itemId());
         requireConsumer(farmId, r.referenceType(), r.referenceId());
-        BigDecimal free = FefoAllocator.usable(stockLots(farmId, r.itemId()), LocalDate.now())
+        BigDecimal free = FefoAllocator.usable(stockLots(farmId, r.itemId()), farmToday(farmId))
                 .subtract(activeReserved(farmId, r.itemId(), null));
         if (r.quantity().compareTo(free) > 0) {
             throw conflict("not enough unreserved stock: " + free.max(BigDecimal.ZERO) + " available");
@@ -399,7 +408,7 @@ public class InventoryService {
 
     /** On hand, expired, reserved and available per item of the organization. */
     public List<StockDto> stock(UUID farmId, UUID orgId) {
-        LocalDate today = LocalDate.now();
+        LocalDate today = farmToday(farmId);
         Map<UUID, BigDecimal[]> totals = new HashMap<>();
         jdbc.query(
                 "select l.item_id, coalesce(sum(l.quantity), 0) on_hand,"
@@ -447,7 +456,7 @@ public class InventoryService {
     }
 
     public List<LotDto> lots(UUID farmId, UUID itemId, boolean includeCost) {
-        LocalDate today = LocalDate.now();
+        LocalDate today = farmToday(farmId);
         return jdbc.query(
                 "with lot_costs as ("
                         + " select lot_id,"
@@ -506,7 +515,7 @@ public class InventoryService {
                 .filter(l -> l.lotId().equals(lotId))
                 .findFirst()
                 .orElseGet(() -> {
-                    LocalDate today = LocalDate.now();
+                    LocalDate today = farmToday(farmId);
                     return jdbc.queryForObject(
                             "select lot.id, lot.lot_code, lot.expires_on, inv_lot_block_reason(lot.id) as block_reason"
                                     + " from inv_lots lot where lot.id = ?",
@@ -583,7 +592,7 @@ public class InventoryService {
 
     /** True if any non-expired lot of this item on the farm with positive on-hand stock is blocked. */
     public boolean hasBlockedStock(UUID farmId, UUID itemId, LocalDate usableOn) {
-        LocalDate day = usableOn != null ? usableOn : LocalDate.now();
+        LocalDate day = usableOn != null ? usableOn : farmToday(farmId);
         Integer n = jdbc.queryForObject(
                 "select count(*) from ("
                         + " select l.lot_id"
