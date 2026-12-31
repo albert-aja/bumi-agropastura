@@ -362,6 +362,7 @@ export const api = {
   fireSettings: (farmId: string) => request<FireSettings>(`/farms/${farmId}/fire/settings`),
   saveFireSettings: (farmId: string, body: Pick<FireSettings, 'radiusKm' | 'watchDays' | 'highDays'>) =>
     request<FireSettings>(`/farms/${farmId}/fire/settings`, { method: 'PUT', body: JSON.stringify(body) }),
+  careCues: (farmId: string) => request<import('../types/api').CareCueList>(`/farms/${farmId}/care-cues`),
   firePatrols: (farmId: string) => request<FirePatrol[]>(`/farms/${farmId}/fire/patrols`),
   firePatrol: (farmId: string, id: string) => request<FirePatrolDetail>(`/farms/${farmId}/fire/patrols/${id}`),
   firePoints: (farmId: string) => request<PatrolPoint[]>(`/farms/${farmId}/fire/points`),
@@ -613,6 +614,8 @@ export const api = {
     }),
   waterUnits: (farmId: string) => request<WaterUnit[]>(`/farms/${farmId}/aquaculture/water-units`),
   createWaterUnit: (farmId: string, body: unknown) => post<WaterUnit>(`/farms/${farmId}/aquaculture/water-units`, body),
+  setAquaPlannedHarvest: (farmId: string, cohortId: string, plannedHarvestOn: string | null) =>
+    request<AquaCohort>(`/farms/${farmId}/aquaculture/cohorts/${cohortId}/planned-harvest`, { method: 'PATCH', body: JSON.stringify({ plannedHarvestOn }) }),
   aquaCohorts: (farmId: string) => request<AquaCohort[]>(`/farms/${farmId}/aquaculture/cohorts`),
   createAquaCohort: (farmId: string, body: unknown) => post<AquaCohort>(`/farms/${farmId}/aquaculture/cohorts`, body),
   setAquaCohortStatus: (farmId: string, cohortId: string, status: string) =>
@@ -737,6 +740,8 @@ export const api = {
   pens: (farmId: string) => request<Pen[]>(`/farms/${farmId}/pens`),
   createPen: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/pens`, body),
   animalGroups: (farmId: string) => request<AnimalGroup[]>(`/farms/${farmId}/animal-groups`),
+  setGroupPlacement: (farmId: string, groupId: string, body: { placedOn: string | null; placedAgeDays: number | null }) =>
+    request<AnimalGroup>(`/farms/${farmId}/livestock/groups/${groupId}/placement`, { method: 'PATCH', body: JSON.stringify(body) }),
   createGroup: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/animal-groups`, body),
   updateGroupDates: (farmId: string, groupId: string, body: { placedOn: string | null; hatchSetOn: string | null }) =>
     patch(`/farms/${farmId}/animal-groups/${groupId}/dates`, body),
@@ -828,6 +833,8 @@ export const api = {
     post<{ id: string }>(`/farms/${farmId}/livestock/matings/${matingId}/link-birth`, { birthEventId }),
   recordLivestockMating: (farmId: string, body: unknown) =>
     post<{ id: string }>(`/farms/${farmId}/livestock/matings`, body),
+  recordPregnancyCheck: (farmId: string, body: unknown, key?: string) =>
+    post<{ id: string }>(`/farms/${farmId}/livestock/pregnancy-checks`, body, key ? { 'Idempotency-Key': key } : undefined),
   recordLivestockWeighing: (farmId: string, body: unknown) =>
     post<{ id: string }>(`/farms/${farmId}/livestock/weighings`, body),
   planLivestockRation: (farmId: string, body: unknown) =>

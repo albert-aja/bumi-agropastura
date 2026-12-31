@@ -14,6 +14,7 @@ import UnsettledFeedings from './livestock/UnsettledFeedings'
 import FeedNutrients from './livestock/FeedNutrients'
 import FeedMill from './livestock/FeedMill'
 import SickCareCasesSection from './livestock/SickCareCasesSection'
+import MotherBadges from './livestock/MotherBadges'
 import { makeIdempotencyKey } from '../lib/wizard'
 
 /** Whole days from one yyyy-mm-dd date to another (negative when 	o is earlier). */
@@ -48,7 +49,10 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
   const [revision, setRevision] = useState(0)
   const [headEventIdemp, setHeadEventIdemp] = useState<{ body: string; key: string }>({ body: '', key: '' })
   const [birthIdemp, setBirthIdemp] = useState<{ body: string; key: string }>({ body: '', key: '' })
+  const [checkIdemp, setCheckIdemp] = useState<{ body: string; key: string }>({ body: '', key: '' })
   const canManage = atLeast(farm.role, 'supervisor')
+  // field operators see the badges only
+  const canCheckPregnancy = canManage || farm.role === 'vet'
   const today = farmLocalDate(farm.timezone)
   const value = (key: string, fallback = '') => form[key] ?? fallback
   const setValue = (key: string, next: string) => setForm((old) => ({ ...old, [key]: next }))
@@ -143,8 +147,8 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
   const field = (key: string, label: string, props: Record<string, string | number | boolean> = {}, fallback = '') => (
     <label>{label}<input value={value(key, fallback)} onChange={(e) => setValue(key, e.target.value)} {...props} /></label>
   )
-  const select = (key: string, label: string, children: ReactNode, fallback = '') => (
-    <label>{label}<select value={value(key, fallback)} onChange={(e) => setValue(key, e.target.value)}>{children}</select></label>
+  const select = (key: string, label: string, children: ReactNode, fallback = '', required = false) => (
+    <label>{label}<select value={value(key, fallback)} required={required} onChange={(e) => setValue(key, e.target.value)}>{children}</select></label>
   )
   const registerableGroup = groups.find((group) => group.id === registerGroupId)
   // a shot from before the birth cannot be this animal's; the server refuses it
@@ -152,6 +156,10 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
   const mothers = animals.filter((animal) => animal.sex === 'female' && animal.status === 'active')
   const sires = animals.filter((animal) => animal.sex === 'male' && animal.status === 'active')
   const activeVisits = grazing.filter((entry) => !entry.exitedOn)
+  // the latest mating of each active dam (the list is newest first)
+  const checkable = matings.filter((mating, index) => matings.findIndex((m) => m.damId === mating.damId) === index
+    && mothers.some((animal) => animal.id === mating.damId))
+  const checkedMating = checkable.find((mating) => mating.id === value('checkMating')) ?? checkable[0]
 
   return (
     <section className="page">
@@ -210,7 +218,8 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
           <TableCard><thead><tr><th>{t(locale, 'livestock.tag')}</th><th>{t(locale, 'livestock.groups')}</th><th>{t(locale, 'livestock.sex')}</th><th>{t(locale, 'livestock.birthDate')}</th><th>{t(locale, 'livestock.status')}</th></tr></thead>
             <tbody>{animals.map((animal) => <tr key={animal.id}><td>{animal.tag}</td><td>{groups.find((group) => group.id === animal.groupId)?.code ?? animal.groupId}</td>
               <td>{t(locale, `livestock.sex.${animal.sex}`)}</td><td>{animal.birthDate ? fmtDate(animal.birthDate, locale) : '—'}</td>
-              <td><Badge tone={animal.status === 'active' ? 'ok' : 'muted'}>{t(locale, `livestock.status.${animal.status}`)}</Badge></td></tr>)}</tbody>
+              <td><Badge tone={animal.status === 'active' ? 'ok' : 'muted'}>{t(locale, `livestock.status.${animal.status}`)}</Badge>{' '}
+                <MotherBadges state={animal.motherState} locale={locale} /></td></tr>)}</tbody>
           </TableCard>
         )}
       </Card>
@@ -360,6 +369,39 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
             </TableCard>
           </>
         )}
+        {canCheckPregnancy && checkedMating && <>
+          <h4 className="mt-4">{t(locale, 'livestock.pregnancyCheck')}</h4>
+          <form className="form-grid" onSubmit={(e) => {
+            const payload = {
+              matingId: checkedMating.id,
+              checkedOn: value('checkedOn', today),
+              result: value('checkResult'),
+              method: value('checkMethod'),
+              note: value('checkNote').trim() || null,
+            }
+            const serialized = JSON.stringify(payload)
+            const key = checkIdemp.body === serialized && checkIdemp.key ? checkIdemp.key : makeIdempotencyKey()
+            setCheckIdemp({ body: serialized, key })
+            void submit(e, async () => {
+              await api.recordPregnancyCheck(farm.id, payload, key)
+              setCheckIdemp({ body: '', key: '' })
+            })
+          }}>
+            {select('checkMating', t(locale, 'livestock.pregnancyMating'), checkable.map((mating) =>
+              <option key={mating.id} value={mating.id}>
+                {animals.find((animal) => animal.id === mating.damId)?.tag ?? mating.damId} · {fmtDate(mating.bredOn, locale)}
+              </option>), checkedMating.id)}
+            {field('checkedOn', t(locale, 'livestock.checkedOn'), { type: 'date', required: true, min: checkedMating.bredOn, max: today }, today)}
+            {select('checkResult', t(locale, 'livestock.checkResult'), [<option key="" value="">{t(locale, 'form.choose')}</option>,
+              ...(['pregnant', 'not_pregnant', 'unsure'] as const).map((result) =>
+                <option key={result} value={result}>{t(locale, `livestock.checkResult.${result}`)}</option>)], '', true)}
+            {select('checkMethod', t(locale, 'livestock.checkMethod'), [<option key="" value="">{t(locale, 'form.choose')}</option>,
+              ...(['palpation', 'ultrasound', 'observation', 'other'] as const).map((method) =>
+                <option key={method} value={method}>{t(locale, `livestock.checkMethod.${method}`)}</option>)], '', true)}
+            {field('checkNote', t(locale, 'livestock.notes'), { maxLength: 300 })}
+            <Button type="submit" variant="primary" disabled={busy}>{t(locale, 'livestock.savePregnancyCheck')}</Button>
+          </form>
+        </>}
         <h4 className="mt-4">{t(locale, 'livestock.matings')}</h4>
         {matings.length === 0 ? <EmptyState>{t(locale, 'livestock.noMatings')}</EmptyState> : (
           <TableCard><thead><tr><th>{t(locale, 'livestock.dam')}</th><th>{t(locale, 'livestock.sire')}</th><th>{t(locale, 'livestock.bredOn')}</th><th>{t(locale, 'livestock.dueDate')}</th><th>{t(locale, 'livestock.method')}</th></tr></thead>

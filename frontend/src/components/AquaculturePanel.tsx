@@ -314,7 +314,7 @@ function UnitsTab({ farm, locale, units, cohorts, profiles, canManage, run }: {
       {cohorts.length === 0 ? <EmptyState>{t(locale, 'aqua.noCohorts')}</EmptyState> : (
         <TableCard>
           <thead>
-            <tr>{['aqua.code', 'aqua.unit', 'aqua.profile', 'aqua.group', 'aqua.mode', 'aqua.slot', 'aqua.status'].map((k) => <th key={k}>{t(locale, k)}</th>)}<th /></tr>
+            <tr>{['aqua.code', 'aqua.unit', 'aqua.profile', 'aqua.group', 'aqua.mode', 'aqua.slot', 'aqua.status', 'aqua.plannedHarvest'].map((k) => <th key={k}>{t(locale, k)}</th>)}<th /></tr>
           </thead>
           <tbody>
             {cohorts.map((c) => {
@@ -338,6 +338,16 @@ function UnitsTab({ farm, locale, units, cohorts, profiles, canManage, run }: {
                   {c.withdrawalActive && c.withdrawalUntilDate && (
                     <div className="muted text-xs">{t(locale, 'aqua.withdrawalUntil', { date: fmtDate(c.withdrawalUntilDate, locale) })}</div>
                   )}
+                </td>
+                <td>
+                  {canManage && ['planned', 'active', 'quarantined'].includes(c.status) ? (
+                    <input key={c.plannedHarvestOn ?? ''} type="date" aria-label={`${t(locale, 'aqua.plannedHarvest')} ${c.code}`}
+                      min={c.startDate} defaultValue={c.plannedHarvestOn ?? ''}
+                      onBlur={(e) => {
+                        const value = e.target.value || null
+                        if (value !== c.plannedHarvestOn) void run(() => api.setAquaPlannedHarvest(farm.id, c.id, value))
+                      }} />
+                  ) : c.plannedHarvestOn ? fmtDate(c.plannedHarvestOn, locale) : '—'}
                 </td>
                 <td>
                   {canManage && (NEXT[c.status] ?? []).map((s) => (

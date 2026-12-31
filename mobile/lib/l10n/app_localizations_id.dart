@@ -4674,6 +4674,51 @@ class AppLocalizationsId extends AppLocalizations {
   String get passportEventsTitle => 'Riwayat Peristiwa Terkini';
 
   @override
+  String get motherPregnant => 'Bunting';
+
+  @override
+  String get motherLactating => 'Menyusui';
+
+  @override
+  String get motherDry => 'Kering kandang';
+
+  @override
+  String get motherMatedUnchecked => 'Sudah dikawinkan, belum diperiksa';
+
+  @override
+  String get passportNewbornsTitle => 'Anak baru lahir';
+
+  @override
+  String passportNewbornAge(String days, String date) {
+    return 'Umur $days hari, lahir $date';
+  }
+
+  @override
+  String careCueHeatCheck(String tag, String date) {
+    return '$tag: periksa birahi pada $date. Amati tanda-tanda birahi.';
+  }
+
+  @override
+  String careCueBirthDue(String tag, String date) {
+    return '$tag: perkiraan lahir $date. Sering periksa induknya.';
+  }
+
+  @override
+  String careCueDryOff(String tag, String date) {
+    return '$tag: jadwal kering kandang $date.';
+  }
+
+  @override
+  String careCueWeaning(String tag, String date) {
+    return '$tag: jadwal sapih $date.';
+  }
+
+  @override
+  String careCueRebreed(String tag, String date) {
+    return '$tag: bisa dikawinkan lagi mulai $date. Tanyakan pengawas Anda.';
+  }
+
+  @override
   String get passportOfflineNotice =>
       'Mode luring: hanya menampilkan data lokal tersimpan.';
 
@@ -5747,6 +5792,198 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String opsReiWarningBody(String when) {
     return 'Tunda masuk area hingga $when';
+  }
+
+  @override
+  String get careCueTodayTitle => 'Pengingat perawatan';
+
+  @override
+  String get careCueShowAll => 'Tampilkan semua';
+
+  @override
+  String careCueAsOf(String time) {
+    return 'Per $time';
+  }
+
+  @override
+  String get careCuePlaceholder => 'Belum dikonfirmasi oleh ahli';
+
+  @override
+  String harvestAgeOldest(String age) {
+    return 'Panen tertua yang belum dimuat: $age';
+  }
+
+  @override
+  String harvestAgeHours(int count) {
+    return '$count jam';
+  }
+
+  @override
+  String harvestAgeDays(int count) {
+    return '$count hari';
+  }
+
+  @override
+  String harvestAgeTarget(int hours) {
+    return 'Target: dalam $hours jam';
+  }
+
+  @override
+  String harvestAgeOverTarget(int hours) {
+    return 'Melewati target $hours jam';
+  }
+
+  @override
+  String careCueReentry(String time, String product) {
+    return 'Jangan masuk sampai $time. $product telah disemprotkan.';
+  }
+
+  @override
+  String get careCueRecentSpray =>
+      'Baru disemprot, waktu boleh masuk kembali tidak dicatat. Tanyakan pengawas Anda.';
+
+  @override
+  String careCueStaleNotice(String time) {
+    return 'Informasi penyemprotan terakhir diperbarui $time. Tanyakan pengawas Anda sebelum masuk.';
+  }
+
+  @override
+  String get careCueSprayUnavailable =>
+      'Informasi penyemprotan tidak tersedia. Tanyakan pengawas Anda.';
+
+  @override
+  String get careCueSprayHidden =>
+      'Informasi penyemprotan tidak ditampilkan untuk Anda. Tanyakan pengawas Anda.';
+
+  @override
+  String careCueHeads(String heads) {
+    return 'Jumlah ekor diangkut: $heads.';
+  }
+
+  @override
+  String careCuePondWater(String reasons, String time) {
+    return 'Periksa air kolam sebelum memberi pakan: $reasons. Pembacaan diambil $time.';
+  }
+
+  @override
+  String careCueHoldFeedTransport(String date) {
+    return 'Tahan pakan, air minum tetap tersedia. Pengangkutan direncanakan $date.';
+  }
+
+  @override
+  String careCueHoldFeedSlaughter(String date) {
+    return 'Tahan pakan, air minum tetap tersedia. Pemotongan direncanakan $date.';
+  }
+
+  @override
+  String careCueHoldFeedHarvest(String date) {
+    return 'Tahan pakan sebelum panen. Panen direncanakan $date.';
+  }
+
+  @override
+  String careCueOnlyAnimals(String tags) {
+    return 'Hanya hewan ini: $tags.';
+  }
+
+  @override
+  String careCueGradeSizes(String days) {
+    return 'Hari ke-$days sejak tebar: periksa ukuran ikan dan lakukan sortir.';
+  }
+
+  @override
+  String get careCueFeedTray =>
+      'Periksa anco. Saat ganti kulit atau nafsu makan turun, pakan bisa tersisa.';
+
+  @override
+  String get careCueBrooding =>
+      'Masa brooding: periksa kehangatan, air minum, dan perilaku anak ayam.';
+
+  @override
+  String careCueFeedStage(String days) {
+    return 'Hari ke-$days: periksa apakah kawanan ini sudah waktunya ganti ke pakan grower.';
+  }
+
+  @override
+  String careCueLateHeat(String days) {
+    return 'Pertumbuhan akhir, mulai hari ke-$days: waspadai stres panas dan pastikan air minum tersedia.';
+  }
+
+  @override
+  String get careCueReasonDoLow => 'oksigen terlarut rendah';
+
+  @override
+  String get careCueReasonTemp => 'suhu air di luar batas';
+
+  @override
+  String get careCueReasonPh => 'pH di luar batas';
+
+  @override
+  String get careCueReasonSalinity => 'salinitas di luar batas';
+
+  @override
+  String get careCueNewerReading =>
+      'Pembacaan yang lebih baru menunggu dikirim';
+
+  @override
+  String get careCueRecordWater => 'Catat pembacaan air';
+
+  @override
+  String careCueNewArrival(String heads, String date) {
+    return '$heads ekor tiba pada $date. Periksa makan, minum, dan perilaku setiap hari, dan laporkan hal yang tidak biasa kepada pengawas.';
+  }
+
+  @override
+  String careCuePostWeaning(String tag, String date) {
+    return '$tag mencapai umur sapih pada $date. Naikkan pakan konsentrat secara bertahap dan pantau minumnya.';
+  }
+
+  @override
+  String careCuePostWeaningHerd(String count) {
+    return '$count anak ternak baru melewati umur sapih. Naikkan pakan konsentrat secara bertahap dan pantau minumnya.';
+  }
+
+  @override
+  String careCuePalmImmature(String age) {
+    return 'Sawit TBM, umur $age tahun: kastrasi, bersihkan piringan, dan rawat tanaman penutup tanah.';
+  }
+
+  @override
+  String careCuePalmMature(String age) {
+    return 'Sawit TM, umur $age tahun: pruning, bersihkan piringan dan pasar pikul, kutip brondolan.';
+  }
+
+  @override
+  String careCueTreeImmature(String age) {
+    return 'Tanaman belum menghasilkan, umur $age tahun: bersihkan piringan dan rawat tanaman penutup tanah.';
+  }
+
+  @override
+  String careCueTreeMature(String age) {
+    return 'Tanaman menghasilkan, umur $age tahun: pangkas dan jaga jalan kerja tetap bersih.';
+  }
+
+  @override
+  String careCueStageNow(String crop, String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'transplanting': '$crop sedang pindah tanam.',
+      'silking': '$crop sedang keluar rambut tongkol.',
+      'flowering': '$crop sedang berbunga.',
+      'fruit_set': '$crop sedang pembentukan buah.',
+      'other': '$crop sedang dalam fase kritis.',
+    });
+    return '$_temp0 Tanyakan pengawas sebelum menyemprot.';
+  }
+
+  @override
+  String careCueStageExpected(String crop, String kind, String date) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'transplanting': '$crop: pindah tanam diperkirakan $date.',
+      'silking': '$crop: keluar rambut tongkol diperkirakan $date.',
+      'flowering': '$crop: pembungaan diperkirakan $date.',
+      'fruit_set': '$crop: pembentukan buah diperkirakan $date.',
+      'other': '$crop: fase kritis diperkirakan $date.',
+    });
+    return '$_temp0 Tanyakan pengawas sebelum menyemprot.';
   }
 
   @override

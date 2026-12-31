@@ -1,6 +1,7 @@
 import 'package:bumi_mobile/core/db/local_database.dart';
 import 'package:bumi_mobile/core/sync/sync_engine.dart';
 import 'package:bumi_mobile/core/widgets/tri_state_number_field.dart';
+import 'package:bumi_mobile/features/care/care_cue.dart';
 import 'package:bumi_mobile/features/ops/ops_forms.dart';
 import 'package:bumi_mobile/features/ops/ops_screen.dart';
 import 'package:bumi_mobile/features/work/field_work_controller.dart';
@@ -31,9 +32,10 @@ class _Refuse implements MutationTransport {
 }
 
 class _Work extends FieldWorkController {
-  _Work(super.ref) {
-    state = const FieldWorkState(
-      groups: [
+  _Work(super.ref, {List<CareCue> cues = const []}) {
+    state = FieldWorkState(
+      careCues: cues,
+      groups: const [
         {'id': 'g1', 'name': 'Herd', 'headCount': 10, 'quarantined': true},
       ],
     );
@@ -207,6 +209,32 @@ void main() {
     expect(r.body['type'], 'repair');
     expect(r.body['backInService'], isTrue);
     expect(r.body.containsKey('engineHours'), isFalse);
+  });
+
+  testWidgets('the feeding form of a herd shows its hold-feed reminder', (tester) async {
+    final now = DateTime.now().toUtc();
+    final cue = CareCue(
+      id: 'h',
+      code: 'HOLD_FEED',
+      subjectType: 'herd',
+      subjectId: 'g1',
+      subjectLabel: 'Herd',
+      showFrom: now.subtract(const Duration(hours: 1)),
+      showUntil: now.add(const Duration(hours: 24)),
+      params: const {'reason': 'transport', 'plannedOn': '2027-01-10'},
+    );
+    await tester.pumpWidget(ProviderScope(
+      overrides: [fieldWorkProvider.overrideWith((ref) => _Work(ref, cues: [cue]))],
+      child: const MaterialApp(
+        locale: Locale('en'),
+        localizationsDelegates: bumiLocalizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: OpsScreen(action: OpsAction.feed, initial: {'groupId': 'g1'}),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Hold feed, keep water available'), findsOneWidget);
   });
 
   testWidgets('held herd shows a warning and required fields block save', (tester) async {

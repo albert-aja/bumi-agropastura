@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:bumi_mobile/core/db/local_database.dart';
 import 'package:bumi_mobile/core/sync/attachment_uploader.dart';
 import 'package:bumi_mobile/core/sync/sync_engine.dart';
+import 'package:bumi_mobile/features/care/care_cue.dart';
 import 'package:bumi_mobile/features/harvest/harvest_forms.dart';
 import 'package:bumi_mobile/features/harvest/mill_ticket_screen.dart';
 import 'package:bumi_mobile/features/work/field_work_controller.dart';
@@ -46,6 +47,43 @@ class _FakeUploadTransport implements UploadTransport {
 }
 
 void main() {
+  test('sinceHarvest gives hours below 48, then days; a date is always days', () {
+    final now = DateTime(2027, 1, 2, 12);
+    expect(sinceHarvest({'harvestedAt': now.subtract(const Duration(hours: 47)).toIso8601String()}, now), (value: 47, days: false));
+    expect(sinceHarvest({'harvestedAt': now.subtract(const Duration(hours: 48)).toIso8601String()}, now), (value: 2, days: true));
+    expect(sinceHarvest({'harvestedOn': '2027-01-01'}, now), (value: 1, days: true));
+    expect(sinceHarvest(const {}, now), isNull);
+  });
+
+  test('queued harvests count, and a queued load ends the ones before it', () {
+    final now = DateTime.utc(2027, 1, 1, 12);
+    SyncRecord queued(String type, Map<String, Object?> body) => SyncRecord(
+      localId: '$type-${body.values.first}',
+      tenantId: 't',
+      farmId: 'f',
+      recordType: type,
+      payload: {'body': body},
+      createdAt: now,
+      updatedAt: now,
+      syncStatus: 'pending',
+      idempotencyKey: '$type-${body.values.first}',
+    );
+    final records = [
+      queued('palm_harvest', {'observedAt': '2027-01-01T06:00:00Z', 'blockId': 'b1'}),
+      queued('palm_harvest', {'observedAt': '2027-01-01T09:00:00Z', 'blockId': 'b1'}),
+    ];
+    DateTime? oldest() => oldestUnloadedHarvest(blockId: 'b1', zoneIds: {'z1'}, cues: const [], records: records, now: now)?.harvestedAt;
+
+    expect(oldest(), DateTime.utc(2027, 1, 1, 6));
+    records.add(queued('truck_load', {
+      'loadedAt': '2027-01-01T10:00:00Z',
+      'lines': [
+        {'zoneId': 'z1', 'bunches': 5},
+      ],
+    }));
+    expect(oldest(), isNull);
+  });
+
   test('buildTruckLoad validates lines and sends integer bunches', () {
     final now = DateTime.utc(2026, 4, 10, 8);
     expect(buildTruckLoad(id: 'l1', plate: 'BK 1', driver: 'Budi', lines: {}, loadedAt: now), isNull);

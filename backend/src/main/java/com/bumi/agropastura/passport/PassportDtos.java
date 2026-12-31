@@ -1,5 +1,6 @@
 package com.bumi.agropastura.passport;
 
+import com.bumi.agropastura.livestock.LivestockDtos.MotherStateDto;
 import com.bumi.agropastura.milestones.MilestoneDtos.MilestoneEstimateDto;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -29,6 +30,8 @@ public final class PassportDtos {
             PassportCostRollupDto costRollup,
             List<PassportLotDto> linkedLots,
             List<PassportCareCaseSummaryDto> activeCareCases,
+            MotherStateDto motherState,
+            List<NewbornDto> newborns,
             List<MilestoneEstimateDto> milestones) {
         public AssetPassportDto(
                 String assetType,
@@ -49,9 +52,12 @@ public final class PassportDtos {
                 List<PassportCareCaseSummaryDto> activeCareCases) {
             this(assetType, assetId, farmId, code, name, status, activeProfileName, isPlaceholder,
                     farmLocalTime, lineage, recentEvents, growthCurve, activeHolds, costRollup,
-                    linkedLots, activeCareCases, List.of());
+                    linkedLots, activeCareCases, null, List.of(), List.of());
         }
     }
+
+    /** A registered offspring still younger than the weaning age. */
+    public record NewbornDto(UUID id, String tag, LocalDate bornOn, int ageDays) {}
 
     public record PassportLineageNodeDto(
             String nodeType,

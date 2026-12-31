@@ -8415,6 +8415,72 @@ abstract class AppLocalizations {
   /// **'Recent Lifecycle Events'**
   String get passportEventsTitle;
 
+  /// No description provided for @motherPregnant.
+  ///
+  /// In en, this message translates to:
+  /// **'Pregnant'**
+  String get motherPregnant;
+
+  /// No description provided for @motherLactating.
+  ///
+  /// In en, this message translates to:
+  /// **'Lactating'**
+  String get motherLactating;
+
+  /// No description provided for @motherDry.
+  ///
+  /// In en, this message translates to:
+  /// **'Dry'**
+  String get motherDry;
+
+  /// No description provided for @motherMatedUnchecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Mated, not checked'**
+  String get motherMatedUnchecked;
+
+  /// No description provided for @passportNewbornsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Newborns'**
+  String get passportNewbornsTitle;
+
+  /// No description provided for @passportNewbornAge.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days old, born {date}'**
+  String passportNewbornAge(String days, String date);
+
+  /// No description provided for @careCueHeatCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag}: heat check due {date}. Watch for signs of heat.'**
+  String careCueHeatCheck(String tag, String date);
+
+  /// No description provided for @careCueBirthDue.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag}: birth expected {date}. Check on the dam often.'**
+  String careCueBirthDue(String tag, String date);
+
+  /// No description provided for @careCueDryOff.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag}: dry-off due {date}.'**
+  String careCueDryOff(String tag, String date);
+
+  /// No description provided for @careCueWeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag}: weaning due {date}.'**
+  String careCueWeaning(String tag, String date);
+
+  /// No description provided for @careCueRebreed.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag}: can be bred again from {date}. Check with your supervisor.'**
+  String careCueRebreed(String tag, String date);
+
   /// No description provided for @passportOfflineNotice.
   ///
   /// In en, this message translates to:
@@ -10357,6 +10423,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep workers out until {when}'**
   String opsReiWarningBody(String when);
+
+  /// No description provided for @careCueTodayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Care reminders'**
+  String get careCueTodayTitle;
+
+  /// No description provided for @careCueShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get careCueShowAll;
+
+  /// No description provided for @careCueAsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'As of {time}'**
+  String careCueAsOf(String time);
+
+  /// No description provided for @careCuePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet confirmed by an expert'**
+  String get careCuePlaceholder;
+
+  /// No description provided for @harvestAgeOldest.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest harvest not yet loaded: {age}'**
+  String harvestAgeOldest(String age);
+
+  /// No description provided for @harvestAgeHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour} other{{count} hours}}'**
+  String harvestAgeHours(int count);
+
+  /// No description provided for @harvestAgeDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String harvestAgeDays(int count);
+
+  /// No description provided for @harvestAgeTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target: within {hours} hours'**
+  String harvestAgeTarget(int hours);
+
+  /// No description provided for @harvestAgeOverTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Past the {hours}-hour target'**
+  String harvestAgeOverTarget(int hours);
+
+  /// No description provided for @careCueReentry.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not enter until {time}. {product} was sprayed.'**
+  String careCueReentry(String time, String product);
+
+  /// No description provided for @careCueRecentSpray.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently sprayed, re-entry time not recorded. Ask your supervisor.'**
+  String get careCueRecentSpray;
+
+  /// No description provided for @careCueStaleNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Spray information last updated {time}. Check with your supervisor before entering.'**
+  String careCueStaleNotice(String time);
+
+  /// No description provided for @careCueSprayUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Spray information unavailable. Ask your supervisor.'**
+  String get careCueSprayUnavailable;
+
+  /// No description provided for @careCueSprayHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Spray information is not visible to you. Ask your supervisor.'**
+  String get careCueSprayHidden;
+
+  /// No description provided for @careCueHeads.
+  ///
+  /// In en, this message translates to:
+  /// **'Heads travelling: {heads}.'**
+  String careCueHeads(String heads);
+
+  /// No description provided for @careCuePondWater.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the pond water before feeding: {reasons}. Reading taken {time}.'**
+  String careCuePondWater(String reasons, String time);
+
+  /// No description provided for @careCueHoldFeedTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold feed, keep water available. Transport planned {date}.'**
+  String careCueHoldFeedTransport(String date);
+
+  /// No description provided for @careCueHoldFeedSlaughter.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold feed, keep water available. Slaughter planned {date}.'**
+  String careCueHoldFeedSlaughter(String date);
+
+  /// No description provided for @careCueHoldFeedHarvest.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold feed before harvest. Harvest planned {date}.'**
+  String careCueHoldFeedHarvest(String date);
+
+  /// No description provided for @careCueOnlyAnimals.
+  ///
+  /// In en, this message translates to:
+  /// **'Only these animals: {tags}.'**
+  String careCueOnlyAnimals(String tags);
+
+  /// No description provided for @careCueGradeSizes.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {days} since stocking: check fish sizes and grade them.'**
+  String careCueGradeSizes(String days);
+
+  /// No description provided for @careCueFeedTray.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the feed tray. Molting or low appetite can leave feed uneaten.'**
+  String get careCueFeedTray;
+
+  /// No description provided for @careCueBrooding.
+  ///
+  /// In en, this message translates to:
+  /// **'Brooding period: check chick warmth, drinking water and behaviour.'**
+  String get careCueBrooding;
+
+  /// No description provided for @careCueFeedStage.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {days}: check whether this flock is due to change to grower feed.'**
+  String careCueFeedStage(String days);
+
+  /// No description provided for @careCueLateHeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Late growth, from day {days}: watch for heat stress and keep water available.'**
+  String careCueLateHeat(String days);
+
+  /// No description provided for @careCueReasonDoLow.
+  ///
+  /// In en, this message translates to:
+  /// **'low dissolved oxygen'**
+  String get careCueReasonDoLow;
+
+  /// No description provided for @careCueReasonTemp.
+  ///
+  /// In en, this message translates to:
+  /// **'water temperature out of range'**
+  String get careCueReasonTemp;
+
+  /// No description provided for @careCueReasonPh.
+  ///
+  /// In en, this message translates to:
+  /// **'pH out of range'**
+  String get careCueReasonPh;
+
+  /// No description provided for @careCueReasonSalinity.
+  ///
+  /// In en, this message translates to:
+  /// **'salinity out of range'**
+  String get careCueReasonSalinity;
+
+  /// No description provided for @careCueNewerReading.
+  ///
+  /// In en, this message translates to:
+  /// **'A newer reading is waiting to be sent'**
+  String get careCueNewerReading;
+
+  /// No description provided for @careCueRecordWater.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a water reading'**
+  String get careCueRecordWater;
+
+  /// No description provided for @careCueNewArrival.
+  ///
+  /// In en, this message translates to:
+  /// **'{heads} head arrived on {date}. Check eating, drinking and behaviour every day, and tell your supervisor about anything unusual.'**
+  String careCueNewArrival(String heads, String date);
+
+  /// No description provided for @careCuePostWeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag} reached weaning age on {date}. Raise concentrate feed slowly and watch water intake.'**
+  String careCuePostWeaning(String tag, String date);
+
+  /// No description provided for @careCuePostWeaningHerd.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} young animals are just past weaning age. Raise concentrate feed slowly and watch water intake.'**
+  String careCuePostWeaningHerd(String count);
+
+  /// No description provided for @careCuePalmImmature.
+  ///
+  /// In en, this message translates to:
+  /// **'Young oil palm, {age} years: castration (kastrasi), circle weeding and cover crop care.'**
+  String careCuePalmImmature(String age);
+
+  /// No description provided for @careCuePalmMature.
+  ///
+  /// In en, this message translates to:
+  /// **'Mature oil palm, {age} years: pruning, keep circles and paths clear, pick up loose fruit.'**
+  String careCuePalmMature(String age);
+
+  /// No description provided for @careCueTreeImmature.
+  ///
+  /// In en, this message translates to:
+  /// **'Young trees, {age} years: keep the circle around each tree weeded and look after the cover crop.'**
+  String careCueTreeImmature(String age);
+
+  /// No description provided for @careCueTreeMature.
+  ///
+  /// In en, this message translates to:
+  /// **'Mature trees, {age} years: prune and keep the access paths clear.'**
+  String careCueTreeMature(String age);
+
+  /// No description provided for @careCueStageNow.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, transplanting{{crop} is being transplanted.} silking{{crop} is silking.} flowering{{crop} is flowering.} fruit_set{{crop} is setting fruit.} other{{crop} is at a critical stage.}} Check with your supervisor before spraying.'**
+  String careCueStageNow(String crop, String kind);
+
+  /// No description provided for @careCueStageExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, transplanting{{crop}: transplanting expected {date}.} silking{{crop}: silking expected {date}.} flowering{{crop}: flowering expected {date}.} fruit_set{{crop}: fruit set expected {date}.} other{{crop}: critical stage expected {date}.}} Check with your supervisor before spraying.'**
+  String careCueStageExpected(String crop, String kind, String date);
 
   /// No description provided for @passportMilestonesTitle.
   ///

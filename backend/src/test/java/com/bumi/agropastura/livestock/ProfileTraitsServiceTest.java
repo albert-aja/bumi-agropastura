@@ -20,7 +20,7 @@ class ProfileTraitsServiceTest {
     private static final LocalDate DAY = LocalDate.of(2026, 6, 1);
 
     private static LivestockService serviceWith(JdbcTemplate jdbc) {
-        return new LivestockService(jdbc, null, null, null, null, null, null, null, null, null);
+        return new LivestockService(jdbc, null, null, null, null, null, null, null, null, null, null);
     }
 
     @Test

@@ -426,7 +426,7 @@ Expected: PASS, pool size 23.
 
 ### Task 5: Split oversized files, one at a time
 
-**Done (31 December 2026):** `CommerceService`, `FinanceService`, and `farm_map_screen.dart` are split. `CommercePanel.tsx` and `field_work_controller.dart` remain, because `feat/care-cues` was editing both.
+**Done:** all five files are split. `CommerceService`, `FinanceService`, and `farm_map_screen.dart` were split on 31 December 2026; `CommercePanel.tsx` and `field_work_controller.dart` were split on `feat/care-cues`. Two points differ from the table below. The queue and submit methods are a mixin (`FieldWorkActions`), not an extension, because test fakes replace some of them and an extension method cannot be replaced; the sync body is a second mixin (`FieldWorkSync`). Each commerce tab stays mounted while another tab shows, so typed form values are kept; the busy flag and idempotency keys are shared through `formContext.ts`.
 
 Each row runs **only** when its trigger is met. It is not one block of work.
 

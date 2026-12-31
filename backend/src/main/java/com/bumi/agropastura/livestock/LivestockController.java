@@ -164,6 +164,18 @@ public class LivestockController {
         return new IdDto(livestock.linkMatingBirth(farmId, c.user(), matingId, r.birthEventId()));
     }
 
+    /** Supervisors and vets only; field operators see the resulting badges. */
+    @PostMapping("/farms/{farmId}/livestock/pregnancy-checks")
+    @ResponseStatus(HttpStatus.CREATED)
+    public IdDto checkPregnancy(Authentication auth, @PathVariable UUID farmId,
+                                @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                                @Valid @RequestBody PregnancyCheckRequest r) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.requireRoleOrSpecialist(user, farmId, Role.SUPERVISOR, Set.of(Role.VET), LIVESTOCK);
+        caller(user, farmId);
+        return livestock.checkPregnancy(farmId, user, r, key);
+    }
+
     @GetMapping("/farms/{farmId}/livestock/breeding-calendar")
     public List<BreedingEventDto> breedingCalendar(Authentication auth, @PathVariable UUID farmId) {
         reader(auth, farmId);

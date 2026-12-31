@@ -3,7 +3,8 @@ import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import { newKey } from '../lib/idempotency'
 import type { Body } from '../lib/forms'
-import type { CropProtectionProduct, InvItem, InvLot, RotationCheck, Treatment, ZoneSummary } from '../types/api'
+import type { CareCue, CropProtectionProduct, InvItem, InvLot, RotationCheck, Treatment, ZoneSummary } from '../types/api'
+import { activeNow, careCueText } from './care/CareCueList'
 import { Button, Notice } from './ui'
 
 export interface TreatmentPrefill {
@@ -68,6 +69,7 @@ export interface CropTreatmentFormViewProps {
   quantityUsed?: string
   deductStock?: boolean
   lastSaved?: Treatment | null
+  stageCues?: CareCue[]
   rotationCheck?: RotationCheck | null
   productName: string
   appliedAt: string
@@ -130,6 +132,7 @@ export default function CropTreatmentForm({
   const [quantityUsed, setQuantityUsed] = useState('')
   const [deductStock, setDeductStock] = useState(false)
   const [lastSaved, setLastSaved] = useState<Treatment | null>(null)
+  const [careCues, setCareCues] = useState<CareCue[]>([])
   const [rotationCheck, setRotationCheck] = useState<RotationCheck | null>(null)
   const [productName, setProductName] = useState('')
   const [appliedAt, setAppliedAt] = useState('')
@@ -200,6 +203,20 @@ export default function CropTreatmentForm({
       .catch(() => { /* optional lot lookup */ })
     return () => { active = false }
   }, [farmId, selectedStockItemId])
+
+  useEffect(() => {
+    let active = true
+    setCareCues([])
+    if (!farmId) return
+    api.careCues(farmId)
+      .then((list) => { if (active) setCareCues(list.cues) })
+      .catch(() => { /* the note is advisory; the form works without it */ })
+    return () => { active = false }
+  }, [farmId])
+
+  const stageCues = careCues.filter(
+    (c) => c.code === 'CRITICAL_STAGE' && c.subjectId === zoneId && activeNow(c, Date.now()),
+  )
 
   const selectedMoa = useMemo(() => {
     if (selectedProduct?.modeOfActionGroup) return selectedProduct.modeOfActionGroup
@@ -328,6 +345,7 @@ export default function CropTreatmentForm({
       quantityUsed={quantityUsed}
       deductStock={deductStock}
       lastSaved={lastSaved}
+      stageCues={stageCues}
       rotationCheck={rotationCheck}
       productName={productName}
       appliedAt={appliedAt}
@@ -375,6 +393,7 @@ export function CropTreatmentFormView({
   quantityUsed = '',
   deductStock = false,
   lastSaved = null,
+  stageCues = [],
   rotationCheck = null,
   productName,
   appliedAt,
@@ -412,6 +431,13 @@ export function CropTreatmentFormView({
           ))}
         </select>
       </label>
+
+      {stageCues.map((cue) => (
+        <Notice key={cue.id} tone="warn">
+          {careCueText(cue, locale)}
+          {cue.placeholder && <div className="muted">{t(locale, 'careCue.placeholder')}</div>}
+        </Notice>
+      ))}
 
       {stockItems.length > 0 && onStockItemSelect && (
         <div className="space-y-2">

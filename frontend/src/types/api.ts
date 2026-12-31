@@ -1854,8 +1854,10 @@ export interface AnimalGroup {
   ownershipMode?: OwnershipMode
   partnerId?: string | null
   partnerName?: string | null
-  placedOn?: string | null
+  placedOn: string | null
   hatchSetOn?: string | null
+  ageDays: number | null
+  placedAgeDays: number | null
 }
 
 export interface LivestockAnimal {
@@ -1868,6 +1870,26 @@ export interface LivestockAnimal {
   damId: string | null
   sireId: string | null
   status: 'active' | 'sold' | 'dead' | 'culled'
+  motherState?: MotherState | null
+}
+
+/** Mother-care state of a female animal; matedUnchecked is an open mating with no conclusive pregnancy check. */
+export interface MotherState {
+  pregnant: boolean
+  lactating: boolean
+  dry: boolean
+  matedUnchecked: boolean
+  dueOn: string | null
+  dryOffOn: string | null
+  weanOn: string | null
+  nextBreedingOn: string | null
+}
+
+export interface Newborn {
+  id: string
+  tag: string
+  bornOn: string
+  ageDays: number
 }
 
 export type VaccineDisease = 'PMK' | 'LSD'
@@ -5032,6 +5054,7 @@ export interface AquaCohort {
   stockingDensity: number | null
   maxStockingDensity: number | null
   stockingUnit: string | null
+  plannedHarvestOn: string | null
 }
 
 export interface WaterReading {
@@ -6160,6 +6183,8 @@ export interface AssetPassport {
   costRollup: PassportCostRollup | null
   linkedLots: PassportLot[]
   activeCareCases?: PassportCareCaseSummary[]
+  motherState?: MotherState | null
+  newborns?: Newborn[]
   milestones?: MilestoneEstimate[]
 }
 
@@ -6173,6 +6198,27 @@ export interface MemberReadiness {
   displayName: string | null
   sharing: boolean
   badges: DrillBadge[]
+}
+
+export interface CareCue {
+  id: string
+  code: string
+  subjectType: 'zone' | 'block' | 'herd' | 'animal' | 'water_unit' | 'aqua_cohort'
+  subjectId: string
+  subjectLabel: string
+  showFrom: string
+  showUntil: string
+  params: Record<string, unknown>
+  placeholder: boolean
+}
+
+export interface CareCueList {
+  generatedAt: string
+  cues: CareCue[]
+  recentSprayHours: number | null
+  /** Rule families the server could not compute; their missing cues mean nothing. */
+  failedFamilies: string[]
+  sprayVisible: boolean
 }
 
 export interface StockOrderLine {

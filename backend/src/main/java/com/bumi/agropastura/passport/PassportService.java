@@ -2,10 +2,13 @@ package com.bumi.agropastura.passport;
 
 import com.bumi.agropastura.entity.Farm;
 import com.bumi.agropastura.health.CareCaseService;
+import com.bumi.agropastura.livestock.LivestockDtos.MotherStateDto;
+import com.bumi.agropastura.livestock.MotherCareReader;
 import com.bumi.agropastura.mapper.FarmMapper;
 import com.bumi.agropastura.milestones.MilestoneDtos.MilestoneEstimateDto;
 import com.bumi.agropastura.milestones.MilestoneEstimatorService;
 import com.bumi.agropastura.passport.PassportDtos.AssetPassportDto;
+import com.bumi.agropastura.passport.PassportDtos.NewbornDto;
 import com.bumi.agropastura.passport.PassportDtos.PassportCareCaseSummaryDto;
 import com.bumi.agropastura.passport.PassportDtos.PassportCostRollupDto;
 import com.bumi.agropastura.passport.PassportDtos.PassportCurvePointDto;
@@ -62,6 +65,7 @@ public class PassportService {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final Clock clock;
+    private final MotherCareReader mothers;
 
     public AssetPassportDto getPassport(UUID farmId, String rawType, UUID assetId, Role role) {
         String assetType = normalizeType(rawType);
@@ -173,7 +177,7 @@ public class PassportService {
                 "block", blockId, farmId,
                 str(block.get("code")), str(block.get("name")), "active",
                 null, false, farmNow.toOffsetDateTime().toString(),
-                lineage, events, curve, holds, cost, lots, List.of(), est);
+                lineage, events, curve, holds, cost, lots, List.of(), null, List.of(), est);
     }
 
     private AssetPassportDto buildZonePassport(Farm farm, UUID zoneId, LocalDate today, ZonedDateTime farmNow, boolean showCost) {
@@ -281,7 +285,7 @@ public class PassportService {
                 "zone", zoneId, farmId,
                 str(zone.get("code")), str(zone.get("name")), active ? "active" : "inactive",
                 profileName, false, farmNow.toOffsetDateTime().toString(),
-                lineage, events, curve, holds, cost, lots, List.of(), est);
+                lineage, events, curve, holds, cost, lots, List.of(), null, List.of(), est);
     }
 
     private AssetPassportDto buildAnimalPassport(Farm farm, UUID animalId, LocalDate today, ZonedDateTime farmNow, boolean showCost) {
@@ -329,13 +333,17 @@ public class PassportService {
                 ? loadLatestCostRollup(farmId, "herd", List.of(groupId))
                 : null;
         List<PassportCareCaseSummaryDto> activeCareCases = careCases.activeSummariesForPassport(farmId, groupId, animalId);
+        MotherCareReader.Dam dam = mothers.dams(farmId, today, List.of(animalId)).get(animalId);
+        MotherStateDto motherState = dam == null ? null : dam.dto(today);
+        List<NewbornDto> newborns = dam == null ? List.of()
+                : loadNewborns(farmId, animalId, dam.traits().weaningAgeDays(), today);
 
         return new AssetPassportDto(
                 "animal", animalId, farmId,
                 str(animal.get("tag")), str(animal.get("rfid")) != null ? str(animal.get("rfid")) : str(animal.get("tag")),
                 str(animal.get("status")), str(animal.get("species")), false,
                 farmNow.toOffsetDateTime().toString(),
-                lineage, events, curve, holds, cost, lots, activeCareCases);
+                lineage, events, curve, holds, cost, lots, activeCareCases, motherState, newborns, List.of());
     }
 
     private AssetPassportDto buildHerdPassport(Farm farm, UUID groupId, LocalDate today, ZonedDateTime farmNow, boolean showCost) {
@@ -382,7 +390,7 @@ public class PassportService {
                 "herd", groupId, farmId,
                 str(herd.get("code")), str(herd.get("name")), "active",
                 str(herd.get("species")), false, farmNow.toOffsetDateTime().toString(),
-                lineage, events, curve, holds, cost, lots, activeCareCases, est);
+                lineage, events, curve, holds, cost, lots, activeCareCases, null, List.of(), est);
     }
 
     private AssetPassportDto buildWaterUnitPassport(Farm farm, UUID unitId, LocalDate today, ZonedDateTime farmNow, boolean showCost) {
@@ -484,7 +492,20 @@ public class PassportService {
                 "water_unit", unitId, farmId,
                 str(unit.get("code")), str(unit.get("name")), active ? "active" : "inactive",
                 profileName, false, farmNow.toOffsetDateTime().toString(),
-                lineage, events, curve, holds, cost, lots, List.of(), est);
+                lineage, events, curve, holds, cost, lots, List.of(), null, List.of(), est);
+    }
+
+    /** Offspring younger than the weaning age; none while that age is unset. */
+    private List<NewbornDto> loadNewborns(UUID farmId, UUID damId, Integer weaningAgeDays, LocalDate today) {
+        if (weaningAgeDays == null) return List.of();
+        return jdbc.query("select id, tag, birth_date from lvs_animals where farm_id = ? and dam_id = ?"
+                        + " and status = 'active' and birth_date > ? order by birth_date desc, tag",
+                (rs, n) -> {
+                    LocalDate bornOn = rs.getObject("birth_date", LocalDate.class);
+                    return new NewbornDto(rs.getObject("id", UUID.class), rs.getString("tag"), bornOn,
+                            (int) java.time.temporal.ChronoUnit.DAYS.between(bornOn, today));
+                },
+                farmId, damId, java.sql.Date.valueOf(today.minusDays(weaningAgeDays)));
     }
 
     private List<PassportEventDto> loadLivestockEvents(UUID farmId, UUID groupId, UUID animalId) {

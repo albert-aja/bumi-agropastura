@@ -54,9 +54,16 @@ public final class LivestockMath {
      * A recorded mating with what is known about the dam.
      * delivered: offspring of this dam born on or after the mating.
      * oestrousCycleDays: resolved from active species_profile_versions (null = no heat check emitted).
+     * checkResult: result of the latest pregnancy check of this mating (null = not checked).
      */
     public record MatingFact(UUID matingId, UUID damId, String damTag, String species, LocalDate bredOn,
-                             LocalDate expectedDueOn, boolean delivered, Integer oestrousCycleDays) {
+                             LocalDate expectedDueOn, boolean delivered, Integer oestrousCycleDays,
+                             String checkResult) {
+        public MatingFact(UUID matingId, UUID damId, String damTag, String species, LocalDate bredOn,
+                          LocalDate expectedDueOn, boolean delivered, Integer oestrousCycleDays) {
+            this(matingId, damId, damTag, species, bredOn, expectedDueOn, delivered, oestrousCycleDays, null);
+        }
+
         public MatingFact(UUID matingId, UUID damId, String damTag, String species, LocalDate bredOn,
                           LocalDate expectedDueOn, boolean delivered) {
             this(matingId, damId, damTag, species, bredOn, expectedDueOn, delivered, HEAT_CYCLE_DAYS.get(species));
@@ -80,6 +87,7 @@ public final class LivestockMath {
      * Birth and heat calendar from recorded matings. Only each dam's latest mating counts (a new mating replaces the
      * old plan) and only while no offspring of that dam has been recorded since. Matings must come newest first.
      * Result is sorted by date, then dam tag. Births that were counted but not registered cannot close a mating.
+     * A pregnancy check removes what it has answered: "pregnant" the heat check, "not_pregnant" the due date.
      */
     public static List<BreedingEventDto> breedingCalendar(List<MatingFact> matingsNewestFirst, LocalDate asOf) {
         return breedingCalendar(matingsNewestFirst, asOf, HEAT_GRACE_DAYS, DUE_GRACE_DAYS);
@@ -94,11 +102,11 @@ public final class LivestockMath {
                 continue;
             }
             LocalDate heat = heatCheckDate(m.bredOn(), m.oestrousCycleDays());
-            if (heat != null && !heat.isBefore(asOf.minusDays(heatGraceDays))) {
+            if (heat != null && !"pregnant".equals(m.checkResult()) && !heat.isBefore(asOf.minusDays(heatGraceDays))) {
                 events.add(new BreedingEventDto(m.matingId(), m.damId(), m.damTag(), m.species(), "heat_check", heat));
             }
             LocalDate due = m.expectedDueOn();
-            if (due != null && !due.isBefore(asOf.minusDays(dueGraceDays))) {
+            if (due != null && !"not_pregnant".equals(m.checkResult()) && !due.isBefore(asOf.minusDays(dueGraceDays))) {
                 events.add(new BreedingEventDto(m.matingId(), m.damId(), m.damTag(), m.species(), "due", due));
             }
         }

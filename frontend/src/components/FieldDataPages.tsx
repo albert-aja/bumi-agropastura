@@ -10,6 +10,7 @@ import { fmtDate } from '../lib/locale'
 import { formatEnumLabel } from '../lib/format'
 import CrewsPanel from './CrewsPanel'
 import DrillReadinessPanel from './DrillReadiness'
+import FlockPlacementForm from './livestock/FlockPlacementForm'
 import { Badge, Button, Card, EmptyState, Notice, PageHeader, Pagination, SectionHeader, TableCard, useConfirm } from './ui'
 import { useToast } from './ui/Toast'
 import { newKey } from '../lib/idempotency'
@@ -358,6 +359,8 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
             <a href={`#/livestock?farm=${encodeURIComponent(farm.id)}`}>{t(locale, 'vaccine.openTab')}</a></p>
           <p className="muted mb-3">{t(locale, 'feed.movedHint')}{' '}
             <a href={`#/livestock?farm=${encodeURIComponent(farm.id)}`}>{t(locale, 'vaccine.openTab')}</a></p>
+          {canManage && selectedHerd.species === 'poultry' && <FlockPlacementForm key={selectedHerd.id} farm={farm} herd={selectedHerd}
+            locale={locale} busy={busy} onSave={(body) => void action(async () => { await api.setGroupPlacement(farm.id, selectedHerd.id, body) })} />}
           {canManage && <form className="filter-row mb-3" onSubmit={(e) => {
             e.preventDefault()
             void action(async () => {

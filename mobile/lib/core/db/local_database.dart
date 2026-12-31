@@ -553,6 +553,13 @@ class LocalDatabase {
     return rows.map(SyncRecord.fromRow).toList();
   }
 
+  /// Crop treatments the server accepted, whoever recorded them on this phone and however long ago (up to
+  /// [acceptedRetention]): a long re-entry interval outlasts the two days of sent work.
+  Future<List<SyncRecord>> syncedTreatments() async {
+    final rows = await _db.query('sync_records', where: "sync_status = 'synced' AND record_type = 'crop_treatment'");
+    return rows.map(SyncRecord.fromRow).toList();
+  }
+
   static Future<void> _upgradeToV3(Database db) async {
     await db.execute('''
       CREATE TABLE cached_weather_forecasts (

@@ -4645,6 +4645,51 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passportEventsTitle => 'Recent Lifecycle Events';
 
   @override
+  String get motherPregnant => 'Pregnant';
+
+  @override
+  String get motherLactating => 'Lactating';
+
+  @override
+  String get motherDry => 'Dry';
+
+  @override
+  String get motherMatedUnchecked => 'Mated, not checked';
+
+  @override
+  String get passportNewbornsTitle => 'Newborns';
+
+  @override
+  String passportNewbornAge(String days, String date) {
+    return '$days days old, born $date';
+  }
+
+  @override
+  String careCueHeatCheck(String tag, String date) {
+    return '$tag: heat check due $date. Watch for signs of heat.';
+  }
+
+  @override
+  String careCueBirthDue(String tag, String date) {
+    return '$tag: birth expected $date. Check on the dam often.';
+  }
+
+  @override
+  String careCueDryOff(String tag, String date) {
+    return '$tag: dry-off due $date.';
+  }
+
+  @override
+  String careCueWeaning(String tag, String date) {
+    return '$tag: weaning due $date.';
+  }
+
+  @override
+  String careCueRebreed(String tag, String date) {
+    return '$tag: can be bred again from $date. Check with your supervisor.';
+  }
+
+  @override
   String get passportOfflineNotice =>
       'Offline mode: showing cached local details only.';
 
@@ -5713,6 +5758,209 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String opsReiWarningBody(String when) {
     return 'Keep workers out until $when';
+  }
+
+  @override
+  String get careCueTodayTitle => 'Care reminders';
+
+  @override
+  String get careCueShowAll => 'Show all';
+
+  @override
+  String careCueAsOf(String time) {
+    return 'As of $time';
+  }
+
+  @override
+  String get careCuePlaceholder => 'Not yet confirmed by an expert';
+
+  @override
+  String harvestAgeOldest(String age) {
+    return 'Oldest harvest not yet loaded: $age';
+  }
+
+  @override
+  String harvestAgeHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String harvestAgeDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String harvestAgeTarget(int hours) {
+    return 'Target: within $hours hours';
+  }
+
+  @override
+  String harvestAgeOverTarget(int hours) {
+    return 'Past the $hours-hour target';
+  }
+
+  @override
+  String careCueReentry(String time, String product) {
+    return 'Do not enter until $time. $product was sprayed.';
+  }
+
+  @override
+  String get careCueRecentSpray =>
+      'Recently sprayed, re-entry time not recorded. Ask your supervisor.';
+
+  @override
+  String careCueStaleNotice(String time) {
+    return 'Spray information last updated $time. Check with your supervisor before entering.';
+  }
+
+  @override
+  String get careCueSprayUnavailable =>
+      'Spray information unavailable. Ask your supervisor.';
+
+  @override
+  String get careCueSprayHidden =>
+      'Spray information is not visible to you. Ask your supervisor.';
+
+  @override
+  String careCueHeads(String heads) {
+    return 'Heads travelling: $heads.';
+  }
+
+  @override
+  String careCuePondWater(String reasons, String time) {
+    return 'Check the pond water before feeding: $reasons. Reading taken $time.';
+  }
+
+  @override
+  String careCueHoldFeedTransport(String date) {
+    return 'Hold feed, keep water available. Transport planned $date.';
+  }
+
+  @override
+  String careCueHoldFeedSlaughter(String date) {
+    return 'Hold feed, keep water available. Slaughter planned $date.';
+  }
+
+  @override
+  String careCueHoldFeedHarvest(String date) {
+    return 'Hold feed before harvest. Harvest planned $date.';
+  }
+
+  @override
+  String careCueOnlyAnimals(String tags) {
+    return 'Only these animals: $tags.';
+  }
+
+  @override
+  String careCueGradeSizes(String days) {
+    return 'Day $days since stocking: check fish sizes and grade them.';
+  }
+
+  @override
+  String get careCueFeedTray =>
+      'Check the feed tray. Molting or low appetite can leave feed uneaten.';
+
+  @override
+  String get careCueBrooding =>
+      'Brooding period: check chick warmth, drinking water and behaviour.';
+
+  @override
+  String careCueFeedStage(String days) {
+    return 'Day $days: check whether this flock is due to change to grower feed.';
+  }
+
+  @override
+  String careCueLateHeat(String days) {
+    return 'Late growth, from day $days: watch for heat stress and keep water available.';
+  }
+
+  @override
+  String get careCueReasonDoLow => 'low dissolved oxygen';
+
+  @override
+  String get careCueReasonTemp => 'water temperature out of range';
+
+  @override
+  String get careCueReasonPh => 'pH out of range';
+
+  @override
+  String get careCueReasonSalinity => 'salinity out of range';
+
+  @override
+  String get careCueNewerReading => 'A newer reading is waiting to be sent';
+
+  @override
+  String get careCueRecordWater => 'Record a water reading';
+
+  @override
+  String careCueNewArrival(String heads, String date) {
+    return '$heads head arrived on $date. Check eating, drinking and behaviour every day, and tell your supervisor about anything unusual.';
+  }
+
+  @override
+  String careCuePostWeaning(String tag, String date) {
+    return '$tag reached weaning age on $date. Raise concentrate feed slowly and watch water intake.';
+  }
+
+  @override
+  String careCuePostWeaningHerd(String count) {
+    return '$count young animals are just past weaning age. Raise concentrate feed slowly and watch water intake.';
+  }
+
+  @override
+  String careCuePalmImmature(String age) {
+    return 'Young oil palm, $age years: castration (kastrasi), circle weeding and cover crop care.';
+  }
+
+  @override
+  String careCuePalmMature(String age) {
+    return 'Mature oil palm, $age years: pruning, keep circles and paths clear, pick up loose fruit.';
+  }
+
+  @override
+  String careCueTreeImmature(String age) {
+    return 'Young trees, $age years: keep the circle around each tree weeded and look after the cover crop.';
+  }
+
+  @override
+  String careCueTreeMature(String age) {
+    return 'Mature trees, $age years: prune and keep the access paths clear.';
+  }
+
+  @override
+  String careCueStageNow(String crop, String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'transplanting': '$crop is being transplanted.',
+      'silking': '$crop is silking.',
+      'flowering': '$crop is flowering.',
+      'fruit_set': '$crop is setting fruit.',
+      'other': '$crop is at a critical stage.',
+    });
+    return '$_temp0 Check with your supervisor before spraying.';
+  }
+
+  @override
+  String careCueStageExpected(String crop, String kind, String date) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'transplanting': '$crop: transplanting expected $date.',
+      'silking': '$crop: silking expected $date.',
+      'flowering': '$crop: flowering expected $date.',
+      'fruit_set': '$crop: fruit set expected $date.',
+      'other': '$crop: critical stage expected $date.',
+    });
+    return '$_temp0 Check with your supervisor before spraying.';
   }
 
   @override

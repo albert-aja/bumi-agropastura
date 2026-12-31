@@ -17,7 +17,18 @@ public final class RuntimeCalcConfig {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
 
+    private static final String FARM_ROW = " from farms f"
+            + " join calc_config_versions c on c.module = ?"
+            + "  and c.effective_from <= ?"
+            + "  and (c.organization_id is null or c.organization_id = f.organization_id)"
+            + " where f.id = ?"
+            + " order by c.effective_from desc, c.organization_id nulls last, c.version desc"
+            + " limit 1";
+
     private RuntimeCalcConfig() {}
+
+    /** A settings row as resolved for one farm and day. */
+    public record Resolved(Map<String, Object> config, boolean placeholder) {}
 
     public record SensorLimit(boolean low, double warning, Double critical) {}
 
@@ -72,17 +83,20 @@ public final class RuntimeCalcConfig {
     public static Optional<Map<String, Object>> forFarm(JdbcTemplate jdbc, String moduleKey, LocalDate date, UUID farmId) {
         if (jdbc == null || farmId == null || date == null) return Optional.empty();
         List<String> rows = jdbc.queryForList(
-                "select c.config::text"
-                        + " from farms f"
-                        + " join calc_config_versions c on c.module = ?"
-                        + "  and c.effective_from <= ?"
-                        + "  and (c.organization_id is null or c.organization_id = f.organization_id)"
-                        + " where f.id = ?"
-                        + " order by c.effective_from desc, c.organization_id nulls last, c.version desc"
-                        + " limit 1",
-                String.class, moduleKey, date, farmId);
+                "select c.config::text" + FARM_ROW, String.class, moduleKey, date, farmId);
         if (rows.isEmpty() || rows.get(0) == null) return Optional.empty();
         return parseMap(rows.get(0));
+    }
+
+    /** As {@link #forFarm}, and also says whether the row is still an unconfirmed placeholder. */
+    public static Optional<Resolved> resolveForFarm(JdbcTemplate jdbc, String moduleKey, LocalDate date, UUID farmId) {
+        if (jdbc == null || farmId == null || date == null) return Optional.empty();
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "select c.config::text as config, c.is_placeholder as placeholder" + FARM_ROW,
+                moduleKey, date, farmId);
+        if (rows.isEmpty()) return Optional.empty();
+        boolean placeholder = Boolean.TRUE.equals(rows.get(0).get("placeholder"));
+        return parseMap((String) rows.get(0).get("config")).map(config -> new Resolved(config, placeholder));
     }
 
     public static Optional<Map<String, Object>> parseMap(String rawJson) {

@@ -174,6 +174,52 @@ describe('CropTreatmentForm', () => {
     })
   })
 
+  it('warns about a critical stage without blocking the save', () => {
+    const html = renderToString(
+      <CropTreatmentFormView
+        locale="en"
+        zones={[ZONE]}
+        zoneId="z-1"
+        search=""
+        catalog={[]}
+        catalogErr=""
+        selectedVersionId=""
+        selectedProduct={null}
+        stageCues={[{
+          id: 'c-1',
+          code: 'CRITICAL_STAGE',
+          subjectType: 'zone',
+          subjectId: 'z-1',
+          subjectLabel: 'North Chili Plot',
+          showFrom: '2026-01-01T00:00:00Z',
+          showUntil: '2100-01-01T00:00:00Z',
+          params: { cropName: 'Corn', kind: 'silking', expectedOn: null },
+          placeholder: true,
+        }]}
+        productName="Custom Spray"
+        appliedAt="2026-06-01T08:00"
+        phiDays="7"
+        reiHours=""
+        notes=""
+        busy={false}
+        err=""
+        done={false}
+        canSubmit={true}
+        onZoneChange={noop}
+        onSearchChange={noop}
+        onProductSelect={noop}
+        onProductNameChange={noop}
+        onAppliedAtChange={noop}
+        onPhiDaysChange={noop}
+        onReiHoursChange={noop}
+        onNotesChange={noop}
+        onSubmit={noop}
+      />,
+    )
+    expect(html).toContain('Corn is silking. Check with your supervisor before spraying.')
+    expect(html).not.toContain('disabled=""')
+  })
+
   it('displays mode-of-action group and advisory rotation warning banners in EN and ID', () => {
     const withMoa: CropProtectionProduct = { ...PRODUCT_PLACEHOLDER, modeOfActionGroup: 'FRAC M03' }
     const warnProps = {

@@ -88,6 +88,14 @@ begin
     end if;
 end $$;
 
+-- placement of the demo layer flock, for the flock age reminders
+update animal_groups set placed_on = current_date - 10
+where id = '00000000-0000-0000-0012-000000000102' and placed_on is null;
+
+-- planned harvest of the demo cohort, for the fasting reminder
+update aqua_cohorts set planned_harvest_on = current_date + 1
+where id = '99000000-0000-0000-0000-000000000411' and planned_harvest_on is null;
+
 insert into water_quality_readings (id, farm_id, water_unit_id, reading_at, temp_c, do_mg_l, ph, salinity_psu, nh3_mg_l, source, quality, revision, is_current, recorded_by) values
     ('99000000-0000-0000-0000-000000000421', 'c0000000-0000-0000-0000-000000000001', '99000000-0000-0000-0000-000000000401', timestamptz '2026-03-04T07:00:00Z', 27.8, 5.4, 7.2, null, null, 'manual', 'measured', 1, true, 'b0000000-0000-0000-0000-000000000004')
 on conflict do nothing;
@@ -811,6 +819,11 @@ end $$;
 -- Contractor (borongan) jobs, progress logs, sign-off & linked expense
 -- (migration 135; record-only, no payments or banking transactions)
 -- ---------------------------------------------------------------------
+-- The canal job below is measured in metres, a unit the migrations do not define.
+insert into uom_definitions (code, name, dimension, base_uom_code, to_base_factor) values
+    ('m', 'Metre', 'length', 'mm', 1000)
+on conflict do nothing;
+
 insert into contractor_jobs (
     id, farm_id, job_code, contractor_worker_id,
     contractor_code, contractor_name, contractor_company,
@@ -991,3 +1004,107 @@ begin
     insert into inv_stock_count_lines (organization_id, farm_id, count_id, item_id, lot_id, counted_qty)
     values (v_org, v_farm, v_open, v_item, v_lot, greatest(v_book - 12, 0));
 end $$;
+
+-- ---------------------------------------------------------------------
+-- Sick animal care plans (119): one active case on an animal, one
+-- recovering case on a flock. Instructions are demo text, not advice.
+-- ---------------------------------------------------------------------
+insert into lvs_animals (id, organization_id, farm_id, group_id, tag, sex, created_by) values
+    ('99000000-0000-0000-0000-000000000a01', 'a0000000-0000-0000-0000-000000000001',
+     'c0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0012-000000000101', 'COW-CARE-01', 'female',
+     'b0000000-0000-0000-0000-000000000003')
+on conflict do nothing;
+
+insert into lvs_care_cases (id, organization_id, farm_id, animal_id, group_id, condition_name, severity,
+                            care_instructions, isolation_required, opened_on, opened_by) values
+    ('99000000-0000-0000-0000-000000000a11', 'a0000000-0000-0000-0000-000000000001',
+     'c0000000-0000-0000-0000-000000000001', '99000000-0000-0000-0000-000000000a01', null,
+     'Sore hind leg (demo)', 'moderate',
+     'Keep on dry bedding. Offer water and feed within reach. Tell the supervisor if the cow stops eating.',
+     true, current_date - 2, 'b0000000-0000-0000-0000-000000000003'),
+    ('99000000-0000-0000-0000-000000000a12', 'a0000000-0000-0000-0000-000000000001',
+     'c0000000-0000-0000-0000-000000000001', null, '00000000-0000-0000-0012-000000000102',
+     'Low appetite in the flock (demo)', 'mild',
+     'Check drinkers twice a day and count birds that do not come to feed.',
+     false, current_date - 6, 'b0000000-0000-0000-0000-000000000003')
+on conflict do nothing;
+
+insert into lvs_care_case_events (id, care_case_id, farm_id, status, note, recorded_by, recorded_at) values
+    ('99000000-0000-0000-0000-000000000a21', '99000000-0000-0000-0000-000000000a11',
+     'c0000000-0000-0000-0000-000000000001', 'active', 'Case opened.',
+     'b0000000-0000-0000-0000-000000000003', now() - interval '2 days'),
+    ('99000000-0000-0000-0000-000000000a22', '99000000-0000-0000-0000-000000000a12',
+     'c0000000-0000-0000-0000-000000000001', 'active', 'Case opened.',
+     'b0000000-0000-0000-0000-000000000003', now() - interval '6 days'),
+    ('99000000-0000-0000-0000-000000000a23', '99000000-0000-0000-0000-000000000a12',
+     'c0000000-0000-0000-0000-000000000001', 'recovering', 'Eating again.',
+     'b0000000-0000-0000-0000-000000000003', now() - interval '1 day')
+on conflict do nothing;
+
+-- Care cues: a demo organization corn profile with a critical stage (not assigned to a batch) and a demo goat
+-- profile with a weaning age (not assigned to a herd). PLACEHOLDER values for dev only; no expert has confirmed them.
+insert into crop_profiles (id, code, name, category, organization_id) values
+    ('99000000-0000-0000-0000-000000000b01', 'CORN_DEMO_STAGES', 'Demo corn', 'annual_row',
+     'a0000000-0000-0000-0000-000000000001')
+on conflict do nothing;
+
+insert into crop_profile_versions (id, crop_profile_id, version, params, notes) values
+    ('99000000-0000-0000-0000-000000000b02', '99000000-0000-0000-0000-000000000b01', 1,
+     '{"stages":{"seedling":{"kc":0.40,"irrigation_cutoff":false},"growing":{"kc":1.15,"irrigation_cutoff":false},"silking":{"kc":1.20,"irrigation_cutoff":false},"harvest_ready":{"kc":0.60,"irrigation_cutoff":true}},"lifecycle":["seedling","growing","silking","harvest_ready"],"critical_stages":{"silking":"silking"}}',
+     'PLACEHOLDER pending agronomist review')
+on conflict do nothing;
+
+insert into species_profiles (id, organization_id, code, name, category, species_key, purpose)
+select '99000000-0000-0000-0000-000000000b03', 'a0000000-0000-0000-0000-000000000001', 'GOAT_DEMO_WEANING',
+       'Demo goat', category, species_key, purpose
+  from species_profiles where organization_id is null and code = 'GOAT'
+on conflict do nothing;
+
+insert into species_profile_versions (id, species_profile_id, version, params, notes, tracking_mode, tracking_unit,
+                                      uses_feed, feed_mode, harvest_mode, output_types, allowed_event_types,
+                                      enabled_calc_modules, gestation_days, oestrous_cycle_days, weaning_age_days)
+select '99000000-0000-0000-0000-000000000b04', '99000000-0000-0000-0000-000000000b03', 1, v.params,
+       'PLACEHOLDER pending veterinary/husbandry review', v.tracking_mode, v.tracking_unit, v.uses_feed, v.feed_mode,
+       v.harvest_mode, v.output_types, v.allowed_event_types, v.enabled_calc_modules, v.gestation_days,
+       v.oestrous_cycle_days, 90
+  from species_profile_versions v join species_profiles p on p.id = v.species_profile_id
+ where p.organization_id is null and p.code = 'GOAT'
+ order by v.version desc limit 1
+on conflict do nothing;
+
+-- Mother care (143): one dam checked pregnant, one mated and not yet checked, and demo trait values on the demo
+-- goat profile. PLACEHOLDER values for dev only; no expert has confirmed them.
+insert into lvs_animals (id, organization_id, farm_id, group_id, tag, sex, created_by) values
+    ('99000000-0000-0000-0000-000000000c01', 'a0000000-0000-0000-0000-000000000001',
+     'c0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0012-000000000101', 'COW-MOTHER-01', 'female',
+     'b0000000-0000-0000-0000-000000000003'),
+    ('99000000-0000-0000-0000-000000000c02', 'a0000000-0000-0000-0000-000000000001',
+     'c0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0012-000000000101', 'COW-MOTHER-02', 'female',
+     'b0000000-0000-0000-0000-000000000003')
+on conflict do nothing;
+
+insert into lvs_matings (id, farm_id, dam_id, bred_on, method, expected_due_on, recorded_by) values
+    ('99000000-0000-0000-0000-000000000c11', 'c0000000-0000-0000-0000-000000000001',
+     '99000000-0000-0000-0000-000000000c01', current_date - 270, 'ai', current_date + 13,
+     'b0000000-0000-0000-0000-000000000003'),
+    ('99000000-0000-0000-0000-000000000c12', 'c0000000-0000-0000-0000-000000000001',
+     '99000000-0000-0000-0000-000000000c02', current_date - 19, 'natural', current_date + 264,
+     'b0000000-0000-0000-0000-000000000003')
+on conflict do nothing;
+
+insert into lvs_pregnancy_checks (id, farm_id, mating_id, checked_on, result, method, note, recorded_by) values
+    ('99000000-0000-0000-0000-000000000c21', 'c0000000-0000-0000-0000-000000000001',
+     '99000000-0000-0000-0000-000000000c11', current_date - 200, 'pregnant', 'palpation', 'Demo check',
+     'b0000000-0000-0000-0000-000000000003')
+on conflict do nothing;
+
+insert into species_profile_versions (id, species_profile_id, version, params, notes, tracking_mode, tracking_unit,
+                                      uses_feed, feed_mode, harvest_mode, output_types, allowed_event_types,
+                                      enabled_calc_modules, gestation_days, oestrous_cycle_days, weaning_age_days,
+                                      dry_off_days_before_due, lactation_days, rebreed_after_days)
+select '99000000-0000-0000-0000-000000000c31', v.species_profile_id, 2, v.params, v.notes, v.tracking_mode,
+       v.tracking_unit, v.uses_feed, v.feed_mode, v.harvest_mode, v.output_types, v.allowed_event_types,
+       v.enabled_calc_modules, v.gestation_days, v.oestrous_cycle_days, v.weaning_age_days, 60, 240, 60
+  from species_profile_versions v
+ where v.id = '99000000-0000-0000-0000-000000000b04'
+on conflict do nothing;

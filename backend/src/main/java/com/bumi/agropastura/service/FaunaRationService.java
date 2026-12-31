@@ -22,6 +22,9 @@ import com.bumi.agropastura.engine.modules.fauna.FaunaRationModule.RationInput;
 import com.bumi.agropastura.engine.modules.fauna.FaunaRationModule.Stock;
 import com.bumi.agropastura.engine.modules.fauna.FaunaThiModule;
 import com.bumi.agropastura.livestock.HerdProfileService;
+import com.bumi.agropastura.engine.modules.fauna.FaunaRationV3Module;
+import com.bumi.agropastura.livestock.MotherCareReader;
+import com.bumi.agropastura.livestock.RationStageReader;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -49,6 +52,7 @@ public class FaunaRationService implements ModuleRunner {
     private final Clock clock;
     private final ConfigResolver configs;
     private final FarmMapper farms;
+    private final RationStageReader stages;
 
     @Override
     public String subjectType(String moduleKey) {
@@ -63,12 +67,24 @@ public class FaunaRationService implements ModuleRunner {
                 day -> prepare(farmId, groupId, day));
     }
 
-    /** 2 when any feed item planned or fed on the day has a nutrient spec, else the wet-kg version 1. */
+    /**
+     * 3 when a pregnancy or lactation feed factor is set; otherwise 2 when any feed item planned or fed on the day has
+     * a nutrient spec, else the wet-kg version 1.
+     */
     private int version(UUID farmId, UUID groupId, LocalDate date) {
+        if (factors(farmId, date).any()) return 3;
+        return hasSpecs(farmId, groupId, date) ? 2 : 1;
+    }
+
+    private RationStageReader.Factors factors(UUID farmId, LocalDate date) {
+        return stages.factors(farms.selectById(farmId).getOrganizationId(), date);
+    }
+
+    private boolean hasSpecs(UUID farmId, UUID groupId, LocalDate date) {
         Set<String> items = new HashSet<>();
         plan(farmId, groupId, date).forEach(i -> items.add(i.itemId()));
         fed(farmId, groupId, date).forEach(f -> items.add(f.itemId()));
-        return specs(farmId, items, date).isEmpty() ? 1 : 2;
+        return !specs(farmId, items, date).isEmpty();
     }
 
     private ModuleRunRecorder.Prepared prepare(UUID farmId, UUID groupId, ModuleRunRecorder.Day day) {
@@ -79,9 +95,11 @@ public class FaunaRationService implements ModuleRunner {
         String species = (String) group.get(0).get("species");
         LocalDate date = day.date();
         var profile = profiles.profileOn(farmId, groupId, date);
-        boolean dryMatter = day.config().getModuleVersion() == 2;
+        int moduleVersion = day.config().getModuleVersion();
+        boolean staged = moduleVersion == 3;
+        boolean dryMatter = moduleVersion == 2 || staged && hasSpecs(farmId, groupId, date);
         CalcConfigVersion rationRow = day.config();
-        if (dryMatter) {
+        if (moduleVersion > 1) {
             // version 2 adds only the deficit tolerances: everything else stays in the version 1 config
             rationRow = configs.resolveVersion(FaunaRationModule.KEY, 1, date,
                     farms.selectById(farmId).getOrganizationId());
@@ -91,13 +109,28 @@ public class FaunaRationService implements ModuleRunner {
         RationConfig config = RationConfig.from(rationRow.getConfig());
 
         Map<LocalDate, Feed> feeds = feeds(farmId, groupId, date.minusDays(config.windowDays() - 1L), date);
+        // the feed factors of version 3; dams are read per day, so a birth inside the window counts from its day
+        RationStageReader.Factors factors = staged
+                ? RationStageReader.Factors.from(day.config().getConfig()) : RationStageReader.Factors.NONE;
+        Integer lateDays = staged ? stages.latePregnancyDays(farmId, date) : null;
+        FaunaRationV3Module.Stage stageToday = null;
         List<DayInput> window = new ArrayList<>();
         for (LocalDate d = date.minusDays(config.windowDays() - 1L); !d.isAfter(date); d = d.plusDays(1)) {
             Feed feed = feeds.get(d);
             double perHead = plan(farmId, groupId, d).stream().mapToDouble(Item::kgPerHeadDay).sum();
-            window.add(new DayInput(d, heads(groupId, d), perHead, heat(farmId, groupId, d, day),
+            long head = heads(groupId, d);
+            double stageFactor = 1.0;
+            if (staged) {
+                Collection<MotherCareReader.Dam> dams = stages.dams(farmId, d).values();
+                FaunaRationV3Module.Stage stage = RationStageReader.stage(dams, groupId, head, d, null, lateDays,
+                        factors);
+                stageFactor = stage.factor();
+                if (d.equals(date)) stageToday = stage;
+            }
+            window.add(new DayInput(d, head, perHead, heat(farmId, groupId, d, day),
                     feed == null || feed.unreadable() ? null : feed.kg(),
-                    feed != null && feed.unreadable() ? "a feeding of this day is not logged in kg" : null));
+                    feed != null && feed.unreadable() ? "a feeding of this day is not logged in kg" : null,
+                    stageFactor));
         }
 
         List<Item> items = plan(farmId, groupId, date);
@@ -124,8 +157,9 @@ public class FaunaRationService implements ModuleRunner {
 
         RationInput input = new RationInput(species, heads(groupId, date), day.closed(), window, items, stock, skip,
                 gain(farmId, groupId, date, config), config, thresholdKey, harvestMode, noFeedReason);
-        TelemetryModule module = dryMatter ? new FaunaRationV2Module(input, nutrients(farmId, groupId, items, day))
-                : new FaunaRationModule(input);
+        NutrientInput nutrients = dryMatter ? nutrients(farmId, groupId, items, day) : null;
+        TelemetryModule module = staged ? new FaunaRationV3Module(input, nutrients, stageToday)
+                : dryMatter ? new FaunaRationV2Module(input, nutrients) : new FaunaRationModule(input);
         // the module lists only the codes it could decide, so an open day may clear one (stock is live)
         return new ModuleRunRecorder.Prepared(module, new ModuleRunRecorder.AlertScope(null, true, false, false,
                 Set.of(), d -> withHerd(d, groupId, code),

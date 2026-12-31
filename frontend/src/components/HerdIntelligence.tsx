@@ -69,7 +69,7 @@ export function NutrientBadges({ row, locale, onTrace }: {
     )
   const badges = (
     <span className="flex flex-wrap gap-1">
-      <Badge tone="nodata">{t(locale, row.moduleVersion === 2 ? 'herd.nutrient.v2' : 'herd.nutrient.v1')}</Badge>
+      <Badge tone="nodata">{t(locale, row.moduleVersion === 2 || (row.moduleVersion === 3 && row.targetDmiKg != null) ? 'herd.nutrient.v2' : 'herd.nutrient.v1')}</Badge>
       {balance('dmi', row.dmiKg, row.targetDmiKg, 'DMI_DEFICIT')}
       {balance('cp', row.cpKg, row.targetCpKg, 'PROTEIN_DEFICIT')}
       {balance(row.energyBasis === 'TDN' ? 'tdn' : 'me', row.energy, row.targetEnergy, 'ENERGY_DEFICIT')}
@@ -383,6 +383,11 @@ function SetupDrawer({ farmId, timeZone, form, pens, locale, onClose, onSaved }:
           placedOn: values.species === 'poultry' && values.placedOn ? values.placedOn : null,
           hatchSetOn: values.species === 'poultry' && values.hatchSetOn ? values.hatchSetOn : null,
         })
+        if (values.species === 'poultry' && values.placedOn && created?.id) {
+          await api.setGroupPlacement(farmId, created.id, {
+            placedOn: values.placedOn, placedAgeDays: values.placedAgeDays ? Number(values.placedAgeDays) : null,
+          })
+        }
         if (values.profileVersionId && created?.id) {
           await api.assignHerdProfile(farmId, created.id, {
             speciesProfileVersionId: values.profileVersionId,

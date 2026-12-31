@@ -21,6 +21,8 @@ import '../field_coach/visual_guides_sheet.dart';
 import '../field_coach/why_flag_expander.dart';
 import '../work/field_work_controller.dart';
 import '../work/form_draft.dart';
+import '../care/care_cue.dart';
+import '../care/care_cue_banner.dart';
 import 'ops_forms.dart';
 import 'ops_labels.dart';
 
@@ -276,6 +278,11 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
     final selectedZone = work.zones
         .where((z) => z['id'] == zoneId)
         .firstOrNull;
+    // A block with one zone fills it in on save, so its sprays apply already.
+    final blockZones = widget.action == OpsAction.palmHarvest
+        ? zonesOfBlock(work.blocks, _values['blockId'] as String?)
+        : const <Map<String, Object?>>[];
+    final cueZoneId = zoneId ?? (blockZones.length == 1 ? blockZones.single['id'] as String? : null);
     final phiUntil = widget.action == OpsAction.harvest && zoneId != null
         ? phiHoldUntil(zones: work.zones, records: work.records, zoneId: zoneId, now: DateTime.now())
         : null;
@@ -339,6 +346,33 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
       body: ListView(
         padding: const EdgeInsets.all(AppSpace.screen),
         children: [
+          if (cueZoneId != null)
+            CareCueBanner(
+              cues: [
+                for (final c in activeCues(work.careCues, DateTime.now(), subjectId: cueZoneId))
+                  // the crop stage note is about spraying
+                  if (c.code != criticalStage || widget.action == OpsAction.cropTreatment) c,
+              ],
+              asOf: work.careCuesAt,
+              zone: true,
+              spray: work.sprayInfo,
+            ),
+          if (widget.action == OpsAction.palmHarvest && _values['blockId'] != null)
+            CareCueBanner(
+              cues: [
+                for (final c in activeCues(work.careCues, DateTime.now(), subjectId: _values['blockId'] as String))
+                  if (treeCareCodes.contains(c.code)) c,
+              ],
+              asOf: work.careCuesAt,
+            ),
+          if (widget.action == OpsAction.feed && _values['groupId'] != null)
+            CareCueBanner(
+              cues: [
+                for (final c in activeCues(work.careCues, DateTime.now(), subjectId: _values['groupId'] as String))
+                  if (const {holdFeed, newArrivalWatch, postWeaningWatch}.contains(c.code)) c,
+              ],
+              asOf: work.careCuesAt,
+            ),
           if (draftRestored) DraftBanner(onClear: clearDraft),
           if (_photo(widget.action) case final photo?) PhotoStrip(photo),
           if (widget.action == OpsAction.reading)

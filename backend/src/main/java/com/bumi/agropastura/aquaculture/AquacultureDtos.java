@@ -108,7 +108,11 @@ public final class AquacultureDtos {
                                 String cultureMode, String subSlotKey, LocalDate startDate, LocalDate endDate,
                                 Long initialCount, BigDecimal initialBiomassKg, UUID originLotId,
                                 LocalDate withdrawalUntilDate, boolean withdrawalActive, String densityStatus,
-                                BigDecimal stockingDensity, BigDecimal maxStockingDensity, String stockingUnit) {}
+                                BigDecimal stockingDensity, BigDecimal maxStockingDensity, String stockingUnit,
+                                LocalDate plannedHarvestOn) {}
+
+    /** Null clears the planned date. */
+    public record PlannedHarvestRequest(LocalDate plannedHarvestOn) {}
 
     public record AquaCohortRequest(
             @NotBlank @Size(max = 40) String code,

@@ -2,10 +2,12 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { api } from '../api/client'
 import { createLatest } from '../lib/loads'
 import { fmtDate, fmtNum } from '../lib/locale'
+import { ageText, sinceHarvest } from '../lib/sinceHarvest'
 import { formatGap, REASONS, reasonText, tripStatus, type Reason } from '../lib/harvest'
 import { canSeePayment, GRADING_REASONS, gradingDifference, type GradingReason } from '../lib/delivery'
 import { t, type Locale } from '../i18n'
 import type {
+  CareCue,
   BunchWeight,
   Farm,
   HarvestAdvisories,
@@ -100,6 +102,37 @@ export function TripTable({
   )
 }
 
+/** Per block, how long the oldest harvest not yet on a truck has waited. Loads are per zone, so it is not a load's age. */
+export function WaitingFruit({ cues, locale }: { cues: CareCue[]; locale: Locale }) {
+  const now = new Date()
+  const rows = cues.filter((c) => c.code === 'SINCE_HARVEST' && c.params.commodity === 'palm_ffb'
+    && Date.parse(c.showFrom) <= now.getTime() && now.getTime() < Date.parse(c.showUntil))
+  if (rows.length === 0) return null
+  return (
+    <section aria-label={t(locale, 'harvestAge.heading')}>
+      <h3>{t(locale, 'harvestAge.heading')}</h3>
+      <ul>
+        {rows.map((cue) => {
+          const age = sinceHarvest(cue.params, now)
+          if (!age) return null
+          const target = typeof cue.params.targetHours === 'number' ? cue.params.targetHours : null
+          const late = target !== null && now.getTime() - Date.parse(String(cue.params.harvestedAt)) >= target * 3_600_000
+          return (
+            <li key={cue.id}>
+              <strong>{cue.subjectLabel}</strong>{' · '}
+              {t(locale, 'harvestAge.oldest', { age: ageText(age, locale) })}
+              {target !== null && (
+                <> <Badge tone={late ? 'warn' : 'flag'}>{t(locale, late ? 'harvestAge.overTarget' : 'harvestAge.target', { hours: target })}</Badge></>
+              )}
+              {cue.placeholder && <div className="muted">{t(locale, 'careCue.placeholder')}</div>}
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
 export function BlockTable({
   blocks,
   locale,
@@ -183,6 +216,7 @@ export default function HarvestPanel({
   const [comparisons, setComparisons] = useState<MillComparison[]>([])
   const [settlements, setSettlements] = useState<SettlementMatch[]>([])
   const [advisories, setAdvisories] = useState<HarvestAdvisories | null>(null)
+  const [careCues, setCareCues] = useState<CareCue[]>([])
   const [loading, setLoading] = useState(true)
   const [err, setErr] = useState('')
   const [selected, setSelected] = useState<HarvestTrip | null>(null)
@@ -219,7 +253,7 @@ export default function HarvestPanel({
     setErr('')
     try {
       const loadErrors: string[] = []
-      const [rec, pe, ms, bw, cmp, adv, stm] = await Promise.all([
+      const [rec, pe, ms, bw, cmp, adv, stm, cues] = await Promise.all([
         api.harvestReconciliation(farmId, from, to),
         api.palmHarvestEntries(farmId, from, to),
         api.harvestMills(farmId),
@@ -227,6 +261,8 @@ export default function HarvestPanel({
         api.harvestMillComparison(farmId, from, to).catch((e) => { loadErrors.push(message(e)); return [] as MillComparison[] }),
         api.harvestAdvisories(farmId).catch((e) => { loadErrors.push(message(e)); return null }),
         canReconcileSettlements ? api.harvestSettlements(farmId).catch((e) => { loadErrors.push(message(e)); return [] as SettlementMatch[] }) : Promise.resolve([] as SettlementMatch[]),
+        // the elapsed-time list is a reminder: without it the rest of the page still loads
+        Promise.resolve().then(() => api.careCues(farmId)).then((list) => list.cues).catch(() => [] as CareCue[]),
       ])
       if (!isLatest()) return
       if (loadErrors.length > 0) setErr(loadErrors.join(' · '))
@@ -237,6 +273,7 @@ export default function HarvestPanel({
       setComparisons(cmp)
       setAdvisories(adv)
       setSettlements(stm)
+      setCareCues(cues)
       setStartDateInput(rec.startDate ?? '')
       setSelected((cur) => (cur ? rec.trips.find((tr) => tr.rootId === cur.rootId) ?? null : null))
     } catch (e) {
@@ -534,6 +571,7 @@ export default function HarvestPanel({
         />
       </div>
 
+      {tab === 'trips' && <WaitingFruit cues={careCues} locale={locale} />}
       {tab === 'trips' && <TripTable trips={data?.trips ?? []} locale={locale} onSelect={openTrip} />}
       {tab === 'blocks' && <BlockTable blocks={data?.blocks ?? []} locale={locale} />}
       {tab === 'payment' && showPayment && <DeliveryPanel farmId={farmId} from={from} to={to} locale={locale} timeZone={farm.timezone} />}

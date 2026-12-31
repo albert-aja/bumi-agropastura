@@ -58,7 +58,7 @@ class CalcConfigServiceTest {
                 "fire.dry_day", 3, 1, null, LocalDate.of(2027, 1, 1), false, true,
                 Map.of("wet_day_mm", 2.0), "Confirmed by agronomy", OffsetDateTime.now());
         when(jdbc.queryForObject(contains("insert into calc_config_versions"), any(RowMapper.class),
-                eq("fire.dry_day"), eq(3), eq(1), isNull(), eq(LocalDate.of(2027, 1, 1)), anyString(), eq("Confirmed by agronomy"), eq(ORG_A)))
+                eq("fire.dry_day"), eq(3), eq(1), isNull(), eq(1), eq(LocalDate.of(2027, 1, 1)), anyString(), eq("Confirmed by agronomy"), eq(ORG_A)))
                 .thenReturn(returned);
 
         CalcConfigService service = new CalcConfigService(jdbc, new ObjectMapper());
@@ -72,6 +72,38 @@ class CalcConfigServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> service.publishConfig(MANAGER, ORG_A, "bogus.module",
                 new PublishCalcConfigRequest(LocalDate.of(2027, 1, 1), Map.of("x", 1), null)));
+    }
+
+    @Test
+    void publishConfig_validatesCareCueSettings() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        stubManager(jdbc, ORG_A, MANAGER);
+        CalcConfigService service = new CalcConfigService(jdbc, new ObjectMapper());
+
+        for (Map<String, Object> config : List.<Map<String, Object>>of(
+                Map.of("recent_spray_hours", "24"),
+                Map.of("horizon_days", 14),
+                Map.of("recent_spray_hours", 0),
+                Map.of("recent_spray_hours", 1.5),
+                Map.of("recent_spray_hours", 24, "horizon_days", "14"),
+                Map.of("recent_spray_hours", 24, "fasting_days_before", 1),
+                Map.of("recent_spray_hours", 24, "fasting_days_before", Map.of("livestock", "1")),
+                Map.of("recent_spray_hours", 24, "flock", Map.of("BROILER", Map.of("grower_from_day", "15"))))) {
+            IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                    () -> service.publishConfig(MANAGER, ORG_A, "care.cues",
+                            new PublishCalcConfigRequest(LocalDate.of(2027, 1, 1), config, null)), config.toString());
+            assertFalse(e.getMessage().startsWith("unknown"), e.getMessage());
+        }
+        verify(jdbc, never()).queryForObject(contains("insert into calc_config_versions"), any(RowMapper.class),
+                any(Object[].class));
+
+        // the shape 125 seeds, with its unknown values left empty
+        Map<String, Object> harvest = new java.util.HashMap<>();
+        harvest.put("fish", null);
+        assertDoesNotThrow(() -> service.publishConfig(MANAGER, ORG_A, "care.cues",
+                new PublishCalcConfigRequest(LocalDate.of(2027, 1, 1), Map.of("recent_spray_hours", 24,
+                        "horizon_days", 14, "fasting_days_before", Map.of("livestock", 1), "flock", Map.of(),
+                        "harvest_target_hours", harvest), null)));
     }
 
     @Test
@@ -91,7 +123,7 @@ class CalcConfigServiceTest {
                 "fire.dry_day", 2, 2, priorId, sameDate, false, true,
                 Map.of("wet_day_mm", 2.5), "Same-day correction", OffsetDateTime.now());
         when(jdbc.queryForObject(contains("insert into calc_config_versions"), any(RowMapper.class),
-                eq("fire.dry_day"), eq(2), eq(2), eq(priorId), eq(sameDate), anyString(), eq("Same-day correction"), eq(ORG_A)))
+                eq("fire.dry_day"), eq(2), eq(2), eq(priorId), eq(1), eq(sameDate), anyString(), eq("Same-day correction"), eq(ORG_A)))
                 .thenReturn(returned);
 
         CalcConfigService service = new CalcConfigService(jdbc, new ObjectMapper());

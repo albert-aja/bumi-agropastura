@@ -232,3 +232,23 @@ describe('CommerceView', () => {
     expect(formatLotOption(invHeldLot, 'id')).toContain('[DITAHAN]')
   })
 })
+
+describe('dispatch age', () => {
+  it('shows a lot with a harvest date as whole days at dispatch', () => {
+    const dispatch = {
+      id: 'd-1', farmId: 'f-1', dispatchCode: 'DSP-1', orderId: 'ord-1', orderCode: 'SO-2026-01', traceLotId: 'lot-9',
+      lotCode: 'CARCASS-1', weighbridgeTicketId: null, ticketNo: null, quantity: 10, uomCode: 'kg', weightKg: 10,
+      dispatchedOn: '2027-01-01', notes: null, createdAt: '2027-01-01T00:00:00Z',
+    }
+    const html = renderToStaticMarkup(
+      <CommerceView locale="en" tab="orders" isManager={false} isSupervisor summary={summary} counterparties={[]}
+        contracts={[]} quotes={[]} orders={[]} tickets={[]} dispatches={[dispatch]} invoices={[]} exportBatches={[]}
+        harvestDates={{ 'lot-9': '2026-12-31' }} onTab={() => {}} onToggleCounterparty={() => {}}
+        onContractStatus={() => {}} onQuoteStatus={() => {}} onOrderStatus={() => {}} onInvoiceStatus={() => {}}>
+        {null}
+      </CommerceView>,
+    )
+    expect(html).toContain('1 day')
+    expect(html).not.toContain('hour')
+  })
+})

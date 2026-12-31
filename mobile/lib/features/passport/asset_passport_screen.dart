@@ -8,6 +8,9 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_card.dart';
 import '../../widgets/ui/bumi_milestone_list.dart';
 import '../../widgets/ui/bumi_status_badge.dart';
+import '../care/care_cue.dart';
+import '../care/care_cue_banner.dart';
+import '../care/mother_badges.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../work/field_work_controller.dart';
 
@@ -85,6 +88,7 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
         list.where((e) => e['id'] == widget.assetId).firstOrNull;
     final norm = widget.assetType == 'group' ? 'herd' : widget.assetType;
     final hit = switch (norm) {
+      'block' => find(work.blocks),
       'zone' => find(work.zones),
       'herd' => find(work.groups),
       'animal' => find(work.animals),
@@ -107,12 +111,15 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
               'workOrderStatus': c['workOrderStatus'],
             })
         .toList();
-    if (hit == null && cachedCare.isEmpty) return null;
+    final cue = activeCues(work.careCues, DateTime.now())
+        .where((c) => c.subjectId == widget.assetId && careCueTexts.containsKey(c.code))
+        .firstOrNull;
+    if (hit == null && cachedCare.isEmpty && cue == null) return null;
     return {
       'assetType': norm,
       'assetId': widget.assetId,
       'code': hit?['code'] ?? hit?['tag'],
-      'name': hit?['name'] ?? hit?['tag'],
+      'name': hit?['name'] ?? hit?['tag'] ?? cue?.subjectLabel,
       'status': 'active',
       'activeProfileName': hit?['species'] ?? hit?['cropCode'],
       'isPlaceholder': false,
@@ -124,6 +131,7 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
       'costRollup': null,
       'linkedLots': const <dynamic>[],
       'activeCareCases': cachedCare,
+      if (norm == 'animal') 'motherState': hit?['motherState'],
       'milestones': const <dynamic>[],
     };
   }
@@ -189,11 +197,15 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
     final lots = (data['linkedLots'] as List?) ?? const [];
     final events = (data['recentEvents'] as List?) ?? const [];
     final lineage = (data['lineage'] as List?) ?? const [];
+    final newborns = (data['newborns'] as List?) ?? const [];
     final cost = data['costRollup'] as Map<String, dynamic>?;
     final code = (data['code'] as String?) ?? '';
     final name = (data['name'] as String?) ?? '';
     final assetType = (data['assetType'] as String?) ?? widget.assetType;
     final profileName = data['activeProfileName'] as String?;
+
+    final work = ref.watch(fieldWorkProvider);
+    final cues = activeCues(work.careCues, DateTime.now(), subjectId: widget.assetId);
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -220,6 +232,15 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
           _ActiveCareBanner(careCases: careCases),
           const SizedBox(height: 12),
         ],
+        if (cues.isNotEmpty || widget.assetType == 'zone') ...[
+          CareCueBanner(
+            cues: cues,
+            asOf: work.careCuesAt,
+            zone: widget.assetType == 'zone',
+            spray: work.sprayInfo,
+          ),
+          const SizedBox(height: 12),
+        ],
         if (milestones.isNotEmpty) ...[
           BumiMilestoneList(
             milestones: milestones,
@@ -242,12 +263,15 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
                     label: _typeLabel(l10n, assetType),
                     tone: Tone.neutral,
                   ),
-                  BumiStatusBadge(
-                    label: holds.isNotEmpty
-                        ? l10n.passportHoldsActive(holds.length)
-                        : l10n.passportClear,
-                    tone: holds.isNotEmpty ? Tone.critical : Tone.ok,
-                  ),
+                  // offline the holds are unknown, which is not the same as clear
+                  if (!_offlineFallback)
+                    BumiStatusBadge(
+                      label: holds.isNotEmpty
+                          ? l10n.passportHoldsActive(holds.length)
+                          : l10n.passportClear,
+                      tone: holds.isNotEmpty ? Tone.critical : Tone.ok,
+                    ),
+                  ...motherBadges(l10n, data['motherState']),
                 ],
               ),
               const SizedBox(height: 10),
@@ -333,7 +357,7 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
         const SizedBox(height: 12),
 
         // 3. Active Holds & Compliance
-        BumiCard(
+        if (!_offlineFallback) BumiCard(
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -456,6 +480,35 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
             ],
           ),
         ),
+        if (newborns.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          BumiCard(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.passportNewbornsTitle,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                for (final raw in newborns.cast<Map<String, dynamic>>())
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    minTileHeight: 48,
+                    title: Text('${raw['tag']}'),
+                    subtitle: Text(
+                      l10n.passportNewbornAge(
+                        '${raw['ageDays']}',
+                        formatDay(l10n.localeName, '${raw['bornOn']}'),
+                      ),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/passport/animal/${raw['id']}'),
+                  ),
+              ],
+            ),
+          ),
+        ],
         if (lineage.isNotEmpty) ...[
           const SizedBox(height: 12),
           BumiCard(
