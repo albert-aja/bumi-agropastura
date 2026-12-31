@@ -2067,5 +2067,10 @@
   "receiptAddLot": "Add another lot",
   "receiptNotes": "Notes",
   "receiptAddPhoto": "Add photo",
-  "receiptNoPhotoHint": "No photo yet. You can still save, but the reviewer must give a reason."
+  "receiptNoPhotoHint": "No photo yet. You can still save, but the reviewer must give a reason.",
+  "countTitle": "Count stock",
+  "countCounted": "Counted quantity",
+  "countAddFound": "Add a lot that is not listed",
+  "countNotCounted": "Not counted yet:",
+  "countSendUseFirst": "Send your saved stock use first, then count."
 }

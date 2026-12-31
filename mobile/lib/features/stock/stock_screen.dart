@@ -16,6 +16,7 @@ import '../work/field_work_controller.dart';
 import '../work/form_draft.dart';
 import 'goods_receipt_screen.dart';
 import 'material_request_screen.dart';
+import 'stock_count_screen.dart';
 import 'stock_logic.dart';
 
 bool _canUse(WidgetRef ref) =>
@@ -68,6 +69,17 @@ class _StockScreenState extends ConsumerState<StockScreen> {
         padding: const EdgeInsets.all(AppSpace.screen),
         children: [
           const PhotoStrip(Photos.sacks),
+          if (canUse && work.countSheet.isNotEmpty) ...[
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              icon: const Icon(Icons.fact_check_outlined),
+              label: Text(l10n.countTitle),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const StockCountScreen()),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           if (canUse && work.stockOrders.isNotEmpty) ...[
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),

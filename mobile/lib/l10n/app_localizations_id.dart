@@ -5789,4 +5789,20 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get receiptNoPhotoHint =>
       'Belum ada foto. Anda tetap bisa menyimpan, tetapi pemeriksa harus memberi alasan.';
+
+  @override
+  String get countTitle => 'Hitung stok';
+
+  @override
+  String get countCounted => 'Jumlah dihitung';
+
+  @override
+  String get countAddFound => 'Tambah lot yang tidak terdaftar';
+
+  @override
+  String get countNotCounted => 'Belum dihitung:';
+
+  @override
+  String get countSendUseFirst =>
+      'Kirim dulu catatan pemakaian stok yang tersimpan, lalu hitung.';
 }

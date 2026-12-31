@@ -10435,6 +10435,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No photo yet. You can still save, but the reviewer must give a reason.'**
   String get receiptNoPhotoHint;
+
+  /// No description provided for @countTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Count stock'**
+  String get countTitle;
+
+  /// No description provided for @countCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted quantity'**
+  String get countCounted;
+
+  /// No description provided for @countAddFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a lot that is not listed'**
+  String get countAddFound;
+
+  /// No description provided for @countNotCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not counted yet:'**
+  String get countNotCounted;
+
+  /// No description provided for @countSendUseFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Send your saved stock use first, then count.'**
+  String get countSendUseFirst;
 }
 
 class _AppLocalizationsDelegate

@@ -63,7 +63,12 @@ public final class StockCountDtos {
             BigDecimal bookAtCount,
             BigDecimal bookNow,
             BigDecimal correctionQty,
+            BigDecimal unitCostIdr,
             List<String> flags) {
+        StockCountLineDto withoutCost() {
+            return new StockCountLineDto(id, itemId, itemName, uomCode, lotId, lotCode, countedQty, bookAtCount,
+                    bookNow, correctionQty, null, flags);
+        }
     }
 
     public record StockCountDto(
@@ -78,5 +83,9 @@ public final class StockCountDtos {
             String decisionNote,
             boolean samePerson,
             List<StockCountLineDto> lines) {
+        StockCountDto withoutCost() {
+            return new StockCountDto(id, binId, binCode, countedAt, notes, status, recordedBy, decidedBy,
+                    decisionNote, samePerson, lines.stream().map(StockCountLineDto::withoutCost).toList());
+        }
     }
 }

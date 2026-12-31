@@ -1912,5 +1912,10 @@
   "receiptAddLot": "Tambah lot lain",
   "receiptNotes": "Catatan",
   "receiptAddPhoto": "Tambah foto",
-  "receiptNoPhotoHint": "Belum ada foto. Anda tetap bisa menyimpan, tetapi pemeriksa harus memberi alasan."
+  "receiptNoPhotoHint": "Belum ada foto. Anda tetap bisa menyimpan, tetapi pemeriksa harus memberi alasan.",
+  "countTitle": "Hitung stok",
+  "countCounted": "Jumlah dihitung",
+  "countAddFound": "Tambah lot yang tidak terdaftar",
+  "countNotCounted": "Belum dihitung:",
+  "countSendUseFirst": "Kirim dulu catatan pemakaian stok yang tersimpan, lalu hitung."
 }

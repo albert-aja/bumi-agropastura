@@ -163,7 +163,9 @@ public class StockCountService {
                 }
             }
             out.add(new StockCountLineDto(line.id(), line.itemId(), line.itemName(), line.uom(), line.lotId(),
-                    line.lotCode(), line.counted(), atCount, now, correction, List.copyOf(flags)));
+                    line.lotCode(), line.counted(), atCount, now, correction,
+                    showBook && line.lotId() != null ? inventory.lotUnitCost(farmId, line.lotId()) : null,
+                    List.copyOf(flags)));
         }
         if (showBook) {
             jdbc.query("select lot.id lot_id, lot.lot_code, i.id item_id, i.name, i.uom_code,"
@@ -175,7 +177,7 @@ public class StockCountService {
                 if (!counted.contains(lotId)) {
                     out.add(new StockCountLineDto(null, rs.getObject("item_id", UUID.class), rs.getString("name"),
                             rs.getString("uom_code"), lotId, rs.getString("lot_code"), null,
-                            rs.getBigDecimal("at_count"), null, null, List.of("NOT_COUNTED")));
+                            rs.getBigDecimal("at_count"), null, null, null, List.of("NOT_COUNTED")));
                 }
             }, farmId, binId, countedAt);
         }

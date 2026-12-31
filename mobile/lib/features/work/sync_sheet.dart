@@ -49,6 +49,7 @@ class SyncSheet extends ConsumerWidget {
     'equipment_log' => l10n.actionEquipment,
     consumptionType => l10n.actionConsumption,
     goodsReceiptType => l10n.receiptTitle,
+    stockCountType => l10n.countTitle,
     workOrderCreateType => l10n.syncItemWorkOrderCreate,
     fieldDrillSharingType => l10n.syncItemDrillSharing,
     fieldDrillBadgesType => l10n.syncItemDrillBadges,

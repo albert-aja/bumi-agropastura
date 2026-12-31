@@ -33,7 +33,8 @@ ConflictPolicy policyForRecordType(String recordType) => switch (recordType) {
   'internal_transfer' ||
   'field_drill_sharing' ||
   'field_drill_badges' ||
-  'goods_receipt' => ConflictPolicy.appendOnly,
+  'goods_receipt' ||
+  'stock_count' => ConflictPolicy.appendOnly,
   'task_completion' || 'alert_action' => ConflictPolicy.serverFsm,
   'consumption_intent' || 'inventory_reservation' => ConflictPolicy.stockLedger,
   'animal_movement' || 'harvest_release' => ConflictPolicy.biosecurityGate,
@@ -45,6 +46,9 @@ const consumptionType = 'consumption_intent';
 
 /// Queue type of a delivery recorded against a purchase order.
 const goodsReceiptType = 'goods_receipt';
+
+/// Queue type of a physical stock count.
+const stockCountType = 'stock_count';
 
 /// Queue types for Supervisor Field Tools & Material / Transfer requests.
 const workOrderCreateType = 'work_order_create';

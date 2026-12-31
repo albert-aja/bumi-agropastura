@@ -5754,4 +5754,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get receiptNoPhotoHint =>
       'No photo yet. You can still save, but the reviewer must give a reason.';
+
+  @override
+  String get countTitle => 'Count stock';
+
+  @override
+  String get countCounted => 'Counted quantity';
+
+  @override
+  String get countAddFound => 'Add a lot that is not listed';
+
+  @override
+  String get countNotCounted => 'Not counted yet:';
+
+  @override
+  String get countSendUseFirst =>
+      'Send your saved stock use first, then count.';
 }

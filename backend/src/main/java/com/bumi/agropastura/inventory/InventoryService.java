@@ -969,7 +969,7 @@ public class InventoryService {
                 rs.getString("status"));
     }
 
-    private BigDecimal lotUnitCost(UUID farmId, UUID lotId) {
+    BigDecimal lotUnitCost(UUID farmId, UUID lotId) {
         return jdbc.queryForObject(
                 "select case when count(*) > 0 and count(*) filter (where unit_cost_idr is null) = 0"
                         + " and coalesce(sum(quantity), 0) > 0"

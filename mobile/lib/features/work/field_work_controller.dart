@@ -110,6 +110,7 @@ class FieldWorkState {
     this.sprayItems = const [],
     this.stockOrders = const [],
     this.bins = const [],
+    this.countSheet = const [],
     this.mapFeatures,
     this.vaccinationDue,
     this.trips = const [],
@@ -158,6 +159,7 @@ class FieldWorkState {
   /// Purchase orders still expecting goods, and the bins they can go to.
   final List<Map<String, Object?>> stockOrders;
   final List<Map<String, Object?>> bins;
+  final List<Map<String, Object?>> countSheet;
 
   final List<Map<String, Object?>> zones;
   final List<Map<String, Object?>> blocks;
@@ -308,6 +310,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     final sprayItems = await db.readDocs(farm.id, 'spray_item');
     final stockOrders = await db.readDocs(farm.id, 'stock_order');
     final bins = await db.readDocs(farm.id, 'inv_bin');
+    final countSheet = await db.readDocs(farm.id, 'count_sheet');
     final vaccinationDue = await db.readDocs(farm.id, 'vaccination_due');
     final trips = await db.readDocs(farm.id, 'trip');
     final fire = await db.readDocs(farm.id, 'fire_summary');
@@ -350,6 +353,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       sprayItems: sprayItems,
       stockOrders: stockOrders,
       bins: bins,
+      countSheet: countSheet,
       mapFeatures: map.firstOrNull,
       vaccinationDue: vaccinationDue.firstOrNull,
       trips: trips,
@@ -601,6 +605,11 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
             await db.cacheDocs(farm.id, 'inv_bin', await api.invBins(farm.id));
           } catch (_) {
             // older server: receiving stays hidden
+          }
+          try {
+            await db.cacheDocs(farm.id, 'count_sheet', await api.countSheet(farm.id));
+          } catch (_) {
+            // older server: counting stays hidden
           }
         }
       }),
@@ -953,6 +962,15 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     }
     await load();
   }
+
+  /// Queues a count. Stock changes only when a supervisor posts it.
+  Future<void> submitStockCount(Map<String, Object?> body) => _enqueue(
+    stockCountType,
+    'count:${body['id']}',
+    '/inventory/counts',
+    body,
+    recordId: body['id']! as String,
+  );
 
   /// Queues a stock usage. The local balance is never changed; the server ledger decides.
   Future<void> consume({

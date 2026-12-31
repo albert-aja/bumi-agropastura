@@ -45,6 +45,10 @@ public class StockCountController {
         boolean seesBook() {
             return role.atLeast(Role.SUPERVISOR);
         }
+
+        StockCountDto priced(StockCountDto count) {
+            return role.atLeast(Role.MANAGER) ? count : count.withoutCost();
+        }
     }
 
     private Caller caller(Authentication auth, UUID farmId, Role min) {
@@ -65,7 +69,7 @@ public class StockCountController {
     public List<StockCountDto> list(Authentication auth, @PathVariable UUID farmId,
                                     @RequestParam(required = false) String status) {
         Caller c = caller(auth, farmId, Role.FIELD_OPERATOR);
-        return counts.list(farmId, status, c.seesBook());
+        return counts.list(farmId, status, c.seesBook()).stream().map(c::priced).toList();
     }
 
     @PostMapping("/counts")
@@ -82,13 +86,13 @@ public class StockCountController {
     public StockCountDto post(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID countId,
                               @Valid @RequestBody PostCountRequest r) {
         Caller c = caller(auth, farmId, Role.SUPERVISOR);
-        return counts.post(farmId, c.organizationId(), c.user(), countId, r);
+        return c.priced(counts.post(farmId, c.organizationId(), c.user(), countId, r));
     }
 
     @PostMapping("/counts/{countId}/reject")
     public StockCountDto reject(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID countId,
                                 @Valid @RequestBody RejectCountRequest r) {
         Caller c = caller(auth, farmId, Role.SUPERVISOR);
-        return counts.reject(farmId, c.user(), countId, r.note());
+        return c.priced(counts.reject(farmId, c.user(), countId, r.note()));
     }
 }

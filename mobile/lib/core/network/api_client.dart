@@ -292,6 +292,12 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
   Future<List<Map<String, Object?>>> invBins(String farmId) =>
       _list('/farms/$farmId/inventory/bins');
 
+  /// What to count, keyed by bin and lot for the local cache. Carries no quantities.
+  Future<List<Map<String, Object?>>> countSheet(String farmId) async => [
+    for (final s in await _list('/farms/$farmId/inventory/count-sheet'))
+      {...s, 'id': '${s['binId']}:${s['lotId']}'},
+  ];
+
   Future<List<Map<String, Object?>>> sensors(String farmId) => _list('/farms/$farmId/sensors');
 
   Future<Map<String, Object?>> sensorHistory(
