@@ -26,7 +26,22 @@ const EMPTY: Data = { stock: [], items: [], warehouses: [], bins: [], reservatio
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 type InventoryView = 'stock' | 'movements' | 'bins' | 'transfers' | 'costs' | 'mrp'
 
-export function StockTable({ stock, locale, onPick }: { stock: InvStock[]; locale: Locale; onPick?: (itemId: string) => void }) {
+export function StockTable({
+  stock,
+  locale,
+  onPick,
+  canEditThreshold = false,
+  onEditThreshold,
+}: {
+  stock: InvStock[]
+  locale: Locale
+  onPick?: (itemId: string) => void
+  canEditThreshold?: boolean
+  onEditThreshold?: (itemId: string, next: number | null) => Promise<void>
+}) {
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [draft, setDraft] = useState('')
+  const [saving, setSaving] = useState(false)
   if (stock.length === 0) return <EmptyState icon={Package}>{t(locale, 'inv.noStock')}</EmptyState>
   return (
     <TableCard className="bench-table">
@@ -52,7 +67,39 @@ export function StockTable({ stock, locale, onPick }: { stock: InvStock[]; local
               <td className={s.expired > 0 ? 'inv-warn' : ''}>{s.expired}</td>
               <td>{fmtNum(s.reserved, locale)}</td>
               <td><strong>{fmtNum(s.available, locale)}</strong></td>
-              <td>{s.reorderThreshold == null ? '—' : `${fmtNum(s.reorderThreshold, locale)} ${s.uomCode}`}</td>
+              <td>
+                {editingId === s.itemId && onEditThreshold ? (
+                  <span className="flex gap-1 items-center">
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      className="w-20"
+                      value={draft}
+                      onChange={(e) => setDraft(e.target.value)}
+                    />
+                    <Button disabled={saving} onClick={async () => {
+                      setSaving(true)
+                      try {
+                        const parsed = draft.trim() === '' ? null : Number(draft)
+                        await onEditThreshold(s.itemId, parsed !== null && Number.isFinite(parsed) && parsed >= 0 ? parsed : null)
+                        setEditingId(null)
+                      } finally { setSaving(false) }
+                    }}>{t(locale, 'common.save')}</Button>
+                    <Button disabled={saving} onClick={() => setEditingId(null)}>{t(locale, 'common.cancel')}</Button>
+                  </span>
+                ) : (
+                  <span className="flex gap-2 items-center">
+                    {s.reorderThreshold == null ? '—' : `${fmtNum(s.reorderThreshold, locale)} ${s.uomCode}`}
+                    {canEditThreshold && onEditThreshold && (
+                      <Button variant="secondary" onClick={() => {
+                        setEditingId(s.itemId)
+                        setDraft(s.reorderThreshold == null ? '' : String(s.reorderThreshold))
+                      }}>{t(locale, 'common.edit')}</Button>
+                    )}
+                  </span>
+                )}
+              </td>
               <td className="w-40"><Progress label={t(locale, 'inv.level')} tone={s.lowStock ? 'warn' : 'ok'} value={s.onHand > 0 ? s.available / s.onHand : null} /></td>
             </tr>
           ))}
@@ -279,7 +326,17 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
           </Button>
         )}
       </div>
-      {activeView === 'stock' && <StockTable stock={visible} locale={locale} onPick={setShown} />}
+      {activeView === 'stock' && (
+        <StockTable
+          stock={visible}
+          locale={locale}
+          onPick={setShown}
+          canEditThreshold={atLeast(farm?.role, 'supervisor')}
+          onEditThreshold={async (itemId, next) => {
+            await run(() => api.invUpdateItemThreshold(id, itemId, next))
+          }}
+        />
+      )}
       {activeView === 'movements' && (
         <InventoryMovements farmId={id} query={query} category={category} refreshKey={movementRefreshKey} locale={locale} />
       )}

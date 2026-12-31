@@ -244,23 +244,83 @@ export default function ProfilesPanel({
   }
 
   return (
-    <ProfilesView
-      organizationName={organizationName}
-      domain={domain}
-      profiles={profiles}
-      locale={locale}
-      busy={busy}
-      error={error}
-      notice={notice}
-      onDomain={setDomain}
-      onCopy={(p) => void run(async () => {
-        await api.copyOrgProfile(organizationId, domain, p.profileId)
-        setNotice(t(locale, 'profiles.copied'))
-      })}
-      onPublish={(id, body) => void run(async () => {
-        await api.publishOrgProfileVersion(organizationId, domain, id, body)
-        setNotice(t(locale, 'profiles.published'))
-      })}
-    />
+    <div className="space-y-5">
+      <ProfilesView
+        organizationName={organizationName}
+        domain={domain}
+        profiles={profiles}
+        locale={locale}
+        busy={busy}
+        error={error}
+        notice={notice}
+        onDomain={setDomain}
+        onCopy={(p) => void run(async () => {
+          await api.copyOrgProfile(organizationId, domain, p.profileId)
+          setNotice(t(locale, 'profiles.copied'))
+        })}
+        onPublish={(id, body) => void run(async () => {
+          await api.publishOrgProfileVersion(organizationId, domain, id, body)
+          setNotice(t(locale, 'profiles.published'))
+        })}
+      />
+      <Card className="space-y-3 mx-4 mb-4">
+        <SectionHeader title={t(locale, 'cropProtection.addProductTitle')} />
+        <CropProtectionCreateForm organizationId={organizationId} locale={locale} />
+      </Card>
+    </div>
+  )
+}
+
+function CropProtectionCreateForm({ organizationId, locale }: { organizationId: string; locale: Locale }) {
+  const [code, setCode] = useState('')
+  const [name, setName] = useState('')
+  const [activeIngredient, setActiveIngredient] = useState('')
+  const [category, setCategory] = useState<'insecticide' | 'fungicide' | 'herbicide' | 'bactericide' | 'biological' | 'other'>('fungicide')
+  const [phiDays, setPhiDays] = useState('')
+  const [reiHours, setReiHours] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const [err, setErr] = useState('')
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!code.trim() || !name.trim() || !activeIngredient.trim() || phiDays.trim() === '') return
+    setBusy(true); setErr(''); setMsg('')
+    try {
+      await api.createCropProtectionProduct(organizationId, {
+        code: code.trim(),
+        name: name.trim(),
+        activeIngredient: activeIngredient.trim(),
+        category,
+        defaultPhiDays: Number(phiDays),
+        defaultReiHours: reiHours.trim() === '' ? null : Number(reiHours),
+      })
+      setCode(''); setName(''); setActiveIngredient(''); setPhiDays(''); setReiHours('')
+      setMsg(t(locale, 'form.saved'))
+    } catch (ex) {
+      setErr(ex instanceof Error ? ex.message : String(ex))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form className="form-grid" onSubmit={(e) => void submit(e)}>
+      <label>{t(locale, 'cropProtection.productCode')}<input required maxLength={64} value={code} onChange={(e) => setCode(e.target.value)} /></label>
+      <label>{t(locale, 'cropProtection.productName')}<input required maxLength={200} value={name} onChange={(e) => setName(e.target.value)} /></label>
+      <label>{t(locale, 'cropProtection.activeIngredient')}<input required maxLength={200} value={activeIngredient} onChange={(e) => setActiveIngredient(e.target.value)} /></label>
+      <label>{t(locale, 'cropProtection.category')}<select value={category} onChange={(e) => setCategory(e.target.value as typeof category)}>
+        {(['insecticide', 'fungicide', 'herbicide', 'bactericide', 'biological', 'other'] as const).map((c) => (
+          <option key={c} value={c}>{c}</option>
+        ))}
+      </select></label>
+      <label>{t(locale, 'setup.field.phiDays')}<input type="number" min="0" step="1" required value={phiDays} onChange={(e) => setPhiDays(e.target.value)} /></label>
+      <label>{t(locale, 'cropProtection.reiHoursLabel')}<input type="number" min="0" step="1" value={reiHours} onChange={(e) => setReiHours(e.target.value)} /></label>
+      <Button type="submit" variant="primary" disabled={busy || !code.trim() || !name.trim() || !activeIngredient.trim() || phiDays.trim() === ''}>
+        {busy ? t(locale, 'common.saving') : t(locale, 'cropProtection.addProductBtn')}
+      </Button>
+      {err && <Notice tone="error">{err}</Notice>}
+      {msg && <p className="text-ok" role="status">{msg}</p>}
+    </form>
   )
 }

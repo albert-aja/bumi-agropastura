@@ -102,8 +102,28 @@ BriefingInput briefingInput({
         timezone: farm.timezone,
       ),
     ),
-    pendingPlans: crop ? null : const [],
-    feedShortfalls: livestock || farm.isModuleEnabled('aquaculture') ? null : const [],
+    pendingPlans: !crop
+        ? const []
+        : (synced && farm.hasScope('water') && work.pendingPlans != null
+            ? [
+                for (final p in work.pendingPlans!)
+                  '${p['zoneCode'] ?? p['zoneName'] ?? p['zoneId'] ?? '—'} · ${p['planDate'] ?? '—'} (${p['plannedDepthMm'] ?? '—'} mm)',
+              ]
+            : null),
+    feedShortfalls: !(livestock || farm.isModuleEnabled('aquaculture'))
+        ? const []
+        : (synced && work.feedShortfalls != null
+            ? [
+                for (final s in work.feedShortfalls!)
+                  '${s['label'] ?? '—'}${s['stockStatus'] != null ? ' (${s['stockStatus']})' : ''}',
+              ]
+            : null),
+    handovers: synced && farm.hasScope('field_ops') && work.handovers != null
+        ? [
+            for (final h in work.handovers!)
+              '${h['shiftLabel'] ?? h['domain'] ?? '—'}: ${h['note'] ?? '—'}',
+          ]
+        : null,
   );
 }
 

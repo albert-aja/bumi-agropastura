@@ -598,6 +598,11 @@ public class InventoryService {
                 "insert into inv_lot_hold_events (farm_id, lot_id, action, reason, recorded_by) values (?, ?, ?, ?, ?)",
                 farmId, lotId, action, reason.trim(), user);
         UUID itemId = (UUID) rows.get(0).get("item_id");
+        Map<String, Object> holdPayload = new LinkedHashMap<>();
+        holdPayload.put("itemId", itemId);
+        holdPayload.put("lotId", lotId);
+        holdPayload.put("action", action);
+        events.publish(farmId, DomainEventPublisher.INVENTORY_LOT_HOLD_CHANGED, "inv_lot_hold", UUID.randomUUID(), holdPayload);
         return lots(farmId, itemId, true).stream()
                 .filter(l -> l.lotId().equals(lotId))
                 .findFirst()
@@ -973,6 +978,13 @@ public class InventoryService {
             if (unitCostIdr != null) payload.put("unitCostIdr", unitCostIdr);
             if (totalCostIdr != null) payload.put("totalCostIdr", totalCostIdr);
             events.publish(farmId, DomainEventPublisher.INVENTORY_ISSUED, "inv_ledger", id, payload);
+        } else if ("receipt".equals(type) || "adjustment".equals(type)) {
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("itemId", itemId);
+            payload.put("lotId", lotId);
+            payload.put("movementType", type);
+            payload.put("quantity", qty);
+            events.publish(farmId, DomainEventPublisher.INVENTORY_CHANGED, "inv_ledger", id, payload);
         }
         return id;
     }

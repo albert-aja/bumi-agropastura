@@ -18,6 +18,8 @@ public class DomainEventPublisher {
 
     public static final String FERTILIZER_CREDIT_POSTED = "FERTILIZER_CREDIT_POSTED";
     public static final String INVENTORY_ISSUED = "INVENTORY_ISSUED";
+    public static final String INVENTORY_CHANGED = "INVENTORY_CHANGED";
+    public static final String INVENTORY_LOT_HOLD_CHANGED = "INVENTORY_LOT_HOLD_CHANGED";
     public static final String HARVEST_RECORDED = "HARVEST_RECORDED";
     public static final String LIVESTOCK_EVENT_RECORDED = "LIVESTOCK_EVENT_RECORDED";
     public static final String FIRE_SMOKE_REPORTED = "FIRE_SMOKE_REPORTED";

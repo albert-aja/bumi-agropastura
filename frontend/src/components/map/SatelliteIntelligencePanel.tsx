@@ -93,6 +93,41 @@ export default function SatelliteIntelligencePanel(props: SatelliteIntelligenceP
     }
   }
 
+  const handleRetryRun = async (runId: string) => {
+    setBusy(true); setErr(''); setNotice('')
+    try {
+      await api.gisRetrySatelliteRun(farmId, runId)
+      setNotice(t(locale, 'gis.sat.queuedMsg'))
+      props.onMutated()
+    } catch (ex) {
+      setErr(ex instanceof Error ? ex.message : String(ex))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handleCreateObservation = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!sceneId.trim() || !obsDate) return
+    setBusy(true); setErr(''); setNotice('')
+    try {
+      const obs = await api.gisCreateSatelliteObservation(farmId, {
+        sceneId: sceneId.trim(),
+        observationDate: obsDate,
+        satellite: 'sentinel_2a',
+        cloudCoverPct: cloudPct ? Number(cloudPct) : undefined,
+      })
+      setSelectedObsId(obs.id)
+      setSceneId('')
+      setNotice(t(locale, 'gis.sat.uploadedMsg'))
+      props.onMutated()
+    } catch (ex) {
+      setErr(ex instanceof Error ? ex.message : String(ex))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <div className="map-drawer-card">
       <PanelHead icon={Satellite} title={t(locale, 'gis.sat.title')} locale={locale} onClose={props.onClose} />
@@ -183,7 +218,42 @@ export default function SatelliteIntelligencePanel(props: SatelliteIntelligenceP
                     const isSkipped = z.observationQuality === 'cloudy_masked'
                       || z.observationQuality === 'missing'
                       || z.observationQuality === 'out_of_footprint'
-                    return (
+                    const handleRetryRun = async (runId: string) => {
+    setBusy(true); setErr(''); setNotice('')
+    try {
+      await api.gisRetrySatelliteRun(farmId, runId)
+      setNotice(t(locale, 'gis.sat.queuedMsg'))
+      props.onMutated()
+    } catch (ex) {
+      setErr(ex instanceof Error ? ex.message : String(ex))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const handleCreateObservation = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!sceneId.trim() || !obsDate) return
+    setBusy(true); setErr(''); setNotice('')
+    try {
+      const obs = await api.gisCreateSatelliteObservation(farmId, {
+        sceneId: sceneId.trim(),
+        observationDate: obsDate,
+        satellite: 'sentinel_2a',
+        cloudCoverPct: cloudPct ? Number(cloudPct) : undefined,
+      })
+      setSelectedObsId(obs.id)
+      setSceneId('')
+      setNotice(t(locale, 'gis.sat.uploadedMsg'))
+      props.onMutated()
+    } catch (ex) {
+      setErr(ex instanceof Error ? ex.message : String(ex))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
                     <tr className="[cursor:pointer]" key={z.zoneId} onClick={() => props.onFocusZone(z)}>
                       <td><strong>{z.code ?? z.zoneId.slice(0, 8)}</strong></td>
                       <td>
@@ -325,6 +395,9 @@ export default function SatelliteIntelligencePanel(props: SatelliteIntelligenceP
                 <button type="submit" className="primary" disabled={busy || !file || !sceneId.trim() || !obsDate}>
                   {t(locale, 'gis.sat.uploadBtn')}
                 </button>
+                <button type="button" disabled={busy || !sceneId.trim() || !obsDate} onClick={(e) => void handleCreateObservation(e)}>
+                  {t(locale, 'gis.sat.registerBtn')}
+                </button>
               </form>
             </>
           )}
@@ -337,6 +410,11 @@ export default function SatelliteIntelligencePanel(props: SatelliteIntelligenceP
                   <div key={r.id} className="hyd-row">
                     <span className={`badge ${r.status === 'completed' ? 'OK' : r.status === 'failed' ? 'CRITICAL' : 'WARNING'}`}>{formatEnumLabel(r.status, locale)}</span>
                     <span className="meta">v{r.pipelineVersion} · #{r.attemptCount}/{r.maxAttempts}</span>
+                    {canManage && r.status === 'failed' && (
+                      <button type="button" disabled={busy} onClick={() => void handleRetryRun(r.id)}>
+                        {t(locale, 'gis.sat.retryBtn')}
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>
