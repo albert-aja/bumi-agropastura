@@ -25,12 +25,12 @@ Checkboxes inside the plans are not reliable: finished plans were never ticked. 
 | [Aquaculture, phases 2 to 4](2026-12-27-aquaculture-next-phases.md) | Phase 1 on `main` (`071`); 0 of 8 in phases 2–4 | all in phases 2–4 (Task 2 absorbed into Slice 2 below) | `076` to `080` | owner's go; task 4 waits for the feeding plan, task 8 for expert figures |
 | [F4–F7 calculations and irrigation planner](2026-12-28-f4-f7-and-irrigation-planner.md) | **approved 28 Dec 2026**; 0 of 8 slices | Slices 1, 2, 3A, 3B, 4A, 4B, 5A, 5B (1 worktree/PR per slice) | `086`+ (next free on `main`) | ready to start Slice 1 on owner trigger |
 | [Field Coach extensions](2026-12-30-field-coach-extensions.md) | slice A (tasks 1 and 2 of 7) | slices B (post-harvest packs) and C (badge sharing) | `115` used; slice C takes the next free one | owner's go; expert review of slice B text |
-| [Drafts for secondary forms](2026-12-31-drafts-for-secondary-forms.md) | 0 of 7 | all | none | owner's review; an Android phone for task 7 |
 
 ## 2. Plans already built
 
 Code is in `main`; leftovers are in §4.
 
+- [Drafts for secondary forms](2026-12-31-drafts-for-secondary-forms.md): phone check still open
 - [Calculation platform and IoT (F0, F1)](2026-12-18-f0-f1-calc-platform-and-iot.md), [hardening brief](../../phase1-hardening-brief.md)
 - Phone: [phase 2](2026-12-23-mobile-phase2-field-ops.md), [phase 3](2026-12-23-mobile-phase3-core-ops.md), [phase 4](2026-12-23-mobile-phase4-equipment.md), [UI revamp](2026-12-24-mobile-ui-revamp.md)
 - Web: [UI revamp part 1](2026-12-24-web-ui-revamp-part1.md)

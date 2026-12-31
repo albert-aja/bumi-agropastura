@@ -10,7 +10,7 @@
 
 **Spec:** the `P2` item "Extend drafts to remaining secondary forms" in [about_project.md §4.2](../../../about_project.md#s-4-2). There is no separate design document; the decisions are below.
 
-**Status:** not started, waits for the owner's review.
+**Status:** tasks 1 to 6 built and tested; task 7 step 2 (check on a real Android phone) is open, no phone was attached.
 
 ## What the code does today
 
