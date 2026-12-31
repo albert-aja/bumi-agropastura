@@ -2113,6 +2113,7 @@ export const en = {
   'spray.wind': 'High wind drift risk',
   'spray.rain': 'Rain wash-off risk',
   'spray.note': 'Advisory, from the daily forecast for today and tomorrow.',
+  'spray.noteHourly': 'Advisory, next 6 hours from hourly forecast.',
   'weather.lookAhead': 'Next 48h forecast: {rain} mm rain · {et0} mm ET0',
   'weather.kind.clear': 'Clear',
   'weather.kind.cloudy': 'Cloudy',

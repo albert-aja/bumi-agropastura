@@ -2115,6 +2115,7 @@ export const id: Record<TranslationKey, string> = {
   'spray.wind': 'Risiko semprotan terbawa angin tinggi',
   'spray.rain': 'Risiko tercuci hujan',
   'spray.note': 'Saran dari prakiraan harian hari ini dan besok.',
+  'spray.noteHourly': 'Saran 6 jam ke depan dari prakiraan per jam.',
   'weather.lookAhead': 'Prakiraan 48 jam ke depan: hujan {rain} mm · ET0 {et0} mm',
   'weather.kind.clear': 'Cerah',
   'weather.kind.cloudy': 'Berawan',

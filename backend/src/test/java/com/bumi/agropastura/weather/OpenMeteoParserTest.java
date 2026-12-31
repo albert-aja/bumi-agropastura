@@ -1,7 +1,9 @@
 package com.bumi.agropastura.weather;
 
 import com.bumi.agropastura.weather.WeatherProvider.DailyWeather;
+import com.bumi.agropastura.weather.WeatherProvider.HourlyWeather;
 import com.bumi.agropastura.weather.WeatherProvider.Location;
+import com.bumi.agropastura.weather.WeatherProvider.WeatherBundle;
 import com.bumi.agropastura.weather.WeatherProvider.WeatherProviderException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
@@ -14,6 +16,9 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -97,12 +102,63 @@ class OpenMeteoParserTest {
     private static final Location FARM = new Location(new BigDecimal("-6.915000"), new BigDecimal("107.600000"),
             null, "Asia/Jakarta");
 
+    private static final String HOURLY_BODY = """
+            {"daily":{"time":["2026-03-09","2026-03-10"],
+              "precipitation_sum":[4.2,0.0],
+              "precipitation_probability_max":[80,null],
+              "temperature_2m_max":[31.4,"NaN"],
+              "temperature_2m_min":[22.1,-1.5],
+              "relative_humidity_2m_mean":[84],
+              "wind_speed_10m_max":[12.5,-3],
+              "weather_code":[61,3]},
+             "hourly":{"time":["2026-03-10T07:00","2026-03-10T08:00"],
+              "precipitation":[0.0,1.25],
+              "precipitation_probability":[null,75],
+              "wind_speed_10m":[8.5,-1]}}
+            """;
+
+    @Test
+    void parseBundle_convertsLocalHoursToUtcAndKeepsMissingNull() throws IOException {
+        WeatherBundle bundle = OpenMeteoWeatherProvider.parseBundle(
+                new ObjectMapper().readTree(HOURLY_BODY), ZoneId.of("Asia/Jakarta"));
+        assertEquals(2, bundle.days().size());
+        assertEquals(2, bundle.hours().size());
+
+        HourlyWeather h0 = bundle.hours().get(0);
+        assertEquals(OffsetDateTime.of(2026, 3, 10, 0, 0, 0, 0, ZoneOffset.UTC), h0.time());
+        assertEquals(new BigDecimal("0.00"), h0.rainMm(), "real zero stays zero");
+        assertNull(h0.rainProbPct(), "null element stays null");
+        assertEquals(new BigDecimal("8.50"), h0.windKmh());
+
+        HourlyWeather h1 = bundle.hours().get(1);
+        assertEquals(OffsetDateTime.of(2026, 3, 10, 1, 0, 0, 0, ZoneOffset.UTC), h1.time());
+        assertEquals(new BigDecimal("1.25"), h1.rainMm());
+        assertEquals(75, h1.rainProbPct());
+        assertNull(h1.windKmh(), "impossible negative stays null");
+    }
+
+    @Test
+    void parseBundle_omittedHourlyReturnsEmptyList_andBadHourlyTimeErrors() throws IOException {
+        WeatherBundle dailyOnly = OpenMeteoWeatherProvider.parseBundle(
+                new ObjectMapper().readTree(BODY), ZoneId.of("Asia/Jakarta"));
+        assertEquals(2, dailyOnly.days().size());
+        assertTrue(dailyOnly.hours().isEmpty());
+
+        String badTime = """
+                {"daily":{"time":["2026-03-10"]},
+                 "hourly":{"time":["later"]}}
+                """;
+        assertThrows(WeatherProviderException.class, () -> OpenMeteoWeatherProvider.parseBundle(
+                new ObjectMapper().readTree(badTime), ZoneId.of("Asia/Jakarta")));
+    }
+
     @Test
     void fetch_asksForYesterdayAndSevenDays_inTheFarmsZone() throws IOException {
         AtomicReference<String> query = new AtomicReference<>();
-        assertEquals(2, serve(200, BODY, 0, query).fetch(FARM).size());
+        assertEquals(2, serve(200, HOURLY_BODY, 0, query).fetch(FARM).size());
         for (String part : List.of("latitude=-6.915000", "longitude=107.600000", "timezone=Asia/Jakarta",
-                "past_days=1", "forecast_days=7", "et0_fao_evapotranspiration", "apikey=secret-key"))
+                "past_days=1", "forecast_days=7", "et0_fao_evapotranspiration",
+                "hourly=precipitation,precipitation_probability,wind_speed_10m", "apikey=secret-key"))
             assertTrue(query.get().contains(part), part + " in " + query.get());
         assertFalse(query.get().contains("elevation"), "no elevation, none sent");
     }

@@ -7,9 +7,12 @@ import com.bumi.agropastura.mapper.*;
 import com.bumi.agropastura.service.InputService;
 import com.bumi.agropastura.weather.WeatherBackfillPlanner.DateRange;
 import com.bumi.agropastura.weather.WeatherDtos.WeatherForecastDayDto;
+import com.bumi.agropastura.weather.WeatherDtos.WeatherForecastHourDto;
 import com.bumi.agropastura.weather.WeatherDtos.WeatherForecastResponseDto;
 import com.bumi.agropastura.weather.WeatherProvider.DailyWeather;
+import com.bumi.agropastura.weather.WeatherProvider.HourlyWeather;
 import com.bumi.agropastura.weather.WeatherProvider.Location;
+import com.bumi.agropastura.weather.WeatherProvider.WeatherBundle;
 import com.bumi.agropastura.weather.WeatherProvider.WeatherProviderException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,6 +22,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.*;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -35,6 +39,7 @@ public class WeatherSyncService {
 
     private final WeatherProvider provider;
     private final WeatherForecastMapper forecasts;
+    private final WeatherHourlyForecastMapper hourlyForecasts;
     private final WeatherSyncStatusMapper statuses;
     private final ZoneMapper zones;
     private final FieldReadingMapper readings;
@@ -46,6 +51,7 @@ public class WeatherSyncService {
     private final int backfillMaxDays;
 
     public WeatherSyncService(WeatherProvider provider, WeatherForecastMapper forecasts,
+                              WeatherHourlyForecastMapper hourlyForecasts,
                               WeatherSyncStatusMapper statuses, ZoneMapper zones, FieldReadingMapper readings,
                               InputService inputs, RainGaugeLookup rainGauges, PlatformTransactionManager txManager,
                               Clock clock,
@@ -53,6 +59,7 @@ public class WeatherSyncService {
                               @Value("${bumi.weather.backfill-max-days:14}") int backfillMaxDays) {
         this.provider = provider;
         this.forecasts = forecasts;
+        this.hourlyForecasts = hourlyForecasts;
         this.statuses = statuses;
         this.zones = zones;
         this.readings = readings;
@@ -78,13 +85,13 @@ public class WeatherSyncService {
 
         Location location = new Location(farm.getLatitude(), farm.getLongitude(), farm.getElevationM(),
                 farm.getTimezone());
-        List<DailyWeather> days;
+        WeatherBundle bundle;
         try {
             if (backfillRange.isPresent()) {
                 DateRange range = backfillRange.get();
-                days = provider.fetch(location, range.startDate(), today.plusDays(7));
+                bundle = provider.fetchBundle(location, range.startDate(), today.plusDays(7));
             } else {
-                days = provider.fetch(location);
+                bundle = provider.fetchBundle(location);
             }
         } catch (WeatherProviderException e) {
             WorkerRun.failed(e);
@@ -93,9 +100,18 @@ public class WeatherSyncService {
             return;
         }
 
+        List<DailyWeather> days = bundle.days();
+        List<HourlyWeather> hours = bundle.hours();
         OffsetDateTime now = clock.instant().atOffset(ZoneOffset.UTC);
-        tx.executeWithoutResult(s -> days.stream().filter(d -> !d.date().isBefore(today))
-                .forEach(d -> forecasts.upsert(row(farm, d, now))));
+        OffsetDateTime nowHour = now.truncatedTo(ChronoUnit.HOURS);
+        OffsetDateTime horizon = nowHour.plusHours(48);
+        tx.executeWithoutResult(s -> {
+            days.stream().filter(d -> !d.date().isBefore(today))
+                    .forEach(d -> forecasts.upsert(row(farm, d, now)));
+            hours.stream().filter(h -> !h.time().isBefore(nowHour) && !h.time().isAfter(horizon))
+                    .forEach(h -> hourlyForecasts.upsert(hourlyRow(farm, h, now)));
+            hourlyForecasts.deleteBefore(farm.getId(), nowHour.minusHours(24));
+        });
 
         LocalDate completedUpTo = null;
         if (backfillRange.isPresent()) {
@@ -115,11 +131,21 @@ public class WeatherSyncService {
                         f.getTempMaxC(), f.getTempMinC(), f.getRhMeanPct(), f.getWindMaxKmh(), f.getEt0FaoMm(),
                         f.getWeatherCode()))
                 .toList();
+        OffsetDateTime nowHour = clock.instant().atOffset(ZoneOffset.UTC).truncatedTo(ChronoUnit.HOURS);
+        List<WeatherForecastHourDto> hours = !located ? List.of() : hourlyForecasts.selectList(
+                        new LambdaQueryWrapper<WeatherHourlyForecast>()
+                                .eq(WeatherHourlyForecast::getFarmId, farm.getId())
+                                .ge(WeatherHourlyForecast::getForecastHour, nowHour)
+                                .le(WeatherHourlyForecast::getForecastHour, nowHour.plusHours(48))
+                                .orderByAsc(WeatherHourlyForecast::getForecastHour))
+                .stream().map(h -> new WeatherForecastHourDto(
+                        h.getForecastHour(), h.getRainMm(), h.getRainProbPct(), h.getWindKmh()))
+                .toList();
         return new WeatherForecastResponseDto(farm.getId(), located,
                 status == null ? provider.name() : status.getProvider(),
                 status == null ? null : status.getLastFetchedAt(),
                 status == null ? null : status.getLastStatus(),
-                status == null ? null : status.getLastError(), days);
+                status == null ? null : status.getLastError(), days, hours);
     }
 
     public LocalDate today(Farm farm) {
@@ -203,6 +229,18 @@ public class WeatherSyncService {
         f.setEt0FaoMm(d.et0Mm());
         f.setWeatherCode(d.weatherCode());
         return f;
+    }
+
+    private WeatherHourlyForecast hourlyRow(Farm farm, HourlyWeather h, OffsetDateTime fetchedAt) {
+        WeatherHourlyForecast row = new WeatherHourlyForecast();
+        row.setFarmId(farm.getId());
+        row.setProvider(provider.name());
+        row.setForecastHour(h.time());
+        row.setFetchedAt(fetchedAt);
+        row.setRainMm(h.rainMm());
+        row.setRainProbPct(h.rainProbPct());
+        row.setWindKmh(h.windKmh());
+        return row;
     }
 
     private void record(Farm farm, String status, String error, OffsetDateTime fetchedAt, LocalDate actualsDate) {

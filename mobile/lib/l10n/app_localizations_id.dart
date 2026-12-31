@@ -1656,6 +1656,24 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get sprayHeading => 'Waktu penyemprotan dan pemupukan';
+
+  @override
+  String get sprayGood => 'Waktu semprot baik';
+
+  @override
+  String get sprayWind => 'Risiko semprotan terbawa angin tinggi';
+
+  @override
+  String get sprayRain => 'Risiko tercuci hujan';
+
+  @override
+  String get sprayNote => 'Saran dari prakiraan harian hari ini dan besok.';
+
+  @override
+  String get sprayNoteHourly => 'Saran 6 jam ke depan dari prakiraan per jam.';
+
+  @override
   String get themeLabel => 'Tema';
 
   @override

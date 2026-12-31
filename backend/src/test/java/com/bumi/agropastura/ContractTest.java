@@ -130,6 +130,7 @@ class ContractTest {
         pairs.put("FertPolicy", com.bumi.agropastura.fertilizer.FertilizerDtos.PolicyDto.class);
         pairs.put("FertPolicyOverview", com.bumi.agropastura.fertilizer.FertilizerDtos.PolicyOverview.class);
         pairs.put("WeatherForecastDayDto", com.bumi.agropastura.weather.WeatherDtos.WeatherForecastDayDto.class);
+        pairs.put("WeatherForecastHourDto", com.bumi.agropastura.weather.WeatherDtos.WeatherForecastHourDto.class);
         pairs.put("WeatherForecastResponseDto", com.bumi.agropastura.weather.WeatherDtos.WeatherForecastResponseDto.class);
         pairs.put("Pen", com.bumi.agropastura.dto.CoreOpsDtos.PenDto.class);
         pairs.put("PenAnalytics", com.bumi.agropastura.dto.CoreOpsDtos.PenAnalyticsDto.class);

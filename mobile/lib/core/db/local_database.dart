@@ -199,7 +199,7 @@ class LocalDatabase {
     if (before == (_clears, _versions[key] ?? 0)) _decoded[key] = rows;
     return List.of(rows);
   }
-  static const int schemaVersion = 5;
+  static const int schemaVersion = 6;
 
   /// The person signed in. Queue reads and counts only ever see this person's rows.
   String owner = '';
@@ -241,6 +241,7 @@ class LocalDatabase {
           if (from < 4) await _upgradeToV4(db);
           // Rows from before belong to whoever signed in last on this phone.
           if (from < 5) await _upgradeToV5(db, legacyOwner ?? '');
+          if (from < 6) await _upgradeToV6(db);
         },
         onCreate: (db, version) async {
           await db.execute('''
@@ -323,6 +324,7 @@ class LocalDatabase {
           await _upgradeToV3(db);
           await _upgradeToV4(db);
           await _upgradeToV5(db, '');
+          await _upgradeToV6(db);
         },
     );
     final backupHook = excludeFromBackup ?? _excludeFromIosBackup;
@@ -564,22 +566,49 @@ class LocalDatabase {
     ''');
   }
 
-  /// Replaces the farm's cached forecast. A farm without coordinates is kept as one row with an empty date.
+  static Future<void> _upgradeToV6(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS cached_weather_hourly (
+        farm_id       TEXT NOT NULL,
+        forecast_hour TEXT NOT NULL,
+        payload_json  TEXT NOT NULL,
+        fetched_at    TEXT,
+        synced_at     TEXT NOT NULL,
+        PRIMARY KEY (farm_id, forecast_hour)
+      )
+    ''');
+  }
+
+  /// Replaces the farm's cached daily and hourly forecast. A farm without coordinates is kept as one row with an empty date.
   Future<void> cacheForecast(String farmId, Map<String, Object?> response, DateTime syncedAt) async {
     final located = response['hasCoordinates'] == true;
     final days = located ? (response['days'] as List<Object?>? ?? const []) : const <Object?>[];
+    final hours = located ? (response['hours'] as List<Object?>? ?? const []) : const <Object?>[];
+    final fetchedAt = response['fetchedAt'] as String?;
+    final syncedIso = syncedAt.toIso8601String();
     Map<String, Object?> row(String date, Object? payload) => {
       'farm_id': farmId,
       'forecast_date': date,
       'payload_json': jsonEncode(payload),
-      'fetched_at': response['fetchedAt'] as String?,
-      'synced_at': syncedAt.toIso8601String(),
+      'fetched_at': fetchedAt,
+      'synced_at': syncedIso,
     };
     await _db.transaction((txn) async {
       await txn.delete('cached_weather_forecasts', where: 'farm_id = ?', whereArgs: [farmId]);
+      await txn.delete('cached_weather_hourly', where: 'farm_id = ?', whereArgs: [farmId]);
       if (!located) await txn.insert('cached_weather_forecasts', row('', const <String, Object?>{}));
       for (final d in days) {
         await txn.insert('cached_weather_forecasts', row((d! as Map)['date'] as String, d));
+      }
+      for (final h in hours) {
+        final hourMap = h! as Map;
+        await txn.insert('cached_weather_hourly', {
+          'farm_id': farmId,
+          'forecast_hour': hourMap['time'] as String,
+          'payload_json': jsonEncode(hourMap),
+          'fetched_at': fetchedAt,
+          'synced_at': syncedIso,
+        });
       }
     });
   }
@@ -594,12 +623,27 @@ class LocalDatabase {
     );
     if (rows.isEmpty) return null;
     final located = rows.first['forecast_date'] != '';
+    final hourRows = located
+        ? await _db.query(
+            'cached_weather_hourly',
+            where: 'farm_id = ?',
+            whereArgs: [farmId],
+            orderBy: 'forecast_hour ASC',
+          )
+        : const <Map<String, Object?>>[];
     return WeatherCache(
       farmId: farmId,
       hasCoordinates: located,
       days: located
           ? rows
                 .map((r) => WeatherDay.fromJson(
+                      Map<String, Object?>.from(jsonDecode(r['payload_json']! as String) as Map),
+                    ))
+                .toList()
+          : const [],
+      hours: located
+          ? hourRows
+                .map((r) => WeatherHour.fromJson(
                       Map<String, Object?>.from(jsonDecode(r['payload_json']! as String) as Map),
                     ))
                 .toList()
@@ -948,6 +992,7 @@ class LocalDatabase {
         'cached_alerts',
         'sync_cursors',
         'cached_weather_forecasts',
+        'cached_weather_hourly',
       ]) {
         await txn.delete(table);
       }

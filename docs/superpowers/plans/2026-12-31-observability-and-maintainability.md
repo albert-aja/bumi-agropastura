@@ -426,6 +426,8 @@ Expected: PASS, pool size 23.
 
 ### Task 5: Split oversized files, one at a time
 
+**Done (31 December 2026):** `CommerceService`, `FinanceService`, and `farm_map_screen.dart` are split. `CommercePanel.tsx` and `field_work_controller.dart` remain, because `feat/care-cues` was editing both.
+
 Each row runs **only** when its trigger is met. It is not one block of work.
 
 | File (lines) | Trigger | New files | What stays |

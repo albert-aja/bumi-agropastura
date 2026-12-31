@@ -3162,6 +3162,42 @@ abstract class AppLocalizations {
   /// **'Last synced {time}'**
   String weatherLastSynced(String time);
 
+  /// No description provided for @sprayHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Spray and fertilizer timing'**
+  String get sprayHeading;
+
+  /// No description provided for @sprayGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good spray window'**
+  String get sprayGood;
+
+  /// No description provided for @sprayWind.
+  ///
+  /// In en, this message translates to:
+  /// **'High wind drift risk'**
+  String get sprayWind;
+
+  /// No description provided for @sprayRain.
+  ///
+  /// In en, this message translates to:
+  /// **'Rain wash-off risk'**
+  String get sprayRain;
+
+  /// No description provided for @sprayNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Advisory, from the daily forecast for today and tomorrow.'**
+  String get sprayNote;
+
+  /// No description provided for @sprayNoteHourly.
+  ///
+  /// In en, this message translates to:
+  /// **'Advisory, next 6 hours from hourly forecast.'**
+  String get sprayNoteHourly;
+
   /// No description provided for @themeLabel.
   ///
   /// In en, this message translates to:
