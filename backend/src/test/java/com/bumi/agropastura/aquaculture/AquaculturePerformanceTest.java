@@ -134,6 +134,26 @@ class AquaculturePerformanceTest {
     }
 
     @Test
+    void harvestedPondSurvival_countsHarvestedFish() throws Exception {
+        String c = createCohort("CATFISH", ",'initialCount':1000,'initialBiomassKg':10");
+        event(c, "mortality", START.plusDays(5), "'countQty':100");
+        event(c, "full_harvest", START.plusDays(20), "'countQty':850,'weightKg':130");
+
+        perf(c).andExpect(status().isOk())
+                .andExpect(jsonPath("$.survivalPct").value(85.0));
+    }
+
+    @Test
+    void harvestedPondWithoutCount_hasNoSurvival() throws Exception {
+        String c = createCohort("CATFISH", ",'initialCount':1000,'initialBiomassKg':10");
+        event(c, "full_harvest", START.plusDays(20), "'weightKg':130");
+
+        perf(c).andExpect(status().isOk())
+                .andExpect(jsonPath("$.survivalPct").doesNotExist())
+                .andExpect(jsonPath("$.missing", hasItem("count_incomplete")));
+    }
+
+    @Test
     void growingCohort_fcr() throws Exception {
         String c = createCohort("CATFISH", ",'initialCount':1000,'initialBiomassKg':10");
         event(c, "mortality", START.plusDays(5), "'countQty':50");

@@ -71,6 +71,14 @@ public class CostingBatchService implements ModuleRunner {
     public CostingBatchAnalysisDto analyze(UUID farmId, String subjectType, UUID subjectId,
                                            LocalDate from, LocalDate to,
                                            Double quotedPricePerKg, Double targetMarginPct) {
+        return analyze(farmId, subjectType, subjectId, from, to, quotedPricePerKg, targetMarginPct, null);
+    }
+
+    /** {@code outputKgOverride} replaces the recorded harvest weight when the caller knows it better. */
+    public CostingBatchAnalysisDto analyze(UUID farmId, String subjectType, UUID subjectId,
+                                           LocalDate from, LocalDate to,
+                                           Double quotedPricePerKg, Double targetMarginPct,
+                                           Double outputKgOverride) {
         String st = normalizeSubject(subjectType);
         LocalDate end = to != null ? to : farmToday(farmId);
         LocalDate start = from != null ? from : end.minusDays(30);
@@ -83,7 +91,7 @@ public class CostingBatchService implements ModuleRunner {
                 : numOr(cfg.get("default_target_margin_pct"), 0.0);
         String curr = String.valueOf(cfg.getOrDefault("currency", "IDR"));
 
-        CostingInput in = resolveInput(farmId, st, subjectId, start, end, quotedPricePerKg, marginTarget, curr, null);
+        CostingInput in = resolveInput(farmId, st, subjectId, start, end, quotedPricePerKg, marginTarget, curr, null, outputKgOverride);
         CostingOutput out = CostingBatchModule.compute(in);
         UUID runId = jdbc.query(
                 "select run_id from calculation_results"
@@ -124,7 +132,7 @@ public class CostingBatchService implements ModuleRunner {
                             : numOr(cfg.get("default_target_margin_pct"), 0.0);
                     String curr = String.valueOf(cfg.getOrDefault("currency", "IDR"));
                     CostingInput in = resolveInput(farmId, st, subjectId, start, end,
-                            quotedPricePerKg, marginTarget, curr, day);
+                            quotedPricePerKg, marginTarget, curr, day, null);
                     return new ModuleRunRecorder.Prepared(
                             new CostingBatchModule(in),
                             new ModuleRunRecorder.AlertScope(null, false, false, false, Set.of(),
@@ -136,7 +144,7 @@ public class CostingBatchService implements ModuleRunner {
     private CostingInput resolveInput(UUID farmId, String subjectType, UUID subjectId,
                                       LocalDate from, LocalDate to,
                                       Double quotedPricePerKg, double targetMarginPct,
-                                      String currency, ModuleRunRecorder.Day day) {
+                                      String currency, ModuleRunRecorder.Day day, Double outputKgOverride) {
         List<String> missing = new ArrayList<>();
         ZoneId zone = farmZone(farmId);
         Instant startInstant = from.atStartOfDay(zone).toInstant();
@@ -200,8 +208,8 @@ public class CostingBatchService implements ModuleRunner {
         // 4. Labor cost (crew_attendance / crew_piece_entries linked to zone/block when applicable).
         Double laborCost = queryLaborCost(farmId, zoneId, dFrom, dTo, missing);
 
-        // 5. Equipment direct logs (inv_ledger_id IS NULL prevents double counting stock issues).
-        Double equipCost = queryEquipmentCost(farmId, zoneId, tsFrom, tsTo, missing);
+        // 5. Equipment logs link to no zone, herd or pond, so no cycle is charged for them.
+        Double equipCost = 0.0;
 
         // 6. Internal transfers into this subject (inv_ledger_id IS NULL prevents double counting).
         Double transfersCost = queryTransfersCost(farmId, subjectType, subjectId, zoneId, dFrom, dTo, missing);
@@ -216,7 +224,7 @@ public class CostingBatchService implements ModuleRunner {
                 missing);
 
         // 9. Harvested output kg (null when unavailable so unit cost & break-even stay null, never divide-by-zero).
-        Double outputKg = queryOutputKg(farmId, subjectType, subjectId);
+        Double outputKg = outputKgOverride != null ? outputKgOverride : queryOutputKg(farmId, subjectType, subjectId);
 
         if (day != null) {
             if ("lot".equals(subjectType)) {
@@ -381,34 +389,6 @@ public class CostingBatchService implements ModuleRunner {
         return 0.0;
     }
 
-    private Double queryEquipmentCost(UUID farmId, UUID zoneId, Timestamp tsFrom, Timestamp tsTo, List<String> missing) {
-        // Always exclude inv_ledger_id IS NOT NULL so stock issues are never double-counted.
-        String sql = zoneId != null
-                ? """
-                    select coalesce(sum(cost_idr), 0) as sum_cost,
-                           count(*) filter (where cost_idr is null) as unpriced_cnt
-                      from equipment_logs
-                     where farm_id = ? and zone_id = ? and inv_ledger_id is null
-                       and observed_at >= ? and observed_at < ?
-                    """
-                : """
-                    select coalesce(sum(cost_idr), 0) as sum_cost,
-                           count(*) filter (where cost_idr is null) as unpriced_cnt
-                      from equipment_logs
-                     where farm_id = ? and inv_ledger_id is null
-                       and observed_at >= ? and observed_at < ?
-                    """;
-        Map<String, Object> agg = zoneId != null
-                ? jdbc.queryForMap(sql, farmId, zoneId, tsFrom, tsTo)
-                : jdbc.queryForMap(sql, farmId, tsFrom, tsTo);
-        long unpriced = agg.get("unpriced_cnt") instanceof Number n ? n.longValue() : 0L;
-        if (unpriced > 0) {
-            missing.add("unpriced_equipment_logs");
-            return null;
-        }
-        return nz((BigDecimal) agg.get("sum_cost")).doubleValue();
-    }
-
     private Double queryTransfersCost(UUID farmId, String subjectType, UUID subjectId, UUID zoneId,
                                       Date dFrom, Date dTo, List<String> missing) {
         // Always exclude inv_ledger_id IS NOT NULL so stock-moving transfers are never double-counted.
@@ -511,7 +491,7 @@ public class CostingBatchService implements ModuleRunner {
         }
         String split = String.valueOf(policies.get(0).get("overhead_split"));
         if ("equal".equals(split)) {
-            long subjects = countActiveSubjects(farmId);
+            long subjects = countSubjects(farmId, dFrom, dTo);
             if (subjects <= 0) {
                 missing.add("missing_overhead_basis");
                 return null;
@@ -538,36 +518,36 @@ public class CostingBatchService implements ModuleRunner {
         return farmOverhead.doubleValue() * (subjectDirect / Math.max(farmDirect.doubleValue(), subjectDirect));
     }
 
-    private long countActiveSubjects(UUID farmId) {
-        long batches = nzLong(jdbc.queryForObject("select count(*) from batches where farm_id = ? and status = 'active'", Long.class, farmId));
+    /** Cycles that existed between {@code from} and {@code to}. Herds have no end date yet, so all count. */
+    private long countSubjects(UUID farmId, Date from, Date to) {
+        long batches = nzLong(jdbc.queryForObject("select count(*) from batches where farm_id = ?"
+                + " and status in ('active', 'closed') and start_date <= ? and (end_date is null or end_date > ?)",
+                Long.class, farmId, to, from));
         long herds = nzLong(jdbc.queryForObject("select count(*) from animal_groups where farm_id = ?", Long.class, farmId));
-        long cohorts = nzLong(jdbc.queryForObject("select count(*) from aqua_cohorts where farm_id = ? and status = 'active'", Long.class, farmId));
+        long cohorts = nzLong(jdbc.queryForObject("select count(*) from aqua_cohorts where farm_id = ?"
+                + " and status in ('active', 'quarantined', 'harvested') and start_date <= ?"
+                + " and (end_date is null or end_date >= ?)", Long.class, farmId, to, from));
         return batches + herds + cohorts;
     }
 
+    /** Harvested kilograms. Null when unknown, also when only some harvests have a weight. */
     private Double queryOutputKg(UUID farmId, String subjectType, UUID subjectId) {
-        if ("lot".equals(subjectType)) {
-            BigDecimal lotQty = jdbc.query(
-                    "select quantity from trace_lots where id = ? and farm_id = ?",
-                    (rs, i) -> rs.getBigDecimal("quantity"), subjectId, farmId)
-                    .stream().findFirst().orElse(null);
-            return (lotQty != null && lotQty.signum() > 0) ? lotQty.doubleValue() : null;
-        }
-        if ("aqua_cohort".equals(subjectType)) {
-            BigDecimal harvested = jdbc.queryForObject(
-                    "select sum(quantity_kg) from aqua_cohort_events"
-                            + " where farm_id = ? and cohort_id = ? and event_type = 'harvest'",
-                    BigDecimal.class, farmId, subjectId);
-            return (harvested != null && harvested.signum() > 0) ? harvested.doubleValue() : null;
-        }
-        if ("herd".equals(subjectType)) {
-            BigDecimal out = jdbc.queryForObject(
-                    "select sum(quantity) from livestock_events"
-                            + " where farm_id = ? and group_id = ? and event_type = 'output'",
-                    BigDecimal.class, farmId, subjectId);
-            return (out != null && out.signum() > 0) ? out.doubleValue() : null;
-        }
-        return null;
+        String sql = switch (subjectType) {
+            case "lot" -> "select quantity from trace_lots where farm_id = ? and id = ?";
+            case "batch" -> "select case when count(*) = count(weight_kg) then sum(weight_kg) end from trace_lots"
+                    + " where farm_id = ? and source_batch_id = ? and lot_kind = 'crop_harvest' and voided_at is null";
+            case "aqua_cohort" -> "select case when count(*) = count(e.weight_kg) then sum(e.weight_kg) end"
+                    + " from aqua_cohort_events e where e.farm_id = ? and e.cohort_id = ?"
+                    + " and e.event_type in ('cutting_harvest', 'full_harvest')"
+                    + " and not exists (select 1 from aqua_cohort_events n where n.corrects_event_id = e.id)";
+            case "herd" -> "select sum(quantity) from livestock_events"
+                    + " where farm_id = ? and group_id = ? and event_type = 'output' and uom = 'kg'";
+            default -> null;
+        };
+        if (sql == null) return null;
+        BigDecimal kg = jdbc.query(sql, (rs, i) -> rs.getBigDecimal(1), farmId, subjectId)
+                .stream().filter(java.util.Objects::nonNull).findFirst().orElse(null);
+        return kg != null && kg.signum() > 0 ? kg.doubleValue() : null;
     }
 
     private UUID resolveZoneForSubject(UUID farmId, String subjectType, UUID subjectId) {
