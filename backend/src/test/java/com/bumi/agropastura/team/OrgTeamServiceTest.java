@@ -40,7 +40,7 @@ class OrgTeamServiceTest {
         assertThrows(AccessDeniedException.class, () -> service.getTeam(MANAGER, ORG_A));
         assertThrows(AccessDeniedException.class, () -> service.getTeam(OWNER, ORG_B));
         assertThrows(AccessDeniedException.class, () -> service.invite(MANAGER, ORG_A,
-                new CreateInviteRequest("new@example.com", "supervisor", null, null, null)));
+                new CreateInviteRequest("new@example.com", "supervisor", null, null, null, null)));
         assertThrows(AccessDeniedException.class, () -> service.revokeInvite(OWNER, ORG_B, INVITE_ID));
         assertThrows(AccessDeniedException.class, () -> service.updateMember(MANAGER, ORG_A, EXISTING,
                 new UpdateOrgMemberRequest("supervisor", true)));
@@ -57,13 +57,13 @@ class OrgTeamServiceTest {
 
         OrgTeamService service = new OrgTeamService(jdbc);
         InviteOutcomeDto out = service.invite(OWNER, ORG_A,
-                new CreateInviteRequest("  Alice@Example.COM ", "supervisor", FARM_1, "supervisor", List.of("crop", "water")));
+                new CreateInviteRequest("  Alice@Example.COM ", "supervisor", FARM_1, "supervisor", List.of("crop", "water"), null));
 
         assertEquals("added_existing_user", out.outcome());
         assertEquals(EXISTING, out.userId());
         assertNull(out.inviteId());
         verify(jdbc).update(contains("insert into organization_memberships"), eq(ORG_A), eq(EXISTING), eq("supervisor"));
-        verify(jdbc).update(contains("insert into farm_memberships"), eq(FARM_1), eq(EXISTING), eq("supervisor"), eq("crop,water"));
+        verify(jdbc).update(contains("insert into farm_memberships"), eq(FARM_1), eq(EXISTING), eq("supervisor"), eq("crop,water"), isNull());
     }
 
     @Test
@@ -78,7 +78,7 @@ class OrgTeamServiceTest {
 
         OrgTeamService service = new OrgTeamService(jdbc);
         InviteOutcomeDto out = service.invite(OWNER, ORG_A,
-                new CreateInviteRequest("New@Example.com", "field_operator", null, null, null));
+                new CreateInviteRequest("New@Example.com", "field_operator", null, null, null, null));
         assertEquals("invite_pending", out.outcome());
         assertNull(out.userId());
         assertEquals(INVITE_ID, out.inviteId());
@@ -87,7 +87,7 @@ class OrgTeamServiceTest {
                 any(), any(), any(), any(), any(), any(), any()))
                 .thenThrow(new DuplicateKeyException("ux_org_member_invites_pending"));
         assertThrows(ConflictException.class, () -> service.invite(OWNER, ORG_A,
-                new CreateInviteRequest("new@example.com", "field_operator", null, null, null)));
+                new CreateInviteRequest("new@example.com", "field_operator", null, null, null, null)));
     }
 
     @Test
@@ -153,7 +153,7 @@ class OrgTeamServiceTest {
         OrgTeamService service = new OrgTeamService(jdbc);
         assertEquals(1, service.claimPendingInvites(EXISTING, "Bob@Example.com"));
         verify(jdbc).update(contains("insert into organization_memberships"), eq(ORG_A), eq(EXISTING), eq("supervisor"));
-        verify(jdbc).update(contains("insert into farm_memberships"), eq(FARM_1), eq(EXISTING), eq("supervisor"), eq("crop,water"));
+        verify(jdbc).update(contains("insert into farm_memberships"), eq(FARM_1), eq(EXISTING), eq("supervisor"), eq("crop,water"), isNull());
         verify(jdbc).update(contains("status = 'accepted'"), eq(EXISTING), eq(INVITE_ID));
 
         assertEquals(0, service.claimPendingInvites(EXISTING, "bob@example.com"));
@@ -166,5 +166,19 @@ class OrgTeamServiceTest {
         assertEquals(List.of("all"), OrgTeamService.normalizeScopes(List.of("all", "crop")));
         assertEquals(List.of("crop", "aquaculture"), OrgTeamService.normalizeScopes(List.of("crop", "aquaculture", "crop")));
         assertThrows(IllegalArgumentException.class, () -> OrgTeamService.normalizeScopes(List.of("bogus")));
+    }
+
+    @Test
+    void specialistScopeDefaultsAndExpiresAtValidation() {
+        assertEquals(List.of("livestock"), OrgTeamService.normalizeScopesForRole(null, "vet"));
+        assertEquals(List.of("livestock"), OrgTeamService.normalizeScopesForRole(List.of(), "vet"));
+        assertEquals(List.of("crop", "water"), OrgTeamService.normalizeScopesForRole(null, "agronomist"));
+        assertEquals(List.of("crop"), OrgTeamService.normalizeScopesForRole(List.of("crop"), "agronomist"));
+        assertEquals(List.of("all"), OrgTeamService.normalizeScopesForRole(null, "supervisor"));
+
+        assertNull(OrgTeamService.validateExpiresAt(null));
+        assertDoesNotThrow(() -> OrgTeamService.validateExpiresAt(java.time.OffsetDateTime.now().plusDays(1)));
+        assertThrows(IllegalArgumentException.class,
+                () -> OrgTeamService.validateExpiresAt(java.time.OffsetDateTime.now().minusMinutes(5)));
     }
 }

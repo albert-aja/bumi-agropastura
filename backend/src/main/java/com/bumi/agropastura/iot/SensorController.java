@@ -28,7 +28,8 @@ public class SensorController {
     private final SensorViewService sensors;
 
     private void requireWaterIot(Authentication auth, UUID farmId) {
-        guard.requireScope(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR, "sensors");
+        guard.requireRoleOrSpecialist(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR,
+                java.util.Set.of(Role.AGRONOMIST), "sensors");
         Farm farm = farms.selectById(farmId);
         if (farm == null) throw new AccessDeniedException("access denied");
         modules.requireEnabled(farm.getOrganizationId(), WATER_IOT);

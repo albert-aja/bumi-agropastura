@@ -18,7 +18,8 @@ public final class OrgTeamDtos {
             String farmName,
             String role,
             List<String> scopes,
-            boolean active
+            boolean active,
+            OffsetDateTime expiresAt
     ) {}
 
     public record OrgMemberDto(
@@ -62,7 +63,8 @@ public final class OrgTeamDtos {
             @NotBlank String orgRole,
             UUID farmId,
             String farmRole,
-            List<String> scopes
+            List<String> scopes,
+            OffsetDateTime expiresAt
     ) {}
 
     public record UpdateOrgMemberRequest(
@@ -73,6 +75,7 @@ public final class OrgTeamDtos {
     public record UpsertFarmAssignmentRequest(
             @NotBlank String role,
             List<String> scopes,
-            @NotNull Boolean active
+            @NotNull Boolean active,
+            OffsetDateTime expiresAt
     ) {}
 }

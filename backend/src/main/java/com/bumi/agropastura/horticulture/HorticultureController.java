@@ -36,7 +36,7 @@ public class HorticultureController {
 
     private Caller requireHort(Authentication auth, UUID farmId, Role min) {
         UUID user = FarmAccessGuard.userId(auth);
-        guard.requireScope(user, farmId, min, "crop");
+        guard.requireRoleOrSpecialist(user, farmId, min, java.util.Set.of(Role.AGRONOMIST), "crop");
         Farm farm = farms.selectById(farmId);
         if (farm == null) throw new AccessDeniedException("access denied");
         modules.requireEnabled(farm.getOrganizationId(), "horticulture_hydroponics");

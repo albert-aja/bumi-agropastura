@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /** Farm-scoped pest scouting, vet visits, and audit evidence pack (advisory only, never diagnoses). */
@@ -28,6 +29,8 @@ public class HealthController {
 
     private static final String HEALTH_BIOSECURITY = "health_biosecurity";
     private static final String LIVESTOCK = "livestock";
+    private static final Set<Role> VET_ONLY = Set.of(Role.VET);
+    private static final Set<Role> AGRONOMIST_ONLY = Set.of(Role.AGRONOMIST);
 
     private final FarmAccessGuard guard;
     private final FarmMapper farms;
@@ -36,8 +39,8 @@ public class HealthController {
     private final CareCaseService careCases;
     private final IdempotencyService idempotency;
 
-    private Role requireHealth(UUID user, UUID farmId, Role min, String... scopes) {
-        Role role = guard.requireAnyScope(user, farmId, min, scopes);
+    private Role requireHealth(UUID user, UUID farmId, Role min, Set<Role> specialists, String... scopes) {
+        Role role = guard.requireRoleOrSpecialist(user, farmId, min, specialists, scopes);
         Farm farm = farms.selectById(farmId);
         if (farm == null) throw new AccessDeniedException("access denied");
         modules.requireEnabled(farm.getOrganizationId(), HEALTH_BIOSECURITY);
@@ -45,7 +48,7 @@ public class HealthController {
     }
 
     private Role requireLivestockCare(UUID user, UUID farmId, Role min) {
-        Role role = guard.requireAnyScope(user, farmId, min, "livestock");
+        Role role = guard.requireRoleOrSpecialist(user, farmId, min, VET_ONLY, "livestock");
         Farm farm = farms.selectById(farmId);
         if (farm == null) throw new AccessDeniedException("access denied");
         modules.requireEnabled(farm.getOrganizationId(), LIVESTOCK);
@@ -60,7 +63,7 @@ public class HealthController {
             @RequestParam(required = false) UUID zoneId,
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String severity) {
-        requireHealth(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR, "crop", "compliance");
+        requireHealth(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR, AGRONOMIST_ONLY, "crop", "compliance");
         return health.listScouting(farmId, from, to, zoneId, category, severity);
     }
 
@@ -72,9 +75,9 @@ public class HealthController {
             @Valid @RequestBody PestScoutingRequest req) {
         UUID user = FarmAccessGuard.userId(auth);
         Role min = req.correctsId() == null ? Role.FIELD_OPERATOR : Role.SUPERVISOR;
-        Role role = requireHealth(user, farmId, min, "crop", "compliance");
+        Role role = requireHealth(user, farmId, min, AGRONOMIST_ONLY, "crop", "compliance");
         return idempotency.executeAtomic(farmId, user, "POST /health/scouting", key, req, 201,
-                () -> health.recordScouting(farmId, req, user, role.atLeast(Role.SUPERVISOR)),
+                () -> health.recordScouting(farmId, req, user, role.atLeast(Role.SUPERVISOR) || role == Role.AGRONOMIST),
                 PestScoutingDto.class);
     }
 
@@ -84,9 +87,9 @@ public class HealthController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(required = false) UUID groupId) {
-        Role role = requireHealth(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR,
+        Role role = requireHealth(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR, VET_ONLY,
                 "livestock", "compliance");
-        return health.listVetVisits(farmId, from, to, groupId, role.atLeast(Role.SUPERVISOR));
+        return health.listVetVisits(farmId, from, to, groupId, role.atLeast(Role.SUPERVISOR) || role == Role.VET);
     }
 
     @PostMapping("/vet-visits")
@@ -96,7 +99,7 @@ public class HealthController {
             @RequestHeader(value = "Idempotency-Key", required = false) String key,
             @Valid @RequestBody VetVisitRequest req) {
         UUID user = FarmAccessGuard.userId(auth);
-        requireHealth(user, farmId, Role.SUPERVISOR, "livestock", "compliance");
+        requireHealth(user, farmId, Role.SUPERVISOR, VET_ONLY, "livestock", "compliance");
         return idempotency.executeAtomic(farmId, user, "POST /health/vet-visits", key, req, 201,
                 () -> health.recordVetVisit(farmId, req, user), VetVisitDto.class);
     }
@@ -106,7 +109,7 @@ public class HealthController {
             Authentication auth, @PathVariable UUID farmId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        requireHealth(FarmAccessGuard.userId(auth), farmId, Role.MANAGER,
+        requireHealth(FarmAccessGuard.userId(auth), farmId, Role.MANAGER, Set.of(),
                 "compliance", "crop", "livestock");
         return health.auditPack(farmId, from, to);
     }

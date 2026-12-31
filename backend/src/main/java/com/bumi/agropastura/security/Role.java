@@ -1,11 +1,21 @@
 package com.bumi.agropastura.security;
 
-/** Hierarchical: owner > manager > supervisor > field_operator. Mirrors role_rank() in SQL. */
+import java.util.Set;
+
+/**
+ * 4-tier hierarchical ladder: owner > manager > supervisor > field_operator (mirrors role_rank() in SQL).
+ * Parallel specialist roles (vet, agronomist) have rank 0: they NEVER satisfy ladder atLeast(...) checks
+ * and are granted access only on explicit specialist-enabled endpoints with matching domain scopes.
+ */
 public enum Role {
     FIELD_OPERATOR(1, "field_operator"),
     SUPERVISOR(2, "supervisor"),
     MANAGER(3, "manager"),
-    OWNER(4, "owner");
+    OWNER(4, "owner"),
+    VET(0, "vet"),
+    AGRONOMIST(0, "agronomist");
+
+    public static final Set<Role> LADDER_ROLES = Set.of(FIELD_OPERATOR, SUPERVISOR, MANAGER, OWNER);
 
     private final int rank;
     private final String db;
@@ -23,7 +33,12 @@ public enum Role {
         return rank;
     }
 
+    public boolean isSpecialist() {
+        return rank == 0;
+    }
+
     public boolean atLeast(Role min) {
+        if (this.rank == 0 || min.rank == 0) return false;
         return rank >= min.rank;
     }
 

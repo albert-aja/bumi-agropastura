@@ -1179,7 +1179,7 @@ export const api = {
     post<ShiftHandover>(`/farms/${farmId}/shift-handovers`, body, key ? { 'Idempotency-Key': key } : undefined),
   inviteOrgMember: (
     orgId: string,
-    body: { email: string; orgRole: string; farmId?: string | null; farmRole?: string | null; scopes?: string[] },
+    body: { email: string; orgRole: string; farmId?: string | null; farmRole?: string | null; scopes?: string[]; expiresAt?: string | null },
     key?: string,
   ) =>
     post<InviteOutcome>(`/organizations/${orgId}/team/invites`, body, key ? { 'Idempotency-Key': key } : undefined),
@@ -1194,7 +1194,7 @@ export const api = {
     orgId: string,
     userId: string,
     farmId: string,
-    body: { role: string; scopes: string[]; active: boolean },
+    body: { role: string; scopes: string[]; active: boolean; expiresAt?: string | null },
   ) =>
     request<void>(`/organizations/${orgId}/team/members/${userId}/farms/${farmId}`, {
       method: 'PUT',

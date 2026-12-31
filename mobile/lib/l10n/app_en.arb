@@ -61,6 +61,8 @@
   "roleManager": "Manager",
   "roleSupervisor": "Supervisor",
   "roleFieldOperator": "Field Operator",
+  "roleVet": "Veterinarian",
+  "roleAgronomist": "Agronomist",
   "languageToggleLabel": "EN / ID",
   "logoutMenu": "Sign Out",
   "logoutSafeTitle": "Sign out?",

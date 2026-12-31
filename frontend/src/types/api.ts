@@ -6,7 +6,7 @@ export type WaterStatus = 'OK' | 'STRESS' | 'CRITICAL'
 export type Severity = 'INFO' | 'WARNING' | 'CRITICAL'
 export type AlertStatus = 'OPEN' | 'ACKNOWLEDGED' | 'RESOLVED'
 
-export type Role = 'owner' | 'manager' | 'supervisor' | 'field_operator'
+export type Role = 'owner' | 'manager' | 'supervisor' | 'field_operator' | 'vet' | 'agronomist'
 
 export interface Farm {
   id: string
@@ -2448,6 +2448,7 @@ export interface MemberFarmAssignment {
   role: string
   scopes: string[]
   active: boolean
+  expiresAt?: string | null
 }
 
 export interface OrgMember {

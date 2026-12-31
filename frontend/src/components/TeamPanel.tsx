@@ -1,14 +1,31 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
-import { formatEnumLabel } from '../lib/format'
 import { makeIdempotencyKey } from '../lib/wizard'
 import type { OrgMember, OrgTeam } from '../types/api'
 import { SCOPE_TOKENS, toggleScope } from './TeamScopes'
 import { Badge, Button, Card, EmptyState, Notice, SectionHeader, SkeletonLoader, TableCard } from './ui'
 
 const ORG_ROLES = ['owner', 'manager', 'supervisor', 'field_operator'] as const
-const FARM_ROLES = ['manager', 'supervisor', 'field_operator'] as const
+const FARM_ROLES = ['manager', 'supervisor', 'field_operator', 'vet', 'agronomist'] as const
+
+const defaultScopesForRole = (role: string, fallback: string[]) => {
+  if (role === 'vet') return ['livestock']
+  if (role === 'agronomist') return ['crop', 'water']
+  return fallback
+}
+
+const toIsoOrNull = (localValue: string): string | null => {
+  if (!localValue.trim()) return null
+  const d = new Date(localValue)
+  return Number.isNaN(d.getTime()) ? null : d.toISOString()
+}
+
+const isExpired = (iso: string | null | undefined): boolean => {
+  if (!iso) return false
+  const tMs = new Date(iso).getTime()
+  return !Number.isNaN(tMs) && tMs <= Date.now()
+}
 
 const formatDate = (iso: string, locale: Locale) => {
   const d = new Date(iso)
@@ -45,24 +62,26 @@ export function TeamView({
   error?: string
   notice?: string
   confirmingDeactivateId?: string | null
-  onInvite: (body: { email: string; orgRole: string; farmId: string; farmRole: string; scopes: string[] }) => void
+  onInvite: (body: { email: string; orgRole: string; farmId: string; farmRole: string; scopes: string[]; expiresAt: string | null }) => void
   onRevokeInvite: (inviteId: string) => void
   onChangeRole: (userId: string, orgRole: string) => void
   onRequestDeactivate: (userId: string) => void
   onConfirmDeactivate: (userId: string) => void
   onCancelDeactivate: () => void
   onReactivate: (userId: string) => void
-  onSaveFarmAssignment: (userId: string, farmId: string, body: { role: string; scopes: string[]; active: boolean }) => void
+  onSaveFarmAssignment: (userId: string, farmId: string, body: { role: string; scopes: string[]; active: boolean; expiresAt?: string | null }) => void
 }) {
   const [email, setEmail] = useState('')
   const [orgRole, setOrgRole] = useState<string>('field_operator')
   const [farmId, setFarmId] = useState('')
   const [farmRole, setFarmRole] = useState<string>('field_operator')
   const [scopes, setScopes] = useState<string[]>(['all'])
+  const [inviteExpiresAt, setInviteExpiresAt] = useState('')
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null)
   const [assignFarmId, setAssignFarmId] = useState('')
   const [assignRole, setAssignRole] = useState<string>('field_operator')
   const [assignScopes, setAssignScopes] = useState<string[]>(['all'])
+  const [assignExpiresAt, setAssignExpiresAt] = useState('')
 
   const confirming = confirmingDeactivateId
     ? team.members.find((m) => m.userId === confirmingDeactivateId)
@@ -71,10 +90,18 @@ export function TeamView({
   const submitInvite = (e: FormEvent) => {
     e.preventDefault()
     if (!email.trim()) return
-    onInvite({ email: email.trim(), orgRole, farmId, farmRole, scopes })
+    onInvite({
+      email: email.trim(),
+      orgRole,
+      farmId,
+      farmRole,
+      scopes,
+      expiresAt: farmId ? toIsoOrNull(inviteExpiresAt) : null,
+    })
     setEmail('')
     setFarmId('')
     setScopes(['all'])
+    setInviteExpiresAt('')
   }
 
   return (
@@ -135,12 +162,33 @@ export function TeamView({
             <>
               <label>
                 {t(locale, 'teamMgmt.farmRole')}
-                <select value={farmRole} onChange={(e) => setFarmRole(e.target.value)}>
+                <select
+                  value={farmRole}
+                  onChange={(e) => {
+                    const next = e.target.value
+                    setFarmRole(next)
+                    setScopes((cur) => defaultScopesForRole(next, cur))
+                  }}
+                >
                   {FARM_ROLES.map((r) => (
                     <option key={r} value={r}>{t(locale, `role.${r}`)}</option>
                   ))}
                 </select>
               </label>
+              <label>
+                {t(locale, 'teamMgmt.expiresAt')}
+                <input
+                  type="datetime-local"
+                  value={inviteExpiresAt}
+                  onChange={(e) => setInviteExpiresAt(e.target.value)}
+                />
+              </label>
+              {(farmRole === 'vet' || farmRole === 'agronomist') && (
+                <p className="muted col-span-full text-xs">
+                  {t(locale, farmRole === 'vet' ? 'teamMgmt.roleHint.vet' : 'teamMgmt.roleHint.agronomist')}
+                </p>
+              )}
+              <p className="muted col-span-full text-xs">{t(locale, 'teamMgmt.roleHint.examples')}</p>
               <div className="col-span-full space-y-1">
                 <div className="text-xs font-medium">{t(locale, 'teamMgmt.scopes')}</div>
                 <div className="flex flex-wrap gap-x-4 gap-y-1">
@@ -215,22 +263,32 @@ export function TeamView({
                             <span className="muted text-xs">{t(locale, 'teamMgmt.noFarmsAssigned')}</span>
                           ) : (
                             <div className="space-y-1">
-                              {m.farmAssignments.map((fa) => (
-                                <div key={fa.farmId} className="flex flex-wrap items-center gap-2 text-xs">
-                                  <strong>{fa.farmName}</strong>
-                                  <Badge tone={fa.active ? 'ok' : 'flag'}>{formatEnumLabel(fa.role, locale)}</Badge>
-                                  <span className="muted">{fa.scopes.map((s) => t(locale, `team.scope.${s}`)).join(', ')}</span>
-                                  {fa.active && m.active && (
-                                    <Button
-                                      variant="secondary"
-                                      disabled={busy}
-                                      onClick={() => onSaveFarmAssignment(m.userId, fa.farmId, { role: fa.role, scopes: fa.scopes, active: false })}
-                                    >
-                                      {t(locale, 'teamMgmt.action.removeFarm')}
-                                    </Button>
-                                  )}
-                                </div>
-                              ))}
+                              {m.farmAssignments.map((fa) => {
+                                const expired = isExpired(fa.expiresAt)
+                                return (
+                                  <div key={fa.farmId} className="flex flex-wrap items-center gap-2 text-xs">
+                                    <strong>{fa.farmName}</strong>
+                                    <Badge tone={fa.active && !expired ? 'ok' : 'flag'}>{t(locale, `role.${fa.role}`)}</Badge>
+                                    {fa.expiresAt && (
+                                      <Badge tone={expired ? 'flag' : 'warn'}>
+                                        {expired
+                                          ? t(locale, 'teamMgmt.expiredBadge')
+                                          : t(locale, 'teamMgmt.expiresBadge', { date: formatDate(fa.expiresAt, locale) })}
+                                      </Badge>
+                                    )}
+                                    <span className="muted">{fa.scopes.map((s) => t(locale, `team.scope.${s}`)).join(', ')}</span>
+                                    {fa.active && m.active && (
+                                      <Button
+                                        variant="secondary"
+                                        disabled={busy}
+                                        onClick={() => onSaveFarmAssignment(m.userId, fa.farmId, { role: fa.role, scopes: fa.scopes, active: false, expiresAt: fa.expiresAt ?? null })}
+                                      >
+                                        {t(locale, 'teamMgmt.action.removeFarm')}
+                                      </Button>
+                                    )}
+                                  </div>
+                                )
+                              })}
                             </div>
                           )}
                           {m.active && (
@@ -242,6 +300,7 @@ export function TeamView({
                                 setAssignFarmId(team.farms[0]?.farmId ?? '')
                                 setAssignRole('field_operator')
                                 setAssignScopes(['all'])
+                                setAssignExpiresAt('')
                               }}
                             >
                               {t(locale, 'teamMgmt.action.assignFarm')}
@@ -255,12 +314,30 @@ export function TeamView({
                                     <option key={f.farmId} value={f.farmId}>{f.name}</option>
                                   ))}
                                 </select>
-                                <select value={assignRole} onChange={(e) => setAssignRole(e.target.value)}>
+                                <select
+                                  value={assignRole}
+                                  onChange={(e) => {
+                                    const next = e.target.value
+                                    setAssignRole(next)
+                                    setAssignScopes((cur) => defaultScopesForRole(next, cur))
+                                  }}
+                                >
                                   {FARM_ROLES.map((r) => (
                                     <option key={r} value={r}>{t(locale, `role.${r}`)}</option>
                                   ))}
                                 </select>
+                                <input
+                                  type="datetime-local"
+                                  aria-label={t(locale, 'teamMgmt.expiresAt')}
+                                  value={assignExpiresAt}
+                                  onChange={(e) => setAssignExpiresAt(e.target.value)}
+                                />
                               </div>
+                              {(assignRole === 'vet' || assignRole === 'agronomist') && (
+                                <p className="muted text-xs">
+                                  {t(locale, assignRole === 'vet' ? 'teamMgmt.roleHint.vet' : 'teamMgmt.roleHint.agronomist')}
+                                </p>
+                              )}
                               <div className="flex flex-wrap gap-x-3 gap-y-1">
                                 {SCOPE_TOKENS.map((s) => (
                                   <label key={s} className="inline-flex items-center gap-1 text-xs">
@@ -277,7 +354,12 @@ export function TeamView({
                                 variant="primary"
                                 disabled={busy || !assignFarmId}
                                 onClick={() => {
-                                  onSaveFarmAssignment(m.userId, assignFarmId, { role: assignRole, scopes: assignScopes, active: true })
+                                  onSaveFarmAssignment(m.userId, assignFarmId, {
+                                    role: assignRole,
+                                    scopes: assignScopes,
+                                    active: true,
+                                    expiresAt: toIsoOrNull(assignExpiresAt),
+                                  })
                                   setExpandedUserId(null)
                                 }}
                               >
@@ -397,6 +479,10 @@ export default function TeamPanel({ organizationId, locale }: { organizationId: 
       notice={notice}
       confirmingDeactivateId={confirmingDeactivateId}
       onInvite={(body) => void run(async () => {
+        if (body.expiresAt && isExpired(body.expiresAt)) {
+          setError(t(locale, 'teamMgmt.expiresPastError'))
+          return
+        }
         const res = await api.inviteOrgMember(
           organizationId,
           {
@@ -405,6 +491,7 @@ export default function TeamPanel({ organizationId, locale }: { organizationId: 
             farmId: body.farmId || null,
             farmRole: body.farmId ? body.farmRole : null,
             scopes: body.farmId ? body.scopes : ['all'],
+            expiresAt: body.expiresAt,
           },
           makeIdempotencyKey(),
         )
