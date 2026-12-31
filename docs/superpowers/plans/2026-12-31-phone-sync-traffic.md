@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** planned, nothing built.
+**Status:** built and tested; not yet checked on a physical phone.
 
 **Goal:** One request replaces the per-zone, per-herd and per-trip requests of a phone sync, refused records stop forcing a sync every two minutes, and a save no longer decodes every cached list.
 
