@@ -43,7 +43,12 @@ public class ProductionLotService {
                     + " l.harvested_on, l.source_block_id, b.code as source_block_code,"
                     + " l.source_zone_id, z.code as source_zone_code, l.source_batch_id,"
                     + " l.source_group_id, g.code as source_group_code,"
-                    + " l.corrects_lot_id, l.voided_at, l.created_at"
+                    + " l.corrects_lot_id, l.voided_at, l.created_at,"
+                    + " exists (select 1 from inv_lot_trace_links lnk"
+                    + "   where lnk.farm_id = l.farm_id and lnk.trace_lot_id = l.id"
+                    + "     and (select h.action from inv_lot_hold_events h"
+                    + "          where h.farm_id = lnk.farm_id and h.lot_id = lnk.inv_lot_id"
+                    + "          order by h.created_at desc, h.id desc limit 1) = 'hold') as inv_held"
                     + " from trace_lots l"
                     + " left join blocks b on b.id = l.source_block_id and b.farm_id = l.farm_id"
                     + " left join zones z on z.id = l.source_zone_id and z.farm_id = l.farm_id"
@@ -714,7 +719,8 @@ public class ProductionLotService {
                 rs.getString("source_group_code"),
                 rs.getObject("corrects_lot_id", UUID.class),
                 toOffset(rs.getTimestamp("voided_at")),
-                toOffset(rs.getTimestamp("created_at")));
+                toOffset(rs.getTimestamp("created_at")),
+                rs.getBoolean("inv_held"));
     }
 
     private LotEdgeDto mapEdge(ResultSet rs, int row) throws SQLException {

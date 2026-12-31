@@ -206,6 +206,7 @@ describe('CommerceView', () => {
       correctsLotId: null,
       voidedAt: null,
       createdAt: '2026-12-20T00:00:00Z',
+      invHeld: false,
     }
 
     expect(isLotHeldForDispatch(base)).toBe(false)
@@ -225,5 +226,9 @@ describe('CommerceView', () => {
     }
     expect(isLotHeldForDispatch(released)).toBe(false)
     expect(isLotHeldForDispatch({ ...base, status: 'voided' })).toBe(true)
+    const invHeldLot = { ...base, invHeld: true }
+    expect(isLotHeldForDispatch(invHeldLot)).toBe(true)
+    expect(formatLotOption(invHeldLot, 'en')).toContain('[HELD]')
+    expect(formatLotOption(invHeldLot, 'id')).toContain('[DITAHAN]')
   })
 })

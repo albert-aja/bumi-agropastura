@@ -36,6 +36,7 @@ export interface OrderLineDraft {
 export function isLotHeldForDispatch(lot: ProductionLot): boolean {
   return lot.status === 'quarantined'
     || lot.status === 'voided'
+    || lot.invHeld === true
     || (lot.quarantineReason !== null && lot.quarantineReason.trim() !== '' && lot.quarantineReleasedAt === null)
 }
 

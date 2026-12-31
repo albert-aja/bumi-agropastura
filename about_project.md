@@ -1850,9 +1850,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 #### Priority Fixes
 - [ ] **`P1` Protect phone entries** `M`: use one number parser that accepts a decimal comma and explains rejected text on every form (`D15`; also `mill_ticket_screen.dart:110,243`, `bumi_numeric_field.dart:64-76`), and keep a copy of an unreadable database and tell the user (`D16`).
 
-#### Security & Tenancy
-- [ ] **`P3` Module-switch filtering on compliance register** `S`: apply disabled organization module switches inside `ComplianceController.java` / `ComplianceService.java`.
-
 #### Performance & Scalability
 - [ ] **`P2` Size the connection pool and load the dashboard in fewer requests** `M`: set the pool size and a shorter wait in `application.yml`, combine the reads of **Today**, and measure response times with a realistic number of users (`D31`). `TenantAwareDataSourceConfig.java:64-120` also adds round trips to each borrowed connection, which matters with a remote database.
 - [ ] **`P2` Reduce phone sync traffic** `M`: `field_work_controller.dart:403-431` makes two requests per zone, plus one per herd and one per trip, after every save. Replace them with a batch endpoint, stop refused records from forcing a sync every two minutes (`mobile_shell.dart:83`), and avoid decoding every cached list on each save (`field_work_controller.dart:248-320`).

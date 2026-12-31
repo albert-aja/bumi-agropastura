@@ -43,7 +43,8 @@ public final class LotDtos {
             String sourceGroupCode,
             UUID correctsLotId,
             OffsetDateTime voidedAt,
-            OffsetDateTime createdAt) {}
+            OffsetDateTime createdAt,
+            boolean invHeld) {}
 
     public record LotEdgeDto(
             UUID id,
