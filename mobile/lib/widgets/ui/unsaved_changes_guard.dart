@@ -11,10 +11,14 @@ class UnsavedChangesGuard extends StatelessWidget {
     super.key,
     required this.isDirty,
     required this.child,
+    this.onDiscard,
   });
 
   final bool isDirty;
   final Widget child;
+
+  /// Run before closing when the user chooses to discard.
+  final Future<void> Function()? onDiscard;
 
   Future<bool> _confirmDiscard(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
@@ -46,9 +50,13 @@ class UnsavedChangesGuard extends StatelessWidget {
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
         final navigator = Navigator.of(context);
-        if (await _confirmDiscard(context) && navigator.mounted) {
-          navigator.pop();
+        if (!await _confirmDiscard(context)) return;
+        try {
+          await onDiscard?.call();
+        } catch (_) {
+          // A draft that cannot be deleted must not trap the user on the form.
         }
+        if (navigator.mounted) navigator.pop();
       },
       child: child,
     );

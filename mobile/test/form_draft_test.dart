@@ -1,4 +1,6 @@
 import 'package:bumi_mobile/l10n/app_localizations.dart';
+import 'dart:io';
+
 import 'package:flutter/rendering.dart';
 import 'package:bumi_mobile/core/db/form_draft_store.dart';
 import 'package:bumi_mobile/core/db/local_database.dart';
@@ -6,6 +8,8 @@ import 'package:bumi_mobile/features/farm_context/farm_context_provider.dart';
 import 'package:bumi_mobile/features/ops/ops_forms.dart';
 import 'package:bumi_mobile/features/ops/ops_screen.dart';
 import 'package:bumi_mobile/features/tasks/create_work_order_screen.dart';
+import 'package:bumi_mobile/features/work/field_work_controller.dart';
+import 'package:bumi_mobile/features/work/report_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -104,6 +108,115 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(screen());
     await settle();
+    expect(find.text('45'), findsNothing);
+  });
+
+  test('pending photo belongs to one form', () async {
+    final db = await _open(databaseFactoryFfi);
+    final store = FormDraftStore(db, 'a');
+    await store.markPhotoPending('a:f');
+
+    expect(await store.takePendingPhoto('b:f'), isFalse);
+    expect(await store.takePendingPhoto('a:f'), isTrue);
+    expect(await store.takePendingPhoto('a:f'), isFalse);
+  });
+
+  test('wipeAll drops the pending photo marker', () async {
+    final db = await _open(databaseFactoryFfi);
+    await FormDraftStore(db, 'a').markPhotoPending('x:f');
+
+    await FormDraftStore.wipeAll(db);
+
+    expect(await FormDraftStore(db, 'a').takePendingPhoto('x:f'), isFalse);
+  });
+
+  Future<void> settleReport(WidgetTester tester) async {
+    for (var i = 0; i < 3; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pumpAndSettle();
+    }
+  }
+
+  Widget reportScreen(LocalDatabase db, Future<CapturedPhoto?> Function() lost) => wrapRoutes(
+    [GoRoute(path: '/home', builder: (_, _) => const ReportScreen(kind: 'inspection'))],
+    state: session(),
+    overrides: [
+      localDatabaseProvider.overrideWith((ref) => db),
+      lostPhotoProvider.overrideWithValue(lost),
+    ],
+  );
+
+  testWidgets('report gets back a photo lost to a killed app', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('lost');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/shot.jpg')..writeAsBytesSync([1]);
+    final db = (await tester.runAsync(() => _open(databaseFactoryFfiNoIsolate)))!;
+    final store = FormDraftStore(db, 'me');
+    await tester.runAsync(() => store.markPhotoPending('report:inspection::f'));
+
+    await tester.pumpWidget(
+      reportScreen(db, () async => CapturedPhoto(file.path, 'image/jpeg')),
+    );
+    await settleReport(tester);
+
+    final draft = (await tester.runAsync(() => store.read('report:inspection::f')))!;
+    expect(draft['photos'], [
+      {'path': file.path, 'mimeType': 'image/jpeg'},
+    ]);
+  });
+
+  testWidgets('no marker means the camera is not asked', (tester) async {
+    var asked = 0;
+    final db = (await tester.runAsync(() => _open(databaseFactoryFfiNoIsolate)))!;
+
+    await tester.pumpWidget(
+      reportScreen(db, () async {
+        asked++;
+        return null;
+      }),
+    );
+    await settleReport(tester);
+
+    expect(asked, 0);
+  });
+
+  testWidgets('a discarded irrigation entry does not come back', (tester) async {
+    final db = (await tester.runAsync(() => _open(databaseFactoryFfiNoIsolate)))!;
+    await tester.pumpWidget(
+      wrapRoutes(
+        [
+          GoRoute(
+            path: '/home',
+            builder: (context, _) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const OpsScreen(action: OpsAction.irrigation),
+                  ),
+                ),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ],
+        state: session(),
+        overrides: [localDatabaseProvider.overrideWith((ref) => db)],
+      ),
+    );
+    Future<void> open() async {
+      await tester.tap(find.text('Open'));
+      await settleReport(tester);
+    }
+
+    await open();
+    await tester.enterText(find.widgetWithText(TextFormField, 'Duration (minutes) *'), '45');
+    await settleReport(tester);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Discard'));
+    await settleReport(tester);
+
+    await open();
     expect(find.text('45'), findsNothing);
   });
 

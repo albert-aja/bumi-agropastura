@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../work/field_work_controller.dart';
+import '../work/form_draft.dart';
 import 'aqua_models.dart';
 
 String aquaPrepActivityLabel(AppLocalizations l10n, String type) =>
@@ -36,7 +37,8 @@ class AquaPrepLogForm extends ConsumerStatefulWidget {
   ConsumerState<AquaPrepLogForm> createState() => _AquaPrepLogFormState();
 }
 
-class _AquaPrepLogFormState extends ConsumerState<AquaPrepLogForm> {
+class _AquaPrepLogFormState extends ConsumerState<AquaPrepLogForm>
+    with FormDraftMixin<AquaPrepLogForm> {
   String? _unitId;
   String _activityType = aquaPrepActivityTypes.first;
   String? _previousCohortId;
@@ -46,6 +48,64 @@ class _AquaPrepLogFormState extends ConsumerState<AquaPrepLogForm> {
   final _exchangePctCtrl = TextEditingController();
   final _notesCtrl = TextEditingController();
   bool _saving = false;
+
+  /// When a restored preparation was typed: it was done then, not when it is saved.
+  DateTime? _restoredAt;
+
+  DateTime get _performedAt => _restoredAt ?? DateTime.now();
+
+  Map<String, TextEditingController> get _textInputs => {
+    'quantity': _quantityCtrl,
+    'uom': _uomCtrl,
+    'exchangePct': _exchangePctCtrl,
+    'notes': _notesCtrl,
+  };
+
+  @override
+  String? get draftName => 'aquaPrep';
+
+  @override
+  Map<String, Object?> draftData() {
+    final values = <String, Object?>{
+      for (final e in _textInputs.entries)
+        if (e.value.text.isNotEmpty) e.key: e.value.text,
+      'previousCohortId': ?_previousCohortId,
+      'nextCohortId': ?_nextCohortId,
+    };
+    if (values.isEmpty) return values;
+    return {
+      ...values,
+      'unitId': _unitId,
+      'activityType': _activityType,
+      'at': _performedAt.toUtc().toIso8601String(),
+    };
+  }
+
+  @override
+  void applyDraft(Map<String, Object?> data) {
+    _unitId = widget.units.any((u) => u.id == data['unitId'])
+        ? data['unitId'] as String
+        : widget.units.firstOrNull?.id;
+    final type = data['activityType'];
+    _activityType = aquaPrepActivityTypes.contains(type)
+        ? type! as String
+        : aquaPrepActivityTypes.first;
+    // only a cohort of the restored pond can be picked
+    String? cohort(Object? id) =>
+        widget.cohorts.any((c) => c.id == id && c.waterUnitId == _unitId) ? id! as String : null;
+    _previousCohortId = cohort(data['previousCohortId']);
+    _nextCohortId = cohort(data['nextCohortId']);
+    _restoredAt = DateTime.tryParse(data['at'] as String? ?? '');
+    for (final e in _textInputs.entries) {
+      e.value.text = data[e.key] as String? ?? '';
+    }
+  }
+
+  @override
+  void resetForm() => applyDraft(const {});
+
+  @override
+  void forgetRestored() => _restoredAt = null;
 
   @override
   void initState() {
@@ -83,7 +143,7 @@ class _AquaPrepLogFormState extends ConsumerState<AquaPrepLogForm> {
     try {
       final body = <String, Object?>{
         'activityType': _activityType,
-        'performedAt': DateTime.now().toUtc().toIso8601String(),
+        'performedAt': _performedAt.toUtc().toIso8601String(),
         'previousCohortId': ?_previousCohortId,
         'nextCohortId': ?_nextCohortId,
         'quantity': ?qty,
@@ -92,6 +152,8 @@ class _AquaPrepLogFormState extends ConsumerState<AquaPrepLogForm> {
         if (notes.isNotEmpty) 'notes': notes,
       };
       await ref.read(fieldWorkProvider.notifier).queueAquaPrepLog(unitId, body);
+      // before the check: leaving the tab meanwhile must not keep a queued entry as a draft
+      await dropDraft();
       if (!mounted) return;
       setState(() {
         _quantityCtrl.clear();
@@ -100,6 +162,7 @@ class _AquaPrepLogFormState extends ConsumerState<AquaPrepLogForm> {
         _notesCtrl.clear();
         _previousCohortId = null;
         _nextCohortId = null;
+        _restoredAt = null;
       });
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l10n.aquaSavedQueued)));
@@ -124,12 +187,14 @@ class _AquaPrepLogFormState extends ConsumerState<AquaPrepLogForm> {
     return ListView(
       padding: const EdgeInsets.all(AppSpace.screen),
       children: [
+        if (draftRestored) DraftBanner(onClear: clearDraft),
         Text(
           l10n.aquaPrepHint,
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: AppSpace.gap),
         DropdownButtonFormField<String>(
+          key: ValueKey('unit#$draftGeneration'),
           initialValue: _unitId,
           decoration: InputDecoration(labelText: l10n.aquaWaterUnit),
           items: [
@@ -144,6 +209,7 @@ class _AquaPrepLogFormState extends ConsumerState<AquaPrepLogForm> {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
+          key: ValueKey('activity#$draftGeneration'),
           initialValue: _activityType,
           decoration: InputDecoration(labelText: l10n.aquaPrepActivity),
           items: [
@@ -159,6 +225,7 @@ class _AquaPrepLogFormState extends ConsumerState<AquaPrepLogForm> {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String?>(
+          key: ValueKey('previous#$draftGeneration'),
           initialValue: _previousCohortId,
           decoration: InputDecoration(labelText: l10n.aquaPrepPreviousCohort),
           items: [
@@ -173,6 +240,7 @@ class _AquaPrepLogFormState extends ConsumerState<AquaPrepLogForm> {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String?>(
+          key: ValueKey('next#$draftGeneration'),
           initialValue: _nextCohortId,
           decoration: InputDecoration(labelText: l10n.aquaPrepNextCohort),
           items: [
@@ -188,24 +256,28 @@ class _AquaPrepLogFormState extends ConsumerState<AquaPrepLogForm> {
         const SizedBox(height: 12),
         TextField(
           controller: _quantityCtrl,
+          onChanged: (_) => saveDraft(),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(labelText: l10n.aquaPrepQuantity),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _uomCtrl,
+          onChanged: (_) => saveDraft(),
           maxLength: 32,
           decoration: InputDecoration(labelText: l10n.aquaPrepUom),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _exchangePctCtrl,
+          onChanged: (_) => saveDraft(),
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(labelText: l10n.aquaPrepExchangePct),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _notesCtrl,
+          onChanged: (_) => saveDraft(),
           maxLength: 2000,
           maxLines: 3,
           decoration: InputDecoration(labelText: l10n.aquaNotes),

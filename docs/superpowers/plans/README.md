@@ -30,6 +30,7 @@ Checkboxes inside the plans are not reliable: finished plans were never ticked. 
 
 Code is in `main`; leftovers are in §4.
 
+- [Drafts for secondary forms](2026-12-31-drafts-for-secondary-forms.md): phone check still open
 - [Calculation platform and IoT (F0, F1)](2026-12-18-f0-f1-calc-platform-and-iot.md), [hardening brief](../../phase1-hardening-brief.md)
 - Phone: [phase 2](2026-12-23-mobile-phase2-field-ops.md), [phase 3](2026-12-23-mobile-phase3-core-ops.md), [phase 4](2026-12-23-mobile-phase4-equipment.md), [UI revamp](2026-12-24-mobile-ui-revamp.md)
 - Web: [UI revamp part 1](2026-12-24-web-ui-revamp-part1.md)
