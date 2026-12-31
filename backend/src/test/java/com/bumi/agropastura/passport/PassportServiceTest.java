@@ -87,7 +87,7 @@ class PassportServiceTest {
         when(jdbc.queryForList(contains("from calculation_results"), any(Object[].class)))
                 .thenReturn(List.of(Map.of(
                         "run_id", runId,
-                        "outputs", "{\"unit_cost_per_kg\":12500,\"total_cost\":2500000,\"breakeven_price_per_kg\":14000,\"currency\":\"IDR\"}",
+                        "outputs", "{\"unitCostPerKg\":12500,\"totalCost\":2500000,\"breakevenPricePerKg\":14000,\"currency\":\"IDR\"}",
                         "period_end", Date.valueOf(LocalDate.of(2026, 12, 29)))));
 
         // Supervisor with ag_business enabled -> costRollup MUST be null

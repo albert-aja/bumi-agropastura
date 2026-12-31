@@ -7,6 +7,7 @@ import { makeIdempotencyKey } from '../lib/wizard'
 import type {
   AllocationPolicy,
   BudgetVariance,
+  CostingBatchAnalysis,
   Farm,
   FarmBudget,
   FarmExpense,
@@ -17,9 +18,10 @@ import type {
 } from '../types/api'
 import { AlertTriangle, Coins, TrendingDown, TrendingUp, Wallet } from 'lucide-react'
 import { Badge, Button, Card, EmptyState, KpiCard, Notice, PageHeader, SectionHeader, SegmentedTabs, TableCard } from './ui'
+import { BatchCostingCard } from './BatchCostingCard'
 import { farmTodayIso } from '../lib/farmDate'
 
-export type FinanceTab = 'margin' | 'expenses' | 'income' | 'budgets' | 'policy'
+export type FinanceTab = 'margin' | 'costing' | 'expenses' | 'income' | 'budgets' | 'policy'
 
 const EXPENSE_CATEGORIES = [
   'seed', 'fertilizer', 'chemical', 'feed', 'vet_health', 'labour',
@@ -296,6 +298,23 @@ export default function FinancePanel({ farm, zones, locale }: {
     budgetCode: '', name: '', periodStart: init.from, periodEnd: init.to, category: 'all', plannedAmountIdr: '',
   })
   const [polForm, setPolForm] = useState({ cropBasis: 'area_ha', livestockBasis: 'head_days', overheadSplit: 'direct_cost' })
+  const [costSubjectType, setCostSubjectType] = useState<'lot' | 'batch' | 'herd' | 'aqua_cohort'>('lot')
+  const [costSubjectId, setCostSubjectId] = useState('')
+  const [costAnalysis, setCostAnalysis] = useState<CostingBatchAnalysis | null>(null)
+
+  const loadCosting = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!costSubjectId.trim()) return
+    setBusy(true); setError('')
+    try {
+      setCostAnalysis(await api.costingBatchAnalysis(farm.id, costSubjectType, costSubjectId.trim(), from, to))
+    } catch (err) {
+      setCostAnalysis(null)
+      setError(message(err))
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const load = useCallback(async () => {
     setError('')
@@ -475,6 +494,7 @@ export default function FinancePanel({ farm, zones, locale }: {
         <label>{t(locale, 'fin.to')}<input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
         <SegmentedTabs<FinanceTab> label={t(locale, 'fin.heading')} value={tab} onChange={setTab} tabs={[
           { id: 'margin', label: t(locale, 'fin.tabMargin') },
+          { id: 'costing', label: t(locale, 'fin.tabCosting') },
           { id: 'expenses', label: t(locale, 'fin.tabExpenses') },
           { id: 'income', label: t(locale, 'fin.tabIncome') },
           { id: 'budgets', label: t(locale, 'fin.tabBudgets') },
@@ -482,19 +502,44 @@ export default function FinancePanel({ farm, zones, locale }: {
         ]} />
       </div>
 
-      <FinanceView
-        locale={locale}
-        tab={tab}
-        margin={margin}
-        expenses={expenses}
-        incomes={incomes}
-        variances={variances}
-        policy={policy}
-        onVoidExpense={(r) => void voidExpense(r)}
-        onVoidIncome={(r) => void voidIncome(r)}
-        onArchiveBudget={(id) => void archiveBudget(id)}
-        onExport={tab === 'policy' ? undefined : exportCsv}
-      />
+      {tab === 'costing' && (
+        <div className="space-y-4">
+          <Card>
+            <SectionHeader title={t(locale, 'costing.heading')} description={t(locale, 'costing.subtitle')} />
+            <form className="form-grid" onSubmit={(e) => void loadCosting(e)}>
+              <label>{t(locale, 'costing.subjectType')}
+                <select value={costSubjectType} onChange={(e) => setCostSubjectType(e.target.value as 'lot' | 'batch' | 'herd' | 'aqua_cohort')}>
+                  <option value="lot">{t(locale, 'costing.subject.lot')}</option>
+                  <option value="batch">{t(locale, 'costing.subject.batch')}</option>
+                  <option value="herd">{t(locale, 'costing.subject.herd')}</option>
+                  <option value="aqua_cohort">{t(locale, 'costing.subject.aqua_cohort')}</option>
+                </select>
+              </label>
+              <label>{t(locale, 'costing.subjectId')}
+                <input type="text" required value={costSubjectId} onChange={(e) => setCostSubjectId(e.target.value)} />
+              </label>
+              <Button type="submit" variant="primary" disabled={busy}>{t(locale, 'costing.analyze')}</Button>
+            </form>
+          </Card>
+          {costAnalysis && <BatchCostingCard farmId={farm.id} analysis={costAnalysis} locale={locale} />}
+        </div>
+      )}
+
+      {tab !== 'costing' && (
+        <FinanceView
+          locale={locale}
+          tab={tab}
+          margin={margin}
+          expenses={expenses}
+          incomes={incomes}
+          variances={variances}
+          policy={policy}
+          onVoidExpense={(r) => void voidExpense(r)}
+          onVoidIncome={(r) => void voidIncome(r)}
+          onArchiveBudget={(id) => void archiveBudget(id)}
+          onExport={tab === 'policy' ? undefined : exportCsv}
+        />
+      )}
 
       {tab === 'expenses' && (
         <Card>

@@ -24,7 +24,16 @@ export function BatchCostingCard({ farmId, analysis, locale }: {
         </div>
       </div>
 
-      {analysis.incomplete ? <Badge tone="warn">{t(locale, 'costing.incomplete')}</Badge> : (
+      {analysis.incomplete ? (
+        <div className="space-y-2">
+          <Badge tone="warn">{t(locale, 'costing.incomplete')}</Badge>
+          {analysis.missing.length > 0 && (
+            <div className="text-sm">
+              <strong>{t(locale, 'costing.missingLabel')}:</strong> {analysis.missing.join(', ')}
+            </div>
+          )}
+        </div>
+      ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <div>
             <div className="kpi-label">{t(locale, 'costing.totalCost')}</div>

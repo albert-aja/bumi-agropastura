@@ -79,5 +79,6 @@ describe('BatchCostingCard', () => {
       />
     )
     expect(html).toContain('Belum lengkap')
+    expect(html).toContain('stock_cost')
   })
 })

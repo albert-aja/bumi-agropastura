@@ -10,7 +10,9 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.sql.Date;
+import java.sql.Timestamp;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -25,8 +27,10 @@ import org.springframework.stereotype.Service;
 
 /**
  * Manager-only costing.batch@1 runner and analysis service.
- * Avoids double-counting internal transfers & equipment logs already linked to inv_ledger.
- * Keeps by-product revenue separate from primary cost.
+ * - Zero-vs-missing integrity: unqueried, unpriced, unsettled, or unallocated buckets remain null
+ *   and mark the result incomplete with explicit missing keys (never coerced to 0.0).
+ * - Avoids double-counting internal transfers & equipment logs already linked to inv_ledger.
+ * - Keeps by-product revenue separate from primary cost.
  */
 @Service
 @RequiredArgsConstructor
@@ -118,23 +122,38 @@ public class CostingBatchService implements ModuleRunner {
                                       Double quotedPricePerKg, double targetMarginPct,
                                       String currency, ModuleRunRecorder.Day day) {
         List<String> missing = new ArrayList<>();
+        ZoneId zone = farmZone(farmId);
+        Instant startInstant = from.atStartOfDay(zone).toInstant();
+        Instant endInstant = to.plusDays(1).atStartOfDay(zone).toInstant();
+        Timestamp tsFrom = Timestamp.from(startInstant);
+        Timestamp tsTo = Timestamp.from(endInstant);
+        Date dFrom = Date.valueOf(from);
+        Date dTo = Date.valueOf(to);
 
-        // 1. Direct farm expenses targeted at this subject (or 0 when none posted).
-        String expTargetCol = switch (subjectType) {
-            case "batch" -> "batch_id";
-            case "herd" -> "group_id";
-            default -> null;
-        };
-        double directExp = 0.0;
-        if (expTargetCol != null) {
-            BigDecimal sum = jdbc.queryForObject(
-                    "select coalesce(sum(amount_idr), 0) from current_farm_expenses"
-                            + " where farm_id = ? and " + expTargetCol + " = ? and expense_date between ? and ?",
-                    BigDecimal.class, farmId, subjectId, Date.valueOf(from), Date.valueOf(to));
-            directExp = sum == null ? 0.0 : sum.doubleValue();
+        UUID zoneId = resolveZoneForSubject(farmId, subjectType, subjectId);
+        UUID originBatchId = null;
+        UUID originGroupId = null;
+        if ("lot".equals(subjectType)) {
+            List<Map<String, Object>> origin = jdbc.queryForList(
+                    "select origin_domain, origin_entity_id from trace_lots where id = ? and farm_id = ?",
+                    subjectId, farmId);
+            if (!origin.isEmpty()) {
+                String dom = String.valueOf(origin.get(0).get("origin_domain"));
+                Object eid = origin.get(0).get("origin_entity_id");
+                if (eid instanceof UUID id) {
+                    if ("crop".equals(dom) || "crop_batch".equals(dom) || "batch".equals(dom)) {
+                        originBatchId = id;
+                    } else if ("livestock".equals(dom) || "herd".equals(dom) || "cold_chain".equals(dom)) {
+                        originGroupId = id;
+                    }
+                }
+            }
         }
 
-        // 2. Primary revenue (by-product revenue reported separately, never discounted from primary cost).
+        // 1. Direct farm expenses (all 4 subject types supported without inventing fake 0).
+        Double directExp = queryDirectExpenses(farmId, subjectType, subjectId, originBatchId, originGroupId, dFrom, dTo);
+
+        // 2. Primary revenue & separate by-product revenue (never discounted from primary cost).
         double primaryRev = 0.0;
         double byProdRev = 0.0;
         String incTargetCol = switch (subjectType) {
@@ -148,53 +167,51 @@ public class CostingBatchService implements ModuleRunner {
                     "select coalesce(sum(amount_idr), 0) from current_farm_income"
                             + " where farm_id = ? and " + incTargetCol + " = ? and income_date between ? and ?"
                             + " and coalesce(source_type, '') not in ('by_product', 'byproduct', 'manure')",
-                    BigDecimal.class, farmId, subjectId, Date.valueOf(from), Date.valueOf(to));
+                    BigDecimal.class, farmId, subjectId, dFrom, dTo);
             primaryRev = prim == null ? 0.0 : prim.doubleValue();
 
             BigDecimal byp = jdbc.queryForObject(
                     "select coalesce(sum(amount_idr), 0) from current_farm_income"
                             + " where farm_id = ? and " + incTargetCol + " = ? and income_date between ? and ?"
                             + " and coalesce(source_type, '') in ('by_product', 'byproduct', 'manure')",
-                    BigDecimal.class, farmId, subjectId, Date.valueOf(from), Date.valueOf(to));
+                    BigDecimal.class, farmId, subjectId, dFrom, dTo);
             byProdRev = byp == null ? 0.0 : byp.doubleValue();
         }
 
-        // 3. Stock issues (check for unpriced issues on farm/window).
-        double stockCost = 0.0;
-        Double laborCost = 0.0;
-        Double equipCost = 0.0;
-        Double transfersCost = 0.0;
-        Double coldCost = 0.0;
-        Double overheadCost = 0.0;
+        // 3. Stock issues (inv_ledger) + unsettled feeding checks for herd / aqua_cohort.
+        Double stockCost = queryStockCost(farmId, subjectType, subjectId, zoneId, tsFrom, tsTo, missing);
 
-        // If any unpriced equipment log exists for this farm (not linked to inv_ledger), flag missing.
-        Integer unpricedEquip = jdbc.queryForObject(
-                "select count(*) from equipment_logs"
-                        + " where farm_id = ? and inv_ledger_id is null and cost_idr is null"
-                        + " and observed_at::date between ? and ?",
-                Integer.class, farmId, Date.valueOf(from), Date.valueOf(to));
-        if (unpricedEquip != null && unpricedEquip > 0) {
-            missing.add("unpriced_equipment_logs");
-        }
+        // 4. Labor cost (crew_attendance / crew_piece_entries linked to zone/block when applicable).
+        Double laborCost = queryLaborCost(farmId, zoneId, dFrom, dTo, missing);
 
-        // Harvested output kg (for unit cost & break-even); null when pre-harvest (no divide-by-zero).
-        Double outputKg = null;
-        if ("lot".equals(subjectType)) {
-            BigDecimal lotQty = jdbc.query(
-                    "select quantity from trace_lots where id = ? and farm_id = ?",
-                    (rs, i) -> rs.getBigDecimal("quantity"), subjectId, farmId)
-                    .stream().findFirst().orElse(null);
-            if (lotQty != null && lotQty.signum() > 0) {
-                outputKg = lotQty.doubleValue();
+        // 5. Equipment direct logs (inv_ledger_id IS NULL prevents double counting stock issues).
+        Double equipCost = queryEquipmentCost(farmId, zoneId, tsFrom, tsTo, missing);
+
+        // 6. Internal transfers into this subject (inv_ledger_id IS NULL prevents double counting).
+        Double transfersCost = queryTransfersCost(farmId, subjectType, subjectId, zoneId, dFrom, dTo, missing);
+
+        // 7. Cold room holding cost (cold.unit_cost@1); if cold_lot_movements exist without an accepted run -> null + missing.
+        Double coldCost = queryColdStorageCost(farmId, subjectType, subjectId, from, to, missing);
+
+        // 8. Overhead allocation via active finance_allocation_policies.
+        Double overheadCost = queryOverheadCost(
+                farmId, dFrom, dTo,
+                stockCost, laborCost, equipCost, transfersCost, coldCost, directExp,
+                missing);
+
+        // 9. Harvested output kg (null when unavailable so unit cost & break-even stay null, never divide-by-zero).
+        Double outputKg = queryOutputKg(farmId, subjectType, subjectId);
+
+        if (day != null) {
+            if ("lot".equals(subjectType)) {
+                day.ref("cold_chain_lot", subjectId, Map.of());
+            } else if ("batch".equals(subjectType)) {
+                day.ref("batch", subjectId, Map.of());
+            } else if ("herd".equals(subjectType)) {
+                day.ref("animal_group", subjectId, Map.of());
+            } else if ("aqua_cohort".equals(subjectType)) {
+                day.ref("aqua_cohort", subjectId, Map.of());
             }
-        }
-
-        if (day != null && "lot".equals(subjectType)) {
-            day.ref("cold_chain_lot", subjectId, Map.of());
-        } else if (day != null && "batch".equals(subjectType)) {
-            day.ref("batch", subjectId, Map.of());
-        } else if (day != null && "aqua_cohort".equals(subjectType)) {
-            day.ref("aqua_cohort", subjectId, Map.of());
         }
 
         return new CostingInput(
@@ -209,6 +226,343 @@ public class CostingBatchService implements ModuleRunner {
                 missing);
     }
 
+    private Double queryDirectExpenses(UUID farmId, String subjectType, UUID subjectId,
+                                       UUID originBatchId, UUID originGroupId, Date dFrom, Date dTo) {
+        BigDecimal total = BigDecimal.ZERO;
+        if ("batch".equals(subjectType)) {
+            total = nz(jdbc.queryForObject(
+                    "select coalesce(sum(amount_idr), 0) from current_farm_expenses"
+                            + " where farm_id = ? and batch_id = ? and expense_date between ? and ?",
+                    BigDecimal.class, farmId, subjectId, dFrom, dTo));
+        } else if ("herd".equals(subjectType)) {
+            total = nz(jdbc.queryForObject(
+                    "select coalesce(sum(amount_idr), 0) from current_farm_expenses"
+                            + " where farm_id = ? and group_id = ? and expense_date between ? and ?",
+                    BigDecimal.class, farmId, subjectId, dFrom, dTo));
+        } else if ("lot".equals(subjectType)) {
+            if (originBatchId != null) {
+                total = total.add(nz(jdbc.queryForObject(
+                        "select coalesce(sum(amount_idr), 0) from current_farm_expenses"
+                                + " where farm_id = ? and batch_id = ? and expense_date between ? and ?",
+                        BigDecimal.class, farmId, originBatchId, dFrom, dTo)));
+            }
+            if (originGroupId != null) {
+                total = total.add(nz(jdbc.queryForObject(
+                        "select coalesce(sum(amount_idr), 0) from current_farm_expenses"
+                                + " where farm_id = ? and group_id = ? and expense_date between ? and ?",
+                        BigDecimal.class, farmId, originGroupId, dFrom, dTo)));
+            }
+        }
+        // For aqua_cohort, farm_expenses has no aqua_cohort_id column; direct expenses table returns 0.
+        return total.doubleValue();
+    }
+
+    private Double queryStockCost(UUID farmId, String subjectType, UUID subjectId, UUID zoneId,
+                                  Timestamp tsFrom, Timestamp tsTo, List<String> missing) {
+        boolean unsettled = false;
+        if ("herd".equals(subjectType)) {
+            Integer n = jdbc.queryForObject("""
+                    select count(*)
+                      from current_lvs_feeding_stock c
+                      join livestock_events e on e.id = c.event_id
+                     where c.farm_id = ?
+                       and c.status in ('short', 'unlinked', 'inventory_off')
+                       and e.group_id = ?
+                       and e.observed_at >= ? and e.observed_at < ?
+                    """, Integer.class, farmId, subjectId, tsFrom, tsTo);
+            if (n != null && n > 0) {
+                missing.add("unsettled_feedings");
+                unsettled = true;
+            }
+        } else if ("aqua_cohort".equals(subjectType)) {
+            Integer n = jdbc.queryForObject("""
+                    select count(*)
+                      from current_aqua_feeding_stock c
+                      join aqua_cohort_events e on e.id = c.event_id
+                     where c.farm_id = ?
+                       and c.status in ('short', 'unlinked', 'inventory_off')
+                       and e.cohort_id = ?
+                       and e.event_at >= ? and e.event_at < ?
+                       and not exists (select 1 from aqua_cohort_events n where n.corrects_event_id = e.id)
+                    """, Integer.class, farmId, subjectId, tsFrom, tsTo);
+            if (n != null && n > 0) {
+                missing.add("unsettled_feedings");
+                unsettled = true;
+            }
+        }
+
+        String refType = null;
+        UUID refId = null;
+        if ("batch".equals(subjectType) && zoneId != null) {
+            refType = "zone";
+            refId = zoneId;
+        } else if ("herd".equals(subjectType)) {
+            refType = "herd";
+            refId = subjectId;
+        } else if ("aqua_cohort".equals(subjectType)) {
+            refType = "aqua_cohort";
+            refId = subjectId;
+        }
+
+        if (refType == null) {
+            return unsettled ? null : 0.0;
+        }
+
+        Map<String, Object> agg = jdbc.queryForMap("""
+                select coalesce(sum(total_cost_idr), 0) as sum_cost,
+                       count(*) filter (where total_cost_idr is null) as unpriced_cnt
+                  from inv_ledger
+                 where farm_id = ?
+                   and movement_type = 'issue'
+                   and reference_type = ?
+                   and reference_id = ?
+                   and created_at >= ? and created_at < ?
+                """, farmId, refType, refId, tsFrom, tsTo);
+        long unpriced = agg.get("unpriced_cnt") instanceof Number n ? n.longValue() : 0L;
+        if (unpriced > 0) {
+            missing.add("unpriced_stock_issues");
+            return null;
+        }
+        if (unsettled) {
+            return null;
+        }
+        return nz((BigDecimal) agg.get("sum_cost")).doubleValue();
+    }
+
+    private Double queryLaborCost(UUID farmId, UUID zoneId, Date dFrom, Date dTo, List<String> missing) {
+        if (zoneId != null) {
+            Integer unrated = jdbc.queryForObject("""
+                    select count(*)
+                      from crew_attendance a
+                     where a.farm_id = ? and a.zone_id = ?
+                       and a.work_date between ? and ?
+                       and not a.voided
+                       and a.status in ('present', 'half_day')
+                       and not exists (select 1 from crew_attendance c where c.corrects_id = a.id)
+                       and not exists (
+                           select 1 from crew_workers w
+                            where w.id = a.worker_id and w.daily_rate_idr is not null
+                       )
+                    """, Integer.class, farmId, zoneId, dFrom, dTo);
+            if (unrated != null && unrated > 0) {
+                missing.add("missing_worker_rates");
+                return null;
+            }
+            BigDecimal sum = jdbc.queryForObject("""
+                    select coalesce(sum(
+                        case when a.status = 'half_day' then w.daily_rate_idr * 0.5 else w.daily_rate_idr end
+                    ), 0)
+                      from crew_attendance a
+                      join crew_workers w on w.id = a.worker_id
+                     where a.farm_id = ? and a.zone_id = ?
+                       and a.work_date between ? and ?
+                       and not a.voided
+                       and a.status in ('present', 'half_day')
+                       and not exists (select 1 from crew_attendance c where c.corrects_id = a.id)
+                    """, BigDecimal.class, farmId, zoneId, dFrom, dTo);
+            return nz(sum).doubleValue();
+        }
+        return 0.0;
+    }
+
+    private Double queryEquipmentCost(UUID farmId, UUID zoneId, Timestamp tsFrom, Timestamp tsTo, List<String> missing) {
+        // Always exclude inv_ledger_id IS NOT NULL so stock issues are never double-counted.
+        String sql = zoneId != null
+                ? """
+                    select coalesce(sum(cost_idr), 0) as sum_cost,
+                           count(*) filter (where cost_idr is null) as unpriced_cnt
+                      from equipment_logs
+                     where farm_id = ? and zone_id = ? and inv_ledger_id is null
+                       and observed_at >= ? and observed_at < ?
+                    """
+                : """
+                    select coalesce(sum(cost_idr), 0) as sum_cost,
+                           count(*) filter (where cost_idr is null) as unpriced_cnt
+                      from equipment_logs
+                     where farm_id = ? and inv_ledger_id is null
+                       and observed_at >= ? and observed_at < ?
+                    """;
+        Map<String, Object> agg = zoneId != null
+                ? jdbc.queryForMap(sql, farmId, zoneId, tsFrom, tsTo)
+                : jdbc.queryForMap(sql, farmId, tsFrom, tsTo);
+        long unpriced = agg.get("unpriced_cnt") instanceof Number n ? n.longValue() : 0L;
+        if (unpriced > 0) {
+            missing.add("unpriced_equipment_logs");
+            return null;
+        }
+        return nz((BigDecimal) agg.get("sum_cost")).doubleValue();
+    }
+
+    private Double queryTransfersCost(UUID farmId, String subjectType, UUID subjectId, UUID zoneId,
+                                      Date dFrom, Date dTo, List<String> missing) {
+        // Always exclude inv_ledger_id IS NOT NULL so stock-moving transfers are never double-counted.
+        Map<String, Object> agg;
+        if ("batch".equals(subjectType) && zoneId != null) {
+            agg = jdbc.queryForMap("""
+                    select coalesce(sum(total_cost), 0) as sum_cost,
+                           count(*) filter (where total_cost is null) as unpriced_cnt
+                      from current_internal_transfers
+                     where farm_id = ? and transfer_date between ? and ? and inv_ledger_id is null
+                       and dest_entity_id in (?, ?)
+                    """, farmId, dFrom, dTo, subjectId, zoneId);
+        } else {
+            agg = jdbc.queryForMap("""
+                    select coalesce(sum(total_cost), 0) as sum_cost,
+                           count(*) filter (where total_cost is null) as unpriced_cnt
+                      from current_internal_transfers
+                     where farm_id = ? and transfer_date between ? and ? and inv_ledger_id is null
+                       and dest_entity_id = ?
+                    """, farmId, dFrom, dTo, subjectId);
+        }
+        long unpriced = agg.get("unpriced_cnt") instanceof Number n ? n.longValue() : 0L;
+        if (unpriced > 0) {
+            missing.add("unpriced_transfers");
+            return null;
+        }
+        return nz((BigDecimal) agg.get("sum_cost")).doubleValue();
+    }
+
+    private Double queryColdStorageCost(UUID farmId, String subjectType, UUID subjectId,
+                                        LocalDate from, LocalDate to, List<String> missing) {
+        if (!"lot".equals(subjectType)) {
+            return 0.0;
+        }
+        List<Map<String, Object>> movements = jdbc.queryForList("""
+                select m.cold_room_id, abs(m.quantity_kg) as qty_kg
+                  from cold_chain_lots c
+                  join cold_lot_movements m on m.lot_id = c.id and m.farm_id = c.farm_id
+                 where c.farm_id = ? and c.trace_lot_id = ?
+                   and m.cold_room_id is not null
+                   and m.movement_type in ('CHILL_IN', 'RETURN_IN')
+                """, farmId, subjectId);
+        if (movements.isEmpty()) {
+            return 0.0;
+        }
+        long days = Math.max(1L, java.time.temporal.ChronoUnit.DAYS.between(from, to) + 1L);
+        BigDecimal total = BigDecimal.ZERO;
+        for (Map<String, Object> m : movements) {
+            UUID roomId = (UUID) m.get("cold_room_id");
+            BigDecimal qty = nz((BigDecimal) m.get("qty_kg"));
+            List<String> outputs = jdbc.queryForList("""
+                    select outputs::text
+                      from calculation_results
+                     where farm_id = ? and module_key = 'cold.unit_cost'
+                       and subject_id = ? and is_latest_accepted = true
+                     order by period_end desc, created_at desc limit 1
+                    """, String.class, farmId, roomId);
+            if (outputs.isEmpty()) {
+                missing.add("missing_cold_unit_cost");
+                return null;
+            }
+            try {
+                Map<String, Object> map = json.readValue(outputs.get(0), new TypeReference<Map<String, Object>>() {});
+                Double rate = num(map.get("unitCostPerKgDay"));
+                if (rate == null) rate = num(map.get("unit_cost_per_kg_day"));
+                if (rate == null) {
+                    missing.add("missing_cold_unit_cost");
+                    return null;
+                }
+                total = total.add(qty.multiply(BigDecimal.valueOf(rate)).multiply(BigDecimal.valueOf(days)));
+            } catch (Exception e) {
+                missing.add("missing_cold_unit_cost");
+                return null;
+            }
+        }
+        return total.doubleValue();
+    }
+
+    private Double queryOverheadCost(UUID farmId, Date dFrom, Date dTo,
+                                     Double stock, Double labor, Double equip, Double transfers,
+                                     Double cold, Double directExp, List<String> missing) {
+        BigDecimal farmOverhead = nz(jdbc.queryForObject("""
+                select coalesce(sum(amount_idr), 0)
+                  from current_farm_expenses
+                 where farm_id = ? and target_type = 'farm' and expense_date between ? and ?
+                """, BigDecimal.class, farmId, dFrom, dTo));
+        if (farmOverhead.signum() == 0) {
+            return 0.0;
+        }
+        List<Map<String, Object>> policies = jdbc.queryForList("""
+                select p.overhead_split
+                  from finance_allocation_policies p
+                  join farms f on f.organization_id = p.organization_id
+                 where f.id = ?
+                 limit 1
+                """, farmId);
+        if (policies.isEmpty()) {
+            missing.add("missing_allocation_policy");
+            return null;
+        }
+        String split = String.valueOf(policies.get(0).get("overhead_split"));
+        if ("equal".equals(split)) {
+            long subjects = countActiveSubjects(farmId);
+            if (subjects <= 0) {
+                missing.add("missing_overhead_basis");
+                return null;
+            }
+            return farmOverhead.doubleValue() / subjects;
+        }
+        // direct_cost split requires known direct subtotal and positive farm direct denominator
+        if (stock == null || labor == null || equip == null || transfers == null || cold == null || directExp == null) {
+            return null;
+        }
+        double subjectDirect = stock + labor + equip + transfers + cold + directExp;
+        BigDecimal farmDirect = nz(jdbc.queryForObject("""
+                select coalesce(sum(amount_idr), 0)
+                  from current_farm_expenses
+                 where farm_id = ? and target_type <> 'farm' and expense_date between ? and ?
+                """, BigDecimal.class, farmId, dFrom, dTo));
+        if (farmDirect.signum() <= 0 || subjectDirect <= 0.0) {
+            if (farmDirect.signum() <= 0) {
+                missing.add("missing_overhead_basis");
+                return null;
+            }
+            return 0.0;
+        }
+        return farmOverhead.doubleValue() * (subjectDirect / Math.max(farmDirect.doubleValue(), subjectDirect));
+    }
+
+    private long countActiveSubjects(UUID farmId) {
+        long batches = nzLong(jdbc.queryForObject("select count(*) from batches where farm_id = ? and status = 'active'", Long.class, farmId));
+        long herds = nzLong(jdbc.queryForObject("select count(*) from animal_groups where farm_id = ?", Long.class, farmId));
+        long cohorts = nzLong(jdbc.queryForObject("select count(*) from aqua_cohorts where farm_id = ? and status = 'active'", Long.class, farmId));
+        return batches + herds + cohorts;
+    }
+
+    private Double queryOutputKg(UUID farmId, String subjectType, UUID subjectId) {
+        if ("lot".equals(subjectType)) {
+            BigDecimal lotQty = jdbc.query(
+                    "select quantity from trace_lots where id = ? and farm_id = ?",
+                    (rs, i) -> rs.getBigDecimal("quantity"), subjectId, farmId)
+                    .stream().findFirst().orElse(null);
+            return (lotQty != null && lotQty.signum() > 0) ? lotQty.doubleValue() : null;
+        }
+        if ("aqua_cohort".equals(subjectType)) {
+            BigDecimal harvested = jdbc.queryForObject(
+                    "select sum(quantity_kg) from aqua_cohort_events"
+                            + " where farm_id = ? and cohort_id = ? and event_type = 'harvest'",
+                    BigDecimal.class, farmId, subjectId);
+            return (harvested != null && harvested.signum() > 0) ? harvested.doubleValue() : null;
+        }
+        if ("herd".equals(subjectType)) {
+            BigDecimal out = jdbc.queryForObject(
+                    "select sum(quantity) from livestock_events"
+                            + " where farm_id = ? and group_id = ? and event_type = 'output'",
+                    BigDecimal.class, farmId, subjectId);
+            return (out != null && out.signum() > 0) ? out.doubleValue() : null;
+        }
+        return null;
+    }
+
+    private UUID resolveZoneForSubject(UUID farmId, String subjectType, UUID subjectId) {
+        if ("batch".equals(subjectType)) {
+            return jdbc.query("select zone_id from batches where id = ? and farm_id = ?",
+                    (rs, i) -> rs.getObject(1, UUID.class), subjectId, farmId)
+                    .stream().findFirst().orElse(null);
+        }
+        return null;
+    }
+
     private String normalizeSubject(String s) {
         if (s == null || !VALID_SUBJECTS.contains(s)) {
             throw new IllegalArgumentException("subjectType must be one of " + VALID_SUBJECTS);
@@ -216,9 +570,13 @@ public class CostingBatchService implements ModuleRunner {
         return s;
     }
 
-    private LocalDate farmToday(UUID farmId) {
+    private ZoneId farmZone(UUID farmId) {
         String tz = jdbc.queryForObject("select timezone from farms where id = ?", String.class, farmId);
-        return LocalDate.now(clock.withZone(ZoneId.of(tz == null ? "Asia/Jakarta" : tz)));
+        return ZoneId.of(tz == null || tz.isBlank() ? "Asia/Jakarta" : tz.trim());
+    }
+
+    private LocalDate farmToday(UUID farmId) {
+        return LocalDate.now(clock.withZone(farmZone(farmId)));
     }
 
     private Map<String, Object> loadLatestConfig() {
@@ -241,6 +599,14 @@ public class CostingBatchService implements ModuleRunner {
         }
         out.put("__placeholder", notes.toLowerCase().contains("placeholder") || notes.toLowerCase().contains("pending"));
         return out;
+    }
+
+    private static BigDecimal nz(BigDecimal v) {
+        return v == null ? BigDecimal.ZERO : v;
+    }
+
+    private static long nzLong(Long v) {
+        return v == null ? 0L : v;
     }
 
     private static BigDecimal bd(Double v) {

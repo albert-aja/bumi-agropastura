@@ -129,7 +129,9 @@ public final class CommerceDtos {
             LocalDate validUntil,
             String status,
             String notes,
-            Instant createdAt
+            Instant createdAt,
+            String warning,
+            BigDecimal breakevenPricePerKg
     ) {}
 
     public record QuoteCreateRequest(
