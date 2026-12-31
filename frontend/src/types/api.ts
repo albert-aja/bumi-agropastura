@@ -393,6 +393,13 @@ export interface WeatherForecastDayDto {
   weatherCode: number | null
 }
 
+export interface WeatherForecastHourDto {
+  time: string
+  rainMm: number | null
+  rainProbPct: number | null
+  windKmh: number | null
+}
+
 export interface WeatherForecastResponseDto {
   farmId: string
   hasCoordinates: boolean
@@ -401,6 +408,7 @@ export interface WeatherForecastResponseDto {
   lastStatus: 'ok' | 'failed' | 'skipped_no_coords' | null
   lastError: string | null
   days: WeatherForecastDayDto[]
+  hours: WeatherForecastHourDto[]
 }
 
 export interface ReadingRequest {
