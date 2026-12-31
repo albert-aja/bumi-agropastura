@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/buttons.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/ui/unsaved_changes_guard.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../work/field_work_controller.dart';
 
@@ -24,12 +25,16 @@ class CreateWorkOrderScreen extends ConsumerStatefulWidget {
     this.initialDescription,
     this.initialPriority,
     this.initialZoneId,
+    this.replaceLocalId,
+    this.refusalReason,
   });
 
   final String? initialTitle;
   final String? initialDescription;
   final String? initialPriority;
   final String? initialZoneId;
+  final String? replaceLocalId;
+  final String? refusalReason;
 
   @override
   ConsumerState<CreateWorkOrderScreen> createState() =>
@@ -219,6 +224,9 @@ class _CreateWorkOrderScreenState extends ConsumerState<CreateWorkOrderScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     await controller.createWorkOrder(body);
+    if (widget.replaceLocalId != null) {
+      await controller.discardRecord(widget.replaceLocalId!);
+    }
     await _clearDraft();
     messenger.showSnackBar(SnackBar(content: Text(l10n.opsSaved)));
     await navigator.maybePop();
@@ -251,7 +259,13 @@ class _CreateWorkOrderScreenState extends ConsumerState<CreateWorkOrderScreen> {
       _ => const <String, String>{},
     };
 
-    return Scaffold(
+    final dirty = !_busy &&
+        (_titleCtrl.text.trim().isNotEmpty ||
+            _descCtrl.text.trim().isNotEmpty ||
+            _checklist.isNotEmpty);
+    return UnsavedChangesGuard(
+      isDirty: dirty,
+      child: Scaffold(
       appBar: AppBar(title: Text(l10n.woCreateTitle)),
       body: !canSubmit
           ? Center(
@@ -517,6 +531,7 @@ class _CreateWorkOrderScreenState extends ConsumerState<CreateWorkOrderScreen> {
                 ),
               ],
             ),
+      ),
     );
   }
 }

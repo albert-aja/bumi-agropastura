@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/farm_date.dart';
 import '../../core/widgets/buttons.dart';
 import '../../core/widgets/photo_banner.dart';
 import '../../core/widgets/states.dart';
@@ -10,6 +11,8 @@ import '../../core/widgets/tri_state_number_field.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_bottom_sheet.dart';
 import '../../widgets/ui/bumi_card.dart';
+import '../../widgets/ui/unsaved_changes_guard.dart';
+import '../farm_context/farm_context_provider.dart';
 import '../field_coach/cara_benar_sheet.dart';
 import '../field_coach/field_coach_math.dart';
 import '../field_coach/mixing_ration_sheet.dart';
@@ -22,12 +25,22 @@ import 'ops_forms.dart';
 import 'ops_labels.dart';
 
 class OpsScreen extends ConsumerStatefulWidget {
-  const OpsScreen({super.key, required this.action, this.initial = const {}});
+  const OpsScreen({
+    super.key,
+    required this.action,
+    this.initial = const {},
+    this.replaceLocalId,
+    this.refusalReason,
+  });
 
   final OpsAction action;
 
   /// Pre-picked zone, herd or equipment, e.g. from a QR label.
   final Map<String, String> initial;
+
+  /// When reopening a refused queued record via Edit & resend.
+  final String? replaceLocalId;
+  final String? refusalReason;
 
   @override
   ConsumerState<OpsScreen> createState() => _OpsScreenState();
@@ -56,21 +69,33 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
     for (final key in const ['zoneId', 'groupId', 'equipmentId', 'toPenId', 'lotId']) {
       if (widget.initial[key] != null) _values[key] = widget.initial[key];
     }
+    final today = farmTodayIso(
+      ref.read(sessionControllerProvider).activeFarm?.timezone,
+    );
     for (final key in const ['date', 'givenOn']) {
       if (opsFields[widget.action]!.any((f) => f.key == key)) {
-        _values[key] = isoDay(DateTime.now());
+        _values[key] = today;
       }
     }
     _initialValues = Map.of(_values);
   }
 
-  /// Daily reading, irrigation and feeding are typed in the field.
+  /// Farm-scoped crash-safe drafts for field-entered forms.
   @override
-  String? get draftName => switch (widget.action) {
-    OpsAction.reading || OpsAction.irrigation || OpsAction.feed =>
-      'ops:${widget.action.name}:${widget.initial['zoneId'] ?? widget.initial['groupId'] ?? ''}',
-    _ => null,
-  };
+  String? get draftName {
+    final farmId = ref.read(sessionControllerProvider).activeFarm?.id ?? 'none';
+    return switch (widget.action) {
+      OpsAction.reading ||
+      OpsAction.irrigation ||
+      OpsAction.feed ||
+      OpsAction.palmHarvest ||
+      OpsAction.cropTreatment ||
+      OpsAction.health ||
+      OpsAction.scouting =>
+        'ops:$farmId:${widget.action.name}:${widget.initial['zoneId'] ?? widget.initial['groupId'] ?? ''}',
+      _ => null,
+    };
+  }
 
   @override
   Map<String, Object?> draftData() {
@@ -207,17 +232,27 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
         bodyValues['zoneId'] = bZones.single['id'];
       }
     }
-    final lotCode = await controller.submitOp(widget.action, bodyValues);
-    await finishDraft();
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          lotCode == null ? l10n.opsSaved : l10n.opsSavedWithLot(lotCode),
+    try {
+      final lotCode = await controller.submitOp(widget.action, bodyValues);
+      if (widget.replaceLocalId != null) {
+        await controller.discardRecord(widget.replaceLocalId!);
+      }
+      await finishDraft();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            lotCode == null ? l10n.opsSaved : l10n.opsSavedWithLot(lotCode),
+          ),
         ),
-      ),
-    );
-    navigator.pop();
-    controller.sync();
+      );
+      navigator.pop();
+      controller.sync();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _busy = false);
+        messenger.showSnackBar(SnackBar(content: Text(l10n.localSaveFailed)));
+      }
+    }
   }
 
   @override
@@ -293,7 +328,10 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
       ],
     );
 
-    return Scaffold(
+    final dirty = !_busy && draftData().isNotEmpty;
+    return UnsavedChangesGuard(
+      isDirty: dirty,
+      child: Scaffold(
       appBar: AppBar(title: Text(opsTitle(l10n, widget.action))),
       body: ListView(
         padding: const EdgeInsets.all(AppSpace.screen),
@@ -404,6 +442,7 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
               ? null
               : _submit,
         ),
+      ),
       ),
     );
   }
@@ -518,7 +557,10 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
 
     // onPicked gets the answer from before
     Widget pick(Map<String, String> items, {ValueChanged<String?>? onPicked}) {
-      if (items.isEmpty) return Text('$label: ${l10n.opsNoChoices}');
+      if (items.isEmpty) {
+        final needsZone = field.key == 'lineId' && _values['zoneId'] == null;
+        return Text('$label: ${needsZone ? l10n.opsPickZoneFirst : l10n.opsNoChoices}');
+      }
       return DropdownButtonFormField<String>(
         key: ValueKey(_resets[field.key]),
         isExpanded: true,

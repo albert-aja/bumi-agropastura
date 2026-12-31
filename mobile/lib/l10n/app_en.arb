@@ -1982,5 +1982,17 @@
   "apiErrWithdrawalHold": "Withdrawal period is active.",
   "apiErrInvalidTransition": "This status change is not allowed now.",
   "apiErrEquipmentRetired": "This equipment is retired.",
-  "apiErrInternal": "Server error occurred. Kept on device to retry later."
+  "apiErrInternal": "Server error occurred. Kept on device to retry later.",
+  "unsavedTitle": "Discard unsaved changes?",
+  "unsavedBody": "Your half-typed entry has not been saved yet.",
+  "unsavedStay": "Keep editing",
+  "unsavedDiscard": "Discard",
+  "opsPickZoneFirst": "Choose a zone first.",
+  "dbRecoveryTitle": "Local database recovered",
+  "dbRecoveryBody": "A backup copy of the unreadable local file was kept on this device. Please sign in or sync and check any recent unsent work.",
+  "dbRecoveryDismiss": "Dismiss",
+  "syncEditResend": "Edit & resend",
+  "syncEditUnsupported": "This entry type cannot be edited in a form. Compare or discard it.",
+  "syncCacheFreshness": "Cached tasks, stock, equipment & alerts: {when}",
+  "@syncCacheFreshness": {"placeholders": {"when": {"type": "String"}}}
 }

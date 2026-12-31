@@ -5494,4 +5494,41 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get apiErrInternal =>
       'Server error occurred. Kept on device to retry later.';
+
+  @override
+  String get unsavedTitle => 'Discard unsaved changes?';
+
+  @override
+  String get unsavedBody => 'Your half-typed entry has not been saved yet.';
+
+  @override
+  String get unsavedStay => 'Keep editing';
+
+  @override
+  String get unsavedDiscard => 'Discard';
+
+  @override
+  String get opsPickZoneFirst => 'Choose a zone first.';
+
+  @override
+  String get dbRecoveryTitle => 'Local database recovered';
+
+  @override
+  String get dbRecoveryBody =>
+      'A backup copy of the unreadable local file was kept on this device. Please sign in or sync and check any recent unsent work.';
+
+  @override
+  String get dbRecoveryDismiss => 'Dismiss';
+
+  @override
+  String get syncEditResend => 'Edit & resend';
+
+  @override
+  String get syncEditUnsupported =>
+      'This entry type cannot be edited in a form. Compare or discard it.';
+
+  @override
+  String syncCacheFreshness(String when) {
+    return 'Cached tasks, stock, equipment & alerts: $when';
+  }
 }
