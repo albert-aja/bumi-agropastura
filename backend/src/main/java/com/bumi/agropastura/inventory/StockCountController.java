@@ -1,6 +1,6 @@
 package com.bumi.agropastura.inventory;
 
-import com.bumi.agropastura.domain.Farm;
+import com.bumi.agropastura.entity.Farm;
 import com.bumi.agropastura.inventory.StockCountDtos.CountSheetLineDto;
 import com.bumi.agropastura.inventory.StockCountDtos.PostCountRequest;
 import com.bumi.agropastura.inventory.StockCountDtos.RejectCountRequest;
