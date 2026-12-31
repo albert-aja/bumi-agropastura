@@ -55,34 +55,41 @@ public class NutrientPlanAlerts {
         this.enabled = enabled;
     }
 
-    private record Target(UUID organizationId, UUID farmId, UUID planId, String blockCode) {
+    private record Target(UUID organizationId, UUID farmId, UUID planId, String blockCode, String timezone) {
     }
 
     @Scheduled(cron = "0 40 5 * * *")
     void scheduled() {
-        if (enabled) sweep(LocalDate.now());
+        if (enabled) sweep(null);
     }
 
-    void sweep(LocalDate today) {
+    void sweep(LocalDate overrideToday) {
+        LocalDate windowAnchor = overrideToday != null ? overrideToday : LocalDate.now(java.time.ZoneId.of("UTC"));
         // plans inside their warning window, plus any with a live alert that may now clear
-        List<Target> targets = jdbc.query("select f.organization_id, p.farm_id, p.id, b.code"
+        List<Target> targets = jdbc.query("select f.organization_id, p.farm_id, p.id, b.code, f.timezone"
                         + " from block_nutrient_plans p join farms f on f.id = p.farm_id"
                         + " join blocks b on b.id = p.block_id"
                         + " where (p.status = 'active' and p.starts_on <= ? and p.ends_on >= ?)"
                         + " or exists (select 1 from anomaly_alerts a where a.code = ? and a.status <> 'RESOLVED'"
                         + " and a.details->>'planId' = p.id::text)",
                 (rs, i) -> new Target(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
-                        rs.getObject(3, UUID.class), rs.getString(4)),
-                today.plusDays(warningDays), today, CODE);
+                        rs.getObject(3, UUID.class), rs.getString(4), rs.getString(5)),
+                windowAnchor.plusDays(warningDays + 1), windowAnchor.minusDays(1), CODE);
         for (Target t : targets) {
             try {
                 if (modules.isEnabled(t.organizationId(), "inventory")) {
-                    tx.executeWithoutResult(s -> check(t, today));
+                    LocalDate farmDay = overrideToday != null ? overrideToday : farmDay(t.timezone());
+                    tx.executeWithoutResult(s -> check(t, farmDay));
                 }
             } catch (RuntimeException e) {
                 log.warn("nutrient plan check failed for plan {}", t.planId(), e);
             }
         }
+    }
+
+    private static LocalDate farmDay(String timezone) {
+        String tz = (timezone != null && !timezone.isBlank()) ? timezone.trim() : "Asia/Jakarta";
+        return LocalDate.now(java.time.ZoneId.of(tz));
     }
 
     private void check(Target t, LocalDate today) {

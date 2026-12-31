@@ -90,7 +90,7 @@ public class HarvestRoundPlannerService {
                         + " from blocks b"
                         + " left join current_block_palm_counts cbc"
                         + "   on cbc.block_id = b.id and cbc.farm_id = b.farm_id"
-                        + " where b.farm_id = ? and b.is_active = true"
+                        + " where b.farm_id = ?"
                         + " order by b.code",
                 rs -> {
                     UUID blockId = rs.getObject("id", UUID.class);

@@ -6,6 +6,7 @@ import com.bumi.agropastura.livestock.LivestockDtos.PaddockRestDto;
 import com.bumi.agropastura.livestock.LivestockDtos.ProductionCurveDto;
 import com.bumi.agropastura.livestock.LivestockDtos.TargetWeightPlanDto;
 import com.bumi.agropastura.mapper.FarmMapper;
+import com.bumi.agropastura.service.HerdEventService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
@@ -41,8 +42,8 @@ public class LivestockCurvesService {
 
     private GroupHeader requireGroup(UUID farmId, UUID groupId) {
         List<GroupHeader> rows = jdbc.query(
-                "select id, code, species, coalesce(head_count, 0) as head_count"
-                        + " from animal_groups where id = ? and farm_id = ?",
+                "select g.id, g.code, g.species, " + HerdEventService.HEAD_COUNT + " as head_count"
+                        + " from animal_groups g where g.id = ? and g.farm_id = ?",
                 (rs, i) -> new GroupHeader(
                         rs.getObject("id", UUID.class),
                         rs.getString("code"),
@@ -133,7 +134,7 @@ public class LivestockCurvesService {
                         + "   order by g.exited_on desc, g.created_at desc"
                         + "   limit 1"
                         + " ) lg on true"
-                        + " where b.farm_id = ? and b.is_active = true"
+                        + " where b.farm_id = ?"
                         + " order by b.code",
                 (rs, i) -> LivestockCurvesMath.computePaddockRest(
                         rs.getObject("id", UUID.class),

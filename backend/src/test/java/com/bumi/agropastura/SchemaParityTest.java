@@ -1,0 +1,75 @@
+package com.bumi.agropastura;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Live PostgreSQL schema-parity guard against the migrated database (D1, D3, D25).
+ * Runs whenever BUMI_IT_DB_URL is set. Prevents silent SQL drift against nonexistent tables/columns.
+ */
+@SpringBootTest(properties = {
+        "bumi.security.jwt-secret=test-secret-test-secret-test-secret-123456",
+        "bumi.gis.terrain-worker-enabled=false",
+        "bumi.gis.satellite-worker-enabled=false"
+})
+@EnabledIfEnvironmentVariable(named = "BUMI_IT_DB_URL", matches = ".+")
+class SchemaParityTest {
+
+    @DynamicPropertySource
+    static void db(DynamicPropertyRegistry r) {
+        r.add("spring.datasource.url", () -> System.getenv("BUMI_IT_DB_URL"));
+        r.add("spring.datasource.username", () -> System.getenv("BUMI_IT_DB_USER"));
+        r.add("spring.datasource.password", () -> System.getenv("BUMI_IT_DB_PASSWORD"));
+    }
+
+    @Autowired JdbcTemplate jdbc;
+
+    private boolean tableExists(String name) {
+        Integer n = jdbc.queryForObject(
+                "select count(*) from information_schema.tables where table_schema = 'public' and table_name = ?",
+                Integer.class, name);
+        return n != null && n > 0;
+    }
+
+    private boolean columnExists(String table, String column) {
+        Integer n = jdbc.queryForObject(
+                "select count(*) from information_schema.columns"
+                        + " where table_schema = 'public' and table_name = ? and column_name = ?",
+                Integer.class, table, column);
+        return n != null && n > 0;
+    }
+
+    @Test
+    void wave1aTablesAndColumnsMatchMigratedSchema() {
+        // D1 feeding views & status tables
+        assertTrue(tableExists("current_lvs_feeding_stock"));
+        assertTrue(tableExists("current_aqua_feeding_stock"));
+        assertFalse(tableExists("livestock_feedings"), "livestock_feedings must not be assumed to exist");
+        assertTrue(tableExists("anomaly_alerts"));
+        assertFalse(tableExists("alerts"), "alerts table does not exist; use anomaly_alerts");
+        assertTrue(tableExists("irrigation_plans"));
+
+        // D3 columns
+        assertFalse(columnExists("blocks", "is_active"), "blocks has no is_active column");
+        assertFalse(columnExists("animal_groups", "head_count"), "animal_groups has no head_count column");
+        assertTrue(columnExists("inv_lots", "id"));
+        assertFalse(columnExists("inv_lots", "lot_id"), "inv_lots PK is id, not lot_id");
+
+        // D26 org-wide nullable farm_id tables
+        for (String tbl : new String[]{"org_digest_schedules", "biogas_energy_rates", "domain_events_outbox"}) {
+            assertTrue(columnExists(tbl, "organization_id"), tbl + " must have organization_id");
+            String nullable = jdbc.queryForObject(
+                    "select is_nullable from information_schema.columns"
+                            + " where table_schema = 'public' and table_name = ? and column_name = 'farm_id'",
+                    String.class, tbl);
+            assertEquals("YES", nullable, tbl + ".farm_id should be nullable");
+        }
+    }
+}

@@ -76,7 +76,9 @@ public class CompanyAnalyticsController {
             @RequestParam(defaultValue = "365") int lookbackDays) {
         UUID user = FarmAccessGuard.userId(auth);
         guard.requireAnyScope(user, farmId, Role.SUPERVISOR, MACHINE_SCOPES);
-        LocalDate day = asOf != null ? asOf : LocalDate.now(ZoneOffset.UTC);
+        Farm farm = requireFarm(farmId);
+        String tz = (farm.getTimezone() != null && !farm.getTimezone().isBlank()) ? farm.getTimezone().trim() : "Asia/Jakarta";
+        LocalDate day = asOf != null ? asOf : LocalDate.now(java.time.ZoneId.of(tz));
         return service.machineRisk(farmId, day, lookbackDays);
     }
 

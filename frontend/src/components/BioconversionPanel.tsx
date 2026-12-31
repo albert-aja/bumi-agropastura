@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
+import { farmTodayIso } from '../lib/farmDate'
 import type {
   BioconversionBatch,
   BioconversionEvent,
@@ -114,14 +115,14 @@ export default function BioconversionPanel({ farm, locale }: { farm: Farm; local
   const [batchCode, setBatchCode] = useState('')
   const [batchUnitId, setBatchUnitId] = useState('')
   const [batchProfileVerId, setBatchProfileVerId] = useState('')
-  const [batchStart, setBatchStart] = useState(() => new Date().toISOString().slice(0, 10))
+  const [batchStart, setBatchStart] = useState(() => farmTodayIso(farm.timezone))
   const [batchInputKg, setBatchInputKg] = useState('')
   const [batchSource, setBatchSource] = useState('')
   const [batchUnitCount, setBatchUnitCount] = useState('')
 
   // Event form
   const [eventType, setEventType] = useState<string>('harvest_primary')
-  const [eventDate, setEventDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [eventDate, setEventDate] = useState(() => farmTodayIso(farm.timezone))
   const [eventQty, setEventQty] = useState('')
   const [eventOutputType, setEventOutputType] = useState('')
   const [eventInvItemId, setEventInvItemId] = useState('')

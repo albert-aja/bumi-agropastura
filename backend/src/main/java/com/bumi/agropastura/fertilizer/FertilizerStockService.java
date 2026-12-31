@@ -372,9 +372,17 @@ public class FertilizerStockService {
     }
 
     private void requireInDate(FertilizerBatch b) {
-        if (QaPolicy.expired(batches.latestLog(b.getId()), LocalDate.now())) {
+        if (QaPolicy.expired(batches.latestLog(b.getId()), farmToday(b.getFarmId()))) {
             throw conflict("batch is past its shelf life");
         }
+    }
+
+    private LocalDate farmToday(UUID farmId) {
+        List<String> rows = jdbc.queryForList("select timezone from farms where id = ?", String.class, farmId);
+        String tz = (!rows.isEmpty() && rows.get(0) != null && !rows.get(0).isBlank())
+                ? rows.get(0).trim()
+                : "Asia/Jakarta";
+        return LocalDate.now(java.time.ZoneId.of(tz));
     }
 
     private void requireBlock(UUID farmId, UUID blockId) {

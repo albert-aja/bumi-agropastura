@@ -18,9 +18,9 @@ public final class ShiftHandoverDtos {
             UUID recordedBy,
             String recordedByName,
             OffsetDateTime createdAt,
-            int openCriticalAlerts,
-            int unsettledFeedings,
-            int pendingIrrigationPlans
+            Integer openCriticalAlerts,
+            Integer unsettledFeedings,
+            Integer pendingIrrigationPlans
     ) {}
 
     public record CreateShiftHandoverRequest(

@@ -125,7 +125,11 @@ public class HorticultureService {
         if (status != null && !status.isBlank()) { sql.append(" and c.status = ?"); args.add(status.trim()); }
         sql.append(" order by c.sown_on desc, c.cycle_code");
 
-        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        List<String> tzRows = jdbc.queryForList("select timezone from farms where id = ?", String.class, farmId);
+        String tz = (!tzRows.isEmpty() && tzRows.get(0) != null && !tzRows.get(0).isBlank())
+                ? tzRows.get(0).trim()
+                : "Asia/Jakarta";
+        LocalDate today = LocalDate.now(java.time.ZoneId.of(tz));
         return jdbc.query(sql.toString(), (rs, i) -> {
             LocalDate sown = rs.getObject("sown_on", LocalDate.class);
             LocalDate harvested = rs.getObject("harvested_on", LocalDate.class);

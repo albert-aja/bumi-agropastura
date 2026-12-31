@@ -2,6 +2,7 @@ import { CardTable } from '../ui'
 import React, { useState } from 'react'
 import { api } from '../../api/client'
 import { t as tr, type Locale } from '../../i18n'
+import { farmTodayIso } from '../../lib/farmDate'
 import { ui } from '../../theme/colors'
 import type {
   HarvestAdvisories,
@@ -24,6 +25,7 @@ export interface HarvestEnhancementsSectionProps {
   farmId: string
   from: string
   to: string
+  timeZone?: string
   locale?: Locale
   canReconcileSettlements: boolean
   comparisons: MillComparison[]
@@ -43,6 +45,7 @@ export function HarvestEnhancementsSection({
   farmId,
   from,
   to,
+  timeZone,
   locale = 'en',
   canReconcileSettlements,
   comparisons,
@@ -57,7 +60,7 @@ export function HarvestEnhancementsSection({
   const [blockFilter, setBlockFilter] = useState('')
   const [ticketId, setTicketId] = useState(ticketOptions[0]?.id ?? '')
   const [bankReference, setBankReference] = useState('')
-  const [settledOn, setSettledOn] = useState(() => new Date().toISOString().slice(0, 10))
+  const [settledOn, setSettledOn] = useState(() => farmTodayIso(timeZone))
   const [receivedIdr, setReceivedIdr] = useState('')
   const [notes, setNotes] = useState('')
   const [saving, setSaving] = useState(false)

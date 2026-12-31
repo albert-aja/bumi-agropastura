@@ -2,6 +2,7 @@ import { CardTable } from '../ui'
 import React, { useState } from 'react'
 import { api } from '../../api/client'
 import { t as tr, type Locale } from '../../i18n'
+import { farmTodayIso } from '../../lib/farmDate'
 import { ui } from '../../theme/colors'
 import type { PeatWaterTableLog } from '../../types/api'
 
@@ -12,6 +13,7 @@ export interface PeatBlockOption {
 
 export interface PeatWaterTableCardProps {
   farmId: string
+  timeZone?: string
   locale?: Locale
   blocks: PeatBlockOption[]
   selectedBlockId: string
@@ -22,6 +24,7 @@ export interface PeatWaterTableCardProps {
 
 export function PeatWaterTableCard({
   farmId,
+  timeZone,
   locale = 'en',
   blocks,
   selectedBlockId,
@@ -30,7 +33,7 @@ export function PeatWaterTableCard({
   onRecorded,
 }: PeatWaterTableCardProps) {
   const t = (key: string) => tr(locale, key)
-  const [measuredOn, setMeasuredOn] = useState(() => new Date().toISOString().slice(0, 10))
+  const [measuredOn, setMeasuredOn] = useState(() => farmTodayIso(timeZone))
   const [depthCm, setDepthCm] = useState('')
   const [piezometerCode, setPiezometerCode] = useState('')
   const [notes, setNotes] = useState('')

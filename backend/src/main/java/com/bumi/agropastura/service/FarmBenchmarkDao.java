@@ -188,6 +188,7 @@ public class FarmBenchmarkDao {
     public List<FarmTrendBucketDto> queryTrends(List<UUID> farmIds, String granularity, LocalDate fromDate, LocalDate toDate) {
         if (farmIds == null || farmIds.isEmpty()) return List.of();
         String interval = "seasonal".equals(granularity) ? "3 months" : "1 week";
+        // Safe allowlisted literal inlined so PostgreSQL matches SELECT and GROUP BY expressions.
         String truncUnit = "seasonal".equals(granularity) ? "quarter" : "week";
         Instant endExclusive = toDate.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
 
@@ -200,7 +201,8 @@ public class FarmBenchmarkDao {
                 buckets as (
                     select d::date as bucket_start,
                            least((d + ?::interval - interval '1 day')::date, ?::date) as bucket_end
-                      from generate_series(date_trunc(?, ?::date)::date, ?::date, ?::interval) d
+                      from generate_series(date_trunc('""" + truncUnit + """
+                ', ?::date)::date, ?::date, ?::interval) d
                 ),
                 zone_agg as (
                     select z.farm_id,
@@ -212,15 +214,18 @@ public class FarmBenchmarkDao {
                 ),
                 snap_bucket as (
                     select w.farm_id,
-                           date_trunc(?, w.snapshot_date)::date as bucket_start,
+                           date_trunc('""" + truncUnit + """
+                ', w.snapshot_date)::date as bucket_start,
                            count(distinct w.zone_id) filter (where w.water_status is not null)::int as with_water_count,
                            count(distinct w.zone_id) filter (where w.water_status in ('STRESS', 'CRITICAL'))::int as stressed_count,
                            count(distinct w.zone_id) filter (where w.acceptance_status = 'accepted')::int as accepted_count
                       from water_balance_snapshots w
                       join farm_set fs on fs.farm_id = w.farm_id
-                     where w.snapshot_date >= date_trunc(?, ?::date)::date
+                     where w.snapshot_date >= date_trunc('""" + truncUnit + """
+                ', ?::date)::date
                        and w.snapshot_date <= ?::date
-                     group by w.farm_id, date_trunc(?, w.snapshot_date)::date
+                     group by w.farm_id, date_trunc('""" + truncUnit + """
+                ', w.snapshot_date)::date
                 ),
                 alert_bucket as (
                     select a.farm_id,
@@ -244,13 +249,16 @@ public class FarmBenchmarkDao {
                 ),
                 device_active_bucket as (
                     select tr.farm_id,
-                           date_trunc(?, tr.received_at)::date as bucket_start,
+                           date_trunc('""" + truncUnit + """
+                ', tr.received_at)::date as bucket_start,
                            count(distinct tr.device_id)::int as active_devices
                       from telemetry_readings tr
                       join farm_set fs on fs.farm_id = tr.farm_id
-                     where tr.received_at >= date_trunc(?, ?::date)::timestamptz
+                     where tr.received_at >= date_trunc('""" + truncUnit + """
+                ', ?::date)::timestamptz
                        and tr.received_at < ?::timestamptz
-                     group by tr.farm_id, date_trunc(?, tr.received_at)::date
+                     group by tr.farm_id, date_trunc('""" + truncUnit + """
+                ', tr.received_at)::date
                 )
                 select fs.farm_id,
                        fs.farm_code,
@@ -280,20 +288,13 @@ public class FarmBenchmarkDao {
             ps.setArray(1, uuidArray(con, farmIds));
             ps.setString(2, interval);
             ps.setDate(3, Date.valueOf(toDate));
-            ps.setString(4, truncUnit);
-            ps.setDate(5, Date.valueOf(fromDate));
-            ps.setDate(6, Date.valueOf(toDate));
-            ps.setString(7, interval);
-            ps.setString(8, truncUnit);
-            ps.setString(9, truncUnit);
-            ps.setDate(10, Date.valueOf(fromDate));
-            ps.setDate(11, Date.valueOf(toDate));
-            ps.setString(12, truncUnit);
-            ps.setString(13, truncUnit);
-            ps.setString(14, truncUnit);
-            ps.setDate(15, Date.valueOf(fromDate));
-            ps.setTimestamp(16, Timestamp.from(endExclusive));
-            ps.setString(17, truncUnit);
+            ps.setDate(4, Date.valueOf(fromDate));
+            ps.setDate(5, Date.valueOf(toDate));
+            ps.setString(6, interval);
+            ps.setDate(7, Date.valueOf(fromDate));
+            ps.setDate(8, Date.valueOf(toDate));
+            ps.setDate(9, Date.valueOf(fromDate));
+            ps.setTimestamp(10, Timestamp.from(endExclusive));
             return ps;
         }, (rs, i) -> {
             LocalDate start = rs.getDate("bucket_start").toLocalDate();
