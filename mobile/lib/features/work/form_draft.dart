@@ -34,6 +34,9 @@ mixin FormDraftMixin<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 
   void resetForm();
 
+  /// Nothing typed is left: forms that kept a time or place with the draft drop it here.
+  void forgetRestored() {}
+
   /// Forms that take photos put one recovered from a killed app back here.
   void applyRecoveredPhoto(CapturedPhoto photo) {}
 
@@ -104,7 +107,10 @@ mixin FormDraftMixin<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     if (store == null || key == null || _finished) return;
     if (ref.read(sessionControllerProvider).userId != store.userId) return;
     final data = draftData();
-    if (data.isEmpty) draftRestored = false;
+    if (data.isEmpty) {
+      draftRestored = false;
+      forgetRestored();
+    }
     unawaited(
       (data.isEmpty ? store.clear(key) : store.save(key, data)).catchError((_) {}),
     );
@@ -113,8 +119,16 @@ mixin FormDraftMixin<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   /// Call once the input is saved or queued and the form is closing.
   Future<void> finishDraft() async {
     _finished = true;
+    await dropDraft();
+  }
+
+  /// Removes the stored copy. Never throws: what was saved stays saved. Safe after dispose.
+  Future<void> dropDraft() async {
     final key = _formKey;
-    if (key != null) await _store?.clear(key);
+    if (key == null) return;
+    try {
+      await _store?.clear(key);
+    } catch (_) {}
   }
 
   void clearDraft() => setState(() {

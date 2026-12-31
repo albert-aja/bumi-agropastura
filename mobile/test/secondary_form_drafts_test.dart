@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -49,6 +50,9 @@ class RecordingWork extends FakeWork {
   final List<Map<String, Object?>> sent;
   final bool fail;
 
+  /// Holds a save open until completed.
+  static Completer<void>? gate;
+
   void _record(Map<String, Object?> body) {
     if (fail) throw StateError('disk full');
     sent.add(body);
@@ -88,8 +92,10 @@ class RecordingWork extends FakeWork {
   });
 
   @override
-  Future<void> queueAquaPrepLog(String waterUnitId, Map<String, Object?> body) async =>
-      _record({...body, 'unit': waterUnitId});
+  Future<void> queueAquaPrepLog(String waterUnitId, Map<String, Object?> body) async {
+    _record({...body, 'unit': waterUnitId});
+    await gate?.future;
+  }
 }
 
 /// Opens [form] from a start page, so leaving it can be tested. Pumping again starts over.
@@ -626,6 +632,130 @@ void main() {
       await tester.tap(find.text(l10n.opsSave));
       await settleDb(tester);
       expect(sent.last['performedAt'], isNot('2026-12-01T03:00:00.000Z'));
+    });
+  });
+
+  group('after review', () {
+    const old = '2026-12-01T03:00:00.000Z';
+    const zones = FieldWorkState(
+      zones: [
+        {'id': 'z1', 'code': 'Z1', 'name': 'North'},
+      ],
+    );
+    const patrol = FieldWorkState(
+      activePatrol: {'id': 'p1', 'startedAt': '2026-12-01T01:00:00Z', 'stops': <Object?>[]},
+      firePoints: FirePointsCache(
+        date: '2000-01-01',
+        visits: [
+          PatrolPointVisit(pointId: 'b', name: 'South gate', lat: 2.0, lon: 103.0, radiusM: 50),
+        ],
+      ),
+    );
+    final gps = [
+      gpsReaderProvider.overrideWithValue(() async => const GpsFix(2.0, 103.0, 5)),
+    ];
+    Future<void> answerAll(WidgetTester tester) async {
+      for (var i = 0; i < 5; i++) {
+        await tester.tap(find.text(l10n.fireNo).at(i));
+        await settleDb(tester);
+      }
+    }
+
+    testWidgets('emptying a restored load forgets its old time', (tester) async {
+      final sent = <Map<String, Object?>>[];
+      final db = await openDb(tester);
+      await saveDraftRow(tester, db, 'truckLoad:f', {'plate': 'BK 1', 'at': old});
+      await openForm(tester, const TruckLoadScreen(), db, work: zones, sent: sent);
+
+      await type(tester, l10n.harvestPlate, '');
+      await type(tester, l10n.harvestPlate, 'BK 2');
+      await type(tester, l10n.harvestDriver, 'Budi');
+      await type(tester, 'Z1 · North', '10');
+      await tester.tap(find.text(l10n.opsSave));
+      await settleDb(tester);
+
+      expect(sent.single['loadedAt'], isNot(old));
+    });
+
+    testWidgets('emptying a restored stop forgets its old place and time', (tester) async {
+      final sent = <Map<String, Object?>>[];
+      final db = await openDb(tester);
+      await saveDraftRow(tester, db, 'fireStop:p1:f', {
+        'note': 'x',
+        'pointId': null,
+        'gps': [1.5, 102.1, 4],
+        'at': old,
+      });
+      await openForm(tester, const StopForm(), db, work: patrol, overrides: gps, sent: sent);
+
+      await type(tester, l10n.fireNote, '');
+      await answerAll(tester);
+      await tester.tap(find.text(l10n.fireSaveStop));
+      await settleDb(tester);
+
+      expect(sent.single['lat'], 2.0);
+      expect(sent.single['pointId'], 'b');
+      expect(sent.single['at'], isNull);
+    });
+
+    testWidgets('a stop drafted before the GPS fix uses the live place and time', (tester) async {
+      final sent = <Map<String, Object?>>[];
+      final db = await openDb(tester);
+      await saveDraftRow(tester, db, 'fireStop:p1:f', {'note': 'x', 'pointId': null, 'at': old});
+      await openForm(tester, const StopForm(), db, work: patrol, overrides: gps, sent: sent);
+
+      await answerAll(tester);
+      await tester.tap(find.text(l10n.fireSaveStop));
+      await settleDb(tester);
+
+      expect(sent.single['lat'], 2.0);
+      expect(sent.single['pointId'], 'b');
+      expect(sent.single['at'], isNull);
+    });
+
+    testWidgets('a draft that cannot be deleted does not report a failed save', (tester) async {
+      final sent = <Map<String, Object?>>[];
+      final db = await openDb(tester);
+      await saveDraftRow(tester, db, 'truckLoad:f', {
+        'plate': 'BK 1',
+        'driver': 'Budi',
+        'zones': {'z1': '10'},
+      });
+      await openForm(tester, const TruckLoadScreen(), db, work: zones, sent: sent);
+      await tester.runAsync(db.close);
+
+      await tester.tap(find.text(l10n.opsSave));
+      await settleDb(tester);
+
+      expect(sent, hasLength(1));
+      expect(find.text(l10n.localSaveFailed), findsNothing);
+      expect(find.byType(TruckLoadScreen), findsNothing);
+    });
+
+    testWidgets('leaving while a preparation saves leaves no draft', (tester) async {
+      RecordingWork.gate = Completer<void>();
+      addTearDown(() => RecordingWork.gate = null);
+      final db = await openDb(tester);
+      await openForm(
+        tester,
+        const Scaffold(
+          body: AquaPrepLogForm(
+            units: [WaterUnit(id: 'u1', code: 'P1', name: 'Pond 1', unitType: 'pond', waterType: 'fresh')],
+            cohorts: [],
+          ),
+        ),
+        db,
+      );
+      await type(tester, l10n.aquaPrepQuantity, '25');
+      await tester.tap(find.text(l10n.opsSave));
+      await tester.pump();
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      RecordingWork.gate!.complete();
+      await settleDb(tester);
+
+      expect(await readDraft(tester, db, 'aquaPrep:f'), isNull);
     });
   });
 }

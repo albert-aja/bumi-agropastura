@@ -63,19 +63,40 @@ class _StopFormState extends ConsumerState<StopForm> with FormDraftMixin<StopFor
       ..addAll(
         [for (final p in data['photos'] as List? ?? const []) ?decodePhoto(p)].take(_maxPhotos),
       );
-    _selectedPointId = data['pointId'] as String?;
-    _userPickedPoint = true;
     final gps = data['gps'] as List?;
     _restoredGps = gps == null
         ? null
         : GpsFix((gps[0] as num).toDouble(), (gps[1] as num).toDouble(), (gps[2] as num).toDouble());
-    _restoredAt = DateTime.tryParse(data['at'] as String? ?? '');
+    // Without a position the draft cannot say where it was: send the live one with the live time.
+    _restoredAt = gps == null ? null : DateTime.tryParse(data['at'] as String? ?? '');
+    _selectedPointId = data['pointId'] as String?;
+    _userPickedPoint = gps != null || _selectedPointId != null;
+    if (!_userPickedPoint) {
+      // the fix may already be in
+      final fix = _resolvedGps;
+      if (fix != null) {
+        final points = ref.read(fieldWorkProvider).patrolPointVisits(gps: fix);
+        _selectedPointId = nearestPointWithinRadius(points, fix.latitude, fix.longitude);
+      }
+    }
     _note.text = data['note'] as String? ?? '';
   }
 
   @override
   void resetForm() {
     applyDraft(const {});
+    _pickFromLiveFix();
+  }
+
+  @override
+  void forgetRestored() {
+    if (_restoredAt == null && _restoredGps == null) return;
+    _restoredAt = null;
+    _restoredGps = null;
+    _pickFromLiveFix();
+  }
+
+  void _pickFromLiveFix() {
     _userPickedPoint = false;
     final fix = _resolvedGps;
     if (fix != null) {

@@ -67,6 +67,9 @@ class _TruckLoadScreenState extends ConsumerState<TruckLoadScreen>
   void resetForm() => applyDraft(const {});
 
   @override
+  void forgetRestored() => _restoredAt = null;
+
+  @override
   void dispose() {
     _plate.dispose();
     _driver.dispose();

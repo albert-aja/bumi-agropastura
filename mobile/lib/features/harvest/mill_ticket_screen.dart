@@ -94,6 +94,9 @@ class _MillTicketScreenState extends ConsumerState<MillTicketScreen>
   void resetForm() => applyDraft(const {});
 
   @override
+  void forgetRestored() => _restoredAt = null;
+
+  @override
   void applyRecoveredPhoto(CapturedPhoto photo) => _photo = photo;
 
   @override

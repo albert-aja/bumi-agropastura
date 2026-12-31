@@ -105,6 +105,9 @@ class _AquaPrepLogFormState extends ConsumerState<AquaPrepLogForm>
   void resetForm() => applyDraft(const {});
 
   @override
+  void forgetRestored() => _restoredAt = null;
+
+  @override
   void initState() {
     super.initState();
     _unitId = widget.units.firstOrNull?.id;
@@ -149,6 +152,8 @@ class _AquaPrepLogFormState extends ConsumerState<AquaPrepLogForm>
         if (notes.isNotEmpty) 'notes': notes,
       };
       await ref.read(fieldWorkProvider.notifier).queueAquaPrepLog(unitId, body);
+      // before the check: leaving the tab meanwhile must not keep a queued entry as a draft
+      await dropDraft();
       if (!mounted) return;
       setState(() {
         _quantityCtrl.clear();
