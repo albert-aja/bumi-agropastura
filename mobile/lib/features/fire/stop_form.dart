@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/network/fire_models.dart';
 import '../../core/widgets/photo_viewer.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/ui/unsaved_changes_guard.dart';
 import '../work/field_work_controller.dart';
+import '../work/form_draft.dart';
 
 /// One patrol stop: every question is answered by the person, nothing is pre-filled.
 class StopForm extends ConsumerStatefulWidget {
@@ -14,7 +16,7 @@ class StopForm extends ConsumerStatefulWidget {
   ConsumerState<StopForm> createState() => _StopFormState();
 }
 
-class _StopFormState extends ConsumerState<StopForm> {
+class _StopFormState extends ConsumerState<StopForm> with FormDraftMixin<StopForm> {
   static const _maxPhotos = 3;
 
   final _answers = <String, bool>{};
@@ -25,6 +27,67 @@ class _StopFormState extends ConsumerState<StopForm> {
   bool _userPickedPoint = false;
   GpsFix? _resolvedGps;
   bool _saving = false;
+
+  /// Where and when a restored stop was made; saving it later must not move it.
+  GpsFix? _restoredGps;
+  DateTime? _restoredAt;
+
+  @override
+  String? get draftName {
+    final patrol = ref.read(fieldWorkProvider).activePatrol;
+    return patrol == null ? null : 'fireStop:${patrol['id']}';
+  }
+
+  @override
+  Map<String, Object?> draftData() {
+    // a position and the point chosen from it are not input
+    if (_answers.isEmpty && _note.text.isEmpty && _photos.isEmpty) return {};
+    final gps = _restoredGps ?? _resolvedGps;
+    return {
+      'answers': _answers,
+      'note': _note.text,
+      'photos': [for (final p in _photos) encodePhoto(p)],
+      'pointId': _selectedPointId,
+      if (gps != null) 'gps': [gps.latitude, gps.longitude, gps.accuracyM],
+      'at': (_restoredAt ?? DateTime.now()).toUtc().toIso8601String(),
+    };
+  }
+
+  @override
+  void applyDraft(Map<String, Object?> data) {
+    _answers
+      ..clear()
+      ..addAll(Map<String, bool>.from(data['answers'] as Map? ?? const {}));
+    _photos
+      ..clear()
+      ..addAll(
+        [for (final p in data['photos'] as List? ?? const []) ?decodePhoto(p)].take(_maxPhotos),
+      );
+    _selectedPointId = data['pointId'] as String?;
+    _userPickedPoint = true;
+    final gps = data['gps'] as List?;
+    _restoredGps = gps == null
+        ? null
+        : GpsFix((gps[0] as num).toDouble(), (gps[1] as num).toDouble(), (gps[2] as num).toDouble());
+    _restoredAt = DateTime.tryParse(data['at'] as String? ?? '');
+    _note.text = data['note'] as String? ?? '';
+  }
+
+  @override
+  void resetForm() {
+    applyDraft(const {});
+    _userPickedPoint = false;
+    final fix = _resolvedGps;
+    if (fix != null) {
+      final points = ref.read(fieldWorkProvider).patrolPointVisits(gps: fix);
+      _selectedPointId = nearestPointWithinRadius(points, fix.latitude, fix.longitude);
+    }
+  }
+
+  @override
+  void applyRecoveredPhoto(CapturedPhoto photo) {
+    if (_photos.length < _maxPhotos) _photos.add(photo);
+  }
 
   @override
   void initState() {
@@ -48,7 +111,7 @@ class _StopFormState extends ConsumerState<StopForm> {
   }
 
   Future<void> _takePhoto() async {
-    final photo = await ref.read(photoCaptureProvider)();
+    final photo = await captureDraftPhoto();
     if (photo != null && mounted) setState(() => _photos.add(photo));
   }
 
@@ -61,15 +124,28 @@ class _StopFormState extends ConsumerState<StopForm> {
     }
     setState(() => _saving = true);
     final work = ref.read(fieldWorkProvider.notifier);
-    final gps = await _gps;
-    await work.addPatrolStop(
-      answers: _answers,
-      note: _note.text,
-      gps: gps,
-      photos: _photos,
-      pointId: _selectedPointId,
-    );
-    if (mounted) Navigator.of(context).pop();
+    // A restored point may be gone by now: never send what the picker does not show.
+    final offered = ref
+        .read(fieldWorkProvider)
+        .patrolPointVisits()
+        .any((p) => p.pointId == _selectedPointId);
+    try {
+      await work.addPatrolStop(
+        answers: _answers,
+        note: _note.text,
+        gps: _restoredGps ?? await _gps,
+        photos: _photos,
+        pointId: offered ? _selectedPointId : null,
+        at: _restoredAt,
+      );
+      await finishDraft();
+      if (mounted) Navigator.of(context).pop();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _saving = false);
+        messenger.showSnackBar(SnackBar(content: Text(l10n.localSaveFailed)));
+      }
+    }
   }
 
   @override
@@ -77,24 +153,32 @@ class _StopFormState extends ConsumerState<StopForm> {
     final l10n = AppLocalizations.of(context)!;
     final questions = fireQuestions(l10n);
     final points = ref.watch(fieldWorkProvider).patrolPointVisits(gps: _resolvedGps);
-    return Scaffold(
+    return UnsavedChangesGuard(
+      isDirty: !_saving && draftData().isNotEmpty,
+      onDiscard: finishDraft,
+      child: Scaffold(
       appBar: AppBar(title: Text(l10n.fireAddStop)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (draftRestored) DraftBanner(onClear: clearDraft),
           FutureBuilder<GpsFix?>(
             future: _gps,
-            builder: (context, fix) => Text(
-              fix.connectionState != ConnectionState.done
-                  ? l10n.fireLocating
-                  : fix.data == null
-                  ? l10n.fireNoGps
-                  : '${fix.data!.latitude.toStringAsFixed(5)}, ${fix.data!.longitude.toStringAsFixed(5)}',
-            ),
+            builder: (context, fix) {
+              final shown = _restoredGps ?? fix.data;
+              return Text(
+                shown != null
+                    ? '${shown.latitude.toStringAsFixed(5)}, ${shown.longitude.toStringAsFixed(5)}'
+                    : fix.connectionState != ConnectionState.done
+                    ? l10n.fireLocating
+                    : l10n.fireNoGps,
+              );
+            },
           ),
           if (points.isNotEmpty) ...[
             const SizedBox(height: 12),
             DropdownButtonFormField<String?>(
+              key: ValueKey('point#$draftGeneration'),
               initialValue: points.any((p) => p.pointId == _selectedPointId) ? _selectedPointId : null,
               decoration: InputDecoration(labelText: l10n.firePointPicker),
               items: [
@@ -140,6 +224,7 @@ class _StopFormState extends ConsumerState<StopForm> {
             maxLength: 2000,
             maxLines: 3,
             decoration: InputDecoration(labelText: l10n.fireNote),
+            onChanged: (_) => setState(() {}),
           ),
           Wrap(
             spacing: 8,
@@ -161,6 +246,7 @@ class _StopFormState extends ConsumerState<StopForm> {
             child: Text(_saving ? l10n.fireSaving : l10n.fireSaveStop),
           ),
         ],
+      ),
       ),
     );
   }

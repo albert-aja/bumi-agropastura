@@ -1112,6 +1112,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     GpsFix? gps,
     List<CapturedPhoto> photos = const [],
     String? pointId,
+    DateTime? at,
   }) async {
     final farm = _sessionState.activeFarm!;
     final db = await _db;
@@ -1125,7 +1126,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       '/fire/patrols/$patrolId/stops',
       {
         'id': id,
-        'at': _now(),
+        'at': at?.toUtc().toIso8601String() ?? _now(),
         if (gps != null) ...{
           'lat': gps.latitude,
           'lon': gps.longitude,

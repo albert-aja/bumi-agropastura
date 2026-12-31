@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:bumi_mobile/core/db/form_draft_store.dart';
@@ -7,6 +8,9 @@ import 'package:bumi_mobile/features/harvest/mill_ticket_screen.dart';
 import 'package:bumi_mobile/features/work/field_work_controller.dart';
 import 'package:bumi_mobile/features/harvest/truck_load_screen.dart';
 import 'package:bumi_mobile/features/stock/stock_screen.dart';
+import 'package:bumi_mobile/core/network/fire_models.dart';
+import 'package:bumi_mobile/core/widgets/photo_viewer.dart';
+import 'package:bumi_mobile/features/fire/stop_form.dart';
 import 'package:bumi_mobile/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -61,6 +65,24 @@ class RecordingWork extends FakeWork {
     required String referenceType,
     required String referenceId,
   }) async => _record({'itemId': itemId, 'quantity': quantity, 'target': referenceId});
+
+  @override
+  Future<void> addPatrolStop({
+    required Map<String, bool> answers,
+    String note = '',
+    GpsFix? gps,
+    List<CapturedPhoto> photos = const [],
+    String? pointId,
+    DateTime? at,
+  }) async => _record({
+    'answers': Map.of(answers),
+    'note': note,
+    'lat': gps?.latitude,
+    'lon': gps?.longitude,
+    'pointId': pointId,
+    'at': at?.toUtc().toIso8601String(),
+    'photos': photos.length,
+  });
 }
 
 /// Opens [form] from a start page, so leaving it can be tested. Pumping again starts over.
@@ -372,6 +394,157 @@ void main() {
       expect(find.text(l10n.localSaveFailed), findsOneWidget);
       expect(canTap(tester, l10n.opsSave), isTrue);
       expect(await readDraft(tester, db, 'stockUse:item-1:f'), isNotNull);
+    });
+  });
+
+  group('fire stop', () {
+    const answers = {
+      'smoke_or_fire': false,
+      'dry_fuel': true,
+      'firebreak_clear': true,
+      'water_usable': true,
+      'burning_nearby': false,
+    };
+    const full = <String, Object?>{
+      'answers': answers,
+      'note': 'dry grass',
+      'pointId': 'a',
+      'gps': [1.5, 102.1, 4],
+      'at': '2026-12-01T03:00:00.000Z',
+    };
+    FieldWorkState patrol(String id) => FieldWorkState(
+      activePatrol: {'id': id, 'startedAt': '2026-12-01T01:00:00Z', 'stops': <Object?>[]},
+      firePoints: const FirePointsCache(
+        date: '2000-01-01',
+        visits: [
+          PatrolPointVisit(pointId: 'a', name: 'North gate', lat: 1.5, lon: 102.1, radiusM: 50),
+          PatrolPointVisit(pointId: 'b', name: 'South gate', lat: 2.0, lon: 103.0, radiusM: 50),
+        ],
+      ),
+    );
+    final gps = [
+      gpsReaderProvider.overrideWithValue(() async => const GpsFix(2.0, 103.0, 5)),
+    ];
+    Map<String, Object?> photoRow(String path) => {'path': path, 'mimeType': 'image/png'};
+
+    File shot() {
+      final dir = Directory.systemTemp.createTempSync('stop');
+      addTearDown(() {
+        // Windows may still hold the file the thumbnail is reading
+        try {
+          dir.deleteSync(recursive: true);
+        } on FileSystemException catch (_) {}
+      });
+      return File('${dir.path}/shot.png')..writeAsBytesSync(
+        base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+        ),
+      );
+    }
+
+    testWidgets('fire stop comes back, unanswered stays empty', (tester) async {
+      final db = await openDb(tester);
+      await openForm(tester, const StopForm(), db, work: patrol('p1'), overrides: gps);
+      await tester.tap(find.text(l10n.fireYes).first);
+      await settleDb(tester);
+      await type(tester, l10n.fireNote, 'dry grass');
+
+      await openForm(tester, const StopForm(), db, work: patrol('p1'), overrides: gps);
+
+      expect(find.text('dry grass'), findsOneWidget);
+      expect(find.text(l10n.draftRestored), findsOneWidget);
+      final buttons = tester
+          .widgetList<SegmentedButton<bool>>(find.byType(SegmentedButton<bool>))
+          .toList();
+      expect(buttons.first.selected, {true});
+      expect(buttons.skip(1).every((b) => b.selected.isEmpty), isTrue);
+    });
+
+    testWidgets('another patrol starts empty', (tester) async {
+      final db = await openDb(tester);
+      await saveDraftRow(tester, db, 'fireStop:p1:f', full);
+
+      await openForm(tester, const StopForm(), db, work: patrol('p2'), overrides: gps);
+
+      expect(find.text('dry grass'), findsNothing);
+      expect(find.text(l10n.draftRestored), findsNothing);
+    });
+
+    testWidgets('restored stop keeps its place, point and time', (tester) async {
+      final sent = <Map<String, Object?>>[];
+      final db = await openDb(tester);
+      await saveDraftRow(tester, db, 'fireStop:p1:f', full);
+      await openForm(tester, const StopForm(), db, work: patrol('p1'), overrides: gps, sent: sent);
+
+      await tester.tap(find.text(l10n.fireSaveStop));
+      await settleDb(tester);
+
+      expect(sent.single, {
+        'answers': answers,
+        'note': 'dry grass',
+        'lat': 1.5,
+        'lon': 102.1,
+        'pointId': 'a',
+        'at': '2026-12-01T03:00:00.000Z',
+        'photos': 0,
+      });
+      expect(await readDraft(tester, db, 'fireStop:p1:f'), isNull);
+    });
+
+    testWidgets('recovered photo is added, but never a fourth', (tester) async {
+      final file = shot();
+      for (final (kept, expected) in [(1, 2), (3, 3)]) {
+        final db = await openDb(tester);
+        await saveDraftRow(tester, db, 'fireStop:p1:f', {
+          'photos': [for (var i = 0; i < kept; i++) photoRow(file.path)],
+        });
+        await tester.runAsync(() => FormDraftStore(db, 'me').markPhotoPending('fireStop:p1:f'));
+
+        await openForm(
+          tester,
+          const StopForm(),
+          db,
+          work: patrol('p1'),
+          overrides: [
+            ...gps,
+            lostPhotoProvider.overrideWithValue(() async => CapturedPhoto(file.path, 'image/png')),
+          ],
+        );
+
+        expect(find.byType(PhotoThumb), findsNWidgets(expected));
+      }
+    });
+
+    testWidgets('missing photo file is ignored', (tester) async {
+      final file = shot();
+      final db = await openDb(tester);
+      await saveDraftRow(tester, db, 'fireStop:p1:f', {
+        'photos': [photoRow(file.path), photoRow('no/such.png')],
+      });
+
+      await openForm(tester, const StopForm(), db, work: patrol('p1'), overrides: gps);
+
+      expect(find.byType(PhotoThumb), findsOneWidget);
+    });
+
+    testWidgets('only a position is not input', (tester) async {
+      final db = await openDb(tester);
+      await openForm(tester, const StopForm(), db, work: patrol('p1'), overrides: gps);
+
+      expect(await readDraft(tester, db, 'fireStop:p1:f'), isNull);
+    });
+
+    testWidgets('failed save keeps the draft', (tester) async {
+      final db = await openDb(tester);
+      await saveDraftRow(tester, db, 'fireStop:p1:f', full);
+      await openForm(tester, const StopForm(), db, work: patrol('p1'), overrides: gps, fail: true);
+
+      await tester.tap(find.text(l10n.fireSaveStop));
+      await settleDb(tester);
+
+      expect(find.text(l10n.localSaveFailed), findsOneWidget);
+      expect(canTap(tester, l10n.fireSaveStop), isTrue);
+      expect(await readDraft(tester, db, 'fireStop:p1:f'), isNotNull);
     });
   });
 }
