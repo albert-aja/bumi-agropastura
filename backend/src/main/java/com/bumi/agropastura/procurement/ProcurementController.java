@@ -31,6 +31,8 @@ public class ProcurementController {
     private final IdempotencyService idempotency;
     private final StockOrderService orders;
     private final GoodsReceiptService receipts;
+    private final PurchaseSuggestionService suggestions;
+    private final PurchaseRequestService requests;
 
     private record Caller(UUID user, UUID organizationId, Role role) {
         boolean prices() {
@@ -133,5 +135,65 @@ public class ProcurementController {
                                          @Valid @RequestBody RejectReceiptRequest r) {
         Caller c = caller(auth, farmId, Role.SUPERVISOR);
         return receipts.reject(farmId, c.user(), receiptId, r.note());
+    }
+
+    // ------------------------------------------------------------------ requests
+
+    @GetMapping("/suggestions")
+    public SuggestionsDto suggestions(Authentication auth, @PathVariable UUID farmId) {
+        Caller c = caller(auth, farmId, Role.SUPERVISOR);
+        return suggestions.suggestions(farmId, c.organizationId());
+    }
+
+    @GetMapping("/requests")
+    public List<PurchaseRequestDto> requests(Authentication auth, @PathVariable UUID farmId) {
+        caller(auth, farmId, Role.SUPERVISOR);
+        return requests.list(farmId);
+    }
+
+    @PostMapping("/requests")
+    @ResponseStatus(HttpStatus.CREATED)
+    public PurchaseRequestDto createRequest(Authentication auth, @PathVariable UUID farmId,
+                                            @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                                            @Valid @RequestBody PurchaseRequestInput r) {
+        Caller c = caller(auth, farmId, Role.SUPERVISOR);
+        return idempotency.executeAtomic(farmId, c.user(), "POST /procurement/requests", key, r, 201,
+                () -> requests.create(farmId, c.organizationId(), c.user(), r), PurchaseRequestDto.class);
+    }
+
+    @PutMapping("/requests/{requestId}")
+    public PurchaseRequestDto updateRequest(Authentication auth, @PathVariable UUID farmId,
+                                            @PathVariable UUID requestId,
+                                            @Valid @RequestBody PurchaseRequestInput r) {
+        Caller c = caller(auth, farmId, Role.SUPERVISOR);
+        return requests.update(farmId, c.organizationId(), requestId, r);
+    }
+
+    @PostMapping("/requests/{requestId}/submit")
+    public PurchaseRequestDto submitRequest(Authentication auth, @PathVariable UUID farmId,
+                                            @PathVariable UUID requestId) {
+        caller(auth, farmId, Role.SUPERVISOR);
+        return requests.submit(farmId, requestId);
+    }
+
+    @PostMapping("/requests/{requestId}/approve")
+    public PurchaseRequestDto approveRequest(Authentication auth, @PathVariable UUID farmId,
+                                             @PathVariable UUID requestId, @Valid @RequestBody DecisionRequest r) {
+        Caller c = caller(auth, farmId, Role.MANAGER);
+        return requests.decide(farmId, requestId, c.user(), true, r.note());
+    }
+
+    @PostMapping("/requests/{requestId}/reject")
+    public PurchaseRequestDto rejectRequest(Authentication auth, @PathVariable UUID farmId,
+                                            @PathVariable UUID requestId, @Valid @RequestBody DecisionRequest r) {
+        Caller c = caller(auth, farmId, Role.MANAGER);
+        return requests.decide(farmId, requestId, c.user(), false, r.note());
+    }
+
+    @PostMapping("/requests/{requestId}/cancel")
+    public PurchaseRequestDto cancelRequest(Authentication auth, @PathVariable UUID farmId,
+                                            @PathVariable UUID requestId) {
+        Caller c = caller(auth, farmId, Role.SUPERVISOR);
+        return requests.cancel(farmId, requestId, c.role());
     }
 }

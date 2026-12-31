@@ -163,13 +163,34 @@ public class StockOrderService {
         List<Map<String, Object>> items = jdbc.queryForList(
                 "select code, uom_code from inv_items where id = ? and organization_id = ?", line.itemId(), orgId);
         if (items.isEmpty()) throw new AccessDeniedException("access denied");
+        if (line.requestLineId() != null) claimRequestLine(farmId, line);
         BigDecimal total = line.unitPriceIdr() == null ? null
                 : line.quantity().multiply(line.unitPriceIdr()).setScale(2, RoundingMode.HALF_UP);
         jdbc.update("insert into com_order_lines (id, organization_id, farm_id, order_id, line_no, product_code,"
-                        + " quantity, uom_code, unit_price_idr, line_total_idr, inv_item_id)"
-                        + " values (?,?,?,?,?,?,?,?,?,?,?)",
+                        + " quantity, uom_code, unit_price_idr, line_total_idr, inv_item_id, purchase_request_line_id)"
+                        + " values (?,?,?,?,?,?,?,?,?,?,?,?)",
                 UUID.randomUUID(), orgId, farmId, orderId, lineNo, items.get(0).get("code"), line.quantity(),
-                items.get(0).get("uom_code"), line.unitPriceIdr(), total, line.itemId());
+                items.get(0).get("uom_code"), line.unitPriceIdr(), total, line.itemId(), line.requestLineId());
+    }
+
+    /** An approved request line can be ordered once; cancelling that order frees it. */
+    private void claimRequestLine(UUID farmId, StockOrderLineInput line) {
+        List<Map<String, Object>> found = jdbc.queryForList(
+                "select l.inv_item_id, r.status from prc_purchase_request_lines l"
+                        + " join prc_purchase_requests r on r.id = l.request_id"
+                        + " where l.farm_id = ? and l.id = ? for update of r", farmId, line.requestLineId());
+        if (found.isEmpty() || !line.itemId().equals(found.get(0).get("inv_item_id"))) {
+            throw new AccessDeniedException("access denied");
+        }
+        if (!"approved".equals(found.get(0).get("status"))) {
+            throw new ConflictException("REQUEST_NOT_APPROVED", "this purchase request is not approved");
+        }
+        Integer ordered = jdbc.queryForObject("select count(*) from com_order_lines l join com_orders o"
+                        + " on o.id = l.order_id where l.farm_id = ? and l.purchase_request_line_id = ?"
+                        + " and o.status <> 'cancelled'", Integer.class, farmId, line.requestLineId());
+        if (ordered != null && ordered > 0) {
+            throw new ConflictException("REQUEST_ALREADY_ORDERED", "this request line is already on an order");
+        }
     }
 
     @Transactional

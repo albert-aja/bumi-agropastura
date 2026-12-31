@@ -65,6 +65,64 @@ public final class ProcurementDtos {
     public record CloseShortRequest(@NotBlank @Size(max = 500) String reason) {
     }
 
+    // ------------------------------------------------------------------ requests
+
+    public record SuggestionDto(
+            UUID itemId,
+            String itemName,
+            String uomCode,
+            BigDecimal suggestedQty,
+            BigDecimal lowStockGap,
+            BigDecimal forecastGap,
+            BigDecimal incomingQty,
+            LocalDate neededBy,
+            LocalDate orderBy,
+            List<String> reasons,
+            boolean placeholder) {
+    }
+
+    public record SuggestionsDto(List<SuggestionDto> suggestions, int unlinkedForecastLines) {
+    }
+
+    public record PurchaseRequestInput(
+            @Size(max = 1000) String note,
+            @NotEmpty @Valid List<PurchaseRequestLineInput> lines) {
+    }
+
+    public record PurchaseRequestLineInput(
+            @NotNull UUID itemId,
+            @NotNull @DecimalMin(value = "0", inclusive = false) BigDecimal quantity,
+            LocalDate neededBy,
+            @Pattern(regexp = "manual|low_stock|forecast") String source) {
+    }
+
+    public record DecisionRequest(@Size(max = 500) String note) {
+    }
+
+    public record PurchaseRequestDto(
+            UUID id,
+            String status,
+            String note,
+            UUID createdBy,
+            Instant createdAt,
+            UUID decidedBy,
+            Instant decidedAt,
+            String decisionNote,
+            boolean samePerson,
+            List<PurchaseRequestLineDto> lines) {
+    }
+
+    public record PurchaseRequestLineDto(
+            UUID id,
+            UUID itemId,
+            String itemName,
+            String uomCode,
+            BigDecimal quantity,
+            LocalDate neededBy,
+            String source,
+            String orderCode) {
+    }
+
     // ------------------------------------------------------------------ deliveries
 
     public record GoodsReceiptRequest(
