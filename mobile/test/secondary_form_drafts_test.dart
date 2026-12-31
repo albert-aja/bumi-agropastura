@@ -6,6 +6,7 @@ import 'package:bumi_mobile/features/farm_context/farm_context_provider.dart';
 import 'package:bumi_mobile/features/harvest/mill_ticket_screen.dart';
 import 'package:bumi_mobile/features/work/field_work_controller.dart';
 import 'package:bumi_mobile/features/harvest/truck_load_screen.dart';
+import 'package:bumi_mobile/features/stock/stock_screen.dart';
 import 'package:bumi_mobile/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -52,6 +53,14 @@ class RecordingWork extends FakeWork {
 
   @override
   Future<void> submitTruckLoad(Map<String, Object?> body) async => _record(body);
+
+  @override
+  Future<void> consume({
+    required String itemId,
+    required num quantity,
+    required String referenceType,
+    required String referenceId,
+  }) async => _record({'itemId': itemId, 'quantity': quantity, 'target': referenceId});
 }
 
 /// Opens [form] from a start page, so leaving it can be tested. Pumping again starts over.
@@ -274,6 +283,95 @@ void main() {
       expect(find.text(l10n.localSaveFailed), findsOneWidget);
       expect(canTap(tester, l10n.opsSave), isTrue);
       expect(await readDraft(tester, db, 'truckLoad:f'), isNotNull);
+    });
+  });
+
+  group('stock usage', () {
+    const work = FieldWorkState(
+      stock: [
+        {'itemId': 'item-1', 'name': 'Urea', 'uomCode': 'kg', 'available': 70},
+        {'itemId': 'item-2', 'name': 'Salt', 'uomCode': 'kg', 'available': 3},
+      ],
+      zones: [
+        {'id': 'z1', 'name': 'Zone A1'},
+      ],
+    );
+    const screen = StockUseScreen(itemId: 'item-1');
+    const full = <String, Object?>{'type': 'zone', 'target': 'z1', 'quantity': '5'};
+
+    testWidgets('stock usage comes back and is sent once', (tester) async {
+      final sent = <Map<String, Object?>>[];
+      final db = await openDb(tester);
+      await openForm(tester, screen, db, work: work);
+      await tester.enterText(find.byKey(const Key('stockQuantity')), '5');
+      await tester.tap(find.byKey(const Key('stockTargetType')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.opsFieldZoneId).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('stockTarget')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Zone A1').last);
+      await settleDb(tester);
+
+      await openForm(tester, screen, db, work: work, sent: sent);
+      expect(find.text('5'), findsOneWidget);
+      expect(find.text('Zone A1'), findsOneWidget);
+      expect(find.text(l10n.draftRestored), findsOneWidget);
+
+      await tester.tap(find.text(l10n.opsSave));
+      await settleDb(tester);
+      expect(sent, [
+        {'itemId': 'item-1', 'quantity': 5, 'target': 'z1'},
+      ]);
+      expect(find.text(l10n.unsavedTitle), findsNothing);
+      expect(find.byType(StockUseScreen), findsNothing);
+      expect(await readDraft(tester, db, 'stockUse:item-1:f'), isNull);
+    });
+
+    testWidgets('each item has its own draft', (tester) async {
+      final db = await openDb(tester);
+      await saveDraftRow(tester, db, 'stockUse:item-1:f', full);
+
+      await openForm(tester, const StockUseScreen(itemId: 'item-2'), db, work: work);
+
+      expect(find.text('5'), findsNothing);
+    });
+
+    testWidgets('opening an item is not input', (tester) async {
+      final db = await openDb(tester);
+      await openForm(tester, screen, db, work: work);
+
+      expect(await readDraft(tester, db, 'stockUse:item-1:f'), isNull);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.unsavedTitle), findsNothing);
+      expect(find.byType(StockUseScreen), findsNothing);
+    });
+
+    testWidgets('a target that is gone is not sent', (tester) async {
+      final sent = <Map<String, Object?>>[];
+      final db = await openDb(tester);
+      await saveDraftRow(tester, db, 'stockUse:item-1:f', {...full, 'target': 'gone'});
+      await openForm(tester, screen, db, work: work, sent: sent);
+
+      await tester.tap(find.text(l10n.opsSave));
+      await settleDb(tester);
+
+      expect(sent, isEmpty);
+      expect(find.text(l10n.opsInvalid), findsOneWidget);
+    });
+
+    testWidgets('failed save keeps the draft', (tester) async {
+      final db = await openDb(tester);
+      await saveDraftRow(tester, db, 'stockUse:item-1:f', full);
+      await openForm(tester, screen, db, work: work, fail: true);
+
+      await tester.tap(find.text(l10n.opsSave));
+      await settleDb(tester);
+
+      expect(find.text(l10n.localSaveFailed), findsOneWidget);
+      expect(canTap(tester, l10n.opsSave), isTrue);
+      expect(await readDraft(tester, db, 'stockUse:item-1:f'), isNotNull);
     });
   });
 }

@@ -10,8 +10,10 @@ import '../../core/widgets/photo_banner.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_card.dart';
 import '../../widgets/ui/bumi_skeleton.dart';
+import '../../widgets/ui/unsaved_changes_guard.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../work/field_work_controller.dart';
+import '../work/form_draft.dart';
 import 'material_request_screen.dart';
 import 'stock_logic.dart';
 
@@ -174,7 +176,8 @@ class StockUseScreen extends ConsumerStatefulWidget {
   ConsumerState<StockUseScreen> createState() => _StockUseScreenState();
 }
 
-class _StockUseScreenState extends ConsumerState<StockUseScreen> {
+class _StockUseScreenState extends ConsumerState<StockUseScreen>
+    with FormDraftMixin<StockUseScreen> {
   late String? _item = widget.itemId;
   String? _type;
   String? _target;
@@ -187,10 +190,55 @@ class _StockUseScreenState extends ConsumerState<StockUseScreen> {
     return n != null && n > 0 && n.isFinite ? n : null;
   }
 
+  @override
+  String? get draftName => 'stockUse:${widget.itemId ?? ''}';
+
+  @override
+  Map<String, Object?> draftData() => {
+    // the item the screen was opened for is not input
+    if (_item != widget.itemId) 'item': _item,
+    'type': ?_type,
+    'target': ?_target,
+    if (_quantity.isNotEmpty) 'quantity': _quantity,
+  };
+
+  @override
+  void applyDraft(Map<String, Object?> data) {
+    _item = data['item'] as String? ?? widget.itemId;
+    _type = data['type'] as String?;
+    _target = data['target'] as String?;
+    _quantity = data['quantity'] as String? ?? '';
+  }
+
+  @override
+  void resetForm() {
+    applyDraft(const {});
+    _showErrors = false;
+  }
+
+  /// What the picked kind of target can be, by id.
+  Map<String, String> _targets(FieldWorkState work) => switch (_type) {
+    'work_order' => {
+      for (final o in work.orders)
+        if (o.status != 'completed' && o.status != 'cancelled') o.id: o.title,
+    },
+    'zone' => {
+      for (final z in work.zones) z['id']! as String: '${z['name']}',
+    },
+    'herd' => {
+      for (final g in work.groups) g['id']! as String: '${g['name']}',
+    },
+    _ => const <String, String>{},
+  };
+
   Future<void> _submit() async {
     if (_busy) return;
     final amount = _amount;
-    if (_item == null || _type == null || _target == null || amount == null) {
+    // A restored item or target may be gone by now: never send what the lists do not show.
+    final work = ref.read(fieldWorkProvider);
+    final offered =
+        work.stock.any((s) => s['itemId'] == _item) && _targets(work).containsKey(_target);
+    if (!offered || _type == null || amount == null) {
       setState(() => _showErrors = true);
       return;
     }
@@ -199,15 +247,24 @@ class _StockUseScreenState extends ConsumerState<StockUseScreen> {
     final controller = ref.read(fieldWorkProvider.notifier);
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
-    await controller.consume(
-      itemId: _item!,
-      quantity: amount,
-      referenceType: _type!,
-      referenceId: _target!,
-    );
-    messenger.showSnackBar(SnackBar(content: Text(l10n.opsSaved)));
-    await navigator.maybePop();
-    controller.sync();
+    try {
+      await controller.consume(
+        itemId: _item!,
+        quantity: amount,
+        referenceType: _type!,
+        referenceId: _target!,
+      );
+      await finishDraft();
+      messenger.showSnackBar(SnackBar(content: Text(l10n.opsSaved)));
+      // not maybePop: a saved form must not ask about discarding
+      navigator.pop();
+      controller.sync();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _busy = false);
+        messenger.showSnackBar(SnackBar(content: Text(l10n.localSaveFailed)));
+      }
+    }
   }
 
   Widget _pick(
@@ -224,7 +281,7 @@ class _StockUseScreenState extends ConsumerState<StockUseScreen> {
       isExpanded: true,
       decoration: InputDecoration(
         labelText: '$label *',
-        errorText: _showErrors && value == null ? l10n.opsInvalid : null,
+        errorText: _showErrors && !items.containsKey(value) ? l10n.opsInvalid : null,
       ),
       initialValue: items.containsKey(value) ? value : null,
       items: [
@@ -244,33 +301,26 @@ class _StockUseScreenState extends ConsumerState<StockUseScreen> {
         ? null
         : (item['available']! as num) - queuedQuantity(work.records, _item!);
 
-    final targets = switch (_type) {
-      'work_order' => {
-        for (final o in work.orders)
-          if (o.status != 'completed' && o.status != 'cancelled') o.id: o.title,
-      },
-      'zone' => {
-        for (final z in work.zones) z['id']! as String: '${z['name']}',
-      },
-      'herd' => {
-        for (final g in work.groups) g['id']! as String: '${g['name']}',
-      },
-      _ => const <String, String>{},
-    };
+    final targets = _targets(work);
 
-    return Scaffold(
+    return UnsavedChangesGuard(
+      isDirty: !_busy && draftData().isNotEmpty,
+      onDiscard: finishDraft,
+      child: Scaffold(
       appBar: AppBar(title: Text(l10n.actionConsumption)),
       body: !_canUse(ref)
           ? EmptyState(icon: Icons.lock_outline, message: l10n.stockNoAccess)
           : ListView(
               padding: const EdgeInsets.all(AppSpace.screen),
               children: [
+                if (draftRestored) DraftBanner(onClear: clearDraft),
                 BumiCard(
                   tone: Tone.info,
                   accentColor: context.colors.water,
                   child: Text(l10n.stockAppendOnlyNotice),
                 ),
                 BumiCard(
+                  key: ValueKey('stock#$draftGeneration'),
                   padding: const EdgeInsets.all(14),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -289,6 +339,7 @@ class _StockUseScreenState extends ConsumerState<StockUseScreen> {
                       const SizedBox(height: 14),
                       TextFormField(
                         key: const Key('stockQuantity'),
+                        initialValue: _quantity,
                         decoration: InputDecoration(
                           labelText: '${l10n.opsFieldQuantity} *',
                           suffixText: item?['uomCode'] as String?,
@@ -349,6 +400,7 @@ class _StockUseScreenState extends ConsumerState<StockUseScreen> {
                 onPressed: _busy ? null : _submit,
               ),
             ),
+      ),
     );
   }
 }
