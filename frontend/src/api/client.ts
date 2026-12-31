@@ -902,6 +902,11 @@ export const api = {
     post<import('../types/api').PurchaseRequest>(`/farms/${farmId}/procurement/requests`, body, { 'Idempotency-Key': key }),
   prcRequestAction: (farmId: string, requestId: string, action: 'submit' | 'approve' | 'reject' | 'cancel', body?: unknown) =>
     post<import('../types/api').PurchaseRequest>(`/farms/${farmId}/procurement/requests/${requestId}/${action}`, body),
+  invCounts: (farmId: string) => request<import('../types/api').StockCount[]>(`/farms/${farmId}/inventory/counts`),
+  invPostCount: (farmId: string, countId: string, body: unknown) =>
+    post<import('../types/api').StockCount>(`/farms/${farmId}/inventory/counts/${countId}/post`, body),
+  invRejectCount: (farmId: string, countId: string, body: unknown) =>
+    post<import('../types/api').StockCount>(`/farms/${farmId}/inventory/counts/${countId}/reject`, body),
   attachmentContent: async (farmId: string, id: string) =>
     (await downloadBlob(`/farms/${farmId}/attachments/${id}/content`)).blob,
   equipment: (farmId: string) => request<Equipment[]>(`/farms/${farmId}/equipment`),

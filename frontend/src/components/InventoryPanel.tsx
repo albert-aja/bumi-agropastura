@@ -12,6 +12,7 @@ import InventoryCostSection from './InventoryCostSection'
 import InventoryMovements from './InventoryMovements'
 import MrpForecastPanel from './MrpForecastPanel'
 import ProcurementTab, { type ProcurementView } from './procurement/ProcurementTab'
+import StockCountReview from './inventory/StockCountReview'
 import TransfersSection from './TransfersSection'
 import { Button, Badge, EmptyState, KpiCard, Notice, PageHeader, Progress, SegmentedTabs, SlideOverDrawer, TableCard, useConfirm } from './ui'
 
@@ -25,7 +26,7 @@ interface Data {
 }
 const EMPTY: Data = { stock: [], items: [], warehouses: [], bins: [], reservations: [], binStock: [] }
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
-type InventoryView = 'stock' | 'movements' | 'bins' | 'transfers' | 'costs' | 'mrp' | 'purchasing'
+type InventoryView = 'stock' | 'movements' | 'bins' | 'transfers' | 'costs' | 'mrp' | 'purchasing' | 'counts'
 
 export function StockTable({
   stock,
@@ -276,7 +277,7 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
   const canViewCosts = atLeast(farm?.role, 'manager')
   const canViewMrp = atLeast(farm?.role, 'supervisor')
   const activeView: InventoryView =
-    (inventoryView === 'costs' && !canViewCosts) || ((inventoryView === 'mrp' || inventoryView === 'purchasing') && !canViewMrp)
+    (inventoryView === 'costs' && !canViewCosts) || ((inventoryView === 'mrp' || inventoryView === 'purchasing' || inventoryView === 'counts') && !canViewMrp)
       ? 'stock' : inventoryView
   const exportRows = activeView === 'stock' ? visible.map((row) => ({
     code: row.code, name: row.name, onHand: row.onHand, expired: row.expired, reserved: row.reserved, available: row.available, unit: row.uomCode,
@@ -322,8 +323,9 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
             ...(canViewCosts ? [{ id: 'costs' as const, label: t(locale, 'inv.costs') }] : []),
             ...(canViewMrp ? [{ id: 'mrp' as const, label: t(locale, 'inv.mrpTab') }] : []),
             ...(canViewMrp ? [{ id: 'purchasing' as const, label: t(locale, 'prc.tab') }] : []),
+            ...(canViewMrp ? [{ id: 'counts' as const, label: t(locale, 'count.tab') }] : []),
           ]} />
-        {activeView !== 'movements' && activeView !== 'costs' && activeView !== 'transfers' && activeView !== 'mrp' && activeView !== 'purchasing' && (
+        {activeView !== 'movements' && activeView !== 'costs' && activeView !== 'transfers' && activeView !== 'mrp' && activeView !== 'purchasing' && activeView !== 'counts' && (
           <Button className="mb-2" disabled={exportRows.length === 0} onClick={() => downloadCsv(`inventory-${activeView}.csv`, exportRows)}>
             {t(locale, 'inv.exportCsv')}
           </Button>
@@ -366,6 +368,13 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
           </Button>
           <MrpForecastPanel farmId={id} canViewCost={canViewCosts} locale={locale} refreshKey={movementRefreshKey} />
         </>
+      )}
+      {activeView === 'counts' && canViewMrp && (
+        <StockCountReview farmId={id} showCost={canViewCosts} locale={locale}
+          onStockChanged={() => {
+            setMovementRefreshKey((k) => k + 1)
+            void reload(id).then(setData).catch((e) => setErr(message(e)))
+          }} />
       )}
       {activeView === 'purchasing' && farm && canViewMrp && (
         <ProcurementTab farm={farm} initialView={purchasingView} items={data.items} bins={data.bins.map((b) => ({ id: b.id, name: binName(b) }))} locale={locale}

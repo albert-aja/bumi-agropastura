@@ -5959,3 +5959,32 @@ export interface PurchaseRequest {
   samePerson: boolean
   lines: PurchaseRequestLine[]
 }
+
+export interface StockCountLine {
+  id: string | null
+  itemId: string
+  itemName: string
+  uomCode: string
+  lotId: string | null
+  lotCode: string
+  countedQty: number | null
+  bookAtCount: number | null
+  bookNow: number | null
+  correctionQty: number | null
+  unitCostIdr: number | null
+  flags: string[]
+}
+
+export interface StockCount {
+  id: string
+  binId: string
+  binCode: string
+  countedAt: string
+  notes: string | null
+  status: 'submitted' | 'posted' | 'rejected'
+  recordedBy: string
+  decidedBy: string | null
+  decisionNote: string | null
+  samePerson: boolean
+  lines: StockCountLine[]
+}
