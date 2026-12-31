@@ -5934,7 +5934,10 @@ export interface PurchaseSuggestion {
   placeholder: boolean
 }
 
-export interface PurchaseSuggestions { suggestions: PurchaseSuggestion[]; unlinkedForecastLines: number }
+export interface PurchaseSuggestions {
+  suggestions: PurchaseSuggestion[]
+  unlinkedForecastLines: number
+}
 
 export interface PurchaseRequestLine {
   id: string

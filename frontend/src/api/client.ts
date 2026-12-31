@@ -889,19 +889,24 @@ export const api = {
   prcOrders: (farmId: string) => request<import('../types/api').StockOrder[]>(`/farms/${farmId}/procurement/orders`),
   prcCreateOrder: (farmId: string, body: unknown, key: string) =>
     post<import('../types/api').StockOrder>(`/farms/${farmId}/procurement/orders`, body, { 'Idempotency-Key': key }),
-  prcOrderAction: (farmId: string, orderId: string, action: 'confirm' | 'cancel' | 'close-short', body?: unknown) =>
-    post<import('../types/api').StockOrder>(`/farms/${farmId}/procurement/orders/${orderId}/${action}`, body),
+  prcOrderAction: (farmId: string, orderId: string, action: 'confirm' | 'cancel' | 'settle-short', body?: unknown) =>
+    action === 'confirm' ? post<import('../types/api').StockOrder>(`/farms/${farmId}/procurement/orders/${orderId}/confirm`, body)
+    : action === 'cancel' ? post<import('../types/api').StockOrder>(`/farms/${farmId}/procurement/orders/${orderId}/cancel`, body)
+    : post<import('../types/api').StockOrder>(`/farms/${farmId}/procurement/orders/${orderId}/settle-short`, body),
   prcReceipts: (farmId: string) => request<import('../types/api').GoodsReceipt[]>(`/farms/${farmId}/procurement/receipts`),
   prcSubmitReceipt: (farmId: string, body: unknown) =>
     post<import('../types/api').GoodsReceipt>(`/farms/${farmId}/procurement/receipts`, body),
   prcDecideReceipt: (farmId: string, receiptId: string, decision: 'confirm' | 'reject', body: unknown) =>
-    post<import('../types/api').GoodsReceipt>(`/farms/${farmId}/procurement/receipts/${receiptId}/${decision}`, body),
+    decision === 'confirm' ? post<import('../types/api').GoodsReceipt>(`/farms/${farmId}/procurement/receipts/${receiptId}/confirm`, body) : post<import('../types/api').GoodsReceipt>(`/farms/${farmId}/procurement/receipts/${receiptId}/reject`, body),
   prcSuggestions: (farmId: string) => request<import('../types/api').PurchaseSuggestions>(`/farms/${farmId}/procurement/suggestions`),
   prcRequests: (farmId: string) => request<import('../types/api').PurchaseRequest[]>(`/farms/${farmId}/procurement/requests`),
   prcCreateRequest: (farmId: string, body: unknown, key: string) =>
     post<import('../types/api').PurchaseRequest>(`/farms/${farmId}/procurement/requests`, body, { 'Idempotency-Key': key }),
   prcRequestAction: (farmId: string, requestId: string, action: 'submit' | 'approve' | 'reject' | 'cancel', body?: unknown) =>
-    post<import('../types/api').PurchaseRequest>(`/farms/${farmId}/procurement/requests/${requestId}/${action}`, body),
+    action === 'submit' ? post<import('../types/api').PurchaseRequest>(`/farms/${farmId}/procurement/requests/${requestId}/submit`, body)
+    : action === 'approve' ? post<import('../types/api').PurchaseRequest>(`/farms/${farmId}/procurement/requests/${requestId}/approve`, body)
+    : action === 'reject' ? post<import('../types/api').PurchaseRequest>(`/farms/${farmId}/procurement/requests/${requestId}/reject`, body)
+    : post<import('../types/api').PurchaseRequest>(`/farms/${farmId}/procurement/requests/${requestId}/cancel`, body),
   invCounts: (farmId: string) => request<import('../types/api').StockCount[]>(`/farms/${farmId}/inventory/counts`),
   invPostCount: (farmId: string, countId: string, body: unknown) =>
     post<import('../types/api').StockCount>(`/farms/${farmId}/inventory/counts/${countId}/post`, body),

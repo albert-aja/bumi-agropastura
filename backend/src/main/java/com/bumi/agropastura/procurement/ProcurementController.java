@@ -103,7 +103,7 @@ public class ProcurementController {
         return orders.cancel(farmId, orderId);
     }
 
-    @PostMapping("/orders/{orderId}/close-short")
+    @PostMapping("/orders/{orderId}/settle-short")
     public StockOrderDto closeShort(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID orderId,
                                     @Valid @RequestBody CloseShortRequest r) {
         caller(auth, farmId, Role.MANAGER);

@@ -28,7 +28,7 @@ export default function StockOrders({ farmId, orders, suppliers, items, isManage
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const act = async (order: StockOrder, action: 'confirm' | 'cancel' | 'close-short', body?: unknown) => {
+  const act = async (order: StockOrder, action: 'confirm' | 'cancel' | 'settle-short', body?: unknown) => {
     setBusy(true)
     try {
       await api.prcOrderAction(farmId, order.id, action, body)
@@ -38,7 +38,7 @@ export default function StockOrders({ farmId, orders, suppliers, items, isManage
   }
   const closeShort = (e: FormEvent) => {
     e.preventDefault()
-    if (closing && reason.trim()) void act(closing, 'close-short', { reason: reason.trim() })
+    if (closing && reason.trim()) void act(closing, 'settle-short', { reason: reason.trim() })
   }
   const done = () => { setCreating(false); onDraftDone?.() }
 
