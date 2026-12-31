@@ -167,6 +167,38 @@ class LocalDatabase {
   LocalDatabase._(this._db);
 
   final Database _db;
+
+  /// Cached lists already decoded, keyed by farm and kind, so that reloading a screen does not
+  /// decode every list again. The rows are shared between readers: copy one before changing it.
+  final _decoded = <(String, String), List<Map<String, Object?>>>{};
+  final _versions = <(String, String), int>{};
+  int _clears = 0;
+
+  /// The kind under which zones are remembered; no cached document uses it.
+  static const _zonesKind = ' zones';
+
+  void _forget((String, String) key) {
+    _versions[key] = (_versions[key] ?? 0) + 1;
+    _decoded.remove(key);
+  }
+
+  void _forgetAll() {
+    _clears++;
+    _decoded.clear();
+  }
+
+  Future<List<Map<String, Object?>>> _remembered(
+    (String, String) key,
+    Future<List<Map<String, Object?>>> Function() load,
+  ) async {
+    final known = _decoded[key];
+    if (known != null) return List.of(known);
+    final before = (_clears, _versions[key] ?? 0);
+    final rows = await load();
+    // a write that happened during the read must not be hidden by what was read before it
+    if (before == (_clears, _versions[key] ?? 0)) _decoded[key] = rows;
+    return List.of(rows);
+  }
   static const int schemaVersion = 5;
 
   /// The person signed in. Queue reads and counts only ever see this person's rows.
@@ -588,11 +620,19 @@ class LocalDatabase {
         'data_json': jsonEncode(d),
       });
     }
-    await batch.commit(noResult: true);
+    _forget((farmId, kind));
+    try {
+      await batch.commit(noResult: true);
+    } finally {
+      _forget((farmId, kind));
+    }
   }
 
   /// Server order is preserved.
-  Future<List<Map<String, Object?>>> readDocs(String farmId, String kind) async {
+  Future<List<Map<String, Object?>>> readDocs(String farmId, String kind) =>
+      _remembered((farmId, kind), () => _readDocRows(farmId, kind));
+
+  Future<List<Map<String, Object?>>> _readDocRows(String farmId, String kind) async {
     final rows = await _db.query(
       'cached_docs',
       where: 'farm_id = ? AND kind = ?',
@@ -818,10 +858,18 @@ class LocalDatabase {
         'updated_at': now.toUtc().toIso8601String(),
       });
     }
-    await batch.commit(noResult: true);
+    _forget((farmId, _zonesKind));
+    try {
+      await batch.commit(noResult: true);
+    } finally {
+      _forget((farmId, _zonesKind));
+    }
   }
 
-  Future<List<Map<String, Object?>>> readCachedZones(String farmId) async {
+  Future<List<Map<String, Object?>>> readCachedZones(String farmId) =>
+      _remembered((farmId, _zonesKind), () => _readZoneRows(farmId));
+
+  Future<List<Map<String, Object?>>> _readZoneRows(String farmId) async {
     final rows = await _db.query('cached_zones', where: 'farm_id = ?', whereArgs: [farmId]);
     return rows
         .map((r) => Map<String, Object?>.from(jsonDecode(r['data_json']! as String) as Map<String, dynamic>))
@@ -892,6 +940,7 @@ class LocalDatabase {
 
   /// Drops what was downloaded. Queued records, photos and open patrols stay for their owner.
   Future<void> clearCaches() async {
+    _forgetAll();
     await _db.transaction((txn) async {
       for (final table in [
         'cached_farms',
@@ -905,6 +954,7 @@ class LocalDatabase {
       await txn.delete('cached_docs', where: "kind NOT LIKE 'fire_patrol:%'");
       await txn.delete('app_settings', where: "key LIKE 'synced:%'");
     });
+    _forgetAll();
     // Next to the database file, so the folder follows the factory that opened it.
     if (_db.path == inMemoryDatabasePath) return;
     // trip_photos is where an older version of the app kept them
@@ -920,6 +970,7 @@ class LocalDatabase {
     await _db.delete('sync_records', where: 'user_id = ?', whereArgs: [owner]);
     await _db.delete('attachment_queue', where: 'user_id = ?', whereArgs: [owner]);
     await _db.delete('cached_docs', where: 'kind = ?', whereArgs: ['fire_patrol:$owner']);
+    _forgetAll();
     return files;
   }
 
@@ -929,6 +980,7 @@ class LocalDatabase {
     await _db.delete('sync_records');
     await _db.delete('attachment_queue');
     await _db.delete('cached_docs');
+    _forgetAll();
   }
 
   Future<void> close() => _db.close();
