@@ -1787,8 +1787,6 @@ Remaining open code issues verified on `main`. File names are unique within `bac
 
 #### Broken requests and error reporting
 
-- **D31 — A few open browsers can use up the database connections (`P2`):** the connection pool has its default size of 10, and one **Today** page sends about 18 requests at once. With eight pages loading together on a busy development computer, 41 requests waited for a connection and one failed with `500` after 31 seconds. In a separate run, eight simulated users had a median wait of 4.7 seconds, compared with 0.3 seconds for one user. These figures come from a shared computer and are not a capacity test.
-
 #### Phone app on a real device
 
 The debug build was used on an Android 14 phone against a live server, in both languages and both themes. Signing in, the PIN, the tool screens, offline work orders, reports, and readings, and the automatic upload after reconnecting work, and offline entries keep their original time.
@@ -1841,7 +1839,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **`P1` Connect built features to screens** `M`: start with livestock purchase, sale, cull, and birth, and the spray stock link; then feed-stock triggers, phone briefing sources, and the smaller missing screens in [§3.3](#s-3-3).
 
 #### Performance & Scalability
-- [ ] **`P2` Collapse **Today** dashboard fan-out and benchmark** `M`: consolidate the ~18 concurrent requests fired by **Today** onto `GET /api/v1/farms/{farmId}/overview` and measure 1-user vs. 8-user latency (`D31`; HikariCP pool sizing, `statement_timeout`, batched `TenantAwareDataSourceConfig` GUC setup, and dashboard N+1 batching in `RoleDashboardService` / `CompanyAnalyticsService` are done).
 - [ ] **`P2` Reduce phone sync traffic** `M`: `field_work_controller.dart:403-431` makes two requests per zone, plus one per herd and one per trip, after every save. Replace them with a batch endpoint, stop refused records from forcing a sync every two minutes (`mobile_shell.dart:83`), and avoid decoding every cached list on each save (`field_work_controller.dart:248-320`).
 - [ ] **`P2` Shrink the first web load** `M`: `App.tsx:22-31` and `i18n/index.ts` put several pages, charts, the care encyclopedia, and both languages in the main bundle, and the sign-in photo `plant-soil.jpg` is 3.2 MB (`Login.tsx:14`).
 - [ ] **`P2` Remove old technical rows** `S`: `calc_jobs`, `api_idempotency_keys`, `domain_events_outbox`, and `notification_deliveries` are never cleaned, telemetry cleanup stops at 100,000 rows per table per night without a log (`TelemetryRetentionWorker.java:41`), and accepted phone records are kept forever (`local_database.dart:653,856`).
