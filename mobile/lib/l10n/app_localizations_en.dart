@@ -2,6 +2,7 @@
 
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -29,25 +30,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginButton => 'Sign In';
 
   @override
-  String get loginInvalid => 'Invalid email or password. Check credentials and try again.';
+  String get loginInvalid =>
+      'Invalid email or password. Check credentials and try again.';
 
   @override
-  String get loginMissingConfig => 'Supabase URL/Key not configured for this build.';
+  String get loginMissingConfig =>
+      'Supabase URL/Key not configured for this build.';
 
   @override
-  String get loginOfflineHint => 'Offline? Unlock your cached shift session with PIN.';
+  String get loginOfflineHint =>
+      'Offline? Unlock your cached shift session with PIN.';
 
   @override
   String get pinUnlockTitle => 'Unlock Field Shift';
 
   @override
-  String get pinUnlockSubtitle => 'Enter your shift PIN to access cached assignments offline.';
+  String get pinUnlockSubtitle =>
+      'Enter your shift PIN to access cached assignments offline.';
 
   @override
   String get pinSetupTitle => 'Set Offline Shift PIN';
 
   @override
-  String get pinSetupSubtitle => 'Create a 6 digit PIN to unlock your session offline during field shifts.';
+  String get pinSetupSubtitle =>
+      'Create a 6 digit PIN to unlock your session offline during field shifts.';
 
   @override
   String get pinLabel => 'Shift PIN';
@@ -74,7 +80,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pinNewLength => 'PIN must be 6 digits.';
 
   @override
-  String get pinGraceExpired => 'Offline shift window expired. Connect online and sign in again.';
+  String get pinGraceExpired =>
+      'Offline shift window expired. Connect online and sign in again.';
 
   @override
   String get navMyWork => 'My Work';
@@ -146,7 +153,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logoutSafeTitle => 'Sign out?';
 
   @override
-  String get logoutSafeBody => 'Local cached records and session tokens will be cleared from this device.';
+  String get logoutSafeBody =>
+      'Local cached records and session tokens will be cleared from this device.';
 
   @override
   String get logoutUnsyncedTitle => 'Unsynced Records Remaining';
@@ -187,7 +195,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeNoAlerts => 'No active alerts for this farm.';
 
   @override
-  String get homeAuthPauseBanner => 'Sync paused: refresh your sign-in before sending queued field records.';
+  String get homeAuthPauseBanner =>
+      'Sync paused: refresh your sign-in before sending queued field records.';
 
   @override
   String get tasksTitle => 'Assigned Tasks';
@@ -196,7 +205,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fieldOpsTitle => 'Field Operations';
 
   @override
-  String get fieldOpsSubtitle => 'Actions filtered by active farm modules and your role scope.';
+  String get fieldOpsSubtitle =>
+      'Actions filtered by active farm modules and your role scope.';
 
   @override
   String get fieldOpsCropSection => 'Crop, Garden & Hydroponics';
@@ -262,7 +272,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertsEmpty => 'No open or acknowledged alerts.';
 
   @override
-  String get alertsViewOnlyNote => 'Field operators can view alerts and report issues. Only supervisors or managers can acknowledge or resolve alerts.';
+  String get alertsViewOnlyNote =>
+      'Field operators can view alerts and report issues. Only supervisors or managers can acknowledge or resolve alerts.';
 
   @override
   String get alertsAcknowledge => 'Acknowledge';
@@ -277,7 +288,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertsResolveReasonLabel => 'Resolution Reason (required)';
 
   @override
-  String get alertsResolveReasonRequired => 'Please enter a non-empty reason to resolve this alert.';
+  String get alertsResolveReasonRequired =>
+      'Please enter a non-empty reason to resolve this alert.';
 
   @override
   String get alertsAckDialogTitle => 'Acknowledge Alert';
@@ -325,7 +337,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get triStateValueHint => 'Enter number (0 is valid)';
 
   @override
-  String get triStateMissingHelper => 'Blank means missing data. Never recorded as 0.';
+  String get triStateMissingHelper =>
+      'Blank means missing data. Never recorded as 0.';
 
   @override
   String get commonCancel => 'Cancel';
@@ -426,7 +439,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportChoose => 'Choose a form';
 
   @override
-  String get reportNoTemplates => 'No forms available. Connect once to download them.';
+  String get reportNoTemplates =>
+      'No forms available. Connect once to download them.';
 
   @override
   String get reportLocationAdd => 'Add my location';
@@ -437,7 +451,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get reportLocationFailed => 'Location unavailable. Check GPS and permission.';
+  String get reportLocationFailed =>
+      'Location unavailable. Check GPS and permission.';
 
   @override
   String get reportSubmit => 'Save report';
@@ -511,10 +526,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get opsNoChoices => 'nothing cached yet. Connect once.';
 
   @override
-  String get opsHeld => 'On quarantine or withdrawal hold. Milk, eggs, animals and moves out may be refused.';
+  String get opsHeld =>
+      'On quarantine or withdrawal hold. Milk, eggs, animals and moves out may be refused.';
 
   @override
-  String get opsReadingReplaces => 'Fill in every reading you have. Blank minimum temperature, mean humidity and forecast ET0 keep any stored values.';
+  String get opsReadingReplaces =>
+      'Fill in every reading you have. Blank minimum temperature, mean humidity and forecast ET0 keep any stored values.';
 
   @override
   String get opsFieldZoneId => 'Zone';
@@ -559,7 +576,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get opsFieldGasUse => 'Gas use';
 
   @override
-  String get opsManureNoLots => 'No synced manure lots available. A lot collected offline cannot be fed until it has synced.';
+  String get opsManureNoLots =>
+      'No synced manure lots available. A lot collected offline cannot be fed until it has synced.';
 
   @override
   String get opsManureAsOfSync => 'Stock shown as of last sync.';
@@ -610,16 +628,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get irrigationCancelReason => 'Cancellation reason';
 
   @override
-  String get irrigationCancelFailed => 'Could not cancel this plan. Refresh the list before trying again.';
+  String get irrigationCancelFailed =>
+      'Could not cancel this plan. Refresh the list before trying again.';
 
   @override
   String get irrigationLoadFailed => 'Could not load irrigation plans.';
 
   @override
-  String get irrigationNeedsOnline => 'Connect to view or cancel irrigation plans.';
+  String get irrigationNeedsOnline =>
+      'Connect to view or cancel irrigation plans.';
 
   @override
-  String get irrigationNoAccess => 'You don\'t have access to these irrigation plans.';
+  String get irrigationNoAccess =>
+      'You don\'t have access to these irrigation plans.';
 
   @override
   String get irrigationNoLine => 'No line selected';
@@ -810,10 +831,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get equipmentServiceSave => 'Save interval';
 
   @override
-  String get equipmentServiceSaved => 'Service interval saved; sync will send it when online.';
+  String get equipmentServiceSaved =>
+      'Service interval saved; sync will send it when online.';
 
   @override
-  String get equipmentServiceInvalidInterval => 'Enter a number greater than zero.';
+  String get equipmentServiceInvalidInterval =>
+      'Enter a number greater than zero.';
 
   @override
   String equipmentServiceConfiguredHours(String hours) {
@@ -948,13 +971,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stockWorkOrder => 'Work order';
 
   @override
-  String get stockOverAvailable => 'More than the last known available stock. The server may refuse it.';
+  String get stockOverAvailable =>
+      'More than the last known available stock. The server may refuse it.';
 
   @override
   String get stockNoAccess => 'You do not have access to record stock usage.';
 
   @override
-  String get stockUnconfirmed => 'No answer from the server. Check the stock balance before entering this again, then discard it.';
+  String get stockUnconfirmed =>
+      'No answer from the server. Check the stock balance before entering this again, then discard it.';
 
   @override
   String get menuTooltip => 'Menu';
@@ -963,7 +988,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get seeAll => 'See all';
 
   @override
-  String get loginHeadline => 'Plan the estate. Record the field. Trace every batch.';
+  String get loginHeadline =>
+      'Plan the estate. Record the field. Trace every batch.';
 
   @override
   String get navMap => 'Map';
@@ -1254,7 +1280,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertsReportIssueAction => 'Report Issue';
 
   @override
-  String get alertsOfflineActionHint => 'Connect online to acknowledge or resolve alerts.';
+  String get alertsOfflineActionHint =>
+      'Connect online to acknowledge or resolve alerts.';
 
   @override
   String alertsLastSeen(String date) {
@@ -1262,10 +1289,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get irrigationActualBanner => 'Actual Execution — logs water physically applied to this zone.';
+  String get irrigationActualBanner =>
+      'Actual Execution — logs water physically applied to this zone.';
 
   @override
-  String get irrigationPlanBanner => 'Advisory Schedule — planned irrigation target, separate from actual execution.';
+  String get irrigationPlanBanner =>
+      'Advisory Schedule — planned irrigation target, separate from actual execution.';
 
   @override
   String get numericStatusRecorded => 'Recorded';
@@ -1283,7 +1312,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get numericSourceManual => 'Manual';
 
   @override
-  String get stockAppendOnlyNotice => 'Consumption is queued as an append-only intent. The warehouse ledger updates on sync.';
+  String get stockAppendOnlyNotice =>
+      'Consumption is queued as an append-only intent. The warehouse ledger updates on sync.';
 
   @override
   String get workQuickConsume => 'Log Consumption';
@@ -1306,7 +1336,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get reportAttachGpsHint => 'Location is only captured when you tap this button.';
+  String get reportAttachGpsHint =>
+      'Location is only captured when you tap this button.';
 
   @override
   String get tasksFilterAll => 'All';
@@ -1324,7 +1355,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scanHint => 'Point camera at a Bumi QR label';
 
   @override
-  String get scanHintWithNfc => 'Point camera at a Bumi QR label or tap an NFC tag';
+  String get scanHintWithNfc =>
+      'Point camera at a Bumi QR label or tap an NFC tag';
 
   @override
   String get scanNfcReady => 'NFC ready';
@@ -1404,7 +1436,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sensorRetry => 'Try again';
 
   @override
-  String get sensorsNothingSaved => 'Offline. Nothing saved yet: open this once with a connection.';
+  String get sensorsNothingSaved =>
+      'Offline. Nothing saved yet: open this once with a connection.';
 
   @override
   String get sensorNone => 'No sensor';
@@ -1620,10 +1653,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeDark => 'Dark';
 
   @override
-  String get pinNotSet => 'No shift PIN yet. Sign in with email, then set one in Profile.';
+  String get pinNotSet =>
+      'No shift PIN yet. Sign in with email, then set one in Profile.';
 
   @override
-  String get pinLockedOut => 'Too many wrong tries. The PIN was removed. Sign in with email.';
+  String get pinLockedOut =>
+      'Too many wrong tries. The PIN was removed. Sign in with email.';
 
   @override
   String get pinUseEmail => 'Sign in with email instead';
@@ -1644,7 +1679,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get biometricToggleTitle => 'Fingerprint or face unlock';
 
   @override
-  String get biometricToggleSubtitle => 'Open the offline shift without typing the PIN. The PIN still works.';
+  String get biometricToggleSubtitle =>
+      'Open the offline shift without typing the PIN. The PIN still works.';
 
   @override
   String get alertTitleBatteryServiceDue => 'Battery Service Due';
@@ -1683,7 +1719,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertTitleNutrientPlanShort => 'Fertilizer Plan Short';
 
   @override
-  String get alertTitleUnallocatedFertilizerCredit => 'Unallocated Fertilizer Credit';
+  String get alertTitleUnallocatedFertilizerCredit =>
+      'Unallocated Fertilizer Credit';
 
   @override
   String get alertTitleHeatStress => 'Heat Stress';
@@ -1692,7 +1729,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertTitleIrrigationAfterCutoff => 'Irrigation after Cut-off';
 
   @override
-  String get alertTitleIrrigationDeviatesFromPlan => 'Irrigation Differs from Plan';
+  String get alertTitleIrrigationDeviatesFromPlan =>
+      'Irrigation Differs from Plan';
 
   @override
   String get alertTitleKeSingleKcFallback => 'Single Crop Coefficient Used';
@@ -1761,7 +1799,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String alertMsgNutrientPlanShort(String blockCode, String season, String amounts) {
+  String alertMsgNutrientPlanShort(
+    String blockCode,
+    String season,
+    String amounts,
+  ) {
     return 'Block $blockCode, $season: still short $amounts. Hold more fertilizer for this block.';
   }
 
@@ -1776,7 +1818,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String alertMsgCriticalDeficit(String closingMm, String wiltingPointMm, String ks) {
+  String alertMsgCriticalDeficit(
+    String closingMm,
+    String wiltingPointMm,
+    String ks,
+  ) {
     return 'Critical water deficit: soil water $closingMm mm, wilting point $wiltingPointMm mm, Ks $ks.';
   }
 
@@ -1801,17 +1847,30 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String alertMsgFertilizerLeachLoss(String nLeachedKgHa, String leachWarnKgHa, String drainageMm) {
+  String alertMsgFertilizerLeachLoss(
+    String nLeachedKgHa,
+    String leachWarnKgHa,
+    String drainageMm,
+  ) {
     return 'About $nLeachedKgHa kg/ha of nitrogen leached below the root zone (limit $leachWarnKgHa kg/ha, drainage $drainageMm mm).';
   }
 
   @override
-  String alertMsgNutrientDeficit(String nutrients, String nCloseKgHa, String pCloseKgHa, String kCloseKgHa) {
+  String alertMsgNutrientDeficit(
+    String nutrients,
+    String nCloseKgHa,
+    String pCloseKgHa,
+    String kCloseKgHa,
+  ) {
     return 'Soil nutrient deficit on $nutrients (closing N/P/K: $nCloseKgHa/$pCloseKgHa/$kCloseKgHa kg/ha).';
   }
 
   @override
-  String alertMsgUnallocatedFertilizerCredit(String nKg, String pKg, String kKg) {
+  String alertMsgUnallocatedFertilizerCredit(
+    String nKg,
+    String pKg,
+    String kKg,
+  ) {
     return 'A nutrient input (N $nKg / P $pKg / K $kKg kg) went to a block with no active zones and is not counted in any soil balance.';
   }
 
@@ -1851,22 +1910,39 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String alertMsgPowerCapExceeded(String need, String supply, String window, String max) {
+  String alertMsgPowerCapExceeded(
+    String need,
+    String supply,
+    String window,
+    String max,
+  ) {
     return 'Planned irrigation needs $need W from supply $supply at $window; the limit is $max W.';
   }
 
   @override
-  String alertMsgPumpCapacityExceeded(String need, String pumps, String window, String max) {
+  String alertMsgPumpCapacityExceeded(
+    String need,
+    String pumps,
+    String window,
+    String max,
+  ) {
     return 'Planned irrigation needs $need L/min from $pumps at $window; the rated flow is $max L/min.';
   }
 
   @override
-  String alertMsgRecalcWindowExceeded(String originDate, String maxCascadeDays, String staleFrom) {
+  String alertMsgRecalcWindowExceeded(
+    String originDate,
+    String maxCascadeDays,
+    String staleFrom,
+  ) {
     return 'Late data from $originDate needs recalculation beyond the $maxCascadeDays-day window; results from $staleFrom onward may be stale.';
   }
 
   @override
-  String alertMsgSalinityLeachingRequired(String soilEcDsM, String ecThresholdDsM) {
+  String alertMsgSalinityLeachingRequired(
+    String soilEcDsM,
+    String ecThresholdDsM,
+  ) {
     return 'Soil salinity $soilEcDsM dS/m is above the crop threshold of $ecThresholdDsM dS/m: leaching is required.';
   }
 
@@ -1896,7 +1972,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String alertMsgTelemetryStale(String minutesSinceLastSeen, String staleAfterMin) {
+  String alertMsgTelemetryStale(
+    String minutesSinceLastSeen,
+    String staleAfterMin,
+  ) {
     return 'No telemetry for $minutesSinceLastSeen min (limit $staleAfterMin min).';
   }
 
@@ -1904,7 +1983,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertMsgTelemetryNever => 'Device has never sent telemetry.';
 
   @override
-  String alertMsgVaccinationDue(String disease, String groupName, String overdue, String dueSoon, String partlyDone) {
+  String alertMsgVaccinationDue(
+    String disease,
+    String groupName,
+    String overdue,
+    String dueSoon,
+    String partlyDone,
+  ) {
     return '$disease vaccination in $groupName: $overdue overdue, $dueSoon due within 14 days, $partlyDone partly done.';
   }
 
@@ -1920,7 +2005,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertPhrase1 => 'actual irrigation';
 
   @override
-  String get alertPhrase2 => 'single_kc: the crop has no dual-Kc parameters for this stage';
+  String get alertPhrase2 =>
+      'single_kc: the crop has no dual-Kc parameters for this stage';
 
   @override
   String get alertPhrase3 => 'De_open unknown';
@@ -2073,7 +2159,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get fireDisclaimer => 'A hot spot is a satellite heat signal, not a confirmed fire. Risk levels are our own defaults, not an official standard.';
+  String get fireDisclaimer =>
+      'A hot spot is a satellite heat signal, not a confirmed fire. Risk levels are our own defaults, not an official standard.';
 
   @override
   String get firePatrol => 'Patrol';
@@ -2226,7 +2313,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aquaCohort => 'Cohort';
 
   @override
-  String get aquaNoUnits => 'No water units cached yet. Sync while online first.';
+  String get aquaNoUnits =>
+      'No water units cached yet. Sync while online first.';
 
   @override
   String get aquaNoCohorts => 'No cohorts cached yet. Sync while online first.';
@@ -2256,7 +2344,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aquaNothingMeasuredTitle => 'Nothing measured?';
 
   @override
-  String get aquaNothingMeasuredBody => 'All five fields are blank. Save this reading as missing?';
+  String get aquaNothingMeasuredBody =>
+      'All five fields are blank. Save this reading as missing?';
 
   @override
   String get aquaSavedQueued => 'Saved locally. It will sync when online.';
@@ -2315,7 +2404,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aquaGrowthTitle => 'Estimated biomass & feed advice';
 
   @override
-  String get aquaGrowthPlaceholder => 'Placeholder rates pending aquaculture technician review.';
+  String get aquaGrowthPlaceholder =>
+      'Placeholder rates pending aquaculture technician review.';
 
   @override
   String get aquaGrowthCheckWater => 'Check the water first before feeding.';
@@ -2324,7 +2414,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aquaGrowthNoRecentSample => 'Latest sample is older than 30 days.';
 
   @override
-  String get aquaGrowthNoConfig => 'No growth table configured for this species.';
+  String get aquaGrowthNoConfig =>
+      'No growth table configured for this species.';
 
   @override
   String aquaGrowthSampledOn(String date) {
@@ -2356,7 +2447,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get opsFieldHarvesterName => 'Harvester name';
 
   @override
-  String get opsPalmHarvestHint => 'Blank weight or losses stay missing (never recorded as 0). Observed 0 is saved as 0.';
+  String get opsPalmHarvestHint =>
+      'Blank weight or losses stay missing (never recorded as 0). Observed 0 is saved as 0.';
 
   @override
   String get harvestTruckLoad => 'Truck load';
@@ -2377,7 +2469,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get harvestMill => 'Mill';
 
   @override
-  String get harvestNoMills => 'No mills available yet. A supervisor must add one on the web.';
+  String get harvestNoMills =>
+      'No mills available yet. A supervisor must add one on the web.';
 
   @override
   String get harvestTicketNo => 'Ticket number';
@@ -2392,7 +2485,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get harvestCutKg => 'Cut / deduction (kg, optional)';
 
   @override
-  String get harvestGrossMustExceedTare => 'Gross weight must be more than empty weight.';
+  String get harvestGrossMustExceedTare =>
+      'Gross weight must be more than empty weight.';
 
   @override
   String get harvestCutDetails => 'Cut details (optional)';
@@ -2458,13 +2552,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get opsOptDoseRepeat => 'Repeat';
 
   @override
-  String get opsVaccinationNeedsHeads => 'Pick at least one tagged animal, or enter how many untagged animals got the shot.';
+  String get opsVaccinationNeedsHeads =>
+      'Pick at least one tagged animal, or enter how many untagged animals got the shot.';
 
   @override
-  String get opsVaccinationHoldHint => 'Withdrawal days put the whole herd on hold, not only the vaccinated animals. If left blank, no hold is set.';
+  String get opsVaccinationHoldHint =>
+      'Withdrawal days put the whole herd on hold, not only the vaccinated animals. If left blank, no hold is set.';
 
   @override
-  String get opsVaccineExpired => 'This vaccine was past its expiry date on the day it was given. The shot can still be recorded.';
+  String get opsVaccineExpired =>
+      'This vaccine was past its expiry date on the day it was given. The shot can still be recorded.';
 
   @override
   String get opsClearDate => 'Clear date';
@@ -2475,13 +2572,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get vaccinationNotDownloaded => 'No due list downloaded yet. Connect once to get it.';
+  String get vaccinationNotDownloaded =>
+      'No due list downloaded yet. Connect once to get it.';
 
   @override
-  String get vaccinationNoSchedule => 'No vaccine schedule is turned on, so no due dates are worked out. A manager can turn one on in the web app.';
+  String get vaccinationNoSchedule =>
+      'No vaccine schedule is turned on, so no due dates are worked out. A manager can turn one on in the web app.';
 
   @override
-  String get vaccinationNoAnimals => 'The schedules that are turned on cover no animals on this farm.';
+  String get vaccinationNoAnimals =>
+      'The schedules that are turned on cover no animals on this farm.';
 
   @override
   String get vaccinationUntagged => 'Untagged animals';
@@ -2524,7 +2624,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vaccinationNoBirthDate => 'Birth date missing';
 
   @override
-  String get vaccinationNoDam => 'Mother unknown, so the later first-dose age was used';
+  String get vaccinationNoDam =>
+      'Mother unknown, so the later first-dose age was used';
 
   @override
   String get vaccinationNoHistory => 'Shot history unknown';
@@ -2542,19 +2643,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get opsFieldGivenBy => 'Given by';
 
   @override
-  String get opsVaccinationNoHold => 'Withdrawal days are blank, so no meat hold will be set for this herd.';
+  String get opsVaccinationNoHold =>
+      'Withdrawal days are blank, so no meat hold will be set for this herd.';
 
   @override
   String get pushFireMessages => 'Fire messages';
 
   @override
-  String get pushFireMessagesHint => 'Smoke reports and nearby hot spots for your farms';
+  String get pushFireMessagesHint =>
+      'Smoke reports and nearby hot spots for your farms';
 
   @override
-  String get pushUnavailable => 'Phone messages are not set up in this app build.';
+  String get pushUnavailable =>
+      'Phone messages are not set up in this app build.';
 
   @override
-  String get pushDenied => 'Messages are blocked. Allow notifications for this app in the phone settings.';
+  String get pushDenied =>
+      'Messages are blocked. Allow notifications for this app in the phone settings.';
 
   @override
   String get pushAllow => 'Allow';
@@ -2610,13 +2715,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fireFwiOld => 'old data';
 
   @override
-  String get alertsUnconfirmedNote => 'Some limits are example values. Check in the field before you act.';
+  String get alertsUnconfirmedNote =>
+      'Some limits are example values. Check in the field before you act.';
 
   @override
   String get opsFeedNotInList => 'Not in the list (type name)';
 
   @override
-  String get opsSalesTripNote => 'Live animal sales are recorded as a trip by a supervisor on the web.';
+  String get opsSalesTripNote =>
+      'Live animal sales are recorded as a trip by a supervisor on the web.';
 
   @override
   String get tripsTitle => 'Movement trips';
@@ -2652,7 +2759,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get careGuideTitle => 'Care guide';
 
   @override
-  String get careGuideDisclaimer => 'Advisory reference only — not a veterinary or agronomic diagnosis.';
+  String get careGuideDisclaimer =>
+      'Advisory reference only — not a veterinary or agronomic diagnosis.';
 
   @override
   String get careGuideSearch => 'Search species or crop…';
@@ -2676,7 +2784,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileCareGuideTitle => 'Care guide (offline)';
 
   @override
-  String get profileCareGuideSubtitle => 'Species & crop operational notes — advisory only';
+  String get profileCareGuideSubtitle =>
+      'Species & crop operational notes — advisory only';
 
   @override
   String get aquaFeedItem => 'Feed item (kg, from stock)';
@@ -2722,7 +2831,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get discardPhoto => 'Photo';
 
   @override
-  String get errServerUnreachable => 'Server not reachable. Check the signal and try again.';
+  String get errServerUnreachable =>
+      'Server not reachable. Check the signal and try again.';
 
   @override
   String get errNoPermission => 'You do not have permission for this.';
@@ -2734,7 +2844,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errUnknown => 'This did not work. Try again.';
 
   @override
-  String get configProblem => 'This app was built without a secure server address. Ask the person who installed it.';
+  String get configProblem =>
+      'This app was built without a secure server address. Ask the person who installed it.';
 
   @override
   String get hydroFlagEcLow => 'EC below target';
@@ -2743,7 +2854,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hydroFlagEcHigh => 'EC above target';
 
   @override
-  String get hydroFlagSourceEcTooHigh => 'Source water EC is at or above target EC';
+  String get hydroFlagSourceEcTooHigh =>
+      'Source water EC is at or above target EC';
 
   @override
   String get hydroFlagPhOutOfBand => 'pH out of band';
@@ -2788,7 +2900,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fcSopWatchOut => 'Watch out for...';
 
   @override
-  String get fcAdvisoryNote => 'Operational best-practice guide only — not a veterinary or agronomic diagnosis.';
+  String get fcAdvisoryNote =>
+      'Operational best-practice guide only — not a veterinary or agronomic diagnosis.';
 
   @override
   String get fcCareGuideLink => 'Open Care Guide';
@@ -2797,100 +2910,128 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fcSopFeedTitle => 'Livestock Feeding SOP';
 
   @override
-  String get fcSopFeedStep1 => 'Clean the feed trough and remove any stale, wet, or moldy leftovers first.';
+  String get fcSopFeedStep1 =>
+      'Clean the feed trough and remove any stale, wet, or moldy leftovers first.';
 
   @override
-  String get fcSopFeedStep2 => 'Offer forage before concentrate so digestion and rumen pH stay steady.';
+  String get fcSopFeedStep2 =>
+      'Offer forage before concentrate so digestion and rumen pH stay steady.';
 
   @override
-  String get fcSopFeedStep3 => 'Verify clean drinking water is full and flowing before leaving the pen.';
+  String get fcSopFeedStep3 =>
+      'Verify clean drinking water is full and flowing before leaving the pen.';
 
   @override
-  String get fcSopFeedStep4 => 'If more than 20% of the prior meal remains, note it and check herd appetite.';
+  String get fcSopFeedStep4 =>
+      'If more than 20% of the prior meal remains, note it and check herd appetite.';
 
   @override
-  String get fcSopFeedWatchOut => 'Never dump fresh concentrate on top of sour or moldy leftover feed.';
+  String get fcSopFeedWatchOut =>
+      'Never dump fresh concentrate on top of sour or moldy leftover feed.';
 
   @override
-  String get fcSopFeedNoteRuminant => 'Ruminants (cattle/goat/sheep): keep 60–80% forage base and introduce concentrate gradually.';
+  String get fcSopFeedNoteRuminant =>
+      'Ruminants (cattle/goat/sheep): keep 60–80% forage base and introduce concentrate gradually.';
 
   @override
-  String get fcSopFeedNotePig => 'Swine: keep wet/dry feeders clean and ensure constant nipple-drinker flow.';
+  String get fcSopFeedNotePig =>
+      'Swine: keep wet/dry feeders clean and ensure constant nipple-drinker flow.';
 
   @override
-  String get fcSopFeedNotePoultry => 'Poultry: spread feed evenly across pans/lines so all birds eat without crowding.';
+  String get fcSopFeedNotePoultry =>
+      'Poultry: spread feed evenly across pans/lines so all birds eat without crowding.';
 
   @override
   String get fcSopSprayTitle => 'Crop Spraying & Treatment SOP';
 
   @override
-  String get fcSopSprayStep1 => 'Wear full PPE (gloves, mask/respirator, goggles, boots) before opening containers.';
+  String get fcSopSprayStep1 =>
+      'Wear full PPE (gloves, mask/respirator, goggles, boots) before opening containers.';
 
   @override
-  String get fcSopSprayStep2 => 'Check wind speed and rain window — avoid spraying in strong wind or before rain.';
+  String get fcSopSprayStep2 =>
+      'Check wind speed and rain window — avoid spraying in strong wind or before rain.';
 
   @override
-  String get fcSopSprayStep3 => 'Check nozzle spray pattern and verify tank volume before mixing.';
+  String get fcSopSprayStep3 =>
+      'Check nozzle spray pattern and verify tank volume before mixing.';
 
   @override
-  String get fcSopSprayStep4 => 'Record exact PHI days and mark the treated zone boundary clearly.';
+  String get fcSopSprayStep4 =>
+      'Record exact PHI days and mark the treated zone boundary clearly.';
 
   @override
-  String get fcSopSprayWatchOut => 'Never spray against the wind or skip triple-rinsing the tank and nozzle afterward.';
+  String get fcSopSprayWatchOut =>
+      'Never spray against the wind or skip triple-rinsing the tank and nozzle afterward.';
 
   @override
   String get fcSopWaterTitle => 'Aquaculture Water Reading SOP';
 
   @override
-  String get fcSopWaterStep1 => 'Sample 30–50 cm below the surface, away from aerators and water inlets.';
+  String get fcSopWaterStep1 =>
+      'Sample 30–50 cm below the surface, away from aerators and water inlets.';
 
   @override
-  String get fcSopWaterStep2 => 'Log DO early morning (daily low) and pH/temperature in the afternoon (daily peak).';
+  String get fcSopWaterStep2 =>
+      'Log DO early morning (daily low) and pH/temperature in the afternoon (daily peak).';
 
   @override
-  String get fcSopWaterStep3 => 'Rinse the probe or test vial twice with pond water before taking a reading.';
+  String get fcSopWaterStep3 =>
+      'Rinse the probe or test vial twice with pond water before taking a reading.';
 
   @override
-  String get fcSopWaterStep4 => 'Observe surface gasping, lethargy, and water color while sampling.';
+  String get fcSopWaterStep4 =>
+      'Observe surface gasping, lethargy, and water color while sampling.';
 
   @override
-  String get fcSopWaterWatchOut => 'Never enter 0 for an unmeasured parameter — leave it marked Missing.';
+  String get fcSopWaterWatchOut =>
+      'Never enter 0 for an unmeasured parameter — leave it marked Missing.';
 
   @override
   String get fcSopHarvestTitle => 'Crop Harvest SOP';
 
   @override
-  String get fcSopHarvestStep1 => 'Confirm any Pre-Harvest Interval (PHI) hold on this zone has cleared before cutting.';
+  String get fcSopHarvestStep1 =>
+      'Confirm any Pre-Harvest Interval (PHI) hold on this zone has cleared before cutting.';
 
   @override
-  String get fcSopHarvestStep2 => 'Harvest at target maturity and place produce in clean crates off bare soil.';
+  String get fcSopHarvestStep2 =>
+      'Harvest at target maturity and place produce in clean crates off bare soil.';
 
   @override
-  String get fcSopHarvestStep3 => 'Sort out damaged, pest-bored, or off-grade produce at the field edge.';
+  String get fcSopHarvestStep3 =>
+      'Sort out damaged, pest-bored, or off-grade produce at the field edge.';
 
   @override
-  String get fcSopHarvestStep4 => 'Weigh or count crates accurately and log the harvest immediately.';
+  String get fcSopHarvestStep4 =>
+      'Weigh or count crates accurately and log the harvest immediately.';
 
   @override
-  String get fcSopHarvestWatchOut => 'Never mix produce from a PHI-held zone with cleared harvest lots.';
+  String get fcSopHarvestWatchOut =>
+      'Never mix produce from a PHI-held zone with cleared harvest lots.';
 
   @override
   String get fcSopPalmTitle => 'Oil Palm FFB Harvest SOP';
 
   @override
-  String get fcSopPalmStep1 => 'Check ripeness (Fraksi 2–3 optimal: at least 1–2 loose fruits per kg or 10+ on the ground).';
+  String get fcSopPalmStep1 =>
+      'Check ripeness (Fraksi 2–3 optimal: at least 1–2 loose fruits per kg or 10+ on the ground).';
 
   @override
-  String get fcSopPalmStep2 => 'Cut ripe bunches with a clean short stalk (under 2.5 cm) and stack pruned fronds neatly.';
+  String get fcSopPalmStep2 =>
+      'Cut ripe bunches with a clean short stalk (under 2.5 cm) and stack pruned fronds neatly.';
 
   @override
-  String get fcSopPalmStep3 => 'Collect every loose fruit (brondolan) from the weeded circle and frond piles.';
+  String get fcSopPalmStep3 =>
+      'Collect every loose fruit (brondolan) from the weeded circle and frond piles.';
 
   @override
-  String get fcSopPalmStep4 => 'Confirm no active PHI hold on the block or zone before loading.';
+  String get fcSopPalmStep4 =>
+      'Confirm no active PHI hold on the block or zone before loading.';
 
   @override
-  String get fcSopPalmWatchOut => 'Never cut unripe black bunches (Fraksi 00) or leave brondolan uncollected.';
+  String get fcSopPalmWatchOut =>
+      'Never cut unripe black bunches (Fraksi 00) or leave brondolan uncollected.';
 
   @override
   String get fcGuideBcsButton => 'BCS 1–5 Guide';
@@ -2899,7 +3040,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fcGuideBcsTitle => 'Body Condition Score (BCS 1–5)';
 
   @override
-  String get fcGuideBcsSubtitle => 'Visual and tactile check on ribs, spine, and tailhead (advisory)';
+  String get fcGuideBcsSubtitle =>
+      'Visual and tactile check on ribs, spine, and tailhead (advisory)';
 
   @override
   String get fcBcs1Title => '1 · Emaciated';
@@ -2908,25 +3050,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fcBcs1Cue => 'Sharp spine & ribs visible; deep hollow at tailhead';
 
   @override
-  String get fcBcs1Detail => 'Individual ribs, transverse processes, and hip bones protrude sharply with no palpable fat cover. Review feed intake, water access, and parasite/health checks.';
+  String get fcBcs1Detail =>
+      'Individual ribs, transverse processes, and hip bones protrude sharply with no palpable fat cover. Review feed intake, water access, and parasite/health checks.';
 
   @override
   String get fcBcs2Title => '2 · Thin';
 
   @override
-  String get fcBcs2Cue => 'Ribs & hip bones easily felt; light muscle over spine';
+  String get fcBcs2Cue =>
+      'Ribs & hip bones easily felt; light muscle over spine';
 
   @override
-  String get fcBcs2Detail => 'Ribs are visible or felt with zero pressure; slight hollow around tailhead. Consider increasing energy/forage density if herd is growing or lactating.';
+  String get fcBcs2Detail =>
+      'Ribs are visible or felt with zero pressure; slight hollow around tailhead. Consider increasing energy/forage density if herd is growing or lactating.';
 
   @override
   String get fcBcs3Title => '3 · Ideal';
 
   @override
-  String get fcBcs3Cue => 'Ribs felt with gentle pressure; smooth spine & tailhead';
+  String get fcBcs3Cue =>
+      'Ribs felt with gentle pressure; smooth spine & tailhead';
 
   @override
-  String get fcBcs3Detail => 'Balanced fat cover over ribs and pelvis; smooth topline without deep hollows or patchy fat. Target range for healthy maintenance and breeding.';
+  String get fcBcs3Detail =>
+      'Balanced fat cover over ribs and pelvis; smooth topline without deep hollows or patchy fat. Target range for healthy maintenance and breeding.';
 
   @override
   String get fcBcs4Title => '4 · Fat';
@@ -2935,7 +3082,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fcBcs4Cue => 'Ribs hard to feel; thick fat pad around tailhead';
 
   @override
-  String get fcBcs4Detail => 'Firm pressure needed to feel ribs; noticeable fat deposits around tailhead and brisket. Watch concentrate share to avoid metabolic strain.';
+  String get fcBcs4Detail =>
+      'Firm pressure needed to feel ribs; noticeable fat deposits around tailhead and brisket. Watch concentrate share to avoid metabolic strain.';
 
   @override
   String get fcBcs5Title => '5 · Obese';
@@ -2944,7 +3092,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fcBcs5Cue => 'Ribs buried; heavy patchy fat & blocky frame';
 
   @override
-  String get fcBcs5Detail => 'Ribs and hip bones cannot be felt; heavy fat rolls at tailhead and brisket. Rebalance ration toward higher forage and lower concentrate.';
+  String get fcBcs5Detail =>
+      'Ribs and hip bones cannot be felt; heavy fat rolls at tailhead and brisket. Rebalance ration toward higher forage and lower concentrate.';
 
   @override
   String get fcGuidePalmButton => 'Fraksi 00–5 Guide';
@@ -2953,7 +3102,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fcGuidePalmTitle => 'Oil Palm FFB Ripeness (Fraksi 00–5)';
 
   @override
-  String get fcGuidePalmSubtitle => 'Check fruit color and loose-fruit (brondolan) count before cutting';
+  String get fcGuidePalmSubtitle =>
+      'Check fruit color and loose-fruit (brondolan) count before cutting';
 
   @override
   String get fcPalmOptimalBadge => 'Optimal';
@@ -2962,43 +3112,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fcPalmF00Title => 'Fraksi 00 · Very Unripe';
 
   @override
-  String get fcPalmF00Cue => 'Black/dark purple fruit · 0 loose fruits · Do not cut';
+  String get fcPalmF00Cue =>
+      'Black/dark purple fruit · 0 loose fruits · Do not cut';
 
   @override
   String get fcPalmF01Title => 'Fraksi 0 · Unripe';
 
   @override
-  String get fcPalmF01Cue => 'Dark orange-black · 1–2 loose fruits · Leave on palm';
+  String get fcPalmF01Cue =>
+      'Dark orange-black · 1–2 loose fruits · Leave on palm';
 
   @override
   String get fcPalmF1Title => 'Fraksi 1 · Under-ripe';
 
   @override
-  String get fcPalmF1Cue => 'Red-orange outer fruit · <10 loose fruits · Wait if possible';
+  String get fcPalmF1Cue =>
+      'Red-orange outer fruit · <10 loose fruits · Wait if possible';
 
   @override
   String get fcPalmF2Title => 'Fraksi 2 · Optimal Ripe';
 
   @override
-  String get fcPalmF2Cue => 'Bright orange-red · 10–25% outer fruit detached · Cut now';
+  String get fcPalmF2Cue =>
+      'Bright orange-red · 10–25% outer fruit detached · Cut now';
 
   @override
   String get fcPalmF3Title => 'Fraksi 3 · Optimal Ripe';
 
   @override
-  String get fcPalmF3Cue => 'Deep orange-red · 25–50% outer fruit detached · Cut now';
+  String get fcPalmF3Cue =>
+      'Deep orange-red · 25–50% outer fruit detached · Cut now';
 
   @override
   String get fcPalmF4Title => 'Fraksi 4 · Over-ripe';
 
   @override
-  String get fcPalmF4Cue => '50–75% fruit detached · High free fatty acid risk · Collect all brondolan';
+  String get fcPalmF4Cue =>
+      '50–75% fruit detached · High free fatty acid risk · Collect all brondolan';
 
   @override
   String get fcPalmF5Title => 'Fraksi 5 · Rotten / Over-aged';
 
   @override
-  String get fcPalmF5Cue => '>75% fruit detached · Inner fruits loose · Segregate & clean circle';
+  String get fcPalmF5Cue =>
+      '>75% fruit detached · Inner fruits loose · Segregate & clean circle';
 
   @override
   String get fcGuidePondButton => 'Water Color Guide';
@@ -3007,49 +3164,58 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fcGuidePondTitle => 'Pond Water Color & Behavior';
 
   @override
-  String get fcGuidePondSubtitle => 'Eyes-first check alongside DO, pH, and NH3 readings';
+  String get fcGuidePondSubtitle =>
+      'Eyes-first check alongside DO, pH, and NH3 readings';
 
   @override
   String get fcPondGreenTitle => 'Bright Green / Olive Green';
 
   @override
-  String get fcPondGreenCue => 'Healthy phytoplankton balance — keep normal aeration & feeding.';
+  String get fcPondGreenCue =>
+      'Healthy phytoplankton balance — keep normal aeration & feeding.';
 
   @override
   String get fcPondBrownTitle => 'Brownish-Green / Tea Brown';
 
   @override
-  String get fcPondBrownCue => 'Healthy diatom/mixed bloom — common in well-buffered shrimp & fish ponds.';
+  String get fcPondBrownCue =>
+      'Healthy diatom/mixed bloom — common in well-buffered shrimp & fish ponds.';
 
   @override
   String get fcPondDarkTitle => 'Very Dark Green / Scum';
 
   @override
-  String get fcPondDarkCue => 'Heavy algae bloom — high risk of night DO crash and afternoon pH spike.';
+  String get fcPondDarkCue =>
+      'Heavy algae bloom — high risk of night DO crash and afternoon pH spike.';
 
   @override
   String get fcPondClearTitle => 'Clear / Pale Water';
 
   @override
-  String get fcPondClearCue => 'Low plankton — sunlight reaches bottom, raising weed/benthic algae & temp swings.';
+  String get fcPondClearCue =>
+      'Low plankton — sunlight reaches bottom, raising weed/benthic algae & temp swings.';
 
   @override
   String get fcPondRedTitle => 'Reddish / Rust / Milky';
 
   @override
-  String get fcPondRedCue => 'Bloom crash or suspended clay/organic load — check DO & NH3 immediately.';
+  String get fcPondRedCue =>
+      'Bloom crash or suspended clay/organic load — check DO & NH3 immediately.';
 
   @override
   String get fcPondBehaviorTitle => 'Fish & Shrimp Behavior Cues';
 
   @override
-  String get fcPondBehaviorHealthy => 'Healthy: active swimming mid-water, steady feed-tray clearing.';
+  String get fcPondBehaviorHealthy =>
+      'Healthy: active swimming mid-water, steady feed-tray clearing.';
 
   @override
-  String get fcPondBehaviorGasping => 'Warning: morning surface piping/gasping — check DO & aerators now.';
+  String get fcPondBehaviorGasping =>
+      'Warning: morning surface piping/gasping — check DO & aerators now.';
 
   @override
-  String get fcPondBehaviorLethargy => 'Warning: crowding inlets, slow escape, or uneaten feed on tray.';
+  String get fcPondBehaviorLethargy =>
+      'Warning: crowding inlets, slow escape, or uneaten feed on tray.';
 
   @override
   String get fcHelperButton => 'Helper';
@@ -3058,7 +3224,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fcSprayCalcTitle => 'Knapsack Sprayer Dilution';
 
   @override
-  String get fcSprayCalcSubtitle => 'Pure offline math — blank inputs stay empty';
+  String get fcSprayCalcSubtitle =>
+      'Pure offline math — blank inputs stay empty';
 
   @override
   String get fcSprayTankVol => 'Tank volume (L)';
@@ -3079,7 +3246,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fcRationCalcTitle => 'Ration Split Helper';
 
   @override
-  String get fcRationCalcSubtitle => 'Forage & concentrate split by headcount or total kg';
+  String get fcRationCalcSubtitle =>
+      'Forage & concentrate split by headcount or total kg';
 
   @override
   String get fcRationModeHead => 'By headcount';
@@ -3124,106 +3292,139 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fcWhatToCheckLabel => 'What to check next';
 
   @override
-  String get fcWhyPhiHoldWhy => 'Crop treatment residues take time to break down before safe harvest.';
+  String get fcWhyPhiHoldWhy =>
+      'Crop treatment residues take time to break down before safe harvest.';
 
   @override
-  String get fcWhyPhiHoldCheck => 'Check the PHI release date on this zone and delay harvest until cleared.';
+  String get fcWhyPhiHoldCheck =>
+      'Check the PHI release date on this zone and delay harvest until cleared.';
 
   @override
-  String get fcWhyPhiConflictWhy => 'Harvesting inside an active Pre-Harvest Interval risks unsafe residue in the lot.';
+  String get fcWhyPhiConflictWhy =>
+      'Harvesting inside an active Pre-Harvest Interval risks unsafe residue in the lot.';
 
   @override
-  String get fcWhyPhiConflictCheck => 'Verify the spray date and PHI days, and isolate any prematurely cut produce.';
+  String get fcWhyPhiConflictCheck =>
+      'Verify the spray date and PHI days, and isolate any prematurely cut produce.';
 
   @override
-  String get fcWhyRetroPhiWhy => 'A backdated treatment overlaps a harvest already recorded in that PHI window.';
+  String get fcWhyRetroPhiWhy =>
+      'A backdated treatment overlaps a harvest already recorded in that PHI window.';
 
   @override
-  String get fcWhyRetroPhiCheck => 'Confirm the exact spray date and alert your supervisor to review the affected lot.';
+  String get fcWhyRetroPhiCheck =>
+      'Confirm the exact spray date and alert your supervisor to review the affected lot.';
 
   @override
-  String get fcWhyWithdrawalWhy => 'Veterinary medicine or vaccine withdrawal protects food safety and export compliance.';
+  String get fcWhyWithdrawalWhy =>
+      'Veterinary medicine or vaccine withdrawal protects food safety and export compliance.';
 
   @override
-  String get fcWhyWithdrawalCheck => 'Wait until the withdrawal date passes before sending milk, eggs, or stock.';
+  String get fcWhyWithdrawalCheck =>
+      'Wait until the withdrawal date passes before sending milk, eggs, or stock.';
 
   @override
-  String get fcWhyRetroWithdrawalWhy => 'A backdated treatment overlaps an output or harvest already logged in the hold window.';
+  String get fcWhyRetroWithdrawalWhy =>
+      'A backdated treatment overlaps an output or harvest already logged in the hold window.';
 
   @override
-  String get fcWhyRetroWithdrawalCheck => 'Verify the treatment date and notify your supervisor to quarantine the lot.';
+  String get fcWhyRetroWithdrawalCheck =>
+      'Verify the treatment date and notify your supervisor to quarantine the lot.';
 
   @override
-  String get fcWhyHeatMildWhy => 'Elevated heat-index reduces feed intake and slows weight gain or milk yield.';
+  String get fcWhyHeatMildWhy =>
+      'Elevated heat-index reduces feed intake and slows weight gain or milk yield.';
 
   @override
-  String get fcWhyHeatMildCheck => 'Check shade, airflow, and cool clean drinking water in the pen.';
+  String get fcWhyHeatMildCheck =>
+      'Check shade, airflow, and cool clean drinking water in the pen.';
 
   @override
-  String get fcWhyHeatCritWhy => 'Severe heat load can rapidly exhaust livestock and reduce survival.';
+  String get fcWhyHeatCritWhy =>
+      'Severe heat load can rapidly exhaust livestock and reduce survival.';
 
   @override
-  String get fcWhyHeatCritCheck => 'Provide immediate shade, ventilation, and cool water; avoid handling at midday.';
+  String get fcWhyHeatCritCheck =>
+      'Provide immediate shade, ventilation, and cool water; avoid handling at midday.';
 
   @override
-  String get fcWhyAppetiteWhy => 'A sudden drop in feed intake is often an early sign of heat, water, or pen stress.';
+  String get fcWhyAppetiteWhy =>
+      'A sudden drop in feed intake is often an early sign of heat, water, or pen stress.';
 
   @override
-  String get fcWhyAppetiteCheck => 'Inspect trough cleanliness, water flow, and individual animals for lethargy.';
+  String get fcWhyAppetiteCheck =>
+      'Inspect trough cleanliness, water flow, and individual animals for lethargy.';
 
   @override
-  String get fcWhyOvercrowdWhy => 'High stocking density increases competition, heat buildup, and disease pressure.';
+  String get fcWhyOvercrowdWhy =>
+      'High stocking density increases competition, heat buildup, and disease pressure.';
 
   @override
-  String get fcWhyOvercrowdCheck => 'Check pen headcount against capacity and plan a split or movement.';
+  String get fcWhyOvercrowdCheck =>
+      'Check pen headcount against capacity and plan a split or movement.';
 
   @override
-  String get fcWhyAmmoniaWhy => 'Un-ionized ammonia (NH3) rises with pH and temperature and stresses gills fast.';
+  String get fcWhyAmmoniaWhy =>
+      'Un-ionized ammonia (NH3) rises with pH and temperature and stresses gills fast.';
 
   @override
-  String get fcWhyAmmoniaCheck => 'Pause or reduce feeding, check aeration, and review water exchange.';
+  String get fcWhyAmmoniaCheck =>
+      'Pause or reduce feeding, check aeration, and review water exchange.';
 
   @override
-  String get fcWhyDoWhy => 'Low dissolved oxygen starves fish/shrimp and triggers surface gasping.';
+  String get fcWhyDoWhy =>
+      'Low dissolved oxygen starves fish/shrimp and triggers surface gasping.';
 
   @override
-  String get fcWhyDoCheck => 'Verify aerators are running, reduce feed, and re-check DO at dawn.';
+  String get fcWhyDoCheck =>
+      'Verify aerators are running, reduce feed, and re-check DO at dawn.';
 
   @override
-  String get fcWhyPhWhy => 'Sharp pH swings stress gill function and increase ammonia toxicity.';
+  String get fcWhyPhWhy =>
+      'Sharp pH swings stress gill function and increase ammonia toxicity.';
 
   @override
-  String get fcWhyPhCheck => 'Compare morning vs. afternoon pH and check plankton density or alkalinity.';
+  String get fcWhyPhCheck =>
+      'Compare morning vs. afternoon pH and check plankton density or alkalinity.';
 
   @override
-  String get fcWhyMoistureDropWhy => 'A sudden soil moisture drop means water is leaving the root zone faster than expected.';
+  String get fcWhyMoistureDropWhy =>
+      'A sudden soil moisture drop means water is leaving the root zone faster than expected.';
 
   @override
-  String get fcWhyMoistureDropCheck => 'Inspect irrigation lines for leaks, missed schedules, or sensor seating.';
+  String get fcWhyMoistureDropCheck =>
+      'Inspect irrigation lines for leaks, missed schedules, or sensor seating.';
 
   @override
-  String get fcWhyClogLeakWhy => 'Flow or pressure outside normal range points to a clogged emitter or burst line.';
+  String get fcWhyClogLeakWhy =>
+      'Flow or pressure outside normal range points to a clogged emitter or burst line.';
 
   @override
-  String get fcWhyClogLeakCheck => 'Walk the line to inspect valves, filters, emitters, and pressure gauges.';
+  String get fcWhyClogLeakCheck =>
+      'Walk the line to inspect valves, filters, emitters, and pressure gauges.';
 
   @override
-  String get fcWhyNutrientDefWhy => 'Applied nutrients are below crop demand for the current growth stage.';
+  String get fcWhyNutrientDefWhy =>
+      'Applied nutrients are below crop demand for the current growth stage.';
 
   @override
-  String get fcWhyNutrientDefCheck => 'Review recent fertilizer logs and confirm the next planned application.';
+  String get fcWhyNutrientDefCheck =>
+      'Review recent fertilizer logs and confirm the next planned application.';
 
   @override
-  String get fcWhyDataIncWhy => 'Missing readings prevent reliable daily water, climate, or yield calculations.';
+  String get fcWhyDataIncWhy =>
+      'Missing readings prevent reliable daily water, climate, or yield calculations.';
 
   @override
-  String get fcWhyDataIncCheck => 'Log the missing field readings or check whether the station sensor is offline.';
+  String get fcWhyDataIncCheck =>
+      'Log the missing field readings or check whether the station sensor is offline.';
 
   @override
   String get fdHubTitle => '60-Second Field Drills';
 
   @override
-  String get fdHubSubtitle => 'Short offline safety & SOP refreshers — advisory only';
+  String get fdHubSubtitle =>
+      'Short offline safety & SOP refreshers — advisory only';
 
   @override
   String fdBadgesEarnedCount(int earned, int total) {
@@ -3234,7 +3435,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fdProfileTileTitle => 'Field Drills';
 
   @override
-  String get fdProfileTileSubtitle => '60-second offline refreshers & skill badges';
+  String get fdProfileTileSubtitle =>
+      '60-second offline refreshers & skill badges';
 
   @override
   String fdProfileBadgeCount(int earned, int total) {
@@ -3293,10 +3495,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get fdResultPassedBody => 'You scored 3/3 and earned this local skill badge.';
+  String get fdResultPassedBody =>
+      'You scored 3/3 and earned this local skill badge.';
 
   @override
-  String get fdResultRetryBody => 'Score 3/3 to earn the badge. Review the steps and try again anytime.';
+  String get fdResultRetryBody =>
+      'Score 3/3 to earn the badge. Review the steps and try again anytime.';
 
   @override
   String get fdTryAgainButton => 'Try Again';
@@ -3326,19 +3530,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fdD1Badge => 'Safe Sprayer';
 
   @override
-  String get fdD1Q1 => 'Before opening a crop spray bottle, what is the first safety check?';
+  String get fdD1Q1 =>
+      'Before opening a crop spray bottle, what is the first safety check?';
 
   @override
-  String get fdD1Q1A => 'Put on full PPE: gloves, mask/respirator, goggles, and boots.';
+  String get fdD1Q1A =>
+      'Put on full PPE: gloves, mask/respirator, goggles, and boots.';
 
   @override
-  String get fdD1Q1B => 'Mix the concentrate directly with bare hands to feel thickness.';
+  String get fdD1Q1B =>
+      'Mix the concentrate directly with bare hands to feel thickness.';
 
   @override
   String get fdD1Q1C => 'Wait until after spraying to put on a mask.';
 
   @override
-  String get fdD1Q1Why => 'Concentrated spray products absorb fastest through skin and eyes during mixing.';
+  String get fdD1Q1Why =>
+      'Concentrated spray products absorb fastest through skin and eyes during mixing.';
 
   @override
   String get fdD1Q2 => 'When should you hold off on spraying a crop zone?';
@@ -3353,22 +3561,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fdD1Q2C => 'When the knapsack tank is half full.';
 
   @override
-  String get fdD1Q2Why => 'Wind carries drift onto neighboring blocks, and rain washes product off before it works.';
+  String get fdD1Q2Why =>
+      'Wind carries drift onto neighboring blocks, and rain washes product off before it works.';
 
   @override
-  String get fdD1Q3 => 'What does an active PHI (Pre-Harvest Interval) hold mean?';
+  String get fdD1Q3 =>
+      'What does an active PHI (Pre-Harvest Interval) hold mean?';
 
   @override
   String get fdD1Q3A => 'Spray the block one more time before picking.';
 
   @override
-  String get fdD1Q3B => 'Wait until the PHI release date passes before harvesting.';
+  String get fdD1Q3B =>
+      'Wait until the PHI release date passes before harvesting.';
 
   @override
-  String get fdD1Q3C => 'Mix harvested crates from held and cleared zones together.';
+  String get fdD1Q3C =>
+      'Mix harvested crates from held and cleared zones together.';
 
   @override
-  String get fdD1Q3Why => 'PHI gives treatment residues time to break down so harvested produce stays safe.';
+  String get fdD1Q3Why =>
+      'PHI gives treatment residues time to break down so harvested produce stays safe.';
 
   @override
   String get fdD2Title => 'Smart Livestock Feeding';
@@ -3377,7 +3590,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fdD2Badge => 'Smart Feeder';
 
   @override
-  String get fdD2Q1 => 'In what order should ruminants receive forage and concentrate?';
+  String get fdD2Q1 =>
+      'In what order should ruminants receive forage and concentrate?';
 
   @override
   String get fdD2Q1A => 'Offer forage before concentrate.';
@@ -3389,37 +3603,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fdD2Q1C => 'Skip forage completely when animals look hungry.';
 
   @override
-  String get fdD2Q1Why => 'Forage first buffers rumen pH and prevents digestive upset from sudden concentrate.';
+  String get fdD2Q1Why =>
+      'Forage first buffers rumen pH and prevents digestive upset from sudden concentrate.';
 
   @override
-  String get fdD2Q2 => 'Before pouring fresh feed into a trough, what must you check?';
+  String get fdD2Q2 =>
+      'Before pouring fresh feed into a trough, what must you check?';
 
   @override
-  String get fdD2Q2A => 'That yesterday\'s sour or moldy leftovers are cleared and clean water is full.';
+  String get fdD2Q2A =>
+      'That yesterday\'s sour or moldy leftovers are cleared and clean water is full.';
 
   @override
-  String get fdD2Q2B => 'That the trough is completely dry of drinking water nearby.';
+  String get fdD2Q2B =>
+      'That the trough is completely dry of drinking water nearby.';
 
   @override
   String get fdD2Q2C => 'That no other pen has been fed yet.';
 
   @override
-  String get fdD2Q2Why => 'Moldy leftovers spoil fresh feed and low water immediately cuts feed intake.';
+  String get fdD2Q2Why =>
+      'Moldy leftovers spoil fresh feed and low water immediately cuts feed intake.';
 
   @override
-  String get fdD2Q3 => 'More than 20% of the prior meal is still in the trough. What should you do?';
+  String get fdD2Q3 =>
+      'More than 20% of the prior meal is still in the trough. What should you do?';
 
   @override
   String get fdD2Q3A => 'Pile double the usual ration on top.';
 
   @override
-  String get fdD2Q3B => 'Note the leftover feed and check water, heat, and herd appetite.';
+  String get fdD2Q3B =>
+      'Note the leftover feed and check water, heat, and herd appetite.';
 
   @override
   String get fdD2Q3C => 'Log 0 kg fed without checking the pen.';
 
   @override
-  String get fdD2Q3Why => 'Sudden >20% refusals are an early signal of heat stress, water trouble, or health stress.';
+  String get fdD2Q3Why =>
+      'Sudden >20% refusals are an early signal of heat stress, water trouble, or health stress.';
 
   @override
   String get fdD3Title => 'Heat Stress & Withdrawal Safety';
@@ -3428,7 +3650,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fdD3Badge => 'Herd Protector';
 
   @override
-  String get fdD3Q1 => 'Which sign is an early cue of heat stress in cattle or goats?';
+  String get fdD3Q1 =>
+      'Which sign is an early cue of heat stress in cattle or goats?';
 
   @override
   String get fdD3Q1A => 'Calm chewing while resting in shade.';
@@ -3440,28 +3663,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fdD3Q1C => 'Steady weight gain after morning feeding.';
 
   @override
-  String get fdD3Q1Why => 'Rapid panting and bunching near drinkers show heat load before severe exhaustion sets in.';
+  String get fdD3Q1Why =>
+      'Rapid panting and bunching near drinkers show heat load before severe exhaustion sets in.';
 
   @override
-  String get fdD3Q2 => 'A herd\'s appetite drops suddenly on a hot afternoon. What is the first check?';
+  String get fdD3Q2 =>
+      'A herd\'s appetite drops suddenly on a hot afternoon. What is the first check?';
 
   @override
   String get fdD3Q2A => 'Move the whole herd across the farm at midday.';
 
   @override
-  String get fdD3Q2B => 'Check shade, airflow, and cool clean drinking water access.';
+  String get fdD3Q2B =>
+      'Check shade, airflow, and cool clean drinking water access.';
 
   @override
   String get fdD3Q2C => 'Remove drinking water until evening.';
 
   @override
-  String get fdD3Q2Why => 'Immediate shade, ventilation, and cool water relieve heat load without extra handling stress.';
+  String get fdD3Q2Why =>
+      'Immediate shade, ventilation, and cool water relieve heat load without extra handling stress.';
 
   @override
-  String get fdD3Q3 => 'Why are milk, eggs, or live sales blocked during an active withdrawal period?';
+  String get fdD3Q3 =>
+      'Why are milk, eggs, or live sales blocked during an active withdrawal period?';
 
   @override
-  String get fdD3Q3A => 'Medicine residues need time to clear so food products remain safe.';
+  String get fdD3Q3A =>
+      'Medicine residues need time to clear so food products remain safe.';
 
   @override
   String get fdD3Q3B => 'To save transport fuel for the week.';
@@ -3470,7 +3699,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fdD3Q3C => 'Because the scale cannot weigh treated animals.';
 
   @override
-  String get fdD3Q3Why => 'Withdrawal windows protect consumers and keep farm lots compliant.';
+  String get fdD3Q3Why =>
+      'Withdrawal windows protect consumers and keep farm lots compliant.';
 
   @override
   String get fdD4Title => 'Oil Palm Ripeness & Loose Fruit';
@@ -3485,31 +3715,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fdD4Q1A => 'Fraksi 00 (all black, zero loose fruits).';
 
   @override
-  String get fdD4Q1B => 'Fraksi 2–3 (bright orange-red with 10–50% outer fruit detached).';
+  String get fdD4Q1B =>
+      'Fraksi 2–3 (bright orange-red with 10–50% outer fruit detached).';
 
   @override
   String get fdD4Q1C => 'Fraksi 5 (rotten, >75% detached).';
 
   @override
-  String get fdD4Q1Why => 'Fraksi 2–3 gives peak oil extraction without high free fatty acids.';
+  String get fdD4Q1Why =>
+      'Fraksi 2–3 gives peak oil extraction without high free fatty acids.';
 
   @override
-  String get fdD4Q2 => 'After cutting a ripe bunch, what must happen to the loose fruits (brondolan)?';
+  String get fdD4Q2 =>
+      'After cutting a ripe bunch, what must happen to the loose fruits (brondolan)?';
 
   @override
   String get fdD4Q2A => 'Leave them in the frond stack so they decompose.';
 
   @override
-  String get fdD4Q2B => 'Collect every brondolan from the circle and frond piles.';
+  String get fdD4Q2B =>
+      'Collect every brondolan from the circle and frond piles.';
 
   @override
   String get fdD4Q2C => 'Only collect brondolan on Fridays.';
 
   @override
-  String get fdD4Q2Why => 'Brondolan carries the highest oil content; leaving it behind is direct yield loss.';
+  String get fdD4Q2Why =>
+      'Brondolan carries the highest oil content; leaving it behind is direct yield loss.';
 
   @override
-  String get fdD4Q3 => 'Before loading harvested bunches from a palm block, what should you confirm?';
+  String get fdD4Q3 =>
+      'Before loading harvested bunches from a palm block, what should you confirm?';
 
   @override
   String get fdD4Q3A => 'That no active PHI hold applies to the block or zone.';
@@ -3518,10 +3754,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fdD4Q3B => 'That the stalk is left at least 15 cm long.';
 
   @override
-  String get fdD4Q3C => 'That unripe Fraksi 00 bunches are added to fill the truck.';
+  String get fdD4Q3C =>
+      'That unripe Fraksi 00 bunches are added to fill the truck.';
 
   @override
-  String get fdD4Q3Why => 'PHI clearance ensures treated blocks are never mixed into mill deliveries.';
+  String get fdD4Q3Why =>
+      'PHI clearance ensures treated blocks are never mixed into mill deliveries.';
 
   @override
   String get fdD5Title => 'Pond Water & Fish/Shrimp Stress';
@@ -3530,7 +3768,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fdD5Badge => 'Pond Steward';
 
   @override
-  String get fdD5Q1 => 'When is the best time to sample pond Dissolved Oxygen (DO) for daily low?';
+  String get fdD5Q1 =>
+      'When is the best time to sample pond Dissolved Oxygen (DO) for daily low?';
 
   @override
   String get fdD5Q1A => 'Early morning before sunrise or just at dawn.';
@@ -3542,37 +3781,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fdD5Q1C => 'Only after heavy feeding at noon.';
 
   @override
-  String get fdD5Q1Why => 'Algae and pond life consume oxygen all night, making dawn DO the critical safety check.';
+  String get fdD5Q1Why =>
+      'Algae and pond life consume oxygen all night, making dawn DO the critical safety check.';
 
   @override
-  String get fdD5Q2 => 'Fish are gasping at the surface at dawn. What should you check first?';
+  String get fdD5Q2 =>
+      'Fish are gasping at the surface at dawn. What should you check first?';
 
   @override
   String get fdD5Q2A => 'Pour double feed to distract them.';
 
   @override
-  String get fdD5Q2B => 'Verify aerators are running, pause feed, and measure DO.';
+  String get fdD5Q2B =>
+      'Verify aerators are running, pause feed, and measure DO.';
 
   @override
   String get fdD5Q2C => 'Enter 0 for DO because you did not bring the meter.';
 
   @override
-  String get fdD5Q2Why => 'Surface piping signals low DO; running aerators and pausing feed prevents further oxygen drop.';
+  String get fdD5Q2Why =>
+      'Surface piping signals low DO; running aerators and pausing feed prevents further oxygen drop.';
 
   @override
-  String get fdD5Q3 => 'Pond water turns very dark green with surface scum or suddenly reddish-rust. What does this warn?';
+  String get fdD5Q3 =>
+      'Pond water turns very dark green with surface scum or suddenly reddish-rust. What does this warn?';
 
   @override
   String get fdD5Q3A => 'Plankton is perfectly balanced for extra stocking.';
 
   @override
-  String get fdD5Q3B => 'Heavy bloom or bloom crash risking night DO drop and NH3 stress.';
+  String get fdD5Q3B =>
+      'Heavy bloom or bloom crash risking night DO drop and NH3 stress.';
 
   @override
   String get fdD5Q3C => 'Water temperature is frozen.';
 
   @override
-  String get fdD5Q3Why => 'Over-dense or crashing blooms destabilize DO and ammonia quickly.';
+  String get fdD5Q3Why =>
+      'Over-dense or crashing blooms destabilize DO and ammonia quickly.';
 
   @override
   String get fdD6Title => 'Honest Field Records (Zero vs. Missing)';
@@ -3581,7 +3827,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fdD6Badge => 'Data Steward';
 
   @override
-  String get fdD6Q1 => 'You did not measure pond ammonia (NH3) today because the kit ran out. What should you record?';
+  String get fdD6Q1 =>
+      'You did not measure pond ammonia (NH3) today because the kit ran out. What should you record?';
 
   @override
   String get fdD6Q1A => 'Leave it marked Missing (blank), never type 0.';
@@ -3593,13 +3840,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fdD6Q1C => 'Copy yesterday\'s number without measuring.';
 
   @override
-  String get fdD6Q1Why => '0 means measured zero ammonia; Missing tells the farm system no test was done.';
+  String get fdD6Q1Why =>
+      '0 means measured zero ammonia; Missing tells the farm system no test was done.';
 
   @override
-  String get fdD6Q2 => 'Why must treatment and spray dates be logged on the actual day they happened?';
+  String get fdD6Q2 =>
+      'Why must treatment and spray dates be logged on the actual day they happened?';
 
   @override
-  String get fdD6Q2A => 'So PHI and withdrawal holds calculate accurately without retroactive conflicts.';
+  String get fdD6Q2A =>
+      'So PHI and withdrawal holds calculate accurately without retroactive conflicts.';
 
   @override
   String get fdD6Q2B => 'Because offline phones cannot save dates.';
@@ -3608,22 +3858,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fdD6Q2C => 'To make the chart look prettier.';
 
   @override
-  String get fdD6Q2Why => 'Accurate dates prevent accidental harvests inside an active safety hold.';
+  String get fdD6Q2Why =>
+      'Accurate dates prevent accidental harvests inside an active safety hold.';
 
   @override
-  String get fdD6Q3 => 'You save a field log while offline with zero signal. What should you do?';
+  String get fdD6Q3 =>
+      'You save a field log while offline with zero signal. What should you do?';
 
   @override
-  String get fdD6Q3A => 'Delete it and re-enter it three times when signal returns.';
+  String get fdD6Q3A =>
+      'Delete it and re-enter it three times when signal returns.';
 
   @override
-  String get fdD6Q3B => 'Leave it in the offline queue — it syncs safely once with its idempotency key.';
+  String get fdD6Q3B =>
+      'Leave it in the offline queue — it syncs safely once with its idempotency key.';
 
   @override
   String get fdD6Q3C => 'Turn off the phone immediately.';
 
   @override
-  String get fdD6Q3Why => 'Queued records carry a unique key so syncing later never creates duplicates.';
+  String get fdD6Q3Why =>
+      'Queued records carry a unique key so syncing later never creates duplicates.';
 
   @override
   String get draftRestored => 'Draft restored';
@@ -3692,7 +3947,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sentTodayTitle => 'Sent today';
 
   @override
-  String get sentTodayEmpty => 'Nothing has been confirmed by the server today.';
+  String get sentTodayEmpty =>
+      'Nothing has been confirmed by the server today.';
 
   @override
   String get sentSynced => 'Synced';
@@ -3713,7 +3969,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aquaTabHealth => 'Health';
 
   @override
-  String get aquaHealthHint => 'Observational, non-diagnostic records saved offline until synced. Positive withdrawal days hold cohort harvests.';
+  String get aquaHealthHint =>
+      'Observational, non-diagnostic records saved offline until synced. Positive withdrawal days hold cohort harvests.';
 
   @override
   String get aquaHealthCohort => 'Cohort (optional)';
@@ -3764,7 +4021,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aquaHealthOther => 'Other';
 
   @override
-  String get aquaPrepHint => 'Saved offline until synced. Blank quantities stay missing (never zero).';
+  String get aquaPrepHint =>
+      'Saved offline until synced. Blank quantities stay missing (never zero).';
 
   @override
   String get aquaPrepActivity => 'Activity';
@@ -3788,7 +4046,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aquaPrepExchangePct => 'Water exchange (%)';
 
   @override
-  String get aquaPrepExchangePctInvalid => 'Water exchange must be between 0 and 100%.';
+  String get aquaPrepExchangePctInvalid =>
+      'Water exchange must be between 0 and 100%.';
 
   @override
   String get aquaPrepDrying => 'Drying';
@@ -3847,10 +4106,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertDetailHistoryEmpty => 'No status transitions recorded yet.';
 
   @override
-  String get alertDetailHistoryOffline => 'Status history requires a live connection.';
+  String get alertDetailHistoryOffline =>
+      'Status history requires a live connection.';
 
   @override
-  String get alertDetailHistoryError => 'Could not load status history right now.';
+  String get alertDetailHistoryError =>
+      'Could not load status history right now.';
 
   @override
   String get alertDetailHistoryInitial => 'Opened';
@@ -3859,7 +4120,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertDetailMapTapHint => 'Tap to open farm map';
 
   @override
-  String get alertDetailMapFallback => 'Map preview unavailable offline — tap to open map.';
+  String get alertDetailMapFallback =>
+      'Map preview unavailable offline — tap to open map.';
 
   @override
   String get alertDetailCreateWorkOrder => 'Create work order';
@@ -3889,13 +4151,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get supervisorToolsInternalTransfer => 'Internal transfer';
 
   @override
-  String get supervisorToolsRoleRequired => 'Supervisor role or higher is required.';
+  String get supervisorToolsRoleRequired =>
+      'Supervisor role or higher is required.';
 
   @override
   String get managerToolsRoleRequired => 'Manager role or higher is required.';
 
   @override
-  String get versionedEffectiveNote => 'Versioned effective-dated record — does not alter past runs.';
+  String get versionedEffectiveNote =>
+      'Versioned effective-dated record — does not alter past runs.';
 
   @override
   String get woCreateTitle => 'Create Work Order';
@@ -4032,10 +4296,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get soilTestNotesLabel => 'Lab notes (optional)';
 
   @override
-  String get soilTestBlankError => 'Enter at least one measurement (EC_e, N, P, or K).';
+  String get soilTestBlankError =>
+      'Enter at least one measurement (EC_e, N, P, or K).';
 
   @override
-  String get soilTestMgKgMetaRequired => 'Depth and bulk density are required for mg/kg.';
+  String get soilTestMgKgMetaRequired =>
+      'Depth and bulk density are required for mg/kg.';
 
   @override
   String get soilTestSubmit => 'Save soil test';
@@ -4083,7 +4349,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lineAttrNotesLabel => 'Notes (optional)';
 
   @override
-  String get lineAttrWettedInvalid => 'Wetted fraction must be between 0.001 and 1.';
+  String get lineAttrWettedInvalid =>
+      'Wetted fraction must be between 0.001 and 1.';
 
   @override
   String get lineAttrSubmit => 'Save line attributes';
@@ -4128,7 +4395,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get powerLimitNoPumps => 'No pumps loaded.';
 
   @override
-  String get powerLimitOfflineHint => 'Connect once to load power supplies and pumps.';
+  String get powerLimitOfflineHint =>
+      'Connect once to load power supplies and pumps.';
 
   @override
   String get matReqTitle => 'Request Material';
@@ -4331,7 +4599,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passportEventsTitle => 'Recent Lifecycle Events';
 
   @override
-  String get passportOfflineNotice => 'Offline mode: showing cached local details only.';
+  String get passportOfflineNotice =>
+      'Offline mode: showing cached local details only.';
 
   @override
   String get passportUnavailable => 'Asset passport unavailable offline.';
@@ -4388,7 +4657,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get briefingNoAlerts => 'All clear — no open alerts.';
 
   @override
-  String get briefingAllClear => 'All clear — no open alerts or stressed zones.';
+  String get briefingAllClear =>
+      'All clear — no open alerts or stressed zones.';
 
   @override
   String get briefingZonesHeading => 'Zones Needing Attention / Irrigation';
@@ -4406,14 +4676,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String briefingOverdueLine(String title, String date, String priority) {
-    String _temp0 = intl.Intl.selectLogic(
-      priority,
-      {
-        'high': 'High',
-        'low': 'Low',
-        'other': 'Normal',
-      },
-    );
+    String _temp0 = intl.Intl.selectLogic(priority, {
+      'high': 'High',
+      'low': 'Low',
+      'other': 'Normal',
+    });
     return '$title: due $date, priority $_temp0';
   }
 
@@ -4445,7 +4712,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get briefingFooter => 'Advisory summary from Bumi Agropastura — verify in field before acting.';
+  String get briefingFooter =>
+      'Advisory summary from Bumi Agropastura — verify in field before acting.';
 
   @override
   String get briefingSeverityCritical => 'Critical';
@@ -4466,7 +4734,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginPhoneLabel => 'Phone number';
 
   @override
-  String get loginPhoneHint => 'Start with the country code, for example +62812…';
+  String get loginPhoneHint =>
+      'Start with the country code, for example +62812…';
 
   @override
   String get loginSendCode => 'Send code';
@@ -4475,7 +4744,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginCodeLabel => '6-digit code';
 
   @override
-  String get loginCodeSent => 'If this number has an account, a code is on its way by SMS.';
+  String get loginCodeSent =>
+      'If this number has an account, a code is on its way by SMS.';
 
   @override
   String get loginVerifyCode => 'Verify and sign in';
@@ -4498,7 +4768,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginCodeInvalid => 'That code is wrong or has expired.';
 
   @override
-  String get loginCodeTooMany => 'Too many tries. Wait 15 minutes, then try again.';
+  String get loginCodeTooMany =>
+      'Too many tries. Wait 15 minutes, then try again.';
 
   @override
   String get loginSmsUnavailable => 'SMS sign-in is not set up on this server.';
@@ -4510,7 +4781,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileNameEdit => 'Edit display name';
 
   @override
-  String get profileNameOffline => 'Connect to the internet to change your name.';
+  String get profileNameOffline =>
+      'Connect to the internet to change your name.';
 
   @override
   String get profileNameEmpty => 'Not set';
@@ -4534,19 +4806,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fcSopCocoaTitle => 'Cocoa fermentation';
 
   @override
-  String get fcSopCocoaStep1 => 'Use ripe, healthy pods and remove placenta and spoiled beans.';
+  String get fcSopCocoaStep1 =>
+      'Use ripe, healthy pods and remove placenta and spoiled beans.';
 
   @override
-  String get fcSopCocoaStep2 => 'Fill a clean box with drain holes and cover it.';
+  String get fcSopCocoaStep2 =>
+      'Fill a clean box with drain holes and cover it.';
 
   @override
-  String get fcSopCocoaStep3 => 'Turn the whole mass on the farm\'s schedule, moving outside beans to the middle.';
+  String get fcSopCocoaStep3 =>
+      'Turn the whole mass on the farm\'s schedule, moving outside beans to the middle.';
 
   @override
-  String get fcSopCocoaStep4 => 'Check by cutting sample beans, then dry at once.';
+  String get fcSopCocoaStep4 =>
+      'Check by cutting sample beans, then dry at once.';
 
   @override
-  String get fcSopCocoaWatchOut => 'Do not mix beans from different days in one box.';
+  String get fcSopCocoaWatchOut =>
+      'Do not mix beans from different days in one box.';
 
   @override
   String get fcSopCoffeeTitle => 'Coffee fermentation';
@@ -4558,13 +4835,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fcSopCoffeeStep2 => 'Pulp on the day of picking.';
 
   @override
-  String get fcSopCoffeeStep3 => 'Ferment in clean water or a clean tank until the slippery layer rubs off.';
+  String get fcSopCoffeeStep3 =>
+      'Ferment in clean water or a clean tank until the slippery layer rubs off.';
 
   @override
   String get fcSopCoffeeStep4 => 'Wash well and dry in a thin layer.';
 
   @override
-  String get fcSopCoffeeWatchOut => 'Do not leave it overnight unchecked; too long gives a sour taste.';
+  String get fcSopCoffeeWatchOut =>
+      'Do not leave it overnight unchecked; too long gives a sour taste.';
 
   @override
   String get fcSopPaddyTitle => 'Paddy drying';
@@ -4579,16 +4858,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fcSopPaddyStep3 => 'Stir often and cover before rain.';
 
   @override
-  String get fcSopPaddyStep4 => 'Measure several samples with a meter before storing.';
+  String get fcSopPaddyStep4 =>
+      'Measure several samples with a meter before storing.';
 
   @override
-  String get fcSopPaddyWatchOut => 'Do not judge dryness by hand feel alone or store warm grain.';
+  String get fcSopPaddyWatchOut =>
+      'Do not judge dryness by hand feel alone or store warm grain.';
 
   @override
   String get fcSopCarcassTitle => 'Carcass chilling';
 
   @override
-  String get fcSopCarcassStep1 => 'Wash hands and tools and keep the carcass off the floor.';
+  String get fcSopCarcassStep1 =>
+      'Wash hands and tools and keep the carcass off the floor.';
 
   @override
   String get fcSopCarcassStep2 => 'Move it to the chiller without delay.';
@@ -4597,10 +4879,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fcSopCarcassStep3 => 'Hang with space between carcasses.';
 
   @override
-  String get fcSopCarcassStep4 => 'Record the time and temperature against the farm\'s limit.';
+  String get fcSopCarcassStep4 =>
+      'Record the time and temperature against the farm\'s limit.';
 
   @override
-  String get fcSopCarcassWatchOut => 'Do not load warm carcasses against cold ones.';
+  String get fcSopCarcassWatchOut =>
+      'Do not load warm carcasses against cold ones.';
 
   @override
   String get fcSopCompostTitle => 'Compost turning';
@@ -4618,13 +4902,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fcSopCompostStep4 => 'Record the date, temperature and smell.';
 
   @override
-  String get fcSopCompostWatchOut => 'Do not measure only the surface, or call it ready because it looks dark.';
+  String get fcSopCompostWatchOut =>
+      'Do not measure only the surface, or call it ready because it looks dark.';
 
   @override
   String get fcGuideCocoaTitle => 'Cocoa cut test';
 
   @override
-  String get fcGuideCocoaSubtitle => 'Visual check after fermentation. Does not replace grading.';
+  String get fcGuideCocoaSubtitle =>
+      'Visual check after fermentation. Does not replace grading.';
 
   @override
   String get fcGuideCocoaR1See => 'Slate grey and solid';
@@ -4654,7 +4940,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fcGuidePaddyTitle => 'Paddy dryness check';
 
   @override
-  String get fcGuidePaddySubtitle => 'Visual check before storage. Confirm with a moisture meter.';
+  String get fcGuidePaddySubtitle =>
+      'Visual check before storage. Confirm with a moisture meter.';
 
   @override
   String get fcGuidePaddyR1See => 'Green, chalky grain';
@@ -4684,7 +4971,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fcGuideCarcassTitle => 'Carcass surface check';
 
   @override
-  String get fcGuideCarcassSubtitle => 'Visual check only. Does not replace meat inspection.';
+  String get fcGuideCarcassSubtitle =>
+      'Visual check only. Does not replace meat inspection.';
 
   @override
   String get fcGuideCarcassR1See => 'Dry surface, normal smell';
@@ -4708,13 +4996,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fcGuideCarcassR4See => 'Sticky surface, green colour or bad smell';
 
   @override
-  String get fcGuideCarcassR4Do => 'Hold, do not sell, call the authorised inspector.';
+  String get fcGuideCarcassR4Do =>
+      'Hold, do not sell, call the authorised inspector.';
 
   @override
   String get fcGuideCompostTitle => 'Compost squeeze test';
 
   @override
-  String get fcGuideCompostSubtitle => 'Quick moisture check when turning a pile.';
+  String get fcGuideCompostSubtitle =>
+      'Quick moisture check when turning a pile.';
 
   @override
   String get fcGuideCompostR1See => 'Crumbles, no moisture';
@@ -4762,7 +5052,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fdD7Q1C => 'To cool them right away';
 
   @override
-  String get fdD7Q1Why => 'Turning moves outer beans to the middle so the whole batch ferments evenly.';
+  String get fdD7Q1Why =>
+      'Turning moves outer beans to the middle so the whole batch ferments evenly.';
 
   @override
   String get fdD7Q2 => 'New beans arrive tomorrow?';
@@ -4777,7 +5068,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fdD7Q2C => 'Mix them in while turning';
 
   @override
-  String get fdD7Q2Why => 'Mixing beans from different days gives uneven fermentation.';
+  String get fdD7Q2Why =>
+      'Mixing beans from different days gives uneven fermentation.';
 
   @override
   String get fdD7Q3 => 'When is coffee ready to wash?';
@@ -4792,7 +5084,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fdD7Q3C => 'When the slippery layer rubs off.';
 
   @override
-  String get fdD7Q3Why => 'Wash well once the slippery layer comes off cleanly; waiting too long gives a sour taste.';
+  String get fdD7Q3Why =>
+      'Wash well once the slippery layer comes off cleanly; waiting too long gives a sour taste.';
 
   @override
   String get fdD8Title => 'Paddy Drying';
@@ -4813,7 +5106,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fdD8Q1C => 'Spread the grain thinner';
 
   @override
-  String get fdD8Q1Why => 'Cover early so wet grain does not spoil or need extra drying.';
+  String get fdD8Q1Why =>
+      'Cover early so wet grain does not spoil or need extra drying.';
 
   @override
   String get fdD8Q2 => 'How do you confirm dryness?';
@@ -4828,7 +5122,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fdD8Q2C => 'Meter readings from several samples.';
 
   @override
-  String get fdD8Q2Why => 'Several meter readings give a reliable picture before storage.';
+  String get fdD8Q2Why =>
+      'Several meter readings give a reliable picture before storage.';
 
   @override
   String get fdD8Q3 => 'Meter not available?';
@@ -4843,7 +5138,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fdD8Q3C => 'Estimate the value from feel';
 
   @override
-  String get fdD8Q3Why => 'Leave missing measurements blank so nobody mistakes a guess for a real reading.';
+  String get fdD8Q3Why =>
+      'Leave missing measurements blank so nobody mistakes a guess for a real reading.';
 
   @override
   String get fdD9Title => 'Carcass Chilling';
@@ -4864,7 +5160,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fdD9Q1C => 'In the chiller with space around it.';
 
   @override
-  String get fdD9Q1Why => 'Hanging with space around each carcass keeps airflow moving and avoids warming cold meat.';
+  String get fdD9Q1Why =>
+      'Hanging with space around each carcass keeps airflow moving and avoids warming cold meat.';
 
   @override
   String get fdD9Q2 => 'The temperature is above the farm\'s limit?';
@@ -4879,7 +5176,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fdD9Q2C => 'Ignore it if the door feels cool';
 
   @override
-  String get fdD9Q2Why => 'Report high temperatures promptly so the supervisor can check the chiller against farm rules.';
+  String get fdD9Q2Why =>
+      'Report high temperatures promptly so the supervisor can check the chiller against farm rules.';
 
   @override
   String get fdD9Q3 => 'A carcass smells bad?';
@@ -4894,7 +5192,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fdD9Q3C => 'Move it to the back of the chiller';
 
   @override
-  String get fdD9Q3Why => 'Only an authorised inspector may clear a carcass with an abnormal smell.';
+  String get fdD9Q3Why =>
+      'Only an authorised inspector may clear a carcass with an abnormal smell.';
 
   @override
   String get fdD10Title => 'Compost Turning';
@@ -4915,7 +5214,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fdD10Q1C => 'Beside the base of the pile';
 
   @override
-  String get fdD10Q1Why => 'The surface cools fastest; deep spots show how the pile is really working.';
+  String get fdD10Q1Why =>
+      'The surface cools fastest; deep spots show how the pile is really working.';
 
   @override
   String get fdD10Q2 => 'Water runs out when squeezed?';
@@ -4930,7 +5230,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fdD10Q2C => 'Cover tightly and leave alone';
 
   @override
-  String get fdD10Q2Why => 'Too much water blocks air and causes bad smells; dry material restores balance.';
+  String get fdD10Q2Why =>
+      'Too much water blocks air and causes bad smells; dry material restores balance.';
 
   @override
   String get fdD10Q3 => 'The pile looks dark?';
@@ -4945,13 +5246,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fdD10Q3C => 'Still wait for the quality check.';
 
   @override
-  String get fdD10Q3Why => 'Dark colour alone does not confirm compost is ready; wait for the farm\'s quality check.';
+  String get fdD10Q3Why =>
+      'Dark colour alone does not confirm compost is ready; wait for the farm\'s quality check.';
 
   @override
   String get fdShareTitle => 'Share my badges with my supervisor';
 
   @override
-  String get fdShareBody => 'Off by default. Only earned badges and the last practice date are shared for this farm, never scores. Turn it off to delete them.';
+  String get fdShareBody =>
+      'Off by default. Only earned badges and the last practice date are shared for this farm, never scores. Turn it off to delete them.';
 
   @override
   String get syncItemDrillSharing => 'Badge sharing setting';
