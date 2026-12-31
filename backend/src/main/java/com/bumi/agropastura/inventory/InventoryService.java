@@ -435,6 +435,13 @@ public class InventoryService {
 
     @Transactional
     public UUID adjust(UUID farmId, UUID orgId, UUID user, AdjustmentRequest r) {
+        return adjust(farmId, orgId, user, r, "manual", null);
+    }
+
+    /** An adjustment that keeps what caused it, such as a stock count. */
+    @Transactional
+    public UUID adjust(UUID farmId, UUID orgId, UUID user, AdjustmentRequest r, String referenceType,
+                       UUID referenceId) {
         lockItem(orgId, r.itemId());
         if (!binInFarm(farmId, r.binId())) {
             throw new AccessDeniedException("access denied");
@@ -449,7 +456,7 @@ public class InventoryService {
         BigDecimal unitCost = lotUnitCost(farmId, r.lotId());
         BigDecimal lineCost = unitCost == null ? null : r.quantity().abs().multiply(unitCost).setScale(2, RoundingMode.HALF_UP);
         return insertLedger(farmId, r.itemId(), r.lotId(), r.binId(), "adjustment", r.quantity(),
-                "manual", null, r.reason().trim(), unitCost, lineCost, user);
+                referenceType, referenceId, r.reason().trim(), unitCost, lineCost, user);
     }
 
     // ------------------------------------------------------------------ reservations
