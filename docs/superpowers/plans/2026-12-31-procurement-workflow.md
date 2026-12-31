@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** all 9 tasks built (migrations `136`–`138`). Not yet checked in a browser or on a phone, and not merged.
+**Status:** all 9 tasks built (migrations `136`–`138`). Not yet checked in a browser or on a phone, merged into local `main`, not pushed.
 
 **Goal:** Let a farm go from "we are running low" to checked goods in the warehouse, with a record of who asked, who approved, what arrived, and how reliable each supplier is.
 
