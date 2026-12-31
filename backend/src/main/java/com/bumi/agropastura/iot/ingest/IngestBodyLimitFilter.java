@@ -1,5 +1,6 @@
 package com.bumi.agropastura.iot.ingest;
 
+import com.bumi.agropastura.ops.RequestIdFilter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ReadListener;
 import jakarta.servlet.ServletException;
@@ -36,7 +37,7 @@ public class IngestBodyLimitFilter extends OncePerRequestFilter {
             res.setStatus(HttpStatus.PAYLOAD_TOO_LARGE.value());
             res.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
             res.getWriter().write("{\"type\":\"about:blank\",\"title\":\"Payload Too Large\",\"status\":413,"
-                    + "\"detail\":\"request body exceeds " + MAX_BYTES + " bytes\"}");
+                    + "\"detail\":\"request body exceeds " + MAX_BYTES + " bytes\"" + RequestIdFilter.jsonMember() + "}");
             return;
         }
         chain.doFilter(new LimitedRequest(req), res);

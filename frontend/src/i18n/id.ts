@@ -4481,6 +4481,7 @@ export const id: Record<TranslationKey, string> = {
   'apiError.INTERNAL_ERROR': 'Terjadi kesalahan server yang tidak terduga.',
   'apiError.status.4xx': 'Permintaan tidak dapat diselesaikan. Periksa kembali isian Anda lalu coba lagi.',
   'apiError.status.5xx': 'Server mengalami gangguan. Silakan coba lagi beberapa saat lagi.',
+  'apiError.reference': 'Referensi: {id}',
   'apiError.unknown': 'Terjadi kesalahan yang tidak terduga.',
   'outbox.heading': 'Event outbox',
   'outbox.subtitle': 'Periksa event domain latar belakang untuk {farm} dan coba ulang pengiriman yang gagal secara aman.',
