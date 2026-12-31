@@ -158,6 +158,7 @@ public final class PlantationDtos {
             String blockCode,
             String blockName,
             LocalDate lastHarvestDate,
+            LocalDate nextHarvestDate,
             Integer daysSinceLastHarvest,
             int targetRotationDays,
             Integer overdueDays,
@@ -165,7 +166,25 @@ public final class PlantationDtos {
             String yieldBasis,
             BigDecimal estimatedFfbKg,
             Integer suggestedCrewCount,
-            Integer suggestedTruckTrips) {}
+            Integer suggestedTruckTrips) {
+        public HarvestPlanBlockDto(
+                UUID blockId,
+                String blockCode,
+                String blockName,
+                LocalDate lastHarvestDate,
+                Integer daysSinceLastHarvest,
+                int targetRotationDays,
+                Integer overdueDays,
+                HarvestPlanStatus status,
+                String yieldBasis,
+                BigDecimal estimatedFfbKg,
+                Integer suggestedCrewCount,
+                Integer suggestedTruckTrips) {
+            this(blockId, blockCode, blockName, lastHarvestDate, null, daysSinceLastHarvest,
+                    targetRotationDays, overdueDays, status, yieldBasis, estimatedFfbKg,
+                    suggestedCrewCount, suggestedTruckTrips);
+        }
+    }
 
     public record HarvestPlanDto(
             LocalDate asOf,

@@ -380,6 +380,8 @@ function SetupDrawer({ farmId, timeZone, form, pens, locale, onClose, onSaved }:
         const created = await api.createGroup(farmId, {
           code: values.code, name: values.name, species: values.species, penId: values.penId,
           initialHead: Number(values.initialHead),
+          placedOn: values.species === 'poultry' && values.placedOn ? values.placedOn : null,
+          hatchSetOn: values.species === 'poultry' && values.hatchSetOn ? values.hatchSetOn : null,
         })
         if (values.profileVersionId && created?.id) {
           await api.assignHerdProfile(farmId, created.id, {
@@ -419,6 +421,12 @@ function SetupDrawer({ farmId, timeZone, form, pens, locale, onClose, onSaved }:
               </select>
             </label>
             {field('initialHead', 'number')}
+            {values.species === 'poultry' && (
+              <>
+                {field('placedOn', 'date', false)}
+                {field('hatchSetOn', 'date', false)}
+              </>
+            )}
           </>
         )}
         {form.kind !== 'group' && field('areaM2', 'number', form.kind === 'area')}

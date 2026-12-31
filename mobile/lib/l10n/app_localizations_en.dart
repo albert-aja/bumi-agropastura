@@ -5691,4 +5691,98 @@ class AppLocalizationsEn extends AppLocalizations {
   String opsReiWarningBody(String when) {
     return 'Keep workers out until $when';
   }
+
+  @override
+  String get passportMilestonesTitle => 'Harvest & Milestone Estimates';
+
+  @override
+  String get milestonePlaceholder => 'Placeholder trait';
+
+  @override
+  String get milestoneCodeCropHarvest => 'Crop harvest';
+
+  @override
+  String get milestoneCodeOilPalmNextRound => 'Next oil palm round';
+
+  @override
+  String get milestoneCodePoultryPointOfLay => 'Point of lay';
+
+  @override
+  String get milestoneCodePoultryPeakLay => 'Peak lay';
+
+  @override
+  String get milestoneCodePoultryCulling => 'Culling date';
+
+  @override
+  String get milestoneCodePoultryHatch => 'Expected hatch';
+
+  @override
+  String get milestoneCodePondTargetSize => 'Target harvest size';
+
+  @override
+  String get milestoneStatusOverdue => 'Overdue';
+
+  @override
+  String get milestoneStatusDueSoon => 'Due soon';
+
+  @override
+  String get milestoneStatusUpcoming => 'Upcoming';
+
+  @override
+  String get milestoneStatusReady => 'Ready';
+
+  @override
+  String get milestoneStatusMissingData => 'Missing data';
+
+  @override
+  String milestoneDaysOverdue(int days) {
+    return '${days}d overdue';
+  }
+
+  @override
+  String get milestoneDaysReady => 'Due today / ready';
+
+  @override
+  String milestoneDaysIn(int days) {
+    return 'In ${days}d';
+  }
+
+  @override
+  String get milestoneMissingNoHarvestGddTrait => 'Harvest GDD target not set';
+
+  @override
+  String get milestoneMissingNoRecentGdd => 'Needs recent GDD readings';
+
+  @override
+  String get milestoneMissingZeroGddRate => 'Recent GDD gain is zero';
+
+  @override
+  String get milestoneMissingNoHarvestHistory => 'No harvest history';
+
+  @override
+  String get milestoneMissingNoRotationTrait => 'Rotation interval not set';
+
+  @override
+  String get milestoneMissingPlacedOn => 'Placement date not recorded';
+
+  @override
+  String get milestoneMissingHatchSetOn => 'Incubation set date not recorded';
+
+  @override
+  String get milestoneMissingNoPoultryTrait =>
+      'Assign a poultry profile with milestone days';
+
+  @override
+  String get milestoneMissingNoRecentSample => 'Needs a recent weight sample';
+
+  @override
+  String get milestoneMissingNoTargetSizeTrait =>
+      'Target harvest weight not set';
+
+  @override
+  String get milestoneMissingNoGrowthConfig => 'Growth bands not configured';
+
+  @override
+  String get milestoneMissingHorizonExceeded =>
+      'Beyond 2-year projection window';
 }

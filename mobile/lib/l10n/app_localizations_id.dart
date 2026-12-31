@@ -5726,4 +5726,100 @@ class AppLocalizationsId extends AppLocalizations {
   String opsReiWarningBody(String when) {
     return 'Tunda masuk area hingga $when';
   }
+
+  @override
+  String get passportMilestonesTitle => 'Perkiraan Panen & Tonggak';
+
+  @override
+  String get milestonePlaceholder => 'Parameter sementara';
+
+  @override
+  String get milestoneCodeCropHarvest => 'Panen tanaman';
+
+  @override
+  String get milestoneCodeOilPalmNextRound => 'Rotasi panen sawit berikutnya';
+
+  @override
+  String get milestoneCodePoultryPointOfLay => 'Awal bertelur';
+
+  @override
+  String get milestoneCodePoultryPeakLay => 'Puncak bertelur';
+
+  @override
+  String get milestoneCodePoultryCulling => 'Tanggal afkir';
+
+  @override
+  String get milestoneCodePoultryHatch => 'Perkiraan tetas';
+
+  @override
+  String get milestoneCodePondTargetSize => 'Ukuran panen target';
+
+  @override
+  String get milestoneStatusOverdue => 'Terlambat';
+
+  @override
+  String get milestoneStatusDueSoon => 'Segera';
+
+  @override
+  String get milestoneStatusUpcoming => 'Mendatang';
+
+  @override
+  String get milestoneStatusReady => 'Siap';
+
+  @override
+  String get milestoneStatusMissingData => 'Data kurang';
+
+  @override
+  String milestoneDaysOverdue(int days) {
+    return 'Terlambat ${days}h';
+  }
+
+  @override
+  String get milestoneDaysReady => 'Jatuh tempo hari ini / siap';
+
+  @override
+  String milestoneDaysIn(int days) {
+    return 'Dalam ${days}h';
+  }
+
+  @override
+  String get milestoneMissingNoHarvestGddTrait =>
+      'Target GDD panen belum diatur';
+
+  @override
+  String get milestoneMissingNoRecentGdd => 'Perlu pembacaan GDD terbaru';
+
+  @override
+  String get milestoneMissingZeroGddRate => 'Laju GDD terbaru nol';
+
+  @override
+  String get milestoneMissingNoHarvestHistory => 'Belum ada riwayat panen';
+
+  @override
+  String get milestoneMissingNoRotationTrait => 'Interval rotasi belum diatur';
+
+  @override
+  String get milestoneMissingPlacedOn => 'Tanggal chick-in belum dicatat';
+
+  @override
+  String get milestoneMissingHatchSetOn => 'Tanggal masuk tetas belum dicatat';
+
+  @override
+  String get milestoneMissingNoPoultryTrait =>
+      'Tetapkan profil unggas dengan hari tonggak';
+
+  @override
+  String get milestoneMissingNoRecentSample => 'Perlu sampel berat terbaru';
+
+  @override
+  String get milestoneMissingNoTargetSizeTrait =>
+      'Berat panen target belum diatur';
+
+  @override
+  String get milestoneMissingNoGrowthConfig =>
+      'Pita pertumbuhan belum dikonfigurasi';
+
+  @override
+  String get milestoneMissingHorizonExceeded =>
+      'Melebihi jendela proyeksi 2 tahun';
 }

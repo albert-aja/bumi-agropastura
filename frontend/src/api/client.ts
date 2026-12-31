@@ -720,6 +720,8 @@ export const api = {
   createPen: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/pens`, body),
   animalGroups: (farmId: string) => request<AnimalGroup[]>(`/farms/${farmId}/animal-groups`),
   createGroup: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/animal-groups`, body),
+  updateGroupDates: (farmId: string, groupId: string, body: { placedOn: string | null; hatchSetOn: string | null }) =>
+    patch(`/farms/${farmId}/animal-groups/${groupId}/dates`, body),
   groupAnalytics: (farmId: string) => request<GroupAnalytics[]>(`/farms/${farmId}/animal-groups/analytics`),
   feedNutrients: (farmId: string) =>
     request<import('../types/api').FeedNutrientSpec[]>(`/farms/${farmId}/inventory/feed-nutrients`),

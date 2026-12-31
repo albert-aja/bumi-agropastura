@@ -6,6 +6,7 @@ import '../../core/format.dart';
 import '../../core/theme/app_colors.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_card.dart';
+import '../../widgets/ui/bumi_milestone_list.dart';
 import '../../widgets/ui/bumi_status_badge.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../work/field_work_controller.dart';
@@ -123,6 +124,7 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
       'costRollup': null,
       'linkedLots': const <dynamic>[],
       'activeCareCases': cachedCare,
+      'milestones': const <dynamic>[],
     };
   }
 
@@ -182,6 +184,7 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
     final colors = context.colors;
     final holds = (data['activeHolds'] as List?) ?? const [];
     final careCases = (data['activeCareCases'] as List?) ?? const [];
+    final milestones = (data['milestones'] as List?) ?? const [];
     final curve = (data['growthCurve'] as List?) ?? const [];
     final lots = (data['linkedLots'] as List?) ?? const [];
     final events = (data['recentEvents'] as List?) ?? const [];
@@ -215,6 +218,13 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
         ],
         if (careCases.isNotEmpty) ...[
           _ActiveCareBanner(careCases: careCases),
+          const SizedBox(height: 12),
+        ],
+        if (milestones.isNotEmpty) ...[
+          BumiMilestoneList(
+            milestones: milestones,
+            title: l10n.passportMilestonesTitle,
+          ),
           const SizedBox(height: 12),
         ],
         // 1. Header & hold status

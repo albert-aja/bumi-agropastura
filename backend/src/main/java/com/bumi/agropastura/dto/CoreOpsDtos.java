@@ -109,18 +109,36 @@ public final class CoreOpsDtos {
                                String species,
                                @NotNull UUID penId, @NotNull @PositiveOrZero Integer initialHead,
                                @Pattern(regexp = "own|inti_plasma|gaduhan") String ownershipMode,
-                               UUID partnerId) {
+                               UUID partnerId,
+                               LocalDate placedOn,
+                               LocalDate hatchSetOn) {
         public GroupRequest(String code, String name, String species, UUID penId, Integer initialHead) {
-            this(code, name, species, penId, initialHead, null, null);
+            this(code, name, species, penId, initialHead, null, null, null, null);
         }
+
+        public GroupRequest(String code, String name, String species, UUID penId, Integer initialHead,
+                            String ownershipMode, UUID partnerId) {
+            this(code, name, species, penId, initialHead, ownershipMode, partnerId, null, null);
+        }
+    }
+
+    public record GroupDatesRequest(LocalDate placedOn, LocalDate hatchSetOn) {
     }
 
     public record GroupDto(UUID id, String code, String name, String species, UUID penId, long headCount,
                            boolean quarantined, OffsetDateTime withdrawalUntil,
-                           String ownershipMode, UUID partnerId, String partnerName) {
+                           String ownershipMode, UUID partnerId, String partnerName,
+                           LocalDate placedOn, LocalDate hatchSetOn) {
         public GroupDto(UUID id, String code, String name, String species, UUID penId, long headCount,
                         boolean quarantined, OffsetDateTime withdrawalUntil) {
-            this(id, code, name, species, penId, headCount, quarantined, withdrawalUntil, "own", null, null);
+            this(id, code, name, species, penId, headCount, quarantined, withdrawalUntil, "own", null, null, null, null);
+        }
+
+        public GroupDto(UUID id, String code, String name, String species, UUID penId, long headCount,
+                        boolean quarantined, OffsetDateTime withdrawalUntil,
+                        String ownershipMode, UUID partnerId, String partnerName) {
+            this(id, code, name, species, penId, headCount, quarantined, withdrawalUntil,
+                    ownershipMode, partnerId, partnerName, null, null);
         }
     }
 

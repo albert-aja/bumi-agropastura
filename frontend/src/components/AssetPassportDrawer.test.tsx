@@ -96,5 +96,32 @@ describe('AssetPassportBody', () => {
     expect(html).toContain('Accumulated Cost Rollup')
     expect(html).toContain('View trace')
   })
+
+  it('renders harvest and milestone estimates card when milestones are present', () => {
+    const withMilestones: AssetPassport = {
+      ...basePassport,
+      milestones: [
+        {
+          domain: 'crop',
+          milestoneCode: 'crop_harvest',
+          subjectType: 'zone',
+          subjectId: 'z1',
+          subjectCode: 'Z-01',
+          subjectName: 'North Block Zone',
+          detailLabel: 'Corn',
+          estimatedDate: '2027-01-12',
+          daysRemaining: 13,
+          status: 'upcoming',
+          missingReason: null,
+          isPlaceholder: true,
+          basisSummary: '195 °C·d left @ 15.0 °C·d/d',
+        },
+      ],
+    }
+    const html = renderToStaticMarkup(<AssetPassportBody passport={withMilestones} locale="en" />)
+    expect(html).toContain('Harvest &amp; Milestone Estimates')
+    expect(html).toContain('Crop harvest')
+    expect(html).toContain('Placeholder trait')
+  })
 })
 

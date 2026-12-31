@@ -15,7 +15,7 @@ const zone: ZoneSummary = {
 
 const sample: ZoneAgronomy = {
   zoneId: 'z1', batchId: 'b1', placeholder: true,
-  gdd: { runId: 'r1', date: '2027-01-03', skipped: false, incomplete: false, gddDay: 14.5, gddCum: 420, targetGdd: 1200, flags: ['STAGE_TRANSITION_DUE'], missing: [] },
+  gdd: { runId: 'r1', date: '2027-01-03', skipped: false, incomplete: false, gddDay: 14.5, gddCum: 420, targetGdd: 1200, remainingGdd: 780, estimatedHarvestDate: '2027-02-26', flags: ['STAGE_TRANSITION_DUE'], missing: [] },
   vpd: { runId: 'r2', date: '2027-01-03', incomplete: false, esKpa: 3.1, eaKpa: 2.1, vpdKpa: 1.0, resultQuality: 'estimated', flags: ['VPD_RH_MEAN_FALLBACK'], missing: [] },
   disease: { runId: 'r3', date: '2027-01-03', skipped: false, incomplete: false, profileCode: 'BLIGHT', riskIndex: 8.5, wetHours: 10, validHours: 48, flags: [], missing: [] },
   yield: { runId: null, date: null, incomplete: true, relativeYieldRatio: null, forecastYieldKgHa: null, forecastTotalYieldKg: null, heatPenaltyFraction: null, flags: [], missing: ['water_balance_v2_transpiration'] },

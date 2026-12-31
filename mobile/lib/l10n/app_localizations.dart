@@ -10315,6 +10315,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep workers out until {when}'**
   String opsReiWarningBody(String when);
+
+  /// No description provided for @passportMilestonesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvest & Milestone Estimates'**
+  String get passportMilestonesTitle;
+
+  /// No description provided for @milestonePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Placeholder trait'**
+  String get milestonePlaceholder;
+
+  /// No description provided for @milestoneCodeCropHarvest.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop harvest'**
+  String get milestoneCodeCropHarvest;
+
+  /// No description provided for @milestoneCodeOilPalmNextRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Next oil palm round'**
+  String get milestoneCodeOilPalmNextRound;
+
+  /// No description provided for @milestoneCodePoultryPointOfLay.
+  ///
+  /// In en, this message translates to:
+  /// **'Point of lay'**
+  String get milestoneCodePoultryPointOfLay;
+
+  /// No description provided for @milestoneCodePoultryPeakLay.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak lay'**
+  String get milestoneCodePoultryPeakLay;
+
+  /// No description provided for @milestoneCodePoultryCulling.
+  ///
+  /// In en, this message translates to:
+  /// **'Culling date'**
+  String get milestoneCodePoultryCulling;
+
+  /// No description provided for @milestoneCodePoultryHatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected hatch'**
+  String get milestoneCodePoultryHatch;
+
+  /// No description provided for @milestoneCodePondTargetSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Target harvest size'**
+  String get milestoneCodePondTargetSize;
+
+  /// No description provided for @milestoneStatusOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get milestoneStatusOverdue;
+
+  /// No description provided for @milestoneStatusDueSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Due soon'**
+  String get milestoneStatusDueSoon;
+
+  /// No description provided for @milestoneStatusUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get milestoneStatusUpcoming;
+
+  /// No description provided for @milestoneStatusReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get milestoneStatusReady;
+
+  /// No description provided for @milestoneStatusMissingData.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing data'**
+  String get milestoneStatusMissingData;
+
+  /// No description provided for @milestoneDaysOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'{days}d overdue'**
+  String milestoneDaysOverdue(int days);
+
+  /// No description provided for @milestoneDaysReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Due today / ready'**
+  String get milestoneDaysReady;
+
+  /// No description provided for @milestoneDaysIn.
+  ///
+  /// In en, this message translates to:
+  /// **'In {days}d'**
+  String milestoneDaysIn(int days);
+
+  /// No description provided for @milestoneMissingNoHarvestGddTrait.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvest GDD target not set'**
+  String get milestoneMissingNoHarvestGddTrait;
+
+  /// No description provided for @milestoneMissingNoRecentGdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs recent GDD readings'**
+  String get milestoneMissingNoRecentGdd;
+
+  /// No description provided for @milestoneMissingZeroGddRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent GDD gain is zero'**
+  String get milestoneMissingZeroGddRate;
+
+  /// No description provided for @milestoneMissingNoHarvestHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'No harvest history'**
+  String get milestoneMissingNoHarvestHistory;
+
+  /// No description provided for @milestoneMissingNoRotationTrait.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotation interval not set'**
+  String get milestoneMissingNoRotationTrait;
+
+  /// No description provided for @milestoneMissingPlacedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Placement date not recorded'**
+  String get milestoneMissingPlacedOn;
+
+  /// No description provided for @milestoneMissingHatchSetOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Incubation set date not recorded'**
+  String get milestoneMissingHatchSetOn;
+
+  /// No description provided for @milestoneMissingNoPoultryTrait.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign a poultry profile with milestone days'**
+  String get milestoneMissingNoPoultryTrait;
+
+  /// No description provided for @milestoneMissingNoRecentSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a recent weight sample'**
+  String get milestoneMissingNoRecentSample;
+
+  /// No description provided for @milestoneMissingNoTargetSizeTrait.
+  ///
+  /// In en, this message translates to:
+  /// **'Target harvest weight not set'**
+  String get milestoneMissingNoTargetSizeTrait;
+
+  /// No description provided for @milestoneMissingNoGrowthConfig.
+  ///
+  /// In en, this message translates to:
+  /// **'Growth bands not configured'**
+  String get milestoneMissingNoGrowthConfig;
+
+  /// No description provided for @milestoneMissingHorizonExceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Beyond 2-year projection window'**
+  String get milestoneMissingHorizonExceeded;
 }
 
 class _AppLocalizationsDelegate

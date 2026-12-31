@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
-import { fmtNum } from '../lib/locale'
+import { fmtDate, fmtNum } from '../lib/locale'
 import type { ZoneAgronomy, ZoneSummary } from '../types/api'
 import { Traceable } from './TraceDrawer'
 import { Badge, Card, Notice, Progress, SectionHeader } from './ui'
@@ -41,6 +41,12 @@ export function ZoneAgronomyBody({ zone, data, locale }: {
                 </div>
                 {gddShare != null && <Progress label={t(locale, 'agro.gdd')} value={gddShare} tone="ok" />}
                 {gdd.gddDay != null && <div className="muted">{`${t(locale, 'agro.gddDay')}: ${fmtNum(gdd.gddDay, locale)}`}</div>}
+                {gdd.remainingGdd != null && (
+                  <div className="muted tabular-nums">{`${t(locale, 'agro.remainingGdd')}: ${fmtNum(gdd.remainingGdd, locale)} °C·d`}</div>
+                )}
+                <div className="muted tabular-nums">
+                  {`${t(locale, 'agro.estHarvest')}: ${gdd.estimatedHarvestDate ? fmtDate(gdd.estimatedHarvestDate, locale) : '—'}`}
+                </div>
                 <div className="mt-1 flex flex-wrap gap-1">
                   {gdd.flags.map((f) => <Badge key={f} tone="info">{t(locale, `agro.flag.${f}`)}</Badge>)}
                 </div>

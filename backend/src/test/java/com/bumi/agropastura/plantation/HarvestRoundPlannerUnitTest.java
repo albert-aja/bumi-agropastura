@@ -45,6 +45,11 @@ class HarvestRoundPlannerUnitTest {
         List<String> codes = plan.blocks().stream().map(HarvestPlanBlockDto::blockCode).toList();
 
         assertEquals(List.of("B-OVER-7", "B-OVER-2", "B-SOON-0", "B-SOON-2", "B-NONE", "B-ON"), codes);
+        assertEquals("B-OVER-7", plan.blocks().get(0).blockCode());
+        assertEquals(AS_OF.minusDays(7), plan.blocks().get(0).nextHarvestDate());
+        assertEquals(AS_OF.plusDays(2), plan.blocks().get(3).nextHarvestDate());
+        assertNull(plan.blocks().get(4).nextHarvestDate());
+        assertEquals(AS_OF.plusDays(6), plan.blocks().get(5).nextHarvestDate());
         assertEquals(2, plan.totals().overdueCount());
         assertEquals(2, plan.totals().dueSoonCount());
         assertEquals(1, plan.totals().noHistoryCount());
@@ -83,6 +88,7 @@ class HarvestRoundPlannerUnitTest {
 
         assertEquals(HarvestPlanStatus.NO_HISTORY, b.status());
         assertNull(b.lastHarvestDate());
+        assertNull(b.nextHarvestDate());
         assertNull(b.daysSinceLastHarvest());
         assertNull(b.overdueDays());
         assertEquals(10, b.targetRotationDays());

@@ -98,7 +98,8 @@ public class OrgProfileService {
             default -> jdbc.query(
                     "select id, species_profile_id as profile_id, version, notes, created_at, params::text as params_json,"
                             + " tracking_mode, tracking_unit, uses_feed, feed_mode, harvest_mode,"
-                            + " output_types, enabled_calc_modules, gestation_days, oestrous_cycle_days"
+                            + " output_types, enabled_calc_modules, gestation_days, oestrous_cycle_days,"
+                            + " point_of_lay_days, peak_lay_days, culling_days, incubation_days"
                             + " from species_profile_versions where species_profile_id = ? order by version desc",
                     (rs, i) -> new OrgProfileVersionDto(
                             rs.getObject("id", UUID.class), rs.getObject("profile_id", UUID.class),
@@ -238,6 +239,31 @@ public class OrgProfileService {
         if (cycle != null && (cycle < 7 || cycle > 60)) {
             throw new IllegalArgumentException("oestrousCycleDays must be between 7 and 60");
         }
+        Integer pol = optInt(p, "pointOfLayDays");
+        if (pol != null && (pol < 21 || pol > 365)) {
+            throw new IllegalArgumentException("pointOfLayDays must be between 21 and 365");
+        }
+        Integer peak = optInt(p, "peakLayDays");
+        if (peak != null && (peak < 28 || peak > 500)) {
+            throw new IllegalArgumentException("peakLayDays must be between 28 and 500");
+        }
+        Integer cull = optInt(p, "cullingDays");
+        if (cull != null && (cull < 21 || cull > 1500)) {
+            throw new IllegalArgumentException("cullingDays must be between 21 and 1500");
+        }
+        Integer incub = optInt(p, "incubationDays");
+        if (incub != null && (incub < 10 || incub > 60)) {
+            throw new IllegalArgumentException("incubationDays must be between 10 and 60");
+        }
+        if (pol != null && peak != null && peak <= pol) {
+            throw new IllegalArgumentException("peakLayDays must be greater than pointOfLayDays");
+        }
+        if (peak != null && cull != null && cull <= peak) {
+            throw new IllegalArgumentException("cullingDays must be greater than peakLayDays");
+        }
+        if (pol != null && cull != null && cull <= pol) {
+            throw new IllegalArgumentException("cullingDays must be greater than pointOfLayDays");
+        }
         String tm = optStr(p, "trackingMode");
         if (tm != null && !TRACKING_MODES.contains(tm)) throw new IllegalArgumentException("invalid trackingMode");
         String tu = optStr(p, "trackingUnit");
@@ -314,7 +340,8 @@ public class OrgProfileService {
                 "select distinct on (p.id) p.id, p.code, p.name, p.organization_id, p.species_key, p.purpose,"
                         + " v.id as vid, v.version, v.notes, v.created_at, v.params::text as params_json,"
                         + " v.tracking_mode, v.tracking_unit, v.uses_feed, v.feed_mode, v.harvest_mode,"
-                        + " v.output_types, v.enabled_calc_modules, v.gestation_days, v.oestrous_cycle_days"
+                        + " v.output_types, v.enabled_calc_modules, v.gestation_days, v.oestrous_cycle_days,"
+                        + " v.point_of_lay_days, v.peak_lay_days, v.culling_days, v.incubation_days"
                         + " from species_profiles p join species_profile_versions v on v.species_profile_id = p.id"
                         + " where p.organization_id is null or p.organization_id = ?"
                         + " order by p.id, v.version desc",
@@ -349,13 +376,16 @@ public class OrgProfileService {
                 yield jdbc.queryForObject(
                         "insert into species_profile_versions (species_profile_id, version, params, notes,"
                                 + " tracking_mode, tracking_unit, uses_feed, feed_mode, harvest_mode,"
-                                + " gestation_days, oestrous_cycle_days)"
-                                + " values (?, ?, ?::jsonb, ?, ?, ?, ?, ?, ?, ?, ?) returning id",
+                                + " gestation_days, oestrous_cycle_days,"
+                                + " point_of_lay_days, peak_lay_days, culling_days, incubation_days)"
+                                + " values (?, ?, ?::jsonb, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning id",
                         UUID.class, profileId, version, toJson(inner), notes,
                         optStr(params, "trackingMode"), optStr(params, "trackingUnit"),
                         params.get("usesFeed") instanceof Boolean b ? b : null,
                         optStr(params, "feedMode"), optStr(params, "harvestMode"),
-                        optInt(params, "gestationDays"), optInt(params, "oestrousCycleDays"));
+                        optInt(params, "gestationDays"), optInt(params, "oestrousCycleDays"),
+                        optInt(params, "pointOfLayDays"), optInt(params, "peakLayDays"),
+                        optInt(params, "cullingDays"), optInt(params, "incubationDays"));
             }
         };
     }
@@ -421,6 +451,10 @@ public class OrgProfileService {
         m.put("harvestMode", rs.getString("harvest_mode"));
         m.put("gestationDays", rs.getObject("gestation_days"));
         m.put("oestrousCycleDays", rs.getObject("oestrous_cycle_days"));
+        m.put("pointOfLayDays", rs.getObject("point_of_lay_days"));
+        m.put("peakLayDays", rs.getObject("peak_lay_days"));
+        m.put("cullingDays", rs.getObject("culling_days"));
+        m.put("incubationDays", rs.getObject("incubation_days"));
         return m;
     }
 

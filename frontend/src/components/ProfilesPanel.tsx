@@ -17,6 +17,10 @@ function paramPreview(p: OrgProfileSummary): string {
     const parts: string[] = []
     if (m.gestationDays != null) parts.push(`G ${m.gestationDays}d`)
     if (m.oestrousCycleDays != null) parts.push(`C ${m.oestrousCycleDays}d`)
+    if (m.pointOfLayDays != null) parts.push(`POL ${m.pointOfLayDays}d`)
+    if (m.peakLayDays != null) parts.push(`Peak ${m.peakLayDays}d`)
+    if (m.cullingDays != null) parts.push(`Cull ${m.cullingDays}d`)
+    if (m.incubationDays != null) parts.push(`Hatch ${m.incubationDays}d`)
     if (p.purpose) parts.push(p.purpose)
     return parts.join(' · ') || '—'
   }

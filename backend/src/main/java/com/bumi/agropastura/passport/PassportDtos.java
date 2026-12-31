@@ -1,5 +1,6 @@
 package com.bumi.agropastura.passport;
 
+import com.bumi.agropastura.milestones.MilestoneDtos.MilestoneEstimateDto;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -27,7 +28,30 @@ public final class PassportDtos {
             List<PassportHoldDto> activeHolds,
             PassportCostRollupDto costRollup,
             List<PassportLotDto> linkedLots,
-            List<PassportCareCaseSummaryDto> activeCareCases) {}
+            List<PassportCareCaseSummaryDto> activeCareCases,
+            List<MilestoneEstimateDto> milestones) {
+        public AssetPassportDto(
+                String assetType,
+                UUID assetId,
+                UUID farmId,
+                String code,
+                String name,
+                String status,
+                String activeProfileName,
+                boolean isPlaceholder,
+                String farmLocalTime,
+                List<PassportLineageNodeDto> lineage,
+                List<PassportEventDto> recentEvents,
+                List<PassportCurvePointDto> growthCurve,
+                List<PassportHoldDto> activeHolds,
+                PassportCostRollupDto costRollup,
+                List<PassportLotDto> linkedLots,
+                List<PassportCareCaseSummaryDto> activeCareCases) {
+            this(assetType, assetId, farmId, code, name, status, activeProfileName, isPlaceholder,
+                    farmLocalTime, lineage, recentEvents, growthCurve, activeHolds, costRollup,
+                    linkedLots, activeCareCases, List.of());
+        }
+    }
 
     public record PassportLineageNodeDto(
             String nodeType,

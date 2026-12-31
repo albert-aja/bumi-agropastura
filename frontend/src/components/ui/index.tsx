@@ -301,3 +301,4 @@ export { TableCard as DataTable }
 export { default as ErrorBoundary } from './ErrorBoundary'
 export { DateInput, type DateInputProps } from './DateInput'
 export { ToastProvider, ToastContainer, useToast, type ToastItem, type ToastTone } from './Toast'
+export { MilestoneList } from './MilestoneList'

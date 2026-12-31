@@ -561,3 +561,51 @@ begin
       from vet_visits where id = '99000000-0000-0000-0000-000000000903'
     on conflict do nothing;
 end $$;
+
+-- ---------------------------------------------------------------------
+-- Milestone date estimates (migration 128): demo poultry layer flock
+-- and recent aquaculture sampling event
+-- ---------------------------------------------------------------------
+do $$
+declare
+    v_farm uuid := 'c0000000-0000-0000-0000-000000000001';
+    v_user uuid := 'b0000000-0000-0000-0000-000000000003';
+    v_pen  uuid;
+    v_flock uuid := '99000000-0000-0000-0000-000000000911';
+    v_layer_ver uuid;
+    v_cohort uuid := '99000000-0000-0000-0000-000000000411';
+begin
+    select id into v_pen from livestock_pens where farm_id = v_farm order by code asc limit 1;
+    select v.id into v_layer_ver
+      from species_profiles p
+      join species_profile_versions v on v.species_profile_id = p.id
+     where p.organization_id is null and p.code = 'POULTRY_LAYER'
+     order by v.version desc limit 1;
+
+    if v_pen is not null and v_layer_ver is not null then
+        insert into animal_groups (id, farm_id, code, name, species, pen_id, initial_head, placed_on, hatch_set_on)
+        values (v_flock, v_farm, 'LYR-MS-01', 'DEV DEMO Layer Flock (Milestones)', 'poultry', v_pen, 500,
+                current_date - 100, current_date - 7)
+        on conflict (id) do nothing;
+
+        insert into herd_profile_assignments (id, farm_id, group_id, species_profile_version_id, effective_from, created_by)
+        select '99000000-0000-0000-0000-000000000912', v_farm, v_flock, v_layer_ver, current_date - 100, v_user
+         where not exists (
+             select 1 from herd_profile_assignments where farm_id = v_farm and group_id = v_flock
+         );
+    end if;
+
+    if exists (
+        select 1 from aqua_cohorts c
+        join aqua_profile_versions v on v.id = c.aqua_profile_version_id
+        join aqua_profiles p on p.id = v.aqua_profile_id
+        where c.id = v_cohort and p.code in ('CATFISH', 'BANDENG', 'VANNAMEI')
+    ) and not exists (
+        select 1 from aqua_cohort_events where cohort_id = v_cohort and event_type = 'sampling'
+    ) then
+        insert into aqua_cohort_events (id, farm_id, cohort_id, event_at, event_type, count_qty, avg_weight_g, notes, recorded_by)
+        values ('99000000-0000-0000-0000-000000000913', v_farm, v_cohort, now() - interval '3 days',
+                'sampling', 50, 45.0, 'DEV DEMO recent sampling for target-size estimate', v_user)
+        on conflict (id) do nothing;
+    end if;
+end $$;

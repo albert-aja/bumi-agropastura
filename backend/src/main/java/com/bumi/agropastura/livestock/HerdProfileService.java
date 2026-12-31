@@ -43,7 +43,16 @@ public class HerdProfileService {
 
     public record ProfileOptionDto(UUID versionId, String code, String name, String speciesKey,
                                    String purpose, int version, String harvestMode,
-                                   Integer gestationDays, Integer oestrousCycleDays) {}
+                                   Integer gestationDays, Integer oestrousCycleDays,
+                                   Integer pointOfLayDays, Integer peakLayDays,
+                                   Integer cullingDays, Integer incubationDays) {
+        public ProfileOptionDto(UUID versionId, String code, String name, String speciesKey,
+                                String purpose, int version, String harvestMode,
+                                Integer gestationDays, Integer oestrousCycleDays) {
+            this(versionId, code, name, speciesKey, purpose, version, harvestMode,
+                    gestationDays, oestrousCycleDays, null, null, null, null);
+        }
+    }
 
     public record HerdProfileAssignmentDto(UUID id, UUID groupId, UUID speciesProfileVersionId,
                                            String code, LocalDate effectiveFrom, OffsetDateTime createdAt) {}
@@ -91,7 +100,8 @@ public class HerdProfileService {
         return jdbc.query("""
                 select distinct on (p.id)
                        v.id as version_id, p.code, p.name, p.species_key, p.purpose, v.version, v.harvest_mode,
-                       v.gestation_days, v.oestrous_cycle_days
+                       v.gestation_days, v.oestrous_cycle_days,
+                       v.point_of_lay_days, v.peak_lay_days, v.culling_days, v.incubation_days
                   from species_profiles p
                   join species_profile_versions v on v.species_profile_id = p.id
                  where p.organization_id is null or p.organization_id = ?
@@ -105,7 +115,11 @@ public class HerdProfileService {
                 rs.getInt("version"),
                 rs.getString("harvest_mode"),
                 (Integer) rs.getObject("gestation_days"),
-                (Integer) rs.getObject("oestrous_cycle_days")), orgId);
+                (Integer) rs.getObject("oestrous_cycle_days"),
+                (Integer) rs.getObject("point_of_lay_days"),
+                (Integer) rs.getObject("peak_lay_days"),
+                (Integer) rs.getObject("culling_days"),
+                (Integer) rs.getObject("incubation_days")), orgId);
     }
 
     public List<HerdProfileAssignmentDto> history(UUID farmId, UUID groupId) {

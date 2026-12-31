@@ -7,6 +7,8 @@ import static org.mockito.Mockito.*;
 import com.bumi.agropastura.entity.Farm;
 import com.bumi.agropastura.health.CareCaseService;
 import com.bumi.agropastura.mapper.FarmMapper;
+import com.bumi.agropastura.milestones.MilestoneDtos.MilestoneEstimateDto;
+import com.bumi.agropastura.milestones.MilestoneEstimatorService;
 import com.bumi.agropastura.passport.PassportDtos.AssetPassportDto;
 import com.bumi.agropastura.passport.PassportDtos.PassportCareCaseSummaryDto;
 import com.bumi.agropastura.security.Role;
@@ -32,6 +34,7 @@ class PassportServiceTest {
     private FarmMapper farms;
     private ModuleConfigService modules;
     private CareCaseService careCases;
+    private MilestoneEstimatorService milestones;
     private JdbcTemplate jdbc;
     private PassportService service;
     private UUID farmId;
@@ -43,9 +46,11 @@ class PassportServiceTest {
         modules = mock(ModuleConfigService.class);
         careCases = mock(CareCaseService.class);
         when(careCases.activeSummariesForPassport(any(), any(), any())).thenReturn(List.of());
+        milestones = mock(MilestoneEstimatorService.class);
+        when(milestones.forAsset(any(), any(), any(), any(), any())).thenReturn(List.of());
         jdbc = mock(JdbcTemplate.class);
         Clock clock = Clock.fixed(Instant.parse("2026-12-30T03:00:00Z"), ZoneOffset.UTC);
-        service = new PassportService(farms, modules, careCases, jdbc, new ObjectMapper(), clock);
+        service = new PassportService(farms, modules, careCases, milestones, jdbc, new ObjectMapper(), clock);
         farmId = UUID.randomUUID();
         orgId = UUID.randomUUID();
         Farm farm = new Farm();
@@ -154,6 +159,12 @@ class PassportServiceTest {
         when(jdbc.queryForList(contains("from aqua_cohort_events"), any(Object[].class))).thenReturn(List.of());
         when(jdbc.queryForList(contains("from trace_lots"), any(Object[].class))).thenReturn(List.of());
         when(modules.isEnabled(orgId, "ag_business")).thenReturn(false);
+        MilestoneEstimateDto est = new MilestoneEstimateDto(
+                "aquaculture", "pond_target_size", "water_unit", unitId,
+                "P-01", "Pond 1", "COH-1 · VANNAMEI", LocalDate.of(2027, 1, 20), 21,
+                "upcoming", null, true, "12.0 g → 20 g");
+        when(milestones.forAsset(farmId, orgId, "water_unit", unitId, LocalDate.of(2026, 12, 30)))
+                .thenReturn(List.of(est));
 
         AssetPassportDto dto = service.getPassport(farmId, "water_unit", unitId, Role.FIELD_OPERATOR);
         assertEquals("water_unit", dto.assetType());
@@ -163,5 +174,7 @@ class PassportServiceTest {
         assertEquals("WITHDRAWAL_HOLD_ACTIVE", dto.activeHolds().get(0).reasonCode());
         assertNull(dto.costRollup());
         assertTrue(dto.growthCurve().isEmpty());
+        assertEquals(1, dto.milestones().size());
+        assertEquals("pond_target_size", dto.milestones().get(0).milestoneCode());
     }
 }

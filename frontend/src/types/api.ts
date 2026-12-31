@@ -1372,6 +1372,8 @@ export interface GddSummary {
   gddDay: number | null
   gddCum: number | null
   targetGdd: number | null
+  remainingGdd?: number | null
+  estimatedHarvestDate?: string | null
   flags: string[]
   missing: string[]
 }
@@ -1663,6 +1665,7 @@ export interface MrpForecast {
   unlinkedCount: number
   estimatedTotalShortfallCost: number | null
   lines: MrpDemandLine[]
+  milestones?: MilestoneEstimate[]
 }
 export interface InvBinStock {
   itemId: string; itemCode: string; itemName: string; binId: string; binCode: string
@@ -1840,6 +1843,8 @@ export interface AnimalGroup {
   ownershipMode?: OwnershipMode
   partnerId?: string | null
   partnerName?: string | null
+  placedOn?: string | null
+  hatchSetOn?: string | null
 }
 
 export interface LivestockAnimal {
@@ -2805,6 +2810,7 @@ export interface HarvestPlanBlock {
   blockCode: string
   blockName: string
   lastHarvestDate: string | null
+  nextHarvestDate?: string | null
   daysSinceLastHarvest: number | null
   targetRotationDays: number
   overdueDays: number | null
@@ -4704,6 +4710,7 @@ export interface AquaProfile {
   maxStockingDensity: number | null
   targetFcr: number | null
   expectedMoistureLossPct: number | null
+  targetHarvestWeightG?: number | null
 }
 
 export interface WaterUnit {
@@ -5006,6 +5013,10 @@ export interface SpeciesProfileOption {
   harvestMode: string | null
   gestationDays: number | null
   oestrousCycleDays: number | null
+  pointOfLayDays?: number | null
+  peakLayDays?: number | null
+  cullingDays?: number | null
+  incubationDays?: number | null
 }
 
 export interface HerdProfileAssignment {
@@ -5812,6 +5823,29 @@ export interface CareChecklistStepInput {
   watchOut?: string
 }
 
+export interface MilestoneEstimate {
+  domain: 'crop' | 'oil_palm' | 'poultry' | 'aquaculture'
+  milestoneCode:
+    | 'crop_harvest'
+    | 'oil_palm_next_round'
+    | 'poultry_point_of_lay'
+    | 'poultry_peak_lay'
+    | 'poultry_culling'
+    | 'poultry_hatch'
+    | 'pond_target_size'
+  subjectType: 'zone' | 'block' | 'herd' | 'water_unit'
+  subjectId: string
+  subjectCode: string | null
+  subjectName: string | null
+  detailLabel: string | null
+  estimatedDate: string | null
+  daysRemaining: number | null
+  status: 'overdue' | 'due_soon' | 'upcoming' | 'ready' | 'missing_data'
+  missingReason: string | null
+  isPlaceholder: boolean
+  basisSummary: string | null
+}
+
 export interface AssetPassport {
   assetType: PassportAssetType
   assetId: string
@@ -5829,6 +5863,7 @@ export interface AssetPassport {
   costRollup: PassportCostRollup | null
   linkedLots: PassportLot[]
   activeCareCases?: PassportCareCaseSummary[]
+  milestones?: MilestoneEstimate[]
 }
 
 export interface DrillBadge {

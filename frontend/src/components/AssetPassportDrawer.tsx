@@ -11,7 +11,7 @@ import type {
   PassportCurvePoint,
 } from '../types/api'
 import { TraceButton } from './TraceDrawer'
-import { Badge, Button, Card, Notice, SlideOverDrawer } from './ui'
+import { Badge, Button, Card, MilestoneList, Notice, SlideOverDrawer } from './ui'
 
 function CurveSparkline({ points }: { points: PassportCurvePoint[] }) {
   const width = 280
@@ -54,6 +54,7 @@ export function AssetPassportBody({
 }) {
   const holdCount = passport.activeHolds.length
   const careCases = passport.activeCareCases ?? []
+  const milestones = passport.milestones ?? []
   const curve = passport.growthCurve
   const latestPoint = curve.length > 0 ? curve[curve.length - 1] : null
 
@@ -149,6 +150,13 @@ export function AssetPassportBody({
           <strong>{t(locale, 'passport.holdsTitle')}:</strong>{' '}
           {t(locale, 'passport.holdsActive', { count: holdCount })}
         </Notice>
+      )}
+
+      {milestones.length > 0 && (
+        <Card>
+          <h4 className="mt-0 mb-2">{t(locale, 'passport.milestonesTitle')}</h4>
+          <MilestoneList milestones={milestones} locale={locale} layout="cards" />
+        </Card>
       )}
 
       <Card>

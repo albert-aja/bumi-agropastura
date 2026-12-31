@@ -74,6 +74,7 @@ class ContractTest {
         String ts = read(TS_TYPES);
         Map<String, Class<?>> pairs = new LinkedHashMap<>();
         pairs.put("AssetPassport", com.bumi.agropastura.passport.PassportDtos.AssetPassportDto.class);
+        pairs.put("MilestoneEstimate", com.bumi.agropastura.milestones.MilestoneDtos.MilestoneEstimateDto.class);
         pairs.put("PassportLineageNode", com.bumi.agropastura.passport.PassportDtos.PassportLineageNodeDto.class);
         pairs.put("PassportEvent", com.bumi.agropastura.passport.PassportDtos.PassportEventDto.class);
         pairs.put("PassportCurvePoint", com.bumi.agropastura.passport.PassportDtos.PassportCurvePointDto.class);
