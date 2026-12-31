@@ -5723,4 +5723,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String careCuePostWeaningHerd(String count) {
     return '$count young animals are just past weaning age. Raise concentrate feed slowly and watch water intake.';
   }
+
+  @override
+  String careCuePalmImmature(String age) {
+    return 'Young oil palm, $age years: castration (kastrasi), circle weeding and cover crop care.';
+  }
+
+  @override
+  String careCuePalmMature(String age) {
+    return 'Mature oil palm, $age years: pruning, keep circles and paths clear, pick up loose fruit.';
+  }
+
+  @override
+  String careCueTreeImmature(String age) {
+    return 'Young trees, $age years: keep the circle around each tree weeded and look after the cover crop.';
+  }
+
+  @override
+  String careCueTreeMature(String age) {
+    return 'Mature trees, $age years: prune and keep the access paths clear.';
+  }
 }

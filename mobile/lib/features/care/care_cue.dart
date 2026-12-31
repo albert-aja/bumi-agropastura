@@ -63,6 +63,11 @@ const gradeSizes = 'GRADE_SIZES';
 const checkFeedTray = 'CHECK_FEED_TRAY';
 const newArrivalWatch = 'NEW_ARRIVAL_WATCH';
 const postWeaningWatch = 'POST_WEANING_WATCH';
+const treeImmatureCare = 'TREE_IMMATURE_CARE';
+const treeMatureCare = 'TREE_MATURE_CARE';
+
+/// Tree cues last for years: they show on the block passport and in palm forms, not on Home.
+const treeCareCodes = {treeImmatureCare, treeMatureCare};
 
 /// Spray cues from treatments still waiting to be sent, built like the server builds them. A refused
 /// (conflict) record gives none. [recentSprayHours] null means an untimed spray gives no cue.

@@ -2062,5 +2062,13 @@
   "careCuePostWeaning": "{tag} reached weaning age on {date}. Raise concentrate feed slowly and watch water intake.",
   "@careCuePostWeaning": {"placeholders": {"tag": {"type": "String"}, "date": {"type": "String"}}},
   "careCuePostWeaningHerd": "{count} young animals are just past weaning age. Raise concentrate feed slowly and watch water intake.",
-  "@careCuePostWeaningHerd": {"placeholders": {"count": {"type": "String"}}}
+  "@careCuePostWeaningHerd": {"placeholders": {"count": {"type": "String"}}},
+  "careCuePalmImmature": "Young oil palm, {age} years: castration (kastrasi), circle weeding and cover crop care.",
+  "@careCuePalmImmature": {"placeholders": {"age": {"type": "String"}}},
+  "careCuePalmMature": "Mature oil palm, {age} years: pruning, keep circles and paths clear, pick up loose fruit.",
+  "@careCuePalmMature": {"placeholders": {"age": {"type": "String"}}},
+  "careCueTreeImmature": "Young trees, {age} years: keep the circle around each tree weeded and look after the cover crop.",
+  "@careCueTreeImmature": {"placeholders": {"age": {"type": "String"}}},
+  "careCueTreeMature": "Mature trees, {age} years: prune and keep the access paths clear.",
+  "@careCueTreeMature": {"placeholders": {"age": {"type": "String"}}}
 }

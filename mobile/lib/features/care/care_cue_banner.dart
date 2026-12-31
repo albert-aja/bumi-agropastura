@@ -29,6 +29,12 @@ final Map<String, CareCueText> careCueTexts = {
   postWeaningWatch: (l10n, cue) => cue.params['count'] == null
       ? l10n.careCuePostWeaning('${cue.params['tag'] ?? cue.subjectLabel}', _date(l10n, cue.params['weanedOn']))
       : l10n.careCuePostWeaningHerd('${cue.params['count']}'),
+  treeImmatureCare: (l10n, cue) => cue.params['cropCode'] == 'OIL_PALM'
+      ? l10n.careCuePalmImmature('${cue.params['ageYears'] ?? '—'}')
+      : l10n.careCueTreeImmature('${cue.params['ageYears'] ?? '—'}'),
+  treeMatureCare: (l10n, cue) => cue.params['cropCode'] == 'OIL_PALM'
+      ? l10n.careCuePalmMature('${cue.params['ageYears'] ?? '—'}')
+      : l10n.careCueTreeMature('${cue.params['ageYears'] ?? '—'}'),
   pondWaterCheck: (l10n, cue) => l10n.careCuePondWater(
     [
       for (final reason in cue.params['reasons'] as List? ?? const [])
@@ -195,8 +201,8 @@ class _CareTodaySectionState extends State<CareTodaySection> {
 
   @override
   Widget build(BuildContext context) {
-    // The feed-tray check belongs to the feeding form; on Home it would show every day.
-    final known = _known(widget.cues).where((c) => c.code != checkFeedTray).toList();
+    // The feed-tray check belongs to the feeding form; on Home it would show every day, as would tree cues.
+    final known = _known(widget.cues).where((c) => c.code != checkFeedTray && !treeCareCodes.contains(c.code)).toList();
     if (known.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context)!;
     final shown = _all ? known : known.take(CareTodaySection.collapsedCount);

@@ -10342,6 +10342,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} young animals are just past weaning age. Raise concentrate feed slowly and watch water intake.'**
   String careCuePostWeaningHerd(String count);
+
+  /// No description provided for @careCuePalmImmature.
+  ///
+  /// In en, this message translates to:
+  /// **'Young oil palm, {age} years: castration (kastrasi), circle weeding and cover crop care.'**
+  String careCuePalmImmature(String age);
+
+  /// No description provided for @careCuePalmMature.
+  ///
+  /// In en, this message translates to:
+  /// **'Mature oil palm, {age} years: pruning, keep circles and paths clear, pick up loose fruit.'**
+  String careCuePalmMature(String age);
+
+  /// No description provided for @careCueTreeImmature.
+  ///
+  /// In en, this message translates to:
+  /// **'Young trees, {age} years: keep the circle around each tree weeded and look after the cover crop.'**
+  String careCueTreeImmature(String age);
+
+  /// No description provided for @careCueTreeMature.
+  ///
+  /// In en, this message translates to:
+  /// **'Mature trees, {age} years: prune and keep the access paths clear.'**
+  String careCueTreeMature(String age);
 }
 
 class _AppLocalizationsDelegate

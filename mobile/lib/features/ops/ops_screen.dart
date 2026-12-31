@@ -351,6 +351,14 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
               asOf: work.careCuesAt,
               zone: true,
             ),
+          if (widget.action == OpsAction.palmHarvest && _values['blockId'] != null)
+            CareCueBanner(
+              cues: [
+                for (final c in activeCues(work.careCues, DateTime.now(), subjectId: _values['blockId'] as String))
+                  if (treeCareCodes.contains(c.code)) c,
+              ],
+              asOf: work.careCuesAt,
+            ),
           if (widget.action == OpsAction.feed && _values['groupId'] != null)
             CareCueBanner(
               cues: [

@@ -1910,5 +1910,13 @@
   "careCuePostWeaning": "{tag} mencapai umur sapih pada {date}. Naikkan pakan konsentrat secara bertahap dan pantau minumnya.",
   "@careCuePostWeaning": {"placeholders": {"tag": {"type": "String"}, "date": {"type": "String"}}},
   "careCuePostWeaningHerd": "{count} anak ternak baru melewati umur sapih. Naikkan pakan konsentrat secara bertahap dan pantau minumnya.",
-  "@careCuePostWeaningHerd": {"placeholders": {"count": {"type": "String"}}}
+  "@careCuePostWeaningHerd": {"placeholders": {"count": {"type": "String"}}},
+  "careCuePalmImmature": "Sawit TBM, umur {age} tahun: kastrasi, bersihkan piringan, dan rawat tanaman penutup tanah.",
+  "@careCuePalmImmature": {"placeholders": {"age": {"type": "String"}}},
+  "careCuePalmMature": "Sawit TM, umur {age} tahun: pruning, bersihkan piringan dan pasar pikul, kutip brondolan.",
+  "@careCuePalmMature": {"placeholders": {"age": {"type": "String"}}},
+  "careCueTreeImmature": "Tanaman belum menghasilkan, umur {age} tahun: bersihkan piringan dan rawat tanaman penutup tanah.",
+  "@careCueTreeImmature": {"placeholders": {"age": {"type": "String"}}},
+  "careCueTreeMature": "Tanaman menghasilkan, umur {age} tahun: pangkas dan jaga jalan kerja tetap bersih.",
+  "@careCueTreeMature": {"placeholders": {"age": {"type": "String"}}}
 }

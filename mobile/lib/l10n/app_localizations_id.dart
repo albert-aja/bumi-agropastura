@@ -5758,4 +5758,24 @@ class AppLocalizationsId extends AppLocalizations {
   String careCuePostWeaningHerd(String count) {
     return '$count anak ternak baru melewati umur sapih. Naikkan pakan konsentrat secara bertahap dan pantau minumnya.';
   }
+
+  @override
+  String careCuePalmImmature(String age) {
+    return 'Sawit TBM, umur $age tahun: kastrasi, bersihkan piringan, dan rawat tanaman penutup tanah.';
+  }
+
+  @override
+  String careCuePalmMature(String age) {
+    return 'Sawit TM, umur $age tahun: pruning, bersihkan piringan dan pasar pikul, kutip brondolan.';
+  }
+
+  @override
+  String careCueTreeImmature(String age) {
+    return 'Tanaman belum menghasilkan, umur $age tahun: bersihkan piringan dan rawat tanaman penutup tanah.';
+  }
+
+  @override
+  String careCueTreeMature(String age) {
+    return 'Tanaman menghasilkan, umur $age tahun: pangkas dan jaga jalan kerja tetap bersih.';
+  }
 }

@@ -86,6 +86,7 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
         list.where((e) => e['id'] == widget.assetId).firstOrNull;
     final norm = widget.assetType == 'group' ? 'herd' : widget.assetType;
     final hit = switch (norm) {
+      'block' => find(work.blocks),
       'zone' => find(work.zones),
       'herd' => find(work.groups),
       'animal' => find(work.animals),
