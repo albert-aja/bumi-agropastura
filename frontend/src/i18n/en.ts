@@ -5187,6 +5187,23 @@ export const en = {
   'count.flag.NOT_COUNTED': 'Not counted',
   'count.flag.UNKNOWN_LOT': 'Lot not in the system, enter it as a receipt',
   'count.post': 'Post count',
+  'prc.suppliers': 'Suppliers',
+  'prc.supplier.code': 'Code',
+  'prc.supplier.name': 'Name',
+  'prc.supplier.contactName': 'Contact person',
+  'prc.supplier.phone': 'Phone',
+  'prc.supplier.email': 'Email',
+  'prc.supplier.address': 'Address',
+  'prc.supplier.add': 'Add supplier',
+  'prc.supplier.none': 'No suppliers yet.',
+  'prc.score.lead': 'Lead time (median)',
+  'prc.score.onTime': 'On time',
+  'prc.score.filled': 'Filled',
+  'prc.score.rejected': 'Lines with rejects',
+  'prc.score.days': '{count} days',
+  'prc.score.sample': '({count} orders)',
+  'prc.score.notEnough': 'Not enough data ({count} of 3 finished orders).',
+  'prc.score.overdue': '{count} open orders are past their expected date.',
 } as const
 
 export type TranslationKey = keyof typeof en

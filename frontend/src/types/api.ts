@@ -5988,3 +5988,16 @@ export interface StockCount {
   samePerson: boolean
   lines: StockCountLine[]
 }
+
+export interface Scorecard {
+  supplierId: string
+  supplierName: string
+  finishedOrders: number
+  medianLeadDays: number | null
+  onTimePct: number | null
+  onTimeSample: number
+  fillPct: number | null
+  rejectedLinePct: number | null
+  overdueOpenOrders: number
+  enoughData: boolean
+}

@@ -907,6 +907,7 @@ export const api = {
     post<import('../types/api').StockCount>(`/farms/${farmId}/inventory/counts/${countId}/post`, body),
   invRejectCount: (farmId: string, countId: string, body: unknown) =>
     post<import('../types/api').StockCount>(`/farms/${farmId}/inventory/counts/${countId}/reject`, body),
+  prcScorecards: (farmId: string) => request<import('../types/api').Scorecard[]>(`/farms/${farmId}/procurement/suppliers/scorecards`),
   attachmentContent: async (farmId: string, id: string) =>
     (await downloadBlob(`/farms/${farmId}/attachments/${id}/content`)).blob,
   equipment: (farmId: string) => request<Equipment[]>(`/farms/${farmId}/equipment`),
