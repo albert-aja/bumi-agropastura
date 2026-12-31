@@ -20,6 +20,7 @@ import java.time.ZoneId;
 import java.util.UUID;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -38,6 +39,8 @@ abstract class LossApiSupport {
     static final String FARM_API = "/api/v1/farms/" + FARM;
     static final String SUPERVISOR = "b0000000-0000-0000-0000-000000000003";
     static final String OPERATOR = "b0000000-0000-0000-0000-000000000004";
+    static final String AQUA = FARM_API + "/aquaculture";
+    static final String COLD = FARM_API + "/cold-chain";
     static final LocalDate TODAY = LocalDate.now(ZoneId.of("Asia/Jakarta"));
 
     @DynamicPropertySource
@@ -112,5 +115,39 @@ abstract class LossApiSupport {
         return jdbc.queryForObject("select initial_head + coalesce((select sum(livestock_head_delta(e))"
                 + " from livestock_events e where e.group_id = g.id), 0) from animal_groups g where g.id = ?::uuid",
                 Integer.class, group);
+    }
+
+    String cohort() throws Exception {
+        String unit = idOf(send(SUPERVISOR, AQUA + "/water-units", "{'code':'U-" + suffix()
+                + "','name':'Pond','unitType':'earthen_pond','waterType':'brackish','volumeM3':100}"));
+        String profile = jdbc.queryForObject("select v.id::text from aqua_profile_versions v join aqua_profiles p"
+                + " on p.id = v.aqua_profile_id where p.code = 'VANNAMEI' and p.organization_id is null order by v.version_no limit 1",
+                String.class);
+        return idOf(send(SUPERVISOR, AQUA + "/cohorts", "{'code':'C-" + suffix() + "','waterUnitId':'" + unit
+                + "','profileVersionId':'" + profile + "','status':'active','startDate':'" + TODAY.minusDays(30)
+                + "'}"));
+    }
+
+    String pondDeath(String cohort, String at, String rest) throws Exception {
+        return idOf(send(OPERATOR, AQUA + "/cohorts/" + cohort + "/events",
+                "{'eventType':'mortality','eventAt':'" + at + "'," + rest + "}"));
+    }
+
+    static String now() {
+        return OffsetDateTime.now().minusMinutes(1).toString();
+    }
+
+    String lot() throws Exception {
+        String profiles = mvc.perform(get(COLD + "/product-profiles").with(jwt().jwt(j -> j.subject(OPERATOR))))
+                .andReturn().getResponse().getContentAsString();
+        String version = JsonPath.read(profiles, "$[?(@.code == 'BEEF_CARCASS')].versionId")
+                .toString().replaceAll("[\\[\\]\"]", "");
+        return idOf(send(SUPERVISOR, COLD + "/lots", "{'id':'" + UUID.randomUUID() + "','productProfileVersionId':'"
+                + version + "','slaughteredOrPackedOn':'" + TODAY + "','liveWeightKg':500}"));
+    }
+
+    static String spoilage(int kg, String rest) {
+        return "{'id':'" + UUID.randomUUID() + "','movementType':'SPOILAGE_OUT','movedAt':'" + now()
+                + "','quantityKg':" + kg + rest + "}";
     }
 }

@@ -36963,7 +36963,7 @@
             "format" : "uuid"
           },
           "subjectType" : {
-            "pattern" : "work_order|field_report|fire_stop|mill_ticket|trip_paper",
+            "pattern" : "work_order|field_report|fire_stop|mill_ticket|trip_paper|livestock_event|aqua_event|harvest_write_off|cold_movement",
             "type" : "string"
           },
           "subjectId" : {

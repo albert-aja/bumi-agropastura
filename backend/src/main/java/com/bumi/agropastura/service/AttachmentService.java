@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import com.bumi.agropastura.storage.AttachmentStorage;
 import com.bumi.agropastura.storage.AttachmentStorageException;
 import com.bumi.agropastura.storage.AttachmentStores;
@@ -39,6 +40,8 @@ public class AttachmentService {
 
     static final int CHUNK_SIZE = 256 * 1024;
     static final long MAX_BYTES = 10 * 1024 * 1024;
+    private static final Set<String> LOSS_SUBJECTS =
+            Set.of("livestock_event", "aqua_event", "harvest_write_off", "cold_movement");
 
     private final JdbcTemplate jdbc;
     private final AttachmentStores stores;
@@ -77,6 +80,10 @@ public class AttachmentService {
             case "fire_stop" -> "fire_patrol_stops";
             case "mill_ticket" -> "mill_tickets";
             case "trip_paper" -> "lvs_trip_papers";
+            case "livestock_event" -> "livestock_events";
+            case "aqua_event" -> "aqua_cohort_events";
+            case "harvest_write_off" -> "harvest_write_offs";
+            case "cold_movement" -> "cold_lot_movements";
             default -> "field_reports";
         };
         Integer subject = jdbc.queryForObject("select count(*) from " + table + " where id = ? and farm_id = ?",
@@ -97,6 +104,14 @@ public class AttachmentService {
                             + " and subject_type = 'trip_paper' and subject_id = ? and client_id <> ?",
                     Integer.class, farmId, r.subjectId(), r.clientId());
             if (others != null && others >= 5) throw new ConflictException("a trip paper takes at most 5 photos");
+        }
+        if (LOSS_SUBJECTS.contains(r.subjectType())) {
+            // lock the record so two uploads cannot both take the last place
+            jdbc.query("select id from " + table + " where id = ? for update", rs -> { }, r.subjectId());
+            Integer others = jdbc.queryForObject("select count(*) from attachments where farm_id = ?"
+                            + " and subject_type = ? and subject_id = ? and client_id <> ?",
+                    Integer.class, farmId, r.subjectType(), r.subjectId(), r.clientId());
+            if (others != null && others >= 5) throw new ConflictException("a loss record takes at most 5 photos");
         }
         // Idempotent retry for an already-created clientId must not be blocked by daily limits.
         List<Row> existing = jdbc.query(

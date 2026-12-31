@@ -145,4 +145,40 @@ void main() {
     rows = {for (final a in await db.pendingAttachments()) a.id: a};
     expect(rows['a1']!.status, 'rejected');
   });
+
+  test('a loss photo refused with 403 waits for its record to sync', () async {
+    sqfliteFfiInit();
+    final dir = await Directory.systemTemp.createTemp('loss-photo');
+    addTearDown(() => dir.delete(recursive: true));
+    final db = await LocalDatabase.open(factory: databaseFactoryFfi, pathOverride: '${dir.path}/test.db');
+    addTearDown(db.close);
+    var n = 0;
+    for (final type in ['livestock_event', 'aqua_event', 'harvest_write_off', 'cold_movement', 'field_report']) {
+      final file = File('${dir.path}/$n.jpg')..writeAsBytesSync([1, 2, 3]);
+      await db.enqueueAttachment(
+        PendingAttachment(
+          id: type,
+          farmId: 'f1',
+          subjectType: type,
+          subjectId: 'record-$n',
+          filePath: file.path,
+          mimeType: 'image/jpeg',
+          byteSize: 3,
+          sha256: 'abc',
+          createdAt: DateTime(2026, 1, 1, 0, n++),
+        ),
+      );
+    }
+
+    await AttachmentUploader(db: db, transport: _FakeUploadTransport([403, 403, 403, 403, 403])).flush();
+
+    final rows = {for (final a in await db.pendingAttachments()) a.id: a.status};
+    expect(rows, {
+      'livestock_event': 'pending',
+      'aqua_event': 'pending',
+      'harvest_write_off': 'pending',
+      'cold_movement': 'pending',
+      'field_report': 'rejected',
+    });
+  });
 }

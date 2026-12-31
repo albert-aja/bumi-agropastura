@@ -45,12 +45,41 @@ public class FieldOpsController {
     private Caller caller(Authentication auth, UUID farmId, Role min) {
         UUID user = FarmAccessGuard.userId(auth);
         guard.requireScope(user, farmId, min, "field_ops");
+        Caller c = member(user, farmId);
+        modules.requireEnabled(c.organizationId(), MODULE);
+        return c;
+    }
+
+    private Caller member(UUID user, UUID farmId) {
         UUID org = guard.accessibleFarms(user).stream()
                 .filter(f -> f.getId().equals(farmId)).findFirst()
                 .orElseThrow(() -> new AccessDeniedException("access denied"))
                 .getOrganizationId();
-        modules.requireEnabled(org, MODULE);
         return new Caller(user, org, guard.effectiveRole(user, farmId).orElse(Role.FIELD_OPERATOR));
+    }
+
+    /** A photo of a loss record needs what the record itself needs; every other photo belongs to field work. */
+    private Caller photoCaller(Authentication auth, UUID farmId, String subjectType) {
+        return switch (subjectType) {
+            case "livestock_event" -> sourceCaller(auth, farmId, Role.FIELD_OPERATOR, "livestock", "livestock");
+            case "aqua_event" -> sourceCaller(auth, farmId, Role.FIELD_OPERATOR, "aquaculture", "aquaculture");
+            case "harvest_write_off" -> sourceCaller(auth, farmId, Role.SUPERVISOR, "crop", "crop_plantation");
+            case "cold_movement" -> {
+                // the same scopes as recording a cold-lot movement, which needs no module
+                UUID user = FarmAccessGuard.userId(auth);
+                guard.requireAnyScope(user, farmId, Role.FIELD_OPERATOR, "inventory", "sensors", "livestock");
+                yield member(user, farmId);
+            }
+            default -> caller(auth, farmId, Role.FIELD_OPERATOR);
+        };
+    }
+
+    private Caller sourceCaller(Authentication auth, UUID farmId, Role min, String scope, String module) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.requireScope(user, farmId, min, scope);
+        Caller c = member(user, farmId);
+        modules.requireEnabled(c.organizationId(), module);
+        return c;
     }
 
     private void requireZone(Caller c, UUID farmId, UUID zoneId) {
@@ -155,7 +184,7 @@ public class FieldOpsController {
     @PostMapping("/farms/{farmId}/attachments/init")
     public AttachmentDto initUpload(Authentication auth, @PathVariable UUID farmId,
                                     @Valid @RequestBody AttachmentInitRequest r) {
-        Caller c = caller(auth, farmId, Role.FIELD_OPERATOR);
+        Caller c = photoCaller(auth, farmId, r.subjectType());
         if ("mill_ticket".equals(r.subjectType())) {
             guard.requireScope(c.user(), farmId, Role.FIELD_OPERATOR, "crop");
             modules.requireEnabled(c.organizationId(), "crop_plantation");
@@ -166,21 +195,23 @@ public class FieldOpsController {
     @PutMapping(value = "/farms/{farmId}/attachments/{id}/chunks", consumes = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     public AttachmentDto uploadChunk(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
                                      @RequestParam long offset, InputStream body) throws IOException {
-        Caller c = caller(auth, farmId, Role.FIELD_OPERATOR);
+        Caller c = photoCaller(auth, farmId, attachments.subjectType(farmId, id));
         // one byte over the limit is enough to reject, without buffering an unbounded body
         return attachments.chunk(farmId, id, offset, body.readNBytes(256 * 1024 + 1), c.user());
     }
 
     @PostMapping("/farms/{farmId}/attachments/{id}/complete")
     public AttachmentDto completeUpload(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
-        return attachments.complete(farmId, id, caller(auth, farmId, Role.FIELD_OPERATOR).user());
+        Caller c = photoCaller(auth, farmId, attachments.subjectType(farmId, id));
+        return attachments.complete(farmId, id, c.user());
     }
 
     @GetMapping("/farms/{farmId}/attachments/{id}/content")
     public ResponseEntity<InputStreamResource> content(Authentication auth, @PathVariable UUID farmId,
                                                        @PathVariable UUID id) {
-        Caller c = caller(auth, farmId, Role.FIELD_OPERATOR);
-        if ("mill_ticket".equals(attachments.subjectType(farmId, id))) {
+        String subjectType = attachments.subjectType(farmId, id);
+        Caller c = photoCaller(auth, farmId, subjectType);
+        if ("mill_ticket".equals(subjectType)) {
             guard.requireScope(c.user(), farmId, Role.SUPERVISOR, "crop");
             modules.requireEnabled(c.organizationId(), "crop_plantation");
         }

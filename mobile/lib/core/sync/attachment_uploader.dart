@@ -44,6 +44,8 @@ class AttachmentUploader {
   final LocalDatabase _db;
   final UploadTransport _transport;
 
+  static const _lossSubjects = {'livestock_event', 'aqua_event', 'harvest_write_off', 'cold_movement'};
+
   Future<void> flush() async {
     // A photo of a report or patrol stop that has not reached the server yet has nothing to attach to.
     // photos are read first: a photo in this list was queued after its stop record, so the record is seen
@@ -64,7 +66,9 @@ class AttachmentUploader {
       } on DioException catch (e) {
         final code = e.response?.statusCode;
         // 409 (photo limit reached) is terminal — do not retry endlessly.
-        final refused = code == 400 || code == 403 || code == 409 || code == 413;
+        // The server answers 403 for a loss record it has not received yet, so that photo waits.
+        final waitsForRecord = code == 403 && _lossSubjects.contains(a.subjectType);
+        final refused = !waitsForRecord && (code == 400 || code == 403 || code == 409 || code == 413);
         await _db.markAttachment(a.id, refused ? 'rejected' : 'pending', error: e.message);
         if (e.response == null || code == 429) return; // offline or throttled: stop, try again later
       }

@@ -14,8 +14,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** One review per write path, with counts changing as before. The harvest path is in {@code HarvestReviewTest}. */
 class LossFlagApiTest extends LossApiSupport {
 
-    static final String AQUA = FARM_API + "/aquaculture";
-    static final String COLD = FARM_API + "/cold-chain";
 
     @Test
     void fieldCattleDeathIsFlagged() throws Exception {
@@ -33,26 +31,6 @@ class LossFlagApiTest extends LossApiSupport {
         webDeath(herd, 2, TODAY);
         assertEquals(1, reviews(herd));
         assertEquals(8, heads(herd));
-    }
-
-    String cohort() throws Exception {
-        String unit = idOf(send(SUPERVISOR, AQUA + "/water-units", "{'code':'U-" + suffix()
-                + "','name':'Pond','unitType':'earthen_pond','waterType':'brackish','volumeM3':100}"));
-        String profile = jdbc.queryForObject("select v.id::text from aqua_profile_versions v join aqua_profiles p"
-                + " on p.id = v.aqua_profile_id where p.code = 'VANNAMEI' and p.organization_id is null order by v.version_no limit 1",
-                String.class);
-        return idOf(send(SUPERVISOR, AQUA + "/cohorts", "{'code':'C-" + suffix() + "','waterUnitId':'" + unit
-                + "','profileVersionId':'" + profile + "','status':'active','startDate':'" + TODAY.minusDays(30)
-                + "'}"));
-    }
-
-    String pondDeath(String cohort, String at, String rest) throws Exception {
-        return idOf(send(OPERATOR, AQUA + "/cohorts/" + cohort + "/events",
-                "{'eventType':'mortality','eventAt':'" + at + "'," + rest + "}"));
-    }
-
-    static String now() {
-        return OffsetDateTime.now().minusMinutes(1).toString();
     }
 
     @Test
@@ -78,20 +56,6 @@ class LossFlagApiTest extends LossApiSupport {
         assertEquals(1, reviews(cohort));
         pondDeath(cohort, now(), "'countQty':70");
         assertEquals(3, reviews(cohort));
-    }
-
-    String lot() throws Exception {
-        String profiles = mvc.perform(get(COLD + "/product-profiles").with(jwt().jwt(j -> j.subject(OPERATOR))))
-                .andReturn().getResponse().getContentAsString();
-        String version = JsonPath.read(profiles, "$[?(@.code == 'BEEF_CARCASS')].versionId")
-                .toString().replaceAll("[\\[\\]\"]", "");
-        return idOf(send(SUPERVISOR, COLD + "/lots", "{'id':'" + UUID.randomUUID() + "','productProfileVersionId':'"
-                + version + "','slaughteredOrPackedOn':'" + TODAY + "','liveWeightKg':500}"));
-    }
-
-    static String spoilage(int kg, String rest) {
-        return "{'id':'" + UUID.randomUUID() + "','movementType':'SPOILAGE_OUT','movedAt':'" + now()
-                + "','quantityKg':" + kg + rest + "}";
     }
 
     @Test
