@@ -1774,8 +1774,6 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 - **Dual water-network schemas:** Calculation modules evaluate operational `pumps`, `manifolds`, and `irrigation_lines`, whereas GIS topology renders `water_sources`, `hydraulic_nodes`, and `hydraulic_edges`; the two representations are linked by foreign keys rather than unified into one editing model.
 - **Domain outbox subscribers:** `domain_events_outbox` drives herd-occupancy, fertilizer-credit, ration, and fire handlers, and harvests and stock issues trigger `flora.npk@1` directly (`CropOpsService.java:81`, `InventoryService.java:227`). Still unwired: feed-stock changes do not refresh ration runway (`FaunaRationTrigger.java:56`), and no event triggers `costing.batch@1`.
 - **Mobile morning briefing sources:** pending irrigation plans, unsettled feed shortfalls, and shift handovers are not cached on the phone (`morning_briefing_formatter.dart:105-106`), so the offline briefing ([§2.44](#s-2-44)) reads them as *Unavailable*.
-- **Livestock purchase, sale, cull, and birth with parents:** `POST /livestock/head-events` and `POST /livestock/births` (`LivestockController.java:123,173`) have no web or phone screen, and the generic event form cannot record purchases, sales, or culls.
-- **Spray stock link:** `inv_items.crop_protection_product_id` (`107_phi_stock_hold_and_product_catalog.sql:140`) is not used by any Java, web, or phone code. Spray forms offer no stock item or lot, the phone asks for the product and pre-harvest interval by hand (`ops_forms.dart:153-158`), and the phone shows no re-entry warning.
 - **Organization digest email:** the only mail sender is `NoOpDigestMailSender`, so scheduled digests cannot be delivered (`OrgDigestService.java:136-157`).
 - **Push sources:** only fire alerts create phone notifications (`FireNotificationHandler.java:93`).
 - **Server actions without a screen:** retire equipment (`EquipmentController.java:58`), edit a reorder threshold (`InventoryService.java:99`), create grading runs and storage movements (`client.ts:1310,1315`), palm recount and replanting-plan update (`client.ts:612,622`), edit a crew worker and add a crop-protection product (`client.ts:1167,1479`), and create or retry satellite observations (`client.ts:952,972`).
@@ -1838,7 +1836,7 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 `P0`–`P3` show priority. `D` codes refer to the evidence in [§3.4](#s-3-4).
 
 #### Priority Fixes
-- [ ] **`P1` Connect built features to screens** `M`: start with livestock purchase, sale, cull, and birth, and the spray stock link; then feed-stock triggers, phone briefing sources, and the smaller missing screens in [§3.3](#s-3-3).
+- [ ] **`P1B` Connect remaining built features to screens** `M`: feed-stock triggers, phone morning briefing sources, and the smaller missing screens in [§3.3](#s-3-3).
 
 #### Performance & Scalability
 - [ ] **`P2` Reduce phone sync traffic** `M`: `field_work_controller.dart:403-431` makes two requests per zone, plus one per herd and one per trip, after every save. Replace them with a batch endpoint, stop refused records from forcing a sync every two minutes (`mobile_shell.dart:83`), and avoid decoding every cached list on each save (`field_work_controller.dart:248-320`).
@@ -1852,7 +1850,7 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **End-to-end web & mobile flow suite** `L`: start with a small check that opens every view and tab against a seeded database and fails on any `5xx` response or crashed view, then automated end-to-end daily-operations regression tests across web and Flutter 3.47+.
 
 #### Server, Data & IoT
-- [ ] **`P1` Connect built features to screens** `M`: start with livestock purchase, sale, cull, and birth, and the spray stock link; then feed-stock triggers, phone briefing sources, and the smaller missing screens in [§3.3](#s-3-3).
+- [ ] **`P1B` Connect remaining built features to screens** `M`: feed-stock triggers, phone morning briefing sources, and the smaller missing screens in [§3.3](#s-3-3).
 - [ ] **Unified water-network model & web topology editor** `L`: converge operational (`pumps`/`manifolds`/`irrigation_lines`) and GIS (`water_sources`/`hydraulic_nodes`/`hydraulic_edges`) schemas with browser node/edge editing.
 
 #### Observability & Maintainability

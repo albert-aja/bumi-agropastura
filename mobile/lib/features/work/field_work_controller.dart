@@ -97,6 +97,7 @@ class FieldWorkState {
     this.equipment = const [],
     this.stock = const [],
     this.feedItems = const [],
+    this.sprayItems = const [],
     this.mapFeatures,
     this.vaccinationDue,
     this.trips = const [],
@@ -132,6 +133,7 @@ class FieldWorkState {
 
   /// Stock items with category `feed`, as last downloaded.
   final List<Map<String, Object?>> feedItems;
+  final List<Map<String, Object?>> sprayItems;
 
   final List<Map<String, Object?>> zones;
   final List<Map<String, Object?>> blocks;
@@ -279,6 +281,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     final map = await db.readDocs(farm.id, 'map');
     final stock = await db.readDocs(farm.id, 'stock');
     final feedItems = await db.readDocs(farm.id, 'feed_item');
+    final sprayItems = await db.readDocs(farm.id, 'spray_item');
     final vaccinationDue = await db.readDocs(farm.id, 'vaccination_due');
     final trips = await db.readDocs(farm.id, 'trip');
     final fire = await db.readDocs(farm.id, 'fire_summary');
@@ -311,6 +314,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       equipment: equipment,
       stock: stock,
       feedItems: feedItems,
+      sprayItems: sprayItems,
       mapFeatures: map.firstOrNull,
       vaccinationDue: vaccinationDue.firstOrNull,
       trips: trips,
@@ -592,6 +596,15 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
               farm.id,
               'feed_item',
               items.where((i) => i['category'] == 'feed').toList(),
+            );
+            await db.cacheDocs(
+              farm.id,
+              'spray_item',
+              items
+                  .where((i) =>
+                      i['cropProtectionProductId'] != null ||
+                      i['category'] == 'crop_protection')
+                  .toList(),
             );
           } catch (_) {
             // older server or failure: feeding form falls back to typed name

@@ -3,7 +3,7 @@ import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import { newKey } from '../lib/idempotency'
 import type { Body } from '../lib/forms'
-import type { CropProtectionProduct, ZoneSummary } from '../types/api'
+import type { CropProtectionProduct, InvItem, InvLot, Treatment, ZoneSummary } from '../types/api'
 import { Button, Notice } from './ui'
 
 export interface TreatmentPrefill {
@@ -32,6 +32,26 @@ export function applyCatalogSelection(
   }
 }
 
+/**
+ * Computes form field values when selecting a spray-linked inventory item.
+ */
+export function applyStockItemSelection(
+  item: InvItem | null,
+  currentProductName: string,
+): TreatmentPrefill & { inventoryItemId: string; uomCode: string } {
+  if (!item) {
+    return { inventoryItemId: '', productVersionId: '', productName: currentProductName, phiDays: '', reiHours: '', uomCode: '' }
+  }
+  return {
+    inventoryItemId: item.id,
+    productVersionId: item.cropProtectionVersionId ?? '',
+    productName: item.cropProtectionProductName ?? item.name,
+    phiDays: item.defaultPhiDays != null ? String(item.defaultPhiDays) : '',
+    reiHours: item.defaultReiHours != null ? String(item.defaultReiHours) : '',
+    uomCode: item.uomCode,
+  }
+}
+
 export interface CropTreatmentFormViewProps {
   locale: Locale
   zones: ZoneSummary[]
@@ -41,6 +61,13 @@ export interface CropTreatmentFormViewProps {
   catalogErr: string
   selectedVersionId: string
   selectedProduct: CropProtectionProduct | null
+  stockItems?: InvItem[]
+  selectedStockItemId?: string
+  lots?: InvLot[]
+  selectedLotId?: string
+  quantityUsed?: string
+  deductStock?: boolean
+  lastSaved?: Treatment | null
   productName: string
   appliedAt: string
   phiDays: string
@@ -53,6 +80,10 @@ export interface CropTreatmentFormViewProps {
   onZoneChange: (zoneId: string) => void
   onSearchChange: (q: string) => void
   onProductSelect: (versionId: string) => void
+  onStockItemSelect?: (itemId: string) => void
+  onLotSelect?: (lotId: string) => void
+  onQuantityUsedChange?: (v: string) => void
+  onDeductStockChange?: (v: boolean) => void
   onProductNameChange: (v: string) => void
   onAppliedAtChange: (v: string) => void
   onPhiDaysChange: (v: string) => void
@@ -91,6 +122,13 @@ export default function CropTreatmentForm({
   const [catalog, setCatalog] = useState<CropProtectionProduct[]>([])
   const [catalogErr, setCatalogErr] = useState('')
   const [selectedVersionId, setSelectedVersionId] = useState('')
+  const [stockItems, setStockItems] = useState<InvItem[]>([])
+  const [selectedStockItemId, setSelectedStockItemId] = useState('')
+  const [lots, setLots] = useState<InvLot[]>([])
+  const [selectedLotId, setSelectedLotId] = useState('')
+  const [quantityUsed, setQuantityUsed] = useState('')
+  const [deductStock, setDeductStock] = useState(false)
+  const [lastSaved, setLastSaved] = useState<Treatment | null>(null)
   const [productName, setProductName] = useState('')
   const [appliedAt, setAppliedAt] = useState('')
   const [phiDays, setPhiDays] = useState('')
@@ -134,6 +172,33 @@ export default function CropTreatmentForm({
     }
   }, [organizationId, search, selectedZone?.cropCode, locale])
 
+  useEffect(() => {
+    let active = true
+    if (!farmId) {
+      setStockItems([])
+      return
+    }
+    api.invItems(farmId)
+      .then((rows) => {
+        if (active) {
+          setStockItems(rows.filter((i) => i.cropProtectionProductId || i.category === 'crop_protection'))
+        }
+      })
+      .catch(() => { /* optional stock lookup */ })
+    return () => { active = false }
+  }, [farmId])
+
+  useEffect(() => {
+    let active = true
+    setLots([])
+    setSelectedLotId('')
+    if (!farmId || !selectedStockItemId) return
+    api.invLots(farmId, selectedStockItemId)
+      .then((rows) => { if (active) setLots(rows) })
+      .catch(() => { /* optional lot lookup */ })
+    return () => { active = false }
+  }, [farmId, selectedStockItemId])
+
   const handleProductSelect = (versionId: string) => {
     const found = versionId ? catalog.find((p) => p.versionId === versionId) ?? null : null
     const next = applyCatalogSelection(found, productName)
@@ -141,6 +206,20 @@ export default function CropTreatmentForm({
     setProductName(next.productName)
     setPhiDays(next.phiDays)
     setReiHours(next.reiHours)
+    setDone(false)
+  }
+
+  const handleStockItemSelect = (itemId: string) => {
+    const found = itemId ? stockItems.find((i) => i.id === itemId) ?? null : null
+    const next = applyStockItemSelection(found, productName)
+    setSelectedStockItemId(next.inventoryItemId)
+    setSelectedLotId('')
+    if (found) {
+      setSelectedVersionId(next.productVersionId)
+      setProductName(next.productName)
+      setPhiDays(next.phiDays)
+      setReiHours(next.reiHours)
+    }
     setDone(false)
   }
 
@@ -167,6 +246,19 @@ export default function CropTreatmentForm({
       phiDays: parsedPhi,
     }
     if (selectedVersionId) body.productVersionId = selectedVersionId
+    if (selectedStockItemId) {
+      body.inventoryItemId = selectedStockItemId
+      const stockItem = stockItems.find((i) => i.id === selectedStockItemId)
+      if (stockItem) body.uomCode = stockItem.uomCode
+    }
+    if (selectedLotId) body.invLotId = selectedLotId
+    const parsedQty = quantityUsed.trim() === '' ? null : Number(quantityUsed)
+    if (parsedQty !== null && Number.isFinite(parsedQty) && parsedQty > 0) {
+      body.quantityUsed = parsedQty
+    }
+    if (deductStock && selectedStockItemId && parsedQty !== null && parsedQty > 0) {
+      body.deductStock = true
+    }
     if (parsedRei !== null) body.reiHours = parsedRei
     if (notes.trim()) body.notes = notes.trim()
 
@@ -177,14 +269,19 @@ export default function CropTreatmentForm({
     setErr('')
     setDone(false)
     try {
-      await api.setup(farmId, 'treatment', body, sent.current.key)
+      const saved = await api.setup(farmId, 'treatment', body, sent.current.key) as Treatment | undefined
       sent.current = { body: '', key: '' }
       setSelectedVersionId('')
+      setSelectedStockItemId('')
+      setSelectedLotId('')
+      setQuantityUsed('')
+      setDeductStock(false)
       setProductName('')
       setAppliedAt('')
       setPhiDays('')
       setReiHours('')
       setNotes('')
+      setLastSaved(saved && typeof saved === 'object' && 'reentryAllowedAt' in saved ? saved : null)
       setDone(true)
       onSaved()
     } catch (x) {
@@ -204,6 +301,13 @@ export default function CropTreatmentForm({
       catalogErr={catalogErr}
       selectedVersionId={selectedVersionId}
       selectedProduct={selectedProduct}
+      stockItems={stockItems}
+      selectedStockItemId={selectedStockItemId}
+      lots={lots}
+      selectedLotId={selectedLotId}
+      quantityUsed={quantityUsed}
+      deductStock={deductStock}
+      lastSaved={lastSaved}
       productName={productName}
       appliedAt={appliedAt}
       phiDays={phiDays}
@@ -220,6 +324,10 @@ export default function CropTreatmentForm({
       }}
       onSearchChange={setSearch}
       onProductSelect={handleProductSelect}
+      onStockItemSelect={handleStockItemSelect}
+      onLotSelect={(lot) => { setSelectedLotId(lot); setDone(false) }}
+      onQuantityUsedChange={(v) => { setQuantityUsed(v); setDone(false) }}
+      onDeductStockChange={(v) => { setDeductStock(v); setDone(false) }}
       onProductNameChange={(v) => { setProductName(v); setDone(false) }}
       onAppliedAtChange={(v) => { setAppliedAt(v); setDone(false) }}
       onPhiDaysChange={(v) => { setPhiDays(v); setDone(false) }}
@@ -239,6 +347,13 @@ export function CropTreatmentFormView({
   catalogErr,
   selectedVersionId,
   selectedProduct,
+  stockItems = [],
+  selectedStockItemId = '',
+  lots = [],
+  selectedLotId = '',
+  quantityUsed = '',
+  deductStock = false,
+  lastSaved = null,
   productName,
   appliedAt,
   phiDays,
@@ -251,6 +366,10 @@ export function CropTreatmentFormView({
   onZoneChange,
   onSearchChange,
   onProductSelect,
+  onStockItemSelect,
+  onLotSelect,
+  onQuantityUsedChange,
+  onDeductStockChange,
   onProductNameChange,
   onAppliedAtChange,
   onPhiDaysChange,
@@ -271,6 +390,69 @@ export function CropTreatmentFormView({
           ))}
         </select>
       </label>
+
+      {stockItems.length > 0 && onStockItemSelect && (
+        <div className="space-y-2">
+          <label>
+            <span>{t(locale, 'cropProtection.stockItemLabel')}</span>
+            <select
+              aria-label={t(locale, 'cropProtection.stockItemLabel')}
+              value={selectedStockItemId}
+              onChange={(e) => onStockItemSelect(e.target.value)}
+            >
+              <option value="">{t(locale, 'cropProtection.noStockItemOption')}</option>
+              {stockItems.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.code} · {item.name}
+                  {item.cropProtectionActiveIngredient ? ` (${item.cropProtectionActiveIngredient})` : ''}
+                  {item.defaultPhiDays != null ? ` — PHI ${item.defaultPhiDays}d` : ''}
+                  {item.defaultReiHours != null ? ` · REI ${item.defaultReiHours}h` : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+          {selectedStockItemId && onLotSelect && (
+            <label>
+              <span>{t(locale, 'cropProtection.stockLotLabel')}</span>
+              <select
+                aria-label={t(locale, 'cropProtection.stockLotLabel')}
+                value={selectedLotId}
+                onChange={(e) => onLotSelect(e.target.value)}
+              >
+                <option value="">{t(locale, 'cropProtection.fefoAutoOption')}</option>
+                {lots.filter((l) => !l.blocked && !l.expired).map((l) => (
+                  <option key={l.lotId} value={l.lotId}>
+                    {l.lotCode} ({l.onHand})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {selectedStockItemId && onQuantityUsedChange && (
+            <label>
+              <span>{t(locale, 'cropProtection.quantityUsedLabel')}</span>
+              <input
+                type="number"
+                min={0.001}
+                step="any"
+                value={quantityUsed}
+                onChange={(e) => onQuantityUsedChange(e.target.value)}
+                placeholder="—"
+              />
+            </label>
+          )}
+          {selectedStockItemId && onDeductStockChange && (
+            <label className="map-inline-check">
+              <input
+                type="checkbox"
+                checked={deductStock}
+                onChange={(e) => onDeductStockChange(e.target.checked)}
+              />
+              {t(locale, 'cropProtection.deductStockLabel')}
+            </label>
+          )}
+        </div>
+      )}
 
       <div className="space-y-2">
         <label>
@@ -328,6 +510,11 @@ export function CropTreatmentFormView({
 
       {err && <Notice tone="error">{err}</Notice>}
       {done && <p className="muted" role="status">{t(locale, 'form.saved')}</p>}
+      {lastSaved?.reentryAllowedAt && lastSaved.reiActive && (
+        <Notice tone="warn">
+          {t(locale, 'spray.reiActive')}: {lastSaved.reentryAllowedAt}
+        </Notice>
+      )}
 
       <Button type="submit" disabled={!canSubmit}>
         {busy ? t(locale, 'form.saving') : t(locale, 'form.save')}

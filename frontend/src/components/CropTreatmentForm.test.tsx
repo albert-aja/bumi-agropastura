@@ -1,7 +1,7 @@
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { applyCatalogSelection, CropTreatmentFormView } from './CropTreatmentForm'
-import type { CropProtectionProduct, ZoneSummary } from '../types/api'
+import { applyCatalogSelection, applyStockItemSelection, CropTreatmentFormView } from './CropTreatmentForm'
+import type { CropProtectionProduct, InvItem, ZoneSummary } from '../types/api'
 
 const noop = () => {}
 
@@ -138,5 +138,39 @@ describe('CropTreatmentForm', () => {
     )
     expect(customView).not.toContain('Placeholder waiting days')
     expect(customView).toContain('Custom / not in catalog')
+  })
+
+  it('prefills treatment fields from linked spray stock item and clears on unlink', () => {
+    const sprayItem: InvItem = {
+      id: 'item-1',
+      code: 'SPR-01',
+      name: 'Mancozeb Tank',
+      category: 'crop_protection',
+      uomCode: 'L',
+      reorderThreshold: null,
+      cropProtectionProductId: 'p-1',
+      cropProtectionProductCode: 'CP_MANCOZEB',
+      cropProtectionProductName: 'Mancozeb 80 WP',
+      cropProtectionActiveIngredient: 'Mancozeb',
+      cropProtectionVersionId: 'v-1',
+      defaultPhiDays: 14,
+      defaultReiHours: 24,
+    }
+    expect(applyStockItemSelection(sprayItem, '')).toEqual({
+      inventoryItemId: 'item-1',
+      productVersionId: 'v-1',
+      productName: 'Mancozeb 80 WP',
+      phiDays: '14',
+      reiHours: '24',
+      uomCode: 'L',
+    })
+    expect(applyStockItemSelection(null, 'Manual')).toEqual({
+      inventoryItemId: '',
+      productVersionId: '',
+      productName: 'Manual',
+      phiDays: '',
+      reiHours: '',
+      uomCode: '',
+    })
   })
 })

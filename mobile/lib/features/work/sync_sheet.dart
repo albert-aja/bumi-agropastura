@@ -44,6 +44,8 @@ class SyncSheet extends ConsumerWidget {
     'mill_ticket' => l10n.harvestMillTicket,
     'crop_treatment' => l10n.actionCropTreatment,
     'livestock_event' => l10n.fieldOpsLivestockSection,
+    'livestock_head_event' => l10n.syncItemHeadEvent,
+    'livestock_birth' => l10n.syncItemBirth,
     'equipment_log' => l10n.actionEquipment,
     consumptionType => l10n.actionConsumption,
     workOrderCreateType => l10n.syncItemWorkOrderCreate,
@@ -128,7 +130,9 @@ class SyncSheet extends ConsumerWidget {
         'crop_treatment' ||
         'harvest_report' ||
         'palm_harvest' ||
-        'livestock_event' => true,
+        'livestock_event' ||
+        'livestock_head_event' ||
+        'livestock_birth' => true,
         _ => false,
       };
 
@@ -157,6 +161,8 @@ class SyncSheet extends ConsumerWidget {
       'crop_treatment' => OpsAction.cropTreatment,
       'harvest_report' => OpsAction.harvest,
       'palm_harvest' => OpsAction.palmHarvest,
+      'livestock_head_event' => OpsAction.headEvent,
+      'livestock_birth' => OpsAction.birth,
       'livestock_event' => OpsAction.feed,
       _ => null,
     };

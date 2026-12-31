@@ -46,7 +46,7 @@ export function movementCsvRows(rows: InvMovement[], locale: Locale): CsvRow[] {
   }))
 }
 
-export type FieldKind = 'text' | 'date' | 'number' | 'item' | 'bin' | 'lot' | 'warehouse' | 'category' | 'unit' | 'consumerType' | 'consumer'
+export type FieldKind = 'text' | 'date' | 'number' | 'item' | 'bin' | 'lot' | 'warehouse' | 'category' | 'unit' | 'consumerType' | 'consumer' | 'cropProtectionProduct'
 
 export interface Field {
   key: string
@@ -65,7 +65,7 @@ export const FORMS: Record<Action, Field[]> = {
   reservations: [item, quantity, ...consumer, { key: 'neededBy', kind: 'date', optional: true }],
   transfers: [item, { key: 'lotId', kind: 'lot' }, { key: 'fromBinId', kind: 'bin' }, { key: 'toBinId', kind: 'bin' }, quantity],
   adjustments: [item, { key: 'lotId', kind: 'lot' }, { key: 'binId', kind: 'bin' }, quantity, { key: 'reason', kind: 'text' }],
-  items: [{ key: 'code', kind: 'text' }, { key: 'name', kind: 'text' }, { key: 'category', kind: 'category' }, { key: 'uomCode', kind: 'unit' }],
+  items: [{ key: 'code', kind: 'text' }, { key: 'name', kind: 'text' }, { key: 'category', kind: 'category' }, { key: 'uomCode', kind: 'unit' }, { key: 'cropProtectionProductId', kind: 'cropProtectionProduct', optional: true }],
   warehouses: [{ key: 'code', kind: 'text' }, { key: 'name', kind: 'text' }],
   bins: [{ key: 'warehouseId', kind: 'warehouse' }, { key: 'code', kind: 'text' }],
 }

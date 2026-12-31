@@ -72,7 +72,7 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
     final today = farmTodayIso(
       ref.read(sessionControllerProvider).activeFarm?.timezone,
     );
-    for (final key in const ['date', 'givenOn']) {
+    for (final key in const ['date', 'givenOn', 'bornOn']) {
       if (opsFields[widget.action]!.any((f) => f.key == key)) {
         _values[key] = today;
       }
@@ -91,6 +91,8 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
       OpsAction.palmHarvest ||
       OpsAction.cropTreatment ||
       OpsAction.health ||
+      OpsAction.headEvent ||
+      OpsAction.birth ||
       OpsAction.scouting =>
         'ops:$farmId:${widget.action.name}:${widget.initial['zoneId'] ?? widget.initial['groupId'] ?? ''}',
       _ => null,
@@ -627,12 +629,21 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
           _reset('untaggedHeads');
         });
       case FieldKind.animal:
-        final tagged = work.taggedAnimals(_values['groupId'] as String?);
+        var tagged = work.taggedAnimals(_values['groupId'] as String?);
+        if (widget.action == OpsAction.birth) {
+          if (field.key == 'damId') {
+            tagged = tagged.where((a) => a['sex'] == 'female').toList();
+          } else if (field.key == 'sireId') {
+            tagged = work.animals
+                .where((a) => a['status'] == 'active' && a['sex'] == 'male')
+                .toList();
+          }
+        }
         if (tagged.isEmpty) return const SizedBox.shrink();
         return KeyedSubtree(
-          key: ValueKey('animal:${_values['groupId']}'),
+          key: ValueKey('animal:${field.key}:${_values['groupId']}'),
           child: pick({
-            '': l10n.opsNoTag,
+            if (!field.required) '': l10n.opsNoTag,
             for (final a in tagged) a['id']! as String: a['tag']! as String,
           }),
         );
@@ -663,6 +674,78 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
                 ).contains(widget.action))
               e['id']! as String: '${e['code']} · ${e['name']}',
         });
+      case FieldKind.sprayItem:
+        if (work.sprayItems.isEmpty) return const SizedBox.shrink();
+        final sprayMap = <String, String>{
+          for (final item in work.sprayItems)
+            item['id']! as String:
+                '${item['code']} · ${item['name']}${item['defaultPhiDays'] != null ? ' (PHI ${item['defaultPhiDays']}d)' : ''}',
+          unlistedSpray: l10n.opsSprayNotInList,
+        };
+        final reentryAt = computeReentryAllowedAt(DateTime.now(), _values['reiHours']);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DropdownButtonFormField<String>(
+              key: ValueKey(_resets[field.key]),
+              initialValue: _values[field.key] as String?,
+              decoration: InputDecoration(labelText: label),
+              isExpanded: true,
+              items: [
+                for (final entry in sprayMap.entries)
+                  DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+              ],
+              onChanged: (v) {
+                setState(() {
+                  _values['inventoryItemId'] = v;
+                  if (v == null || v == unlistedSpray) {
+                    _values.remove('productVersionId');
+                    _values.remove('uomCode');
+                    _reset('phiDays');
+                    _reset('reiHours');
+                  } else {
+                    final picked = work.sprayItems.where((i) => i['id'] == v).firstOrNull;
+                    if (picked != null) {
+                      _values['productVersionId'] = picked['cropProtectionVersionId'];
+                      _values['uomCode'] = picked['uomCode'];
+                      _reset('productName', (picked['cropProtectionProductName'] ?? picked['name']) as String?);
+                      _reset('phiDays', picked['defaultPhiDays']?.toString());
+                      _reset('reiHours', picked['defaultReiHours']?.toString());
+                    }
+                  }
+                });
+              },
+            ),
+            if (reentryAt != null) ...[
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: context.colors.warningTint,
+                  borderRadius: BorderRadius.circular(AppRadius.input),
+                  border: Border.all(color: context.colors.warning),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.opsReiWarningTitle,
+                      style: TextStyle(fontWeight: FontWeight.w700, color: context.colors.warningDark),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      l10n.opsReiWarningBody(
+                        '${reentryAt.toLocal().year}-${reentryAt.toLocal().month.toString().padLeft(2, '0')}-${reentryAt.toLocal().day.toString().padLeft(2, '0')} '
+                        '${reentryAt.toLocal().hour.toString().padLeft(2, '0')}:${reentryAt.toLocal().minute.toString().padLeft(2, '0')}',
+                      ),
+                      style: TextStyle(color: context.colors.text),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
       case FieldKind.feedItem:
         if (work.feedItems.isEmpty) return const SizedBox.shrink();
         final feedMap = <String, String>{

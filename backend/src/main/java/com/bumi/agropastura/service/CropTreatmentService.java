@@ -37,6 +37,7 @@ public class CropTreatmentService {
     private final IdempotencyService idempotency;
     private final com.bumi.agropastura.lots.ProductionLotService lots;
     private final com.bumi.agropastura.cropprotection.CropProtectionCatalogService catalog;
+    private final com.bumi.agropastura.inventory.InventoryService inventory;
     private final ObjectMapper objectMapper;
 
     public record Hold(UUID treatmentId, LocalDate phiUntilDate) {
@@ -58,13 +59,41 @@ public class CropTreatmentService {
         LocalDate applied = LocalDate.ofInstant(appliedAt.toInstant(), tz);
         Integer effectivePhiDays = r.phiDays();
         BigDecimal effectiveReiHours = r.reiHours();
-        if (r.productVersionId() != null) {
-            var resolved = catalog.resolveVersionForTreatment(farmId, r.productVersionId(), zoneId, applied);
+        UUID effectiveProductVersionId = r.productVersionId();
+        UUID farmOrgId = null;
+        String effectiveUomCode = r.uomCode() == null || r.uomCode().isBlank() ? null : r.uomCode().trim();
+        UUID linkedCropProtectionProductId = null;
+        if (r.inventoryItemId() != null) {
+            List<Map<String, Object>> itemRows = jdbc.queryForList(
+                    "select f.organization_id as farm_org_id, i.uom_code, i.crop_protection_product_id"
+                            + " from inv_items i join farms f on f.organization_id = i.organization_id"
+                            + " where i.id = ? and f.id = ?",
+                    r.inventoryItemId(), farmId);
+            if (itemRows.isEmpty()) {
+                throw new IllegalArgumentException("unknown inventory item");
+            }
+            farmOrgId = (UUID) itemRows.get(0).get("farm_org_id");
+            if (effectiveUomCode == null) {
+                effectiveUomCode = (String) itemRows.get(0).get("uom_code");
+            }
+            linkedCropProtectionProductId = (UUID) itemRows.get(0).get("crop_protection_product_id");
+        }
+        if (effectiveProductVersionId != null) {
+            var resolved = catalog.resolveVersionForTreatment(farmId, effectiveProductVersionId, zoneId, applied);
             if (effectivePhiDays == null) {
                 effectivePhiDays = resolved.phiDays();
             }
             if (effectiveReiHours == null && resolved.reiHours() != null) {
                 effectiveReiHours = BigDecimal.valueOf(resolved.reiHours());
+            }
+        } else if (linkedCropProtectionProductId != null) {
+            var resolved = catalog.resolveLatestVersionForProduct(farmId, linkedCropProtectionProductId, zoneId, applied);
+            effectiveProductVersionId = resolved.versionId();
+            if (effectivePhiDays == null) {
+                effectivePhiDays = resolved.waitingDays().phiDays();
+            }
+            if (effectiveReiHours == null && resolved.waitingDays().reiHours() != null) {
+                effectiveReiHours = BigDecimal.valueOf(resolved.waitingDays().reiHours());
             }
         }
         if (effectivePhiDays == null) {
@@ -72,27 +101,60 @@ public class CropTreatmentService {
                     HttpStatus.UNPROCESSABLE_ENTITY, "phiDays is required when no catalog product version is selected");
         }
         LocalDate until = applied.plusDays(effectivePhiDays);
-        if (r.inventoryItemId() != null && jdbc.queryForObject("select count(*) from inv_items i"
-                + " join farms f on f.organization_id = i.organization_id where i.id = ? and f.id = ?",
-                Integer.class, r.inventoryItemId(), farmId) == 0) {
-            throw new IllegalArgumentException("unknown inventory item");
-        }
+        UUID effectiveInvLotId = r.invLotId();
+        UUID effectiveInvLedgerId = r.invLedgerId();
         String invLotCode = null;
-        if (r.invLotId() != null) {
+        if (effectiveInvLotId != null) {
             List<Map<String, Object>> lotRows = jdbc.queryForList(
-                    "select item_id, lot_code from inv_lots where id = ? and farm_id = ?", r.invLotId(), farmId);
+                    "select item_id, lot_code, expires_on, inv_lot_block_reason(id) as block_reason"
+                            + " from inv_lots where id = ? and farm_id = ?", effectiveInvLotId, farmId);
             if (lotRows.isEmpty()) {
                 throw new org.springframework.security.access.AccessDeniedException("access denied");
             }
             if (r.inventoryItemId() != null && !r.inventoryItemId().equals(lotRows.get(0).get("item_id"))) {
                 throw new IllegalArgumentException("inventory lot does not match inventory item");
             }
+            if (Boolean.TRUE.equals(r.deductStock())) {
+                String blockReason = (String) lotRows.get(0).get("block_reason");
+                if (blockReason != null) {
+                    throw new org.springframework.web.server.ResponseStatusException(
+                            HttpStatus.CONFLICT, "LOT_HELD: selected lot is blocked (" + blockReason + ")");
+                }
+                Object expObj = lotRows.get(0).get("expires_on");
+                LocalDate expiresOn = expObj instanceof Date d ? d.toLocalDate()
+                        : expObj instanceof LocalDate ld ? ld : null;
+                if (expiresOn != null && expiresOn.isBefore(applied)) {
+                    throw new org.springframework.web.server.ResponseStatusException(
+                            HttpStatus.CONFLICT, "selected lot is expired (" + expiresOn + ")");
+                }
+            }
             invLotCode = (String) lotRows.get(0).get("lot_code");
         }
-        if (r.invLedgerId() != null && jdbc.queryForObject(
+        if (effectiveInvLedgerId != null && jdbc.queryForObject(
                 "select count(*) from inv_ledger where id = ? and farm_id = ? and movement_type = 'issue'",
-                Integer.class, r.invLedgerId(), farmId) == 0) {
+                Integer.class, effectiveInvLedgerId, farmId) == 0) {
             throw new org.springframework.security.access.AccessDeniedException("access denied");
+        }
+        if (Boolean.TRUE.equals(r.deductStock()) && effectiveInvLedgerId == null) {
+            if (r.inventoryItemId() == null) {
+                throw new org.springframework.web.server.ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "inventoryItemId is required when deductStock is true");
+            }
+            if (r.quantityUsed() == null || r.quantityUsed().signum() <= 0) {
+                throw new org.springframework.web.server.ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "quantityUsed must be > 0 when deductStock is true");
+            }
+            var issued = inventory.issueWithLedger(
+                    farmId, farmOrgId, user,
+                    new com.bumi.agropastura.inventory.InventoryDtos.IssueRequest(
+                            r.inventoryItemId(), r.quantityUsed(), "zone", zoneId, null),
+                    false);
+            effectiveInvLedgerId = issued.firstLedgerId();
+            if (effectiveInvLotId == null && !issued.result().allocations().isEmpty()) {
+                effectiveInvLotId = issued.result().allocations().get(0).lotId();
+                invLotCode = jdbc.queryForObject(
+                        "select lot_code from inv_lots where id = ?", String.class, effectiveInvLotId);
+            }
         }
         String ppeJson = writePpeJson(r.ppeChecklist());
         Timestamp reentryAllowedTs = computeReentryAllowedAt(appliedAt, effectiveReiHours);
@@ -103,9 +165,9 @@ public class CropTreatmentService {
                         + " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?::jsonb,?,?,?) returning id",
                 UUID.class, farmId, zoneId, appliedAt, Date.valueOf(applied), r.productName().trim(),
                 r.inventoryItemId(), effectivePhiDays, Date.valueOf(until), user, r.notes(), key,
-                r.invLotId(), r.invLedgerId(), r.quantityUsed(),
-                r.uomCode() == null || r.uomCode().isBlank() ? null : r.uomCode().trim(),
-                ppeJson, effectiveReiHours, reentryAllowedTs, r.productVersionId());
+                effectiveInvLotId, effectiveInvLedgerId, r.quantityUsed(),
+                effectiveUomCode,
+                ppeJson, effectiveReiHours, reentryAllowedTs, effectiveProductVersionId);
 
         // harvests that reached the server first are kept as they are and flagged
         List<UUID> harvested = jdbc.queryForList("select id from harvest_reports where farm_id = ? and zone_id = ?"
@@ -122,9 +184,9 @@ public class CropTreatmentService {
         boolean reiActive = isReiActive(reentryOffset, Instant.now());
         return new TreatmentDto(id, zoneId, r.productName().trim(), appliedAt.toInstant()
                 .atOffset(ZoneOffset.UTC), applied, effectivePhiDays, until, r.notes(),
-                r.invLotId(), invLotCode, r.invLedgerId(), r.quantityUsed(),
-                r.uomCode() == null || r.uomCode().isBlank() ? null : r.uomCode().trim(),
-                r.ppeChecklist(), effectiveReiHours, reentryOffset, reiActive, r.productVersionId());
+                effectiveInvLotId, invLotCode, effectiveInvLedgerId, r.quantityUsed(),
+                effectiveUomCode,
+                r.ppeChecklist(), effectiveReiHours, reentryOffset, reiActive, effectiveProductVersionId);
     }
 
     public TreatmentListDto list(UUID farmId, UUID zoneId) {

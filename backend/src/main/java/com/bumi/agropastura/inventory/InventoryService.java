@@ -90,40 +90,127 @@ public class InventoryService {
                         rs.getObject("warehouse_id", UUID.class), rs.getString("code")), farmId);
     }
 
+    private void requireAccessibleCropProtectionProduct(UUID orgId, UUID productId) {
+        if (productId == null) return;
+        List<UUID> rows = jdbc.queryForList(
+                "select organization_id from crop_protection_products where id = ? and is_active = true",
+                UUID.class, productId);
+        // queryForList returns null element when organization_id is null (global product)
+        if (rows.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "unknown crop-protection product");
+        }
+        UUID productOrgId = rows.get(0);
+        if (productOrgId != null && !orgId.equals(productOrgId)) {
+            throw new AccessDeniedException("access denied");
+        }
+    }
+
+    private static final String ITEM_WITH_CP_SELECT =
+            "select i.id, i.code, i.name, i.category, i.uom_code, i.reorder_threshold,"
+                    + " i.crop_protection_product_id,"
+                    + " cp.code as cp_code, cp.name as cp_name, cp.active_ingredient as cp_active_ingredient,"
+                    + " cpv.id as cp_version_id, cpv.default_phi_days as cp_phi_days, cpv.default_rei_hours as cp_rei_hours"
+                    + " from inv_items i"
+                    + " left join crop_protection_products cp"
+                    + "   on cp.id = i.crop_protection_product_id and cp.is_active = true"
+                    + " left join lateral ("
+                    + "   select v.id, v.default_phi_days, v.default_rei_hours"
+                    + "     from crop_protection_product_versions v"
+                    + "    where v.product_id = i.crop_protection_product_id"
+                    + "      and (v.organization_id is null or v.organization_id = i.organization_id)"
+                    + "      and v.effective_from <= ?"
+                    + "    order by case when v.organization_id = i.organization_id then 0 else 1 end,"
+                    + "             v.effective_from desc, v.version_no desc"
+                    + "    limit 1"
+                    + " ) cpv on true";
+
+    private static ItemDto mapItemDto(java.sql.ResultSet rs, int rowNum) throws java.sql.SQLException {
+        return new ItemDto(
+                rs.getObject("id", UUID.class),
+                rs.getString("code"),
+                rs.getString("name"),
+                rs.getString("category"),
+                rs.getString("uom_code"),
+                rs.getBigDecimal("reorder_threshold"),
+                rs.getObject("crop_protection_product_id", UUID.class),
+                rs.getString("cp_code"),
+                rs.getString("cp_name"),
+                rs.getString("cp_active_ingredient"),
+                rs.getObject("cp_version_id", UUID.class),
+                rs.getObject("cp_phi_days") == null ? null : rs.getInt("cp_phi_days"),
+                rs.getObject("cp_rei_hours") == null ? null : rs.getInt("cp_rei_hours"));
+    }
+
     @Transactional
     public UUID createItem(UUID orgId, UUID user, ItemRequest r) {
         if (!CATEGORIES.contains(r.category())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "unknown category: " + r.category());
         }
+        requireAccessibleCropProtectionProduct(orgId, r.cropProtectionProductId());
         return jdbc.queryForObject(
-                "insert into inv_items (organization_id, code, name, category, uom_code, reorder_threshold, created_by)"
-                        + " values (?,?,?,?,?,?,?) returning id",
-                UUID.class, orgId, r.code().trim(), r.name().trim(), r.category(), r.uomCode(), r.reorderThreshold(), user);
+                "insert into inv_items (organization_id, code, name, category, uom_code, reorder_threshold,"
+                        + " crop_protection_product_id, created_by)"
+                        + " values (?,?,?,?,?,?,?,?) returning id",
+                UUID.class, orgId, r.code().trim(), r.name().trim(), r.category(), r.uomCode(),
+                r.reorderThreshold(), r.cropProtectionProductId(), user);
     }
 
     @Transactional
     public ItemDto updateItemThreshold(UUID orgId, UUID itemId, ItemUpdateRequest r) {
+        return updateItem(orgId, itemId, r, LocalDate.now());
+    }
+
+    @Transactional
+    public ItemDto updateItem(UUID orgId, UUID itemId, ItemUpdateRequest r, LocalDate asOf) {
+        if (r.cropProtectionProductId() != null) {
+            requireAccessibleCropProtectionProduct(orgId, r.cropProtectionProductId());
+        }
+        boolean updateThreshold = r.clearReorderThreshold() || r.reorderThreshold() != null;
+        boolean updateCp = r.clearCropProtectionProductId() || r.cropProtectionProductId() != null;
+        if (!updateThreshold && !updateCp) {
+            // Preserve legacy behavior: blank ItemUpdateRequest clears reorder_threshold
+            updateThreshold = true;
+        }
         BigDecimal threshold = r.clearReorderThreshold() ? null : r.reorderThreshold();
-        int updated = jdbc.update(
-                "update inv_items set reorder_threshold = ? where id = ? and organization_id = ?",
-                threshold, itemId, orgId);
+        UUID cpId = r.clearCropProtectionProductId() ? null : r.cropProtectionProductId();
+        int updated;
+        if (updateThreshold && updateCp) {
+            updated = jdbc.update(
+                    "update inv_items set reorder_threshold = ?, crop_protection_product_id = ?"
+                            + " where id = ? and organization_id = ?",
+                    threshold, cpId, itemId, orgId);
+        } else if (updateThreshold) {
+            updated = jdbc.update(
+                    "update inv_items set reorder_threshold = ? where id = ? and organization_id = ?",
+                    threshold, itemId, orgId);
+        } else {
+            updated = jdbc.update(
+                    "update inv_items set crop_protection_product_id = ? where id = ? and organization_id = ?",
+                    cpId, itemId, orgId);
+        }
         if (updated == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "item not found");
         }
+        LocalDate effectiveAsOf = asOf == null ? LocalDate.now() : asOf;
         return jdbc.queryForObject(
-                "select id, code, name, category, uom_code, reorder_threshold from inv_items where id = ? and organization_id = ?",
-                (rs, n) -> new ItemDto(rs.getObject("id", UUID.class), rs.getString("code"),
-                        rs.getString("name"), rs.getString("category"), rs.getString("uom_code"),
-                        rs.getBigDecimal("reorder_threshold")),
-                itemId, orgId);
+                ITEM_WITH_CP_SELECT + " where i.id = ? and i.organization_id = ?",
+                InventoryService::mapItemDto,
+                effectiveAsOf, itemId, orgId);
     }
 
     public List<ItemDto> items(UUID orgId) {
-        return jdbc.query("select id, code, name, category, uom_code, reorder_threshold from inv_items"
-                        + " where organization_id = ? order by code",
-                (rs, n) -> new ItemDto(rs.getObject("id", UUID.class), rs.getString("code"),
-                        rs.getString("name"), rs.getString("category"), rs.getString("uom_code"),
-                        rs.getBigDecimal("reorder_threshold")), orgId);
+        return items(orgId, LocalDate.now());
+    }
+
+    public List<ItemDto> items(UUID orgId, UUID farmId) {
+        return items(orgId, farmToday(farmId));
+    }
+
+    private List<ItemDto> items(UUID orgId, LocalDate asOf) {
+        return jdbc.query(
+                ITEM_WITH_CP_SELECT + " where i.organization_id = ? order by i.code",
+                InventoryService::mapItemDto,
+                asOf, orgId);
     }
 
     // ------------------------------------------------------------------ movements
