@@ -4,7 +4,7 @@ import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import { hoursSince, isStale, lookAhead, weatherKind, type WeatherKind } from '../lib/weather'
 import { farmLocalDate } from '../lib/dates'
-import { sprayAdvisory, type SprayFlag } from '../lib/sprayAdvisory'
+import { sprayAdvisoryDetail, type SprayFlag } from '../lib/sprayAdvisory'
 import rainClouds from '../assets/rain-clouds.jpg'
 import type { WeatherForecastResponseDto } from '../types/api'
 import { Badge, Button, Card, EmptyState, Notice, SectionHeader, SkeletonLoader } from './ui'
@@ -57,7 +57,7 @@ export function ForecastView({ farmName, timeZone, data, now, locale, canRefresh
       {data.lastStatus === 'failed' && (
         <Notice tone="warn">{t(locale, 'weather.failed', { reason: data.lastError ?? '' })}</Notice>
       )}
-      <SprayAdvisoryView data={data} locale={locale} today={farmLocalDate(timeZone, now)} />
+      <SprayAdvisoryView data={data} locale={locale} today={farmLocalDate(timeZone, now)} now={now} />
       {data.days.length === 0 ? <EmptyState icon={CloudOff}>{t(locale, 'weather.none')}</EmptyState> : (
         <div className="grid grid-flow-col auto-cols-[minmax(104px,1fr)] gap-2 overflow-x-auto">
           {data.days.map((d) => {
@@ -83,15 +83,17 @@ export function ForecastView({ farmName, timeZone, data, now, locale, canRefresh
 
 const SPRAY_TONE: Record<SprayFlag, string> = { good: 'OK', wind: 'WARNING', rain: 'WARNING' }
 
-/** Spray and fertilizer timing badges from the daily forecast. Nothing is shown when no badge applies. */
-export function SprayAdvisoryView({ data, locale, today }: { data: WeatherForecastResponseDto; locale: Locale; today: string }) {
+/** Spray and fertilizer timing badges from the hourly 6h window (or daily fallback). Nothing is shown when no badge applies. */
+export function SprayAdvisoryView({ data, locale, today, now = new Date() }: {
+  data: WeatherForecastResponseDto; locale: Locale; today: string; now?: Date
+}) {
   if (!data.hasCoordinates) return null
-  const flags = sprayAdvisory(data.days, today)
+  const { flags, basis } = sprayAdvisoryDetail(data.days, today, data.hours, now)
   if (flags.length === 0) return null
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label={t(locale, 'spray.heading')}>
       {flags.map((f) => <Badge key={f} tone={SPRAY_TONE[f]}>{t(locale, `spray.${f}`)}</Badge>)}
-      <span className="muted">{t(locale, 'spray.note')}</span>
+      <span className="muted">{t(locale, basis === 'hourly_6h' ? 'spray.noteHourly' : 'spray.note')}</span>
     </div>
   )
 }

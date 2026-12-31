@@ -1647,6 +1647,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get sprayHeading => 'Spray and fertilizer timing';
+
+  @override
+  String get sprayGood => 'Good spray window';
+
+  @override
+  String get sprayWind => 'High wind drift risk';
+
+  @override
+  String get sprayRain => 'Rain wash-off risk';
+
+  @override
+  String get sprayNote =>
+      'Advisory, from the daily forecast for today and tomorrow.';
+
+  @override
+  String get sprayNoteHourly => 'Advisory, next 6 hours from hourly forecast.';
+
+  @override
   String get themeLabel => 'Theme';
 
   @override

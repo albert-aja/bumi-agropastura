@@ -25284,6 +25284,25 @@
           }
         }
       },
+      "WeatherForecastHourDto" : {
+        "type" : "object",
+        "properties" : {
+          "time" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "rainMm" : {
+            "type" : "number"
+          },
+          "rainProbPct" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "windKmh" : {
+            "type" : "number"
+          }
+        }
+      },
       "WeatherForecastResponseDto" : {
         "type" : "object",
         "properties" : {
@@ -25311,6 +25330,12 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/WeatherForecastDayDto"
+            }
+          },
+          "hours" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WeatherForecastHourDto"
             }
           }
         }

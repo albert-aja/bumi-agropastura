@@ -561,3 +561,35 @@ begin
       from vet_visits where id = '99000000-0000-0000-0000-000000000903'
     on conflict do nothing;
 end $$;
+
+-- ---------------------------------------------------------------------
+-- Hourly weather forecasts (migration 128): 12 upcoming hours for Farm ALPHA
+-- ---------------------------------------------------------------------
+do $$
+declare
+    v_farm uuid := 'c0000000-0000-0000-0000-000000000001';
+begin
+    insert into weather_hourly_forecasts (
+        farm_id, provider, forecast_hour, fetched_at, rain_mm, rain_prob_pct, wind_kmh
+    )
+    select v_farm, 'open_meteo',
+           date_trunc('hour', now()) + make_interval(hours => h.offset_h),
+           now(),
+           h.rain_mm, h.rain_prob_pct, h.wind_kmh
+      from (values
+            (0,  0.00, 10,  7.50),
+            (1,  0.00, 10,  8.20),
+            (2,  0.00, 15,  9.00),
+            (3,  0.00, 20,  9.80),
+            (4,  0.00, 25, 10.40),
+            (5,  0.00, 25,  9.60),
+            (6,  0.20, 35, 11.00),
+            (7,  0.80, 50, 12.50),
+            (8,  1.60, 65, 14.00),
+            (9,  2.10, 75, 15.80),
+            (10, 0.50, 45, 11.20),
+            (11, 0.00, 20,  8.40)
+           ) as h(offset_h, rain_mm, rain_prob_pct, wind_kmh)
+     where exists (select 1 from farms where id = v_farm)
+    on conflict (farm_id, forecast_hour) do nothing;
+end $$;

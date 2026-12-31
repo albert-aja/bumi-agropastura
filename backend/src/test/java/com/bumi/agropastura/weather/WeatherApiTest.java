@@ -3,7 +3,9 @@ package com.bumi.agropastura.weather;
 import com.bumi.agropastura.entity.*;
 import com.bumi.agropastura.mapper.*;
 import com.bumi.agropastura.weather.WeatherProvider.DailyWeather;
+import com.bumi.agropastura.weather.WeatherProvider.HourlyWeather;
 import com.bumi.agropastura.weather.WeatherProvider.Location;
+import com.bumi.agropastura.weather.WeatherProvider.WeatherBundle;
 import com.bumi.agropastura.weather.WeatherProvider.WeatherProviderException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -28,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.*;
+import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.ArrayList;
@@ -49,6 +52,7 @@ class WeatherApiTest {
 
     /** 00:20 on 10 March in Jakarta, still 9 March in UTC. */
     static final Instant EARLY = Instant.parse("2026-03-09T17:20:00Z");
+    static final OffsetDateTime NOW_HOUR = EARLY.atOffset(ZoneOffset.UTC).truncatedTo(ChronoUnit.HOURS);
     static final LocalDate TODAY = LocalDate.of(2026, 3, 10), YESTERDAY = TODAY.minusDays(1);
 
     static class MutableClock extends Clock {
@@ -82,6 +86,23 @@ class WeatherApiTest {
                 days.add(new DailyWeather(TODAY.plusDays(i), n("4.20"), null, n("31.00"), n("22.00"), null,
                         n("12.00"), n("3.10"), 61));
             return days;
+        }
+
+        private List<HourlyWeather> sampleHours() {
+            List<HourlyWeather> hours = new ArrayList<>();
+            for (int h = -2; h <= 50; h++) {
+                hours.add(new HourlyWeather(NOW_HOUR.plusHours(h), h == 1 ? n("0.00") : n("0.40"),
+                        h == 0 ? null : 25, n("9.50")));
+            }
+            return hours;
+        }
+
+        @Override public WeatherBundle fetchBundle(Location location) {
+            return new WeatherBundle(fetch(location), sampleHours());
+        }
+
+        @Override public WeatherBundle fetchBundle(Location location, LocalDate start, LocalDate end) {
+            return new WeatherBundle(fetch(location, start, end), sampleHours());
         }
     }
 
@@ -204,6 +225,12 @@ class WeatherApiTest {
         assertEquals(7, out.get("days").size());
         assertEquals(TODAY.toString(), out.get("days").get(0).get("date").asText());
         assertTrue(out.get("days").get(0).get("rainProbPct").isNull(), "missing stays null");
+        assertEquals(49, out.get("hours").size(), "keeps [nowHour, nowHour + 48h]");
+        assertEquals(NOW_HOUR.toInstant(), OffsetDateTime.parse(out.get("hours").get(0).get("time").asText()).toInstant());
+        assertTrue(out.get("hours").get(0).get("rainProbPct").isNull(), "missing hourly rainProbPct stays null");
+        assertEquals(n("0.00"), out.get("hours").get(1).get("rainMm").decimalValue().setScale(2));
+        assertEquals(NOW_HOUR.plusHours(48).toInstant(),
+                OffsetDateTime.parse(out.get("hours").get(48).get("time").asText()).toInstant());
         assertEquals(1, revisions());
         assertEquals(YESTERDAY.toString(), current().get("reading_date").toString());
         assertEquals("weather_api", current().get("rainfall_source"));
@@ -246,6 +273,8 @@ class WeatherApiTest {
         sync(farm);
         assertEquals(1, revisions());
         assertEquals(7, jdbc.queryForObject("select count(*) from weather_forecasts where farm_id = ?",
+                Integer.class, farm.getId()));
+        assertEquals(49, jdbc.queryForObject("select count(*) from weather_hourly_forecasts where farm_id = ?",
                 Integer.class, farm.getId()));
     }
 
@@ -296,6 +325,7 @@ class WeatherApiTest {
         assertEquals("skipped_no_coords", out.get("lastStatus").asText());
         assertFalse(out.get("hasCoordinates").asBoolean());
         assertEquals(0, out.get("days").size());
+        assertEquals(0, out.get("hours").size());
         assertTrue(provider.asked.isEmpty());
     }
 
@@ -356,10 +386,14 @@ class WeatherApiTest {
         jdbc.execute("set local role authenticated");
         assertEquals(7, jdbc.queryForObject("select count(*) from weather_forecasts where farm_id = ?",
                 Integer.class, farm.getId()));
+        assertEquals(49, jdbc.queryForObject("select count(*) from weather_hourly_forecasts where farm_id = ?",
+                Integer.class, farm.getId()));
         assertEquals(1, jdbc.queryForObject("select count(*) from weather_sync_status where farm_id = ?",
                 Integer.class, farm.getId()));
         jdbc.queryForList("select set_config('request.jwt.claim.sub', ?, true)", stranger.toString());
         assertEquals(0, jdbc.queryForObject("select count(*) from weather_forecasts", Integer.class));
+        assertEquals(0, jdbc.queryForObject("select count(*) from weather_hourly_forecasts", Integer.class));
         assertThrows(DataAccessException.class, () -> jdbc.update("delete from weather_forecasts"));
+        assertThrows(DataAccessException.class, () -> jdbc.update("delete from weather_hourly_forecasts"));
     }
 }
