@@ -11,6 +11,7 @@ import { formatEnumLabel } from '../lib/format'
 import CrewsPanel from './CrewsPanel'
 import DrillReadinessPanel from './DrillReadiness'
 import { Badge, Button, Card, EmptyState, Notice, PageHeader, Pagination, SectionHeader, TableCard, useConfirm } from './ui'
+import { AddPhotoButton, LossStatusBadge } from './LossPhoto'
 import { useToast } from './ui/Toast'
 import { newKey } from '../lib/idempotency'
 import EquipmentCostSection from './EquipmentCostSection'
@@ -360,7 +361,8 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
           </form>}
           <TableCard><thead><tr><th>{t(locale, 'ui.date')}</th><th>{t(locale, 'livestock.eventType')}</th><th>{t(locale, 'livestock.quantity')}</th><th>{t(locale, 'crop.note')}</th></tr></thead>
             <tbody>{(events[selectedGroup] ?? []).map((event) => <tr key={event.id}><td>{new Date(event.observedAt).toLocaleString(locale === 'id' ? 'id-ID' : 'en-GB')}</td>
-              <td>{formatEnumLabel(event.type, locale)}</td><td>{event.quantity == null ? '—' : `${event.quantity} ${event.uom ?? ''}`}</td><td>{event.note ?? '—'}</td></tr>)}</tbody>
+              <td>{formatEnumLabel(event.type, locale)} <LossStatusBadge status={event.lossStatus} locale={locale} />
+                {event.type === 'mortality' && <> <AddPhotoButton farmId={farm.id} subjectType="livestock_event" recordId={event.id} locale={locale} /></>}</td><td>{event.quantity == null ? '—' : `${event.quantity} ${event.uom ?? ''}`}</td><td>{event.note ?? '—'}</td></tr>)}</tbody>
           </TableCard>
           <h4>{t(locale, 'livestock.quarantineHistory')}</h4>
           <TableCard><thead><tr><th>{t(locale, 'livestock.reason')}</th><th>{t(locale, 'ui.date')}</th><th>{t(locale, 'livestock.release')}</th></tr></thead>

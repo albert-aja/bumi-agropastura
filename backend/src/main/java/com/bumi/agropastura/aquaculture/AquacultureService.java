@@ -407,7 +407,10 @@ public class AquacultureService {
     private static final String EVENTS = "select e.*, exists (select 1 from aqua_cohort_events n"
             + " where n.corrects_event_id = e.id) as superseded,"
             + " s.status as stock_status, s.requested_kg, s.issued_kg,"
-            + " l.id as lot_id, l.lot_code, l.status as lot_status"
+            + " l.id as lot_id, l.lot_code, l.status as lot_status,"
+            + " (select coalesce(d.decision, 'pending') from loss_reviews r"
+            + " left join loss_decisions d on d.review_id = r.id"
+            + " where r.farm_id = e.farm_id and r.loss_type = 'pond_mortality' and r.record_id = e.id) as loss_status"
             + " from aqua_cohort_events e"
             + " left join current_aqua_feeding_stock s on s.event_id = e.id"
             + " left join trace_lots l on l.farm_id = e.farm_id"
@@ -569,7 +572,7 @@ public class AquacultureService {
         return new CohortEventDto(e.id(), e.cohortId(), e.eventAt(), e.eventType(), e.countQty(), e.weightKg(),
                 e.avgWeightG(), e.moisturePct(), e.withdrawalDays(), e.referenceId(), e.notes(),
                 e.correctsEventId(), e.recordedBy(), e.superseded(), e.stockStatus(), e.requestedKg(),
-                e.issuedKg(), e.lotId(), e.lotCode(), e.lotStatus(), grades);
+                e.issuedKg(), e.lotId(), e.lotCode(), e.lotStatus(), grades, e.lossStatus());
     }
 
     private static void requireFields(CohortEventRequest r) {
@@ -646,7 +649,8 @@ public class AquacultureService {
                 (Integer) rs.getObject("withdrawal_days"), uuid(rs, "reference_id"), rs.getString("notes"),
                 uuid(rs, "corrects_event_id"), uuid(rs, "recorded_by"), rs.getBoolean("superseded"),
                 rs.getString("stock_status"), rs.getBigDecimal("requested_kg"), rs.getBigDecimal("issued_kg"),
-                uuid(rs, "lot_id"), rs.getString("lot_code"), rs.getString("lot_status"), grades);
+                uuid(rs, "lot_id"), rs.getString("lot_code"), rs.getString("lot_status"), grades,
+                rs.getString("loss_status"));
     }
 
     // ------------------------------------------------------------------ shared

@@ -164,7 +164,8 @@ public final class AquacultureDtos {
                                  Integer withdrawalDays, UUID referenceId, String notes, UUID correctsEventId,
                                  UUID recordedBy, boolean superseded,
                                  String stockStatus, BigDecimal requestedKg, BigDecimal issuedKg,
-                                 UUID lotId, String lotCode, String lotStatus, List<HarvestGrade> grades) {}
+                                 UUID lotId, String lotCode, String lotStatus, List<HarvestGrade> grades,
+                                 String lossStatus) {}
 
     public record CohortEventRequest(
             @NotNull OffsetDateTime eventAt,

@@ -2074,6 +2074,7 @@ export interface PaddockRest {
 
 export interface LivestockEvent {
   id: string
+  lossStatus?: LossStatus | null
   type: 'feeding' | 'weighing' | 'health' | 'treatment' | 'vaccination' | 'birth' | 'mortality' | 'movement' | 'output'
   head: number | null
   quantity: number | null
@@ -4879,6 +4880,7 @@ export interface HarvestGrade {
 
 export interface CohortEvent {
   id: string
+  lossStatus?: LossStatus | null
   cohortId: string
   eventAt: string
   eventType: string
@@ -5884,4 +5886,51 @@ export interface MemberReadiness {
   displayName: string | null
   sharing: boolean
   badges: DrillBadge[]
+}
+
+export type LossStatus = 'pending' | 'approved' | 'rejected'
+export type LossType = 'cattle_death' | 'pond_mortality' | 'harvest_writeoff' | 'cold_spoilage'
+export type LossPhotoSubject = 'livestock_event' | 'aqua_event' | 'harvest_write_off' | 'cold_movement'
+
+export interface LossRule {
+  lossType: LossType
+  enabled: boolean
+  minQuantity: number | null
+  minKg: number | null
+}
+
+export interface LossDecision {
+  decision: 'approved' | 'rejected'
+  note: string | null
+  noPhotoReason: string | null
+  reversalId: string | null
+  decidedBy: string
+  decidedByName: string | null
+  decidedAt: string
+}
+
+export interface LossReview {
+  id: string
+  lossType: LossType
+  recordId: string
+  subjectId: string
+  subjectLabel: string | null
+  day: string
+  quantity: number | null
+  kg: number | null
+  recordedBy: string
+  recordedByName: string | null
+  createdAt: string
+  photos: AttachmentRef[]
+  status: LossStatus
+  decision: LossDecision | null
+  selfSigned: boolean
+}
+
+export interface AttachmentUpload {
+  id: string
+  receivedBytes: number
+  byteSize: number
+  status: string
+  chunkSize: number
 }

@@ -4,6 +4,7 @@ import { atLeast } from './roles'
 export const VIEWS = [
   'Dashboard',
   'Alerts',
+  'Losses',
   'Morning',
   'Zones',
   'Compare',
@@ -139,7 +140,7 @@ const LOT_SCOPES: readonly ScopeToken[] = [
 ]
 
 /**
- * Single source of truth for all 27 web views across:
+ * Single source of truth for all web views across:
  * 1. Grouped sidebar navigation (AppShell.tsx)
  * 2. Hash-route guard (App.tsx)
  * 3. Quick Search navigation hits (QuickSearch.tsx)
@@ -151,6 +152,7 @@ export const MENU_REGISTRY: readonly MenuItemSpec[] = [
   // Group: today
   { id: 'Dashboard', group: 'today', labelKey: 'nav.dashboard', minRole: 'field_operator' },
   { id: 'Alerts', group: 'today', labelKey: 'nav.alerts', minRole: 'field_operator' },
+  { id: 'Losses', group: 'today', labelKey: 'nav.losses', minRole: 'supervisor', scopes: ['livestock', 'aquaculture', 'crop', 'inventory', 'sensors'], singleFarm: true },
   { id: 'Morning', group: 'today', labelKey: 'nav.morning', minRole: 'field_operator', scopes: ['water'], singleFarm: true },
 
   // Group: land_water

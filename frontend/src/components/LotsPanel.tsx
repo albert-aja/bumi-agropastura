@@ -7,6 +7,7 @@ import { atLeast } from '../lib/roles'
 import { makeIdempotencyKey } from '../lib/wizard'
 import type { Farm, LotBackfillResult, LotDetail, ProductionLot } from '../types/api'
 import { Button, Card, EmptyState, Notice, TableCard, useConfirm } from './ui'
+import ColdSpoilageCard from './ColdSpoilageCard'
 
 const STATUSES = ['', 'active', 'quarantined', 'consumed', 'dispatched', 'voided'] as const
 const KINDS = ['', 'crop_harvest', 'livestock_output', 'aquaculture_output', 'bulk_processed', 'input_batch', 'internal_transfer'] as const
@@ -417,6 +418,7 @@ export default function LotsPanel({ farm, locale }: { farm: Farm; locale: Locale
         onRelease={(e) => void handleRelease(e)}
         onBackfill={(from, to) => void handleBackfill(from, to)}
       />
+      <ColdSpoilageCard farmId={farm.id} locale={locale} />
       {dialog}
     </>
   )

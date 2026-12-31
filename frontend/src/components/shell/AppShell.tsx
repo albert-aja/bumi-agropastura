@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import DisplayNameDialog from './DisplayNameDialog'
-import { Boxes, Building2, ChevronDown, ChevronRight, Coins, Cpu, Droplets, Factory, Fish, Flame, FlaskConical, Activity, History, Layers, LayoutDashboard, LogOut, Map, Menu, PackageCheck, Pencil, PanelLeftClose, PanelLeftOpen, Recycle, Scale, Settings2, ShieldAlert, ShoppingBag, SlidersHorizontal, Sprout, Tag, Beef, BellRing, CalendarDays, ClipboardCheck, ClipboardList, GitCompareArrows, BookOpen, Search, ToggleLeft, Users } from 'lucide-react'
+import { Boxes, Building2, ChevronDown, ChevronRight, Coins, Cpu, Droplets, Factory, Fish, Flame, FlaskConical, Activity, History, Layers, LayoutDashboard, LogOut, Map, Menu, PackageCheck, Pencil, PanelLeftClose, PanelLeftOpen, Recycle, Scale, Settings2, ShieldAlert, ShoppingBag, SlidersHorizontal, Sprout, Tag, Beef, BellRing, CalendarDays, ClipboardCheck, ClipboardList, GitCompareArrows, BookOpen, Search, ToggleLeft, Users, BadgeCheck } from 'lucide-react'
 import logoMark from '../../assets/logo-mark.png'
 import { t, type Locale } from '../../i18n'
 import {
@@ -22,7 +22,7 @@ export type View = ViewId
 /** These work on one farm at a time, so they offer no "All farms". */
 export const SINGLE_FARM: View[] = [...SINGLE_FARM_VIEWS]
 
-const ICONS = { Dashboard: LayoutDashboard, Alerts: BellRing, Irrigation: Droplets, Crops: Sprout, Work: ClipboardList, Reports: ClipboardCheck, Morning: CalendarDays, Compare: GitCompareArrows, Help: BookOpen, Zones: Droplets, Map, Sensors: Activity, Devices: Cpu, Inventory: Boxes, Finance: Coins, Commerce: ShoppingBag, Company: Building2, Team: Users, Modules: ToggleLeft, Settings: Settings2, Profiles: Layers, AuditLog: History, Compliance: ShieldAlert, Palm: Sprout, Harvest: Scale, Lots: PackageCheck, PostProd: Factory, Livestock: Beef, Labels: Tag, Setup: SlidersHorizontal, Fertilizer: FlaskConical, Fire: Flame, Aquaculture: Fish, Bioconversion: Recycle }
+const ICONS = { Dashboard: LayoutDashboard, Alerts: BellRing, Irrigation: Droplets, Crops: Sprout, Work: ClipboardList, Reports: ClipboardCheck, Morning: CalendarDays, Compare: GitCompareArrows, Help: BookOpen, Zones: Droplets, Map, Sensors: Activity, Devices: Cpu, Inventory: Boxes, Finance: Coins, Commerce: ShoppingBag, Company: Building2, Team: Users, Modules: ToggleLeft, Settings: Settings2, Profiles: Layers, AuditLog: History, Compliance: ShieldAlert, Palm: Sprout, Harvest: Scale, Lots: PackageCheck, PostProd: Factory, Livestock: Beef, Labels: Tag, Setup: SlidersHorizontal, Fertilizer: FlaskConical, Fire: Flame, Aquaculture: Fish, Bioconversion: Recycle, Losses: BadgeCheck }
 
 function fallbackGroups(hidden: View[]): MenuGroupView[] {
   const hiddenSet = new Set(hidden)

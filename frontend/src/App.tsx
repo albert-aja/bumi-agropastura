@@ -25,6 +25,7 @@ const DevicesPanel = lazy(() => import('./components/DevicesPanel'))
 const DailyInputForm = lazy(() => import('./components/DailyInputForm'))
 import AppShell, { SINGLE_FARM, VIEWS, type View } from './components/shell/AppShell'
 import Dashboard from './components/Dashboard'
+import { LossPendingCard } from './components/LossPendingCard'
 const ZoneHeader = lazy(() => import('./components/ZoneWorkspace').then((m) => ({ default: m.ZoneHeader })))
 const Snapshots = lazy(() => import('./components/ZoneWorkspace').then((m) => ({ default: m.Snapshots })))
 const ZoneNpkCard = lazy(() => import('./components/ZoneNpkCard'))
@@ -45,6 +46,7 @@ const FertilizerPanel = lazy(() => import('./components/FertilizerPanel'))
 const LivestockPanel = lazy(() => import('./components/LivestockPanel'))
 const HarvestPanel = lazy(() => import('./components/HarvestPanel'))
 const LotsPanel = lazy(() => import('./components/LotsPanel'))
+const LossReviewPanel = lazy(() => import('./components/LossReviewPanel'))
 const AquaculturePanel = lazy(() => import('./components/AquaculturePanel'))
 const BioconversionPanel = lazy(() => import('./components/BioconversionPanel'))
 const PalmHarvestPanel = lazy(() => import('./components/PalmHarvestPanel'))
@@ -539,6 +541,8 @@ function Workspace({ email, startLocale, onLocaleChosen }: { email: string; star
       ) : err && farms.length === 0 ? null : !canViewCurrent ? null : view === 'Dashboard' ? (
         <>
           <GettingStarted farms={shownFarms} locale={locale} revision={checklistRev} onGo={handleChecklistGo} />
+          <LossPendingCard farmIds={shownFarms.filter((f) => atLeast(f.role, 'supervisor')).map((f) => f.id)} locale={locale}
+            onOpen={(farmId) => { chooseFarm(farmId); setView('Losses') }} />
           <Dashboard farms={shownFarms} zones={shownZones} queue={queue} devices={shownDevices} locale={locale}
             onOpenZone={openZone} onSetLocation={openLocation} onOpenAlerts={() => setView('Alerts')}
             alertsUnknown={shownFarms.some((f) => hiddenAlertFarms.includes(f.id))}
@@ -546,6 +550,8 @@ function Workspace({ email, startLocale, onLocaleChosen }: { email: string; star
           <section className="page"><IncompleteQueue farms={shownFarms} zones={shownZones} locale={locale} onOpenZone={openZone}
             onNavigate={(next, farmId) => { chooseFarm(farmId); setView(next) }} /></section>
         </>
+      ) : view === 'Losses' ? (
+        active ? <LossReviewPanel key={active.id} farmId={active.id} locale={locale} /> : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Alerts' ? (
         <AlertsPage farms={farms} zones={zones} locale={locale} onOpenZone={openZone} onChanged={() => void loadAll()} />
       ) : view === 'Irrigation' ? (

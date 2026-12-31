@@ -255,7 +255,8 @@ public final class CoreOpsDtos {
     public record LivestockEventDto(UUID id, String type, Integer head, BigDecimal quantity, String uom, String item,
                                     String product, UUID fromPenId, UUID toPenId, Integer withdrawalDays, String note,
                                     OffsetDateTime observedAt, UUID recordedBy, UUID animalId,
-                                    UUID invLotId, UUID invLedgerId) {
+                                    UUID invLotId, UUID invLedgerId,
+                                    String lossStatus) {
     }
 
     public record QuarantineHoldDto(UUID id, String reason, OffsetDateTime startsAt, OffsetDateTime releasedAt,

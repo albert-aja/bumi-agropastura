@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import type { CalcConfigSummary, OrgSettings } from '../types/api'
-import { SettingsView } from './SettingsPanel'
+import { LossRulesView, SettingsView } from './SettingsPanel'
 
 const settings: OrgSettings = {
   organizationId: 'a0000000-0000-0000-0000-000000000001',
@@ -69,5 +69,20 @@ describe('SettingsView', () => {
     expect(idHtml).toContain('Kustom org')
     expect(idHtml).toContain('Koreksi rev. 2')
     expect(idHtml).not.toContain('settings.')
+  })
+})
+
+describe('LossRulesView', () => {
+  const rules = [
+    { lossType: 'cattle_death' as const, enabled: false, minQuantity: 1, minKg: null },
+    { lossType: 'pond_mortality' as const, enabled: false, minQuantity: null, minKg: null },
+  ]
+  it('does not let a rule be switched on without a limit', () => {
+    const html = renderToStaticMarkup(<LossRulesView rules={rules} locale="en" onSave={vi.fn()} />)
+    const boxes = html.match(/<input type="checkbox"[^>]*>/g) ?? []
+    expect(boxes).toHaveLength(2)
+    expect(boxes[0]).not.toContain('disabled')
+    expect(boxes[1]).toContain('disabled')
+    expect(html).toContain('Set a limit before switching this rule on.')
   })
 })

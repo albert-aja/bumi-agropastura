@@ -15,6 +15,7 @@ import TraceDrawer from './TraceDrawer'
 import { PassportButton } from './AssetPassportDrawer'
 import UnconfirmedNotice from './UnconfirmedNotice'
 import { Badge, Button, EmptyState, KpiCard, Notice, Progress, SlideOverDrawer, TableCard, useConfirm } from './ui'
+import { AddPhotoButton, LossStatusBadge } from './LossPhoto'
 import { farmTodayIso } from '../lib/farmDate'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -181,7 +182,7 @@ export function PensTable({ pens, groups, quarantinePens, canManage, locale, onT
   )
 }
 
-export function HerdTimeline({ events, locale }: { events: LivestockEvent[]; locale: Locale }) {
+export function HerdTimeline({ events, locale, farmId }: { events: LivestockEvent[]; locale: Locale; farmId?: string }) {
   if (events.length === 0) return <p className="muted">{t(locale, 'herd.noEvents')}</p>
   return (
     <ul>
@@ -191,6 +192,10 @@ export function HerdTimeline({ events, locale }: { events: LivestockEvent[]; loc
           {e.head !== null && ` · ${fmtNum(e.head, locale)} ${t(locale, 'herd.headUnit')}`}
           {e.quantity !== null && ` · ${fmtNum(e.quantity, locale)} ${e.uom ?? ''}`}
           {e.item && ` · ${e.item}`}
+          {e.lossStatus && <> <LossStatusBadge status={e.lossStatus} locale={locale} /></>}
+          {farmId && e.type === 'mortality' && (
+            <> <AddPhotoButton farmId={farmId} subjectType="livestock_event" recordId={e.id} locale={locale} /></>
+          )}
         </li>
       ))}
     </ul>
@@ -304,7 +309,7 @@ function HerdDrawer({ farm, group, canManage, alerts, locale, onClose, onChanged
       )}
 
       <h4>{t(locale, 'herd.timeline')}</h4>
-      {detail && <HerdTimeline events={detail.events} locale={locale} />}
+      {detail && <HerdTimeline events={detail.events} locale={locale} farmId={farm.id} />}
       {dialog}
     </SlideOverDrawer>
   )

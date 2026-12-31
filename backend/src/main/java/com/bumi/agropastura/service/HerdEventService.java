@@ -138,7 +138,12 @@ public class HerdEventService {
     /** The newest 500 events of one herd, oldest first. */
     public List<LivestockEventDto> events(UUID farmId, UUID groupId) {
         requireGroup(farmId, groupId);
-        return jdbc.query("select * from (select * from livestock_events where group_id = ?"
+        // a rejected death and the adjustment that reverses it both say so
+        return jdbc.query("select e.*, (select coalesce(d.decision, 'pending') from loss_reviews r"
+                        + " left join loss_decisions d on d.review_id = r.id"
+                        + " where r.farm_id = e.farm_id and r.loss_type = 'cattle_death'"
+                        + " and (r.record_id = e.id or d.reversal_id = e.id) limit 1) as loss_status"
+                        + " from (select * from livestock_events where group_id = ?"
                         + " order by observed_at desc, created_at desc limit 500) e order by observed_at, created_at",
                 (rs, i) -> new LivestockEventDto(rs.getObject("id", UUID.class), rs.getString("event_type"),
                         (Integer) rs.getObject("head"), rs.getBigDecimal("quantity"), rs.getString("uom"),
@@ -146,7 +151,8 @@ public class HerdEventService {
                         rs.getObject("to_pen_id", UUID.class), (Integer) rs.getObject("withdrawal_days"),
                         rs.getString("note"), time(rs.getTimestamp("observed_at")),
                         rs.getObject("recorded_by", UUID.class), rs.getObject("animal_id", UUID.class),
-                        rs.getObject("inv_lot_id", UUID.class), rs.getObject("inv_ledger_id", UUID.class)),
+                        rs.getObject("inv_lot_id", UUID.class), rs.getObject("inv_ledger_id", UUID.class),
+                        rs.getString("loss_status")),
                 groupId);
     }
 

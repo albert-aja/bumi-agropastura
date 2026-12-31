@@ -121,6 +121,9 @@ import type {
   ZoneTerrainStat,
   Profile,
   UpdateProfileRequest,
+  AttachmentUpload,
+  LossReview,
+  LossRule,
 } from '../types/api'
 
 // Must point at the backend's /api/v1 (dev: proxied via Vite /api, no CORS preflight).
@@ -340,6 +343,23 @@ export function buildMovementParams(query: MovementQuery = {}, offset = 0, limit
 }
 
 export const api = {
+  lossRules: (organizationId: string) => request<LossRule[]>(`/organizations/${organizationId}/loss-rules`),
+  saveLossRule: (organizationId: string, rule: LossRule) =>
+    request<LossRule>(`/organizations/${organizationId}/loss-rules`, { method: 'PUT', body: JSON.stringify(rule) }),
+  lossReviews: (farmId: string, status?: string) =>
+    request<LossReview[]>(`/farms/${farmId}/loss-reviews${status ? `?status=${status}` : ''}`),
+  decideLoss: (farmId: string, id: string, body: { decision: string; note: string | null; noPhotoReason: string | null }, key: string) =>
+    post<LossReview>(`/farms/${farmId}/loss-reviews/${id}/decision`, body, { 'Idempotency-Key': key }),
+  initAttachment: (farmId: string, body: {
+    clientId: string; subjectType: string; subjectId: string; fileName: string; contentType: string; byteSize: number; sha256: string
+  }) => post<AttachmentUpload>(`/farms/${farmId}/attachments/init`, body),
+  uploadAttachmentChunk: (farmId: string, id: string, offset: number, bytes: Uint8Array<ArrayBuffer>) =>
+    request<AttachmentUpload>(`/farms/${farmId}/attachments/${id}/chunks?offset=${offset}`, {
+      method: 'PUT', body: bytes, headers: { 'Content-Type': 'application/octet-stream' },
+    }),
+  completeAttachment: (farmId: string, id: string) => post<AttachmentUpload>(`/farms/${farmId}/attachments/${id}/complete`),
+  addColdLotMovement: (farmId: string, lotId: string, body: unknown, key: string) =>
+    post<ColdLotMovement>(`/farms/${farmId}/cold-chain/lots/${lotId}/movements`, body, { 'Idempotency-Key': key }),
   fireSummary: (farmId: string) => request<FireSummary>(`/farms/${farmId}/fire/summary`),
   fireSettings: (farmId: string) => request<FireSettings>(`/farms/${farmId}/fire/settings`),
   saveFireSettings: (farmId: string, body: Pick<FireSettings, 'radiusKm' | 'watchDays' | 'highDays'>) =>

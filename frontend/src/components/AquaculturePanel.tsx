@@ -13,6 +13,7 @@ import AquaHealthVisitsSection from './aquaculture/AquaHealthVisitsSection'
 import ProfileLimits from './aquaculture/ProfileLimits'
 import WaterUnitChart from './aquaculture/WaterUnitChart'
 import { Badge, Button, Card, EmptyState, Notice, SectionHeader, SegmentedTabs, TableCard } from './ui'
+import { AddPhotoButton, LossStatusBadge } from './LossPhoto'
 import { PassportButton } from './AssetPassportDrawer'
 
 const UNIT_TYPES = ['earthen_pond', 'biofloc_tank', 'ras_tank', 'marine_cage', 'raft_rack', 'longline_plot']
@@ -751,6 +752,13 @@ function EventsTab({ farm, locale, cohorts, canManage, run, onError }: {
                 </td>
                 <td>{r.notes ?? '—'}</td>
                 <td>
+                  {r.eventType === 'mortality' && !r.superseded && (
+                    <span className="inline-flex flex-wrap items-center gap-2">
+                      <LossStatusBadge status={r.lossStatus} locale={locale} />
+                      <AddPhotoButton farmId={farm.id} subjectType="aqua_event" recordId={r.id} locale={locale} />
+                    </span>
+                  )}
+                  {r.superseded && <LossStatusBadge status={r.lossStatus === 'rejected' ? 'rejected' : null} locale={locale} />}
                   {r.superseded
                     ? <Badge tone="warn">{t(locale, 'aqua.superseded')}</Badge>
                     : <Button onClick={() => setValues({ correctsEventId: r.id, eventType: r.eventType })}>{t(locale, 'aqua.correct')}</Button>}

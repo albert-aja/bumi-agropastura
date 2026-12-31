@@ -1,11 +1,64 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
-import type { CalcConfigSummary, OrgSettings } from '../types/api'
+import type { CalcConfigSummary, LossRule, LossType, OrgSettings } from '../types/api'
 import { Badge, Button, Card, EmptyState, Notice, SectionHeader, SkeletonLoader, TableCard } from './ui'
 import { farmTodayIso } from '../lib/farmDate'
 
 const todayIso = () => farmTodayIso() // organization-level: no farm, so the browser day
+
+const LIMITS: Record<LossType, ('minQuantity' | 'minKg')[]> = {
+  cattle_death: ['minQuantity'],
+  pond_mortality: ['minQuantity', 'minKg'],
+  harvest_writeoff: ['minQuantity'],
+  cold_spoilage: ['minKg'],
+}
+
+function LossRuleForm({ rule, locale, busy, onSave }: {
+  rule: LossRule; locale: Locale; busy: boolean; onSave: (rule: LossRule) => void
+}) {
+  const [enabled, setEnabled] = useState(rule.enabled)
+  const [values, setValues] = useState({ minQuantity: String(rule.minQuantity ?? ''), minKg: String(rule.minKg ?? '') })
+  const hasLimit = LIMITS[rule.lossType].some((field) => Number(values[field]) > 0)
+  return (
+    <form className="form-grid" onSubmit={(e) => {
+      e.preventDefault()
+      onSave({
+        lossType: rule.lossType,
+        enabled: enabled && hasLimit,
+        minQuantity: values.minQuantity ? Number(values.minQuantity) : null,
+        minKg: values.minKg ? Number(values.minKg) : null,
+      })
+    }}>
+      <label className="form-span">
+        <span><input type="checkbox" checked={enabled && hasLimit} disabled={!hasLimit}
+          onChange={(e) => setEnabled(e.target.checked)} /> {t(locale, `loss.type.${rule.lossType}`)}</span>
+        {!hasLimit && <span className="muted text-xs">{t(locale, 'loss.rules.needLimit')}</span>}
+      </label>
+      {LIMITS[rule.lossType].map((field) => (
+        <label key={field}>
+          {t(locale, field === 'minKg' ? 'loss.rules.minKg' : `loss.rules.min.${rule.lossType}`)}
+          <input type="number" min={field === 'minKg' ? '0.001' : '1'} step={field === 'minKg' ? '0.001' : '1'}
+            value={values[field]} onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value }))} />
+        </label>
+      ))}
+      <Button type="submit" variant="primary" disabled={busy}>{t(locale, 'ui.save')}</Button>
+    </form>
+  )
+}
+
+export function LossRulesView({ rules, locale, busy = false, onSave }: {
+  rules: LossRule[]; locale: Locale; busy?: boolean; onSave: (rule: LossRule) => void
+}) {
+  return (
+    <Card>
+      <SectionHeader title={t(locale, 'loss.rules.heading')} description={t(locale, 'loss.rules.intro')} />
+      <div className="space-y-4">
+        {rules.map((rule) => <LossRuleForm key={rule.lossType} rule={rule} locale={locale} busy={busy} onSave={onSave} />)}
+      </div>
+    </Card>
+  )
+}
 
 export function SettingsView({
   organizationName,
@@ -17,7 +70,9 @@ export function SettingsView({
   notice = '',
   onSaveDefaults,
   onPublishConfig,
+  children,
 }: {
+  children?: ReactNode
   organizationName: string
   settings: OrgSettings
   configs: CalcConfigSummary[]
@@ -198,6 +253,7 @@ export function SettingsView({
           </TableCard>
         )}
       </div>
+      {children}
     </section>
   )
 }
@@ -213,16 +269,19 @@ export default function SettingsPanel({
 }) {
   const [settings, setSettings] = useState<OrgSettings | null>(null)
   const [configs, setConfigs] = useState<CalcConfigSummary[]>([])
+  const [lossRules, setLossRules] = useState<LossRule[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
   const load = useCallback(async () => {
     try {
-      const [s, c] = await Promise.all([
+      const [s, c, r] = await Promise.all([
         api.getOrgSettings(organizationId),
         api.listCalcConfigs(organizationId),
+        api.lossRules(organizationId),
       ])
+      setLossRules(r)
       setSettings(s)
       setConfigs(c)
     } catch (e) {
@@ -273,6 +332,12 @@ export default function SettingsPanel({
         await api.publishCalcConfig(organizationId, moduleKey, body)
         setNotice(t(locale, 'settings.published'))
       })}
-    />
+    >
+      <LossRulesView rules={lossRules} locale={locale} busy={busy}
+        onSave={(rule) => void run(async () => {
+          await api.saveLossRule(organizationId, rule)
+          setNotice(t(locale, 'form.saved'))
+        })} />
+    </SettingsView>
   )
 }

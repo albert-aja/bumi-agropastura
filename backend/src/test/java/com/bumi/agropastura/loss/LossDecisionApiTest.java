@@ -13,7 +13,9 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -421,6 +423,31 @@ class LossDecisionApiTest extends LossApiSupport {
     ResultActions list(String user, String status) throws Exception {
         return mvc.perform(get(FARM_API + "/loss-reviews").param("status", status)
                 .with(jwt().jwt(j -> j.subject(user))));
+    }
+
+    @Test
+    void eventListsSayTheStateOfALoss() throws Exception {
+        String herd = group("cattle", 10);
+        String death = animalDeath(herd, animal(herd), OffsetDateTime.now().minusDays(2));
+        herdEvents(herd).andExpect(jsonPath("$[?(@.id == '" + death + "')].lossStatus", contains("pending")));
+        decide(SUPERVISOR, review(herd), REJECT).andExpect(status().isOk());
+        herdEvents(herd).andExpect(jsonPath("$[?(@.id == '" + death + "')].lossStatus", contains("rejected")))
+                .andExpect(jsonPath("$[?(@.type == 'adjustment')].lossStatus", contains("rejected")));
+
+        String cohort = stockedCohort();
+        String dead = pondDeath(cohort, now(), "'countQty':250");
+        cohortEvents(cohort).andExpect(jsonPath("$[?(@.id == '" + dead + "')].lossStatus", contains("pending")))
+                .andExpect(jsonPath("$[?(@.eventType == 'stocking')].lossStatus", contains(nullValue())));
+    }
+
+    ResultActions herdEvents(String herd) throws Exception {
+        return mvc.perform(get(FARM_API + "/animal-groups/" + herd + "/events")
+                .with(jwt().jwt(j -> j.subject(SUPERVISOR)))).andExpect(status().isOk());
+    }
+
+    ResultActions cohortEvents(String cohort) throws Exception {
+        return mvc.perform(get(AQUA + "/cohorts/" + cohort + "/events")
+                .with(jwt().jwt(j -> j.subject(SUPERVISOR)))).andExpect(status().isOk());
     }
 
     void photo(String review, String status) {
