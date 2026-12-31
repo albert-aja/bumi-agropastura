@@ -490,7 +490,7 @@ $$
 
 ### 1.7 Database Schema, Migrations & Seed Reference
 
-All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`141` SQL files numbered `001`–`054`, `056`–`128`, and `131`–`144`; `055`, `129`, and `130` are unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
+All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`142` SQL files numbered `001`–`054`, `056`–`128`, and `131`–`145`; `055`, `129`, and `130` are unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
 
 | Migration | File | What it adds or changes |
 |---|---|---|
@@ -635,6 +635,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `142` | `142_weaning_age.sql` | Adds nullable `species_profile_versions.weaning_age_days`, used by the post-weaning watch. |
 | `143` | `143_pregnancy_checks.sql` | Adds the append-only `lvs_pregnancy_checks` table (written by `supervisor+` or `vet`), the nullable profile traits `dry_off_days_before_due`, `lactation_days` and `rebreed_after_days`, and new global cattle and goat profile versions with the mother-care traits empty. |
 | `144` | `144_ration_stage_factors.sql` | Seeds the global `PLACEHOLDER` `fauna.ration@3` configuration: the `@2` thresholds plus `late_pregnancy_factor` and `lactation_factor`, both empty. No new tables. |
+| `145` | `145_cycle_scorecards.sql` | Append-only per-cycle targets (`cycle_targets`) and saved scorecards (`cycle_scorecards`) for ponds, crop batches and flocks (manager-only direct read), and `animal_groups.closed_on` / `sold_weight_kg`. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -2161,6 +2162,7 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 - [ ] 💡 **Fire and pest buffer around the boundary** `S`: hotspot alerts already use a configurable 1–50 km radius (`049_fire_settings.sql:7`), but measure from one farm point (`HotspotSyncService.java:71,96`). Measure from the estate boundary instead, and warn when pest scouting alerts appear on a neighboring block of the same farm.
 - [ ] 💡 **Biosecurity gate & visitor log (`health_biosecurity`)** `M`: give the `health_biosecurity` switch an append-only gate check-in workflow (offline mobile + QR scan for feed trucks, buyers, and visitors logging vehicle plate, wheel-dip/disinfection check, and prior farm visited to reduce PMK/ASF/WSSV transmission risk; operational log only, non-diagnostic).
 - [ ] 💡 **Automatic cycle post-mortem scorecard** `M`: when a crop batch, livestock flock, or aquaculture cohort closes (`harvested`), generate an immutable comparison of planned vs realized duration, yield/survival, FCR, unit cost, and top alerts to inform next-cycle `*_profile_versions` tuning.
+  - In place: tables, and `GET`/`PUT /api/v1/farms/{farmId}/cycles/{type}/{subjectId}/targets` (`aqua_cohort`, `batch`, `herd`) to plan end date, yield, survival, FCR and unit cost per cycle. Any field operator reads, a supervisor writes, the cost target needs a manager with finance access, and a closed cycle is locked. Still missing: the screens, building the scorecard, and closing crop batches and flocks.
 
 #### Worker Mastery & Offline Mobile Field Coach Extensions
 *(Core Mobile Field Coach, post-harvest SOPs/guides/drills, and opt-in supervisor badge sharing & Crew Readiness tab are live in [§2.43](#s-2-43).)*
