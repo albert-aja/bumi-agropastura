@@ -7,7 +7,7 @@ import { atLeast } from '../lib/roles'
 import { makeIdempotencyKey } from '../lib/wizard'
 import type { AnimalGroup, Farm, VetVisit } from '../types/api'
 import { Stethoscope } from 'lucide-react'
-import { Badge, Button, Card, EmptyState, Notice, SectionHeader, TableCard } from './ui'
+import { Badge, Button, Card, EmptyState, Notice, SectionHeader, TableCard, useConfirm } from './ui'
 import { farmTodayIso } from '../lib/farmDate'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -134,7 +134,9 @@ export default function VetVisitsSection({ farm, locale }: { farm: Farm; locale:
     }
   }
 
+  const [ask, confirmDialog] = useConfirm(locale)
   const voidVisit = async (v: VetVisit) => {
+    if (!(await ask(t(locale, 'health.confirmVoid')))) return
     setBusy(true); setErr('')
     try {
       await api.recordVetVisit(farm.id, {
@@ -215,6 +217,7 @@ export default function VetVisitsSection({ farm, locale }: { farm: Farm; locale:
       </div>
       {err && <Notice tone="error">{err}</Notice>}
       <VetVisitsView locale={locale} rows={rows} canManage={canManage} onVoid={voidVisit} onExport={exportCsv} />
+      {confirmDialog}
     </div>
   )
 }

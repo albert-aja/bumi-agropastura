@@ -7,7 +7,7 @@ import { atLeast } from '../lib/roles'
 import { makeIdempotencyKey } from '../lib/wizard'
 import type { Farm, GrowingMedium, HortCycle, HortSummary, NutrientReading, ZoneSummary } from '../types/api'
 import { AlertTriangle, Droplets, FlaskConical, Leaf, Sprout } from 'lucide-react'
-import { Badge, Button, Card, EmptyState, KpiCard, Notice, SectionHeader, SegmentedTabs, TableCard } from './ui'
+import { Badge, Button, Card, EmptyState, KpiCard, Notice, SectionHeader, SegmentedTabs, TableCard, useConfirm } from './ui'
 import { farmTodayIso } from '../lib/farmDate'
 
 export type HortTab = 'cycles' | 'readings' | 'media'
@@ -296,7 +296,9 @@ export default function HorticultureSection({ farm, zones, locale }: {
     } catch (e2) { setError(message(e2)) } finally { setBusy(false) }
   }
 
+  const [ask, confirmDialog] = useConfirm(locale)
   const voidReading = async (r: NutrientReading) => {
+    if (!(await ask(t(locale, 'hort.confirmVoid')))) return
     setBusy(true); setError('')
     try {
       await api.createHortReading(farm.id, {
@@ -391,6 +393,7 @@ export default function HorticultureSection({ farm, zones, locale }: {
         onCompleteCycle={canManageCycles ? (c) => void completeCycle(c) : undefined}
         onExport={exportCsv}
       />
+      {confirmDialog}
 
       {subTab === 'cycles' && canManageCycles && (
         <Card>

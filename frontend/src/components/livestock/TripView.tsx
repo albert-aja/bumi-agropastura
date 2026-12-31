@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { api } from '../../api/client'
 import { t, type Locale } from '../../i18n'
 import type { Farm, Trip } from '../../types/api'
-import { Badge, Button, Card, Notice } from '../ui'
+import { Badge, Button, Card, Notice, useConfirm } from '../ui'
 import TripEditor from './TripEditor'
 import TripLeave from './TripLeave'
 import TripPapers from './TripPapers'
@@ -19,6 +19,7 @@ interface Props {
 }
 
 export default function TripView({ farm, locale, trip, canWrite, onBack, onChanged }: Props) {
+  const [ask, confirmDialog] = useConfirm(locale)
   const [mode, setMode] = useState<'view' | 'edit' | 'leave' | 'cameBack'>('view')
   const [returnReason, setReturnReason] = useState('')
   const [returnKey] = useState(() => crypto.randomUUID())
@@ -31,6 +32,7 @@ export default function TripView({ farm, locale, trip, canWrite, onBack, onChang
   }
 
   const cancel = async () => {
+    if (!(await ask(t(locale, 'trip.confirmCancel', { code: trip.code })))) return
     setErr('')
     setSaving(true)
     try {
@@ -138,6 +140,7 @@ export default function TripView({ farm, locale, trip, canWrite, onBack, onChang
       {err && <Notice tone="error">{err}</Notice>}
 
       <TripPrint trip={trip} farmName={farm.name} timeZone={farm.timezone} />
+      {confirmDialog}
 
       <Card className="trip-print-hide no-print">
         <div className="form-grid">

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { api } from '../../api/client'
 import { t, type Locale } from '../../i18n'
 import type { Farm, Trip, TripPaperType } from '../../types/api'
-import { Badge, Button, Card, Notice } from '../ui'
+import { Badge, Button, Card, Notice, useConfirm } from '../ui'
 
 const PAPER_TYPES: TripPaperType[] = [
   'vet_certificate',
@@ -29,6 +29,7 @@ interface Props {
 }
 
 export default function TripPapers({ farm, locale, trip, canWrite, onChanged }: Props) {
+  const [ask, confirmDialog] = useConfirm(locale)
   const [type, setType] = useState<TripPaperType>('vet_certificate')
   const [name, setName] = useState('')
   const [number, setNumber] = useState('')
@@ -73,6 +74,7 @@ export default function TripPapers({ farm, locale, trip, canWrite, onChanged }: 
   }
 
   const remove = async (paperId: string) => {
+    if (!(await ask(t(locale, 'trip.paper.confirmRemove')))) return
     setErr('')
     setSaving(true)
     try {
@@ -90,6 +92,7 @@ export default function TripPapers({ farm, locale, trip, canWrite, onChanged }: 
       <h3>{t(locale, 'trip.papers')}</h3>
       <p className="muted">{t(locale, 'trip.routeSource')}</p>
       {err && <Notice tone="error">{err}</Notice>}
+      {confirmDialog}
 
       {trip.checks && trip.checks.papers.length > 0 && (
         <div className="row" style={{ gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>

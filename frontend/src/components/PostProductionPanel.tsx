@@ -3,6 +3,7 @@ import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import { downloadCsv } from '../lib/csv'
 import { fmtDate, fmtNum } from '../lib/locale'
+import { fetchAll } from '../lib/paging'
 import { atLeast } from '../lib/roles'
 import { makeIdempotencyKey } from '../lib/wizard'
 import type {
@@ -12,11 +13,13 @@ import type {
   GradingRun,
   PostProdSummary,
   ProcessingRun,
+  ProductionLot,
   RecallTrace,
   StorageUnit,
 } from '../types/api'
 import { AlertTriangle, Boxes, Factory, FileCheck2, Truck } from 'lucide-react'
 import { Badge, Button, Card, EmptyState, KpiCard, Notice, PageHeader, SectionHeader, SegmentedTabs, TableCard } from './ui'
+import { LotCodePicker } from './ui/LotCodePicker'
 import { farmTodayIso } from '../lib/farmDate'
 
 export type PostProdTab = 'storage' | 'processing' | 'coa' | 'recall' | 'handoffs'
@@ -294,6 +297,7 @@ export default function PostProductionPanel({ farm, locale }: { farm: Farm; loca
   const [processingRuns, setProcessingRuns] = useState<ProcessingRun[]>([])
   const [coas, setCoas] = useState<CoaRecord[]>([])
   const [handoffs, setHandoffs] = useState<BulkHandoff[]>([])
+  const [lots, setLots] = useState<ProductionLot[]>([])
   const [recallLotId, setRecallLotId] = useState('')
   const [recallTrace, setRecallTrace] = useState<RecallTrace | null>(null)
   const [error, setError] = useState('')
@@ -316,15 +320,16 @@ export default function PostProductionPanel({ farm, locale }: { farm: Farm; loca
   const load = useCallback(async () => {
     setError('')
     try {
-      const [s, u, g, p, c, h] = await Promise.all([
+      const [s, u, g, p, c, h, lotPage] = await Promise.all([
         api.ppSummary(farm.id),
         api.ppStorageUnits(farm.id),
         api.ppGradingRuns(farm.id),
         api.ppProcessingRuns(farm.id),
         api.ppCoas(farm.id),
         api.ppHandoffs(farm.id),
+        fetchAll((offset) => api.lots(farm.id, { limit: 200, offset }), 200),
       ])
-      setSummary(s); setUnits(u); setGradingRuns(g); setProcessingRuns(p); setCoas(c); setHandoffs(h)
+      setSummary(s); setUnits(u); setGradingRuns(g); setProcessingRuns(p); setCoas(c); setHandoffs(h); setLots(lotPage.rows)
     } catch (e) { setError(message(e)) }
   }, [farm.id])
 
@@ -464,7 +469,15 @@ export default function PostProductionPanel({ farm, locale }: { farm: Farm; loca
       {tab === 'recall' && (
         <Card>
           <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => void runRecall(e)}>
-            <label>{t(locale, 'pp.recallLotLabel')}<input required value={recallLotId} onChange={(e) => setRecallLotId(e.target.value)} /></label>
+            <LotCodePicker
+              lots={lots}
+              value={recallLotId}
+              onChange={setRecallLotId}
+              label={t(locale, 'pp.recallLotLabel')}
+              locale={locale}
+              required
+              idPrefix="pp-recall-lot"
+            />
             <Button type="submit" variant="primary" disabled={busy}>{t(locale, 'pp.recallRun')}</Button>
           </form>
         </Card>
@@ -508,7 +521,15 @@ export default function PostProductionPanel({ farm, locale }: { farm: Farm; loca
             <label>{t(locale, 'pp.processType')}<select value={procForm.processType} onChange={(e) => setProcForm((v) => ({ ...v, processType: e.target.value }))}>
               {PROCESS_TYPES.map((k) => <option key={k} value={k}>{t(locale, `pp.proc.${k}`)}</option>)}
             </select></label>
-            <label>{t(locale, 'pp.lotId')}<input required value={procForm.inputLotId} onChange={(e) => setProcForm((v) => ({ ...v, inputLotId: e.target.value }))} /></label>
+            <LotCodePicker
+              lots={lots}
+              value={procForm.inputLotId}
+              onChange={(inputLotId) => setProcForm((v) => ({ ...v, inputLotId }))}
+              label={t(locale, 'pp.lotId')}
+              locale={locale}
+              required
+              idPrefix="pp-proc-lot"
+            />
             <label>{t(locale, 'pp.inputKg')}<input type="number" min="0.001" step="any" required value={procForm.inputKg} onChange={(e) => setProcForm((v) => ({ ...v, inputKg: e.target.value }))} /></label>
             <label>{t(locale, 'pp.productCode')}<input required maxLength={60} value={procForm.productCode} onChange={(e) => setProcForm((v) => ({ ...v, productCode: e.target.value }))} /></label>
             <label>{t(locale, 'pp.outputKg')}<input type="number" min="0.001" step="any" required value={procForm.outputKg} onChange={(e) => setProcForm((v) => ({ ...v, outputKg: e.target.value }))} /></label>
@@ -528,7 +549,15 @@ export default function PostProductionPanel({ farm, locale }: { farm: Farm; loca
           <SectionHeader title={t(locale, 'pp.addCoa')} />
           <form className="form-grid" onSubmit={(e) => void submitCoa(e)}>
             <label>{t(locale, 'pp.coaNumber')}<input required maxLength={60} value={coaForm.coaNumber} onChange={(e) => setCoaForm((v) => ({ ...v, coaNumber: e.target.value }))} /></label>
-            <label>{t(locale, 'pp.lotId')}<input required value={coaForm.traceLotId} onChange={(e) => setCoaForm((v) => ({ ...v, traceLotId: e.target.value }))} /></label>
+            <LotCodePicker
+              lots={lots}
+              value={coaForm.traceLotId}
+              onChange={(traceLotId) => setCoaForm((v) => ({ ...v, traceLotId }))}
+              label={t(locale, 'pp.lotId')}
+              locale={locale}
+              required
+              idPrefix="pp-coa-lot"
+            />
             <label>{t(locale, 'pp.labName')}<input required maxLength={160} value={coaForm.labName} onChange={(e) => setCoaForm((v) => ({ ...v, labName: e.target.value }))} /></label>
             <label>{t(locale, 'pp.status')}<select value={coaForm.status} onChange={(e) => setCoaForm((v) => ({ ...v, status: e.target.value }))}>
               {COA_STATUSES.map((s) => <option key={s} value={s}>{t(locale, `pp.coa.${s}`)}</option>)}
@@ -547,7 +576,15 @@ export default function PostProductionPanel({ farm, locale }: { farm: Farm; loca
           <form className="form-grid" onSubmit={(e) => void submitHandoff(e)}>
             <label>{t(locale, 'pp.handoffCode')}<input required maxLength={40} value={handoffForm.handoffCode} onChange={(e) => setHandoffForm((v) => ({ ...v, handoffCode: e.target.value }))} /></label>
             <label>{t(locale, 'pp.recipient')}<input maxLength={160} value={handoffForm.recipientName} onChange={(e) => setHandoffForm((v) => ({ ...v, recipientName: e.target.value }))} /></label>
-            <label>{t(locale, 'pp.lotId')}<input required value={handoffForm.lotId} onChange={(e) => setHandoffForm((v) => ({ ...v, lotId: e.target.value }))} /></label>
+            <LotCodePicker
+              lots={lots}
+              value={handoffForm.lotId}
+              onChange={(lotId) => setHandoffForm((v) => ({ ...v, lotId }))}
+              label={t(locale, 'pp.lotId')}
+              locale={locale}
+              required
+              idPrefix="pp-handoff-lot"
+            />
             <label>{t(locale, 'pp.weightKg')}<input type="number" min="0.001" step="any" required value={handoffForm.qtyKg} onChange={(e) => setHandoffForm((v) => ({ ...v, qtyKg: e.target.value }))} /></label>
             <label>{t(locale, 'pp.vehicleSeal')}<input maxLength={40} value={handoffForm.vehiclePlate} onChange={(e) => setHandoffForm((v) => ({ ...v, vehiclePlate: e.target.value }))} /></label>
             <Button type="submit" variant="primary" disabled={busy}>{t(locale, 'ui.save')}</Button>

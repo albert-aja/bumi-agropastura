@@ -39,7 +39,15 @@ export function DeliveryTable({
       <tbody>
         {trips.map((tr) => (
           <tr key={tr.loadRootId} className="cursor-pointer" onClick={() => onSelect(tr)}>
-            <td>{fmtDate(tr.loadedAt.slice(0, 10), locale)}</td>
+            <td>
+              <button
+                type="button"
+                className="map-link-btn"
+                onClick={(e) => { e.stopPropagation(); onSelect(tr) }}
+              >
+                {fmtDate(tr.loadedAt.slice(0, 10), locale)}
+              </button>
+            </td>
             <td>
               <strong>{tr.plate}</strong>
               <br />

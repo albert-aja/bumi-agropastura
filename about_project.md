@@ -1785,8 +1785,6 @@ Unless an item says otherwise, these defects were reproduced on a local system w
 
 #### Broken or misleading features
 
-- **D5 — Web animal list still reads one page only (`P1`):** mobile work orders and animals follow `X-Has-More: true`, and web work orders, lots, and compliance CSV export now fetch all pages (`WorkOrderService` orders open orders ahead of completed/cancelled). However, `livestockAnimals` in `frontend/src/api/client.ts:715` still requests a single page without looping or reading `X-Has-More`, so herds over 200 head can be truncated on web screens that call it.
-
 #### Security and access
 
 - **D9 — One view skips row-level security (`P2`):** `current_block_palm_counts` (`099_zone_nutrient_and_palm_sync.sql:55-85`) is the only application view without `security_invoker`, and it is granted to `authenticated`. A user of another organization saw every row through the view and none in `blocks`. A signed-in user who can reach the database API directly could read block IDs and palm counts of every organization. The Java queries that use it do filter by farm.
@@ -1858,7 +1856,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 `P0`–`P3` show priority. `D` codes refer to the evidence in [§3.4](#s-3-4).
 
 #### Priority Fixes
-- [ ] **`P1` Page the remaining web animal list fetcher** `S`: update `livestockAnimals` (`frontend/src/api/client.ts:715`) to follow `X-Has-More` / loop offsets so herds over 200 head are not truncated on web (`D5` web remainder).
 - [ ] **`P1` Protect phone entries** `M`: use one number parser that accepts a decimal comma and explains rejected text on every form (`D15`; also `mill_ticket_screen.dart:110,243`, `bumi_numeric_field.dart:64-76`), and keep a copy of an unreadable database and tell the user (`D16`).
 
 #### Security & Tenancy
@@ -1881,9 +1878,7 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **`P2` Prepare for more than one server** `M`: upload parts are staged on local disk even with remote storage (`AttachmentService.java:144-153`), digest runs have no lock (`OrgDigestScheduler.java:16`), the push lease can end before a slow batch does (`DeliveryWorker.java:27-28`), and `application.yml` does not enable graceful shutdown.
 
 #### Web Experience & Accessibility
-- [ ] **`P2` Remaining accessibility & dialog confirmations** `M`: add names to unlabeled inputs (`CommercePanel.tsx`, map panels, `FarmSteps.tsx`), add keyboard-focusable buttons to clickable rows (`HarvestPanel.tsx:64`, `DeliveryPanel.tsx:41`, `TripsPanel.tsx:156`), and add confirmations before remaining one-click voids/cancellations (`FinancePanel.tsx`, `CrewsPanel.tsx`, `HealthScoutingSection.tsx`, `VetVisitsSection.tsx`, `HorticultureSection.tsx`, `TripView.tsx`, `TripPapers.tsx`).
-- [ ] **`P2` Complete lot-code pickers & double-submit migration** `M`: finish migrating remaining custom write forms onto `ApiForm.tsx` (or shared idempotent busy-state hook) and replace remaining typed lot UUID inputs in `PostProductionPanel.tsx`.
-- [ ] **`P3` Finish phone language formatting** `S`: translate the technical and English phone text (`D44`) and move remaining hardcoded print strings from `TripPrint.tsx` into the language files.
+- [ ] **`P3` Finish phone language formatting** `S`: translate the technical and English phone text (`D44`).
 
 #### Mobile Application
 - [ ] **`P1` Edit and resend refused entries** `M`: `sync_sheet.dart:193-227` offers only compare or discard. Open the refused entry in its form, show the reason in the user's language from the stable error code (`api_client.dart:316` shows English server text), and label every queue type (`sync_sheet.dart:58`, `profile_screen.dart:44-62`).
