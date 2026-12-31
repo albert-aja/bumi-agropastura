@@ -537,6 +537,7 @@ class ContractTest {
                                 || path.equals("/organizations/{organizationId}/team/invites/{inviteId}/revoke")
                                 || path.equals("/organizations/{organizationId}/calc-configs")
                                 || path.equals("/organizations/{organizationId}/calc-configs/{moduleKey}")
+                                || path.equals("/organizations/{organizationId}/loss-rules")
                                 || path.equals("/organizations/{organizationId}/settings")
                                 || path.equals("/organizations/{organizationId}/profiles/{domain}")
                                 || path.equals("/organizations/{organizationId}/profiles/{domain}/{profileId}/versions")
