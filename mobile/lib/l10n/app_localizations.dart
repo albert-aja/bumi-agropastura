@@ -1923,7 +1923,7 @@ abstract class AppLocalizations {
   /// No description provided for @loginHeadline.
   ///
   /// In en, this message translates to:
-  /// **'Plan the estate. Record the field. Trace every batch.'**
+  /// **'Plan the estate.\nRecord the field.\nTrace every batch.'**
   String get loginHeadline;
 
   /// No description provided for @navMap.
