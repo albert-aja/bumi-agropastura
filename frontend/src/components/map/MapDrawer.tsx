@@ -18,6 +18,7 @@ import type {
   SpatialProcessingRun,
   TerrainDataset,
   VegetationIndexResult,
+  WaterNetwork,
   ZoneSummary,
   ZoneTerrainStat,
 } from '../../types/api'
@@ -27,6 +28,7 @@ import IrrigationNetworkPanel from './IrrigationNetworkPanel'
 import MeasureDrawToolbar from './MeasureDrawToolbar'
 import SatelliteIntelligencePanel from './SatelliteIntelligencePanel'
 import TerrainIntelligencePanel from './TerrainIntelligencePanel'
+import WaterNetworkPanel, { type WaterNetworkSelection } from './WaterNetworkPanel'
 import type {
   DrawGeomType,
   FloraChoroplethMetric,
@@ -40,6 +42,7 @@ interface MapDrawerProps {
   locale: Locale
   farmId: string
   canManage: boolean
+  canEditWaterNet: boolean
   mode: MapToolMode
   selected: SelectedFeatureRef | null
   selectedZoneSummary: ZoneSummary | null
@@ -112,6 +115,25 @@ interface MapDrawerProps {
   onChangeFloraDate: (date: string) => void
   onFocusFloraZone: (z: FloraZoneSpatial) => void
   onMutatedHydraulics: () => void
+
+  showWaterNetwork: boolean
+  waterNetwork: WaterNetwork | null
+  zones: ZoneSummary[]
+  loadingWaterNet: boolean
+  wnSelected: WaterNetworkSelection | null
+  wnPendingCoord: [number, number] | null
+  wnDraftCoords: [number, number][]
+  wnMovingNodeId: string | null
+  onCloseWaterNetwork: () => void
+  onSelectWaterNet: (sel: WaterNetworkSelection | null) => void
+  onWaterNetModeChange: (m: MapToolMode) => void
+  onStartMoveWaterNode: (nodeId: string) => void
+  onClearWnPending: () => void
+  onUndoWnVertex: () => void
+  onClearWnVertices: () => void
+  onFocusWaterCoord: (lon: number, lat: number) => void
+  onFocusWaterZone: (zoneId: string) => void
+  onMutatedWaterNet: () => void
 
   vertices: [number, number][]
   measuring: boolean
@@ -224,7 +246,33 @@ export default function MapDrawer(props: MapDrawerProps) {
         />
       )}
 
-      {mode !== 'inspect' && (
+      {props.showWaterNetwork && (
+        <WaterNetworkPanel
+          locale={locale}
+          farmId={farmId}
+          canEdit={props.canEditWaterNet}
+          network={props.waterNetwork}
+          zones={props.zones}
+          loading={props.loadingWaterNet}
+          mode={mode}
+          selected={props.wnSelected}
+          pendingCoord={props.wnPendingCoord}
+          draftCoords={props.wnDraftCoords}
+          movingNodeId={props.wnMovingNodeId}
+          onClose={props.onCloseWaterNetwork}
+          onSelect={props.onSelectWaterNet}
+          onModeChange={props.onWaterNetModeChange}
+          onStartMoveNode={props.onStartMoveWaterNode}
+          onClearPending={props.onClearWnPending}
+          onUndoVertex={props.onUndoWnVertex}
+          onClearVertices={props.onClearWnVertices}
+          onFocusCoord={props.onFocusWaterCoord}
+          onFocusZone={props.onFocusWaterZone}
+          onMutated={props.onMutatedWaterNet}
+        />
+      )}
+
+      {(mode === 'measure-distance' || mode === 'measure-area' || mode === 'draw') && (
         <MeasureDrawToolbar
           locale={locale}
           mode={mode}

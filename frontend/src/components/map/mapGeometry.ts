@@ -19,7 +19,15 @@ import type {
 export type BasemapId = 'satellite' | 'osm' | 'topo' | 'blank'
 export const BASEMAPS: BasemapId[] = ['satellite', 'osm', 'topo', 'blank']
 export const DEFAULT_BASEMAP: BasemapId = 'satellite'
-export type MapToolMode = 'inspect' | 'measure-distance' | 'measure-area' | 'draw'
+export type MapToolMode =
+  | 'inspect'
+  | 'measure-distance'
+  | 'measure-area'
+  | 'draw'
+  | 'wn-place-source'
+  | 'wn-place-node'
+  | 'wn-move-node'
+  | 'wn-draw-edge'
 export type DrawGeomType = 'Point' | 'LineString' | 'Polygon'
 export type FloraChoroplethMetric =
   | 'none'

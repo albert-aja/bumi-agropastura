@@ -894,7 +894,7 @@ Farms maintain versioned, projected geospatial boundaries for estates, divisions
   - Pure-Java parsers and writers support **GeoJSON**, **KML**, **Shapefile (`.zip`)**, and **GeoPackage (`.gpkg`)** with CRS validation, topology self-intersection checks, and preview-before-commit staging.
   - Hydraulic network topology connects water sources through junctions/valves/manifolds (`hydraulic_nodes`) and directional pipe segments (`hydraulic_edges`) independently of mere polygon adjacency.
 - **API routes:** 47 endpoints under `/api/v1/farms/{farmId}/gis/*` (`GisController`, gated by `map` scope).
-- **Web & mobile surfaces:** Web **Map** view (`FarmMapView.tsx` orchestrating `MapToolbar.tsx`, `MapLayerPanel.tsx`, `MapDrawer.tsx`, `FeatureInspector.tsx`, `MeasureDrawToolbar.tsx`, `TrackerCard.tsx`, `ImportWizardModal.tsx`, `mapLayers.ts`, `useFarmMapData.ts`, `useFarmMapOverlays.ts`, `useMapDrawMeasure.ts`, and `useTrackerLayer.ts`, plus domain panels for hydraulics, terrain, satellite, and digital twin) and mobile `FarmMapScreen` (cached zone polygons, GPS location pin, and one pin per zone for its open alerts and work orders). A pin carries the number of items and the colour of the worst one, and opens a list of them. Field operators see only their own and unassigned work orders; supervisors and above see all. Items with no zone or no zone shape are counted on the zone list instead of being placed.
+- **Web & mobile surfaces:** Web **Map** view (`FarmMapView.tsx` orchestrating `MapToolbar.tsx`, `MapLayerPanel.tsx`, `MapDrawer.tsx`, `FeatureInspector.tsx`, `MeasureDrawToolbar.tsx`, `TrackerCard.tsx`, `ImportWizardModal.tsx`, `WaterNetworkPanel.tsx`, `waterNetworkGeoJson.ts`, `mapLayers.ts`, `useFarmMapData.ts`, `useFarmMapOverlays.ts`, `useMapDrawMeasure.ts`, and `useTrackerLayer.ts`, plus domain panels for hydraulics, water-network topology editing, terrain, satellite, and digital twin) and mobile `FarmMapScreen` (cached zone polygons, GPS location pin, and one pin per zone for its open alerts and work orders). A pin carries the number of items and the colour of the worst one, and opens a list of them. Field operators see only their own and unassigned work orders; supervisors and above see all. Items with no zone or no zone shape are counted on the zone list instead of being placed.
 
 </details>
 
@@ -1004,7 +1004,7 @@ Water-balance runs can automatically propose draft irrigation plans linked to th
   - Field operators may propose plans (`pending_approval`) or log actual `irrigation_events`, while only `supervisor+` may approve, reject-and-replace (`088`), or cancel plans (`027` RLS + Java guard).
   - `hydraulics.line@1` compares metered vs expected line volume and pressure (`SUSPECT_CLOG_OR_LEAK`); `hydraulics.capacity@1` checks overlapping scheduled line flows and pump kW demand against manifold and power supply limits; `flora.salinity@1` computes leaching requirement $LR$ and flags `SALINITY_EXCESS` or `LEACHING_IMPOSSIBLE` ([§1.6.2](#s-1-6)).
 - **API routes:** `/api/v1/farms/{farmId}/irrigation-plans/*`, `/api/v1/farms/{farmId}/irrigation-events`, soil test and network attribute routes on `ApiController` and `CoreOpsController`, plus unified water-network topology routes under `/api/v1/farms/{farmId}/water-network` (`WaterNetworkController`: cohesive graph read preserving `pumps`/`manifolds` compatibility for `SetupWizard`, idempotent `supervisor+` CRUD and soft-retire protection with `409 IN_USE_RETIRE_INSTEAD` for sources/nodes/edges/zone-links, append-only `spatial_feature_versions` geometry updates with UTM length calculation, and read-only `/validate` reporting cycles, orphans, disconnected zones, unplaced assets, and link drift). `SetupController`'s `POST /water-lines` bridges into the unified service so setup-created assets appear automatically in the graph with `NULL` geometry until placed on the map.
-- **Web & mobile surfaces:** Web **Irrigation** view (`Irrigation`), zone hydraulic/salinity diagnostic cards, and mobile `IrrigationPlansScreen` + `irrigation_event` / `irrigation_plan` offline forms.
+- **Web & mobile surfaces:** Web **Irrigation** view (`Irrigation`), **Map** unified **Water network** topology editor (`WaterNetworkPanel.tsx`: read-only inspection for `field_operator+`, `supervisor+` add/place/move/draw/edit/zone-link/retire/delete modes mutually exclusive with measure/draw, unplaced-assets tray with **Place on map**, `useConfirm`-guarded soft-retire and `409 IN_USE_RETIRE_INSTEAD` fallback, searchable zone linking, and live `/validate` warning list with focus/pan), zone hydraulic/salinity diagnostic cards, and mobile `IrrigationPlansScreen` + `irrigation_event` / `irrigation_plan` offline forms.
 
 </details>
 
@@ -1774,7 +1774,6 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 
 ### 3.3 Built on Server, Missing UI or Prepared Only
 
-- **Web topology editor UI (PR 2):** The backend unified water-network model (`124_water_network_unified_model.sql`, `WaterNetworkUnifiedService`, `WaterNetworkController`) and frontend API types/client are in place; interactive MapLibre drag/draw node and edge editing UI is still pending.
 - **Organization digest email:** the only mail sender is `NoOpDigestMailSender`, so scheduled digests cannot be delivered (`OrgDigestService.java:136-157`).
 - **Push sources:** only fire alerts create phone notifications (`FireNotificationHandler.java:93`).
 - **Server actions without a screen:** create grading runs and storage movements (`client.ts:1310,1315`), palm recount and replanting-plan update (`client.ts:612,622`), and edit a crew worker (`client.ts:1167`).
@@ -1852,7 +1851,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 
 #### Server, Data & IoT
 - [ ] **`P1B` Connect remaining built features to screens** `M`: feed-stock triggers, phone morning briefing sources, and the smaller missing screens in [§3.3](#s-3-3).
-- [ ] **Web water-network topology editor UI** `M`: build the interactive MapLibre drag/draw editor for water sources, hydraulic nodes, edges, and zone links on top of `/api/v1/farms/{farmId}/water-network` (backend convergence and API client complete).
 
 #### Observability & Maintainability
 - [ ] **`P2` Trace requests and worker health** `M`: add a request ID to logs and error responses, log unexpected errors in `ApiExceptionHandler.java`, and record each worker's last success, because failures in `OrgDigestScheduler.java:24`, `NightlyScheduler.java:63`, and `WeatherSyncWorker.java:57` are visible only as log lines.

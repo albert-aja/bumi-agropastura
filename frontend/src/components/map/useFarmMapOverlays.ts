@@ -27,7 +27,15 @@ import {
   TERRAIN_SRC,
   TRACE_SRC,
   TWIN_SRC,
+  WN_DRAFT_SRC,
+  WN_EDGES_SRC,
+  WN_NODES_SRC,
 } from './mapLayers'
+import {
+  buildWaterNetworkDraftGeoJson,
+  buildWaterNetworkEdgesGeoJson,
+  buildWaterNetworkNodesGeoJson,
+} from './waterNetworkGeoJson'
 import type {
   DigitalTwinState,
   FarmSatelliteSummary,
@@ -38,6 +46,7 @@ import type {
   HydraulicTrace,
   SatelliteComparison,
   SpatialLayer,
+  WaterNetwork,
 } from '../../types/api'
 
 interface UseFarmMapOverlaysParams {
@@ -68,6 +77,12 @@ interface UseFarmMapOverlaysParams {
   hydNetwork: HydraulicNetwork | null
   showHydraulics: boolean
   activeTrace: HydraulicTrace | null
+  waterNetwork: WaterNetwork | null
+  showWaterNetwork: boolean
+  wnSelectedNodeId: string | null
+  wnSelectedEdgeId: string | null
+  wnDraftCoords: [number, number][]
+  wnDraftAsLine: boolean
 }
 
 export function useFarmMapOverlays({
@@ -98,6 +113,12 @@ export function useFarmMapOverlays({
   hydNetwork,
   showHydraulics,
   activeTrace,
+  waterNetwork,
+  showWaterNetwork,
+  wnSelectedNodeId,
+  wnSelectedEdgeId,
+  wnDraftCoords,
+  wnDraftAsLine,
 }: UseFarmMapOverlaysParams): void {
   // Sync MVT layers & overlay sources onto the MapLibre instance
   useEffect(() => {
@@ -219,4 +240,33 @@ export function useFarmMapOverlays({
     if (!src) return
     src.setData(buildHydraulicTraceGeoJson(hydNetwork, activeTrace, floraSummary?.zones ?? []) as never)
   }, [hydNetwork, activeTrace, floraSummary, mapReady, styleSeq])
+
+  // Sync Unified Water-Network topology overlay (PR 2)
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !mapReady) return
+    const edgeSrc = map.getSource(WN_EDGES_SRC) as GeoJSONSource | undefined
+    const nodeSrc = map.getSource(WN_NODES_SRC) as GeoJSONSource | undefined
+    if (!edgeSrc || !nodeSrc) return
+    if (!showWaterNetwork || !waterNetwork) {
+      edgeSrc.setData({ type: 'FeatureCollection', features: [] })
+      nodeSrc.setData({ type: 'FeatureCollection', features: [] })
+      return
+    }
+    edgeSrc.setData(buildWaterNetworkEdgesGeoJson(waterNetwork.edges, waterNetwork.nodes, wnSelectedEdgeId) as never)
+    nodeSrc.setData(buildWaterNetworkNodesGeoJson(waterNetwork.nodes, wnSelectedNodeId) as never)
+  }, [waterNetwork, showWaterNetwork, wnSelectedNodeId, wnSelectedEdgeId, mapReady, styleSeq])
+
+  // Sync Unified Water-Network live editing draft (place node / draw pipe preview)
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !mapReady) return
+    const src = map.getSource(WN_DRAFT_SRC) as GeoJSONSource | undefined
+    if (!src) return
+    if (!showWaterNetwork || wnDraftCoords.length === 0) {
+      src.setData({ type: 'FeatureCollection', features: [] })
+      return
+    }
+    src.setData(buildWaterNetworkDraftGeoJson(wnDraftCoords, wnDraftAsLine) as never)
+  }, [showWaterNetwork, wnDraftCoords, wnDraftAsLine, mapReady, styleSeq])
 }
