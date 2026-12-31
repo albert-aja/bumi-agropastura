@@ -45,7 +45,8 @@ class PassportServiceTest {
         when(careCases.activeSummariesForPassport(any(), any(), any())).thenReturn(List.of());
         jdbc = mock(JdbcTemplate.class);
         Clock clock = Clock.fixed(Instant.parse("2026-12-30T03:00:00Z"), ZoneOffset.UTC);
-        service = new PassportService(farms, modules, careCases, jdbc, new ObjectMapper(), clock);
+        service = new PassportService(farms, modules, careCases, jdbc, new ObjectMapper(), clock,
+                new com.bumi.agropastura.livestock.MotherCareReader(jdbc));
         farmId = UUID.randomUUID();
         orgId = UUID.randomUUID();
         Farm farm = new Farm();
@@ -54,6 +55,18 @@ class PassportServiceTest {
         farm.setName("Estate Alpha");
         farm.setTimezone("UTC");
         when(farms.selectById(farmId)).thenReturn(farm);
+    }
+
+    @Test
+    void damWithNoMatingOrBirthHasNoMotherStateAndNoNewborns() {
+        UUID animalId = UUID.randomUUID();
+        when(jdbc.queryForList(contains("from lvs_animals a"), eq(animalId), eq(farmId)))
+                .thenReturn(List.of(Map.of("tag", "C-1", "species", "cattle", "status", "active")));
+
+        AssetPassportDto passport = service.getPassport(farmId, "animal", animalId, Role.FIELD_OPERATOR);
+
+        assertNull(passport.motherState());
+        assertTrue(passport.newborns().isEmpty());
     }
 
     @Test

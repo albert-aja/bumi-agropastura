@@ -4634,6 +4634,51 @@ class AppLocalizationsId extends AppLocalizations {
   String get passportEventsTitle => 'Riwayat Peristiwa Terkini';
 
   @override
+  String get motherPregnant => 'Bunting';
+
+  @override
+  String get motherLactating => 'Menyusui';
+
+  @override
+  String get motherDry => 'Kering kandang';
+
+  @override
+  String get motherMatedUnchecked => 'Sudah dikawinkan, belum diperiksa';
+
+  @override
+  String get passportNewbornsTitle => 'Anak baru lahir';
+
+  @override
+  String passportNewbornAge(String days, String date) {
+    return 'Umur $days hari, lahir $date';
+  }
+
+  @override
+  String careCueHeatCheck(String tag, String date) {
+    return '$tag: periksa birahi pada $date. Amati tanda-tanda birahi.';
+  }
+
+  @override
+  String careCueBirthDue(String tag, String date) {
+    return '$tag: perkiraan lahir $date. Sering periksa induknya.';
+  }
+
+  @override
+  String careCueDryOff(String tag, String date) {
+    return '$tag: jadwal kering kandang $date.';
+  }
+
+  @override
+  String careCueWeaning(String tag, String date) {
+    return '$tag: jadwal sapih $date.';
+  }
+
+  @override
+  String careCueRebreed(String tag, String date) {
+    return '$tag: bisa dikawinkan lagi mulai $date. Tanyakan pengawas Anda.';
+  }
+
+  @override
   String get passportOfflineNotice =>
       'Mode luring: hanya menampilkan data lokal tersimpan.';
 

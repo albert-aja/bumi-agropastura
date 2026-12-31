@@ -1,7 +1,10 @@
 import 'package:bumi_mobile/features/care/care_cue.dart';
 import 'package:bumi_mobile/features/care/care_cue_banner.dart';
+import 'package:bumi_mobile/features/care/mother_badges.dart';
+import 'package:bumi_mobile/l10n/app_localizations.dart';
 import 'package:bumi_mobile/features/scan/scan_target.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'support/ui_harness.dart';
 
@@ -30,6 +33,24 @@ void main() {
     test('marks work_order and equipment as non-passport targets', () {
       expect(ScanTarget.parse('bumi://v1/work_order/$id')!.supportsPassport, isFalse);
       expect(ScanTarget.parse('bumi://v1/equipment/$id')!.supportsPassport, isFalse);
+    });
+  });
+
+  group('mother badges', () {
+    testWidgets('one badge for each state that holds, none without a state', (tester) async {
+      await tester.pumpWidget(wrapUi(Builder(
+        builder: (context) => Column(
+          children: motherBadges(AppLocalizations.of(context)!, const {'pregnant': true, 'matedUnchecked': false}),
+        ),
+      )));
+      expect(find.text('Pregnant'), findsOneWidget);
+      expect(find.text('Lactating'), findsNothing);
+      expect(find.text('Mated, not checked'), findsNothing);
+
+      await tester.pumpWidget(wrapUi(Builder(
+        builder: (context) => Column(children: motherBadges(AppLocalizations.of(context)!, null)),
+      )));
+      expect(find.text('Pregnant'), findsNothing);
     });
   });
 

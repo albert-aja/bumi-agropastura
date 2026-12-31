@@ -4605,6 +4605,51 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passportEventsTitle => 'Recent Lifecycle Events';
 
   @override
+  String get motherPregnant => 'Pregnant';
+
+  @override
+  String get motherLactating => 'Lactating';
+
+  @override
+  String get motherDry => 'Dry';
+
+  @override
+  String get motherMatedUnchecked => 'Mated, not checked';
+
+  @override
+  String get passportNewbornsTitle => 'Newborns';
+
+  @override
+  String passportNewbornAge(String days, String date) {
+    return '$days days old, born $date';
+  }
+
+  @override
+  String careCueHeatCheck(String tag, String date) {
+    return '$tag: heat check due $date. Watch for signs of heat.';
+  }
+
+  @override
+  String careCueBirthDue(String tag, String date) {
+    return '$tag: birth expected $date. Check on the dam often.';
+  }
+
+  @override
+  String careCueDryOff(String tag, String date) {
+    return '$tag: dry-off due $date.';
+  }
+
+  @override
+  String careCueWeaning(String tag, String date) {
+    return '$tag: weaning due $date.';
+  }
+
+  @override
+  String careCueRebreed(String tag, String date) {
+    return '$tag: can be bred again from $date. Check with your supervisor.';
+  }
+
+  @override
   String get passportOfflineNotice =>
       'Offline mode: showing cached local details only.';
 

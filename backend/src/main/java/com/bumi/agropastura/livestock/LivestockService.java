@@ -57,6 +57,7 @@ public class LivestockService {
     private final VaccinationService vaccinations;
     private final com.bumi.agropastura.service.FaunaRationTrigger rations;
     private final FeedingService feeding;
+    private final MotherCareReader mothers;
 
     private record Animal(UUID id, UUID groupId, String sex, String status) {
     }
@@ -91,7 +92,7 @@ public class LivestockService {
         RowMapper<AnimalDto> mapper = (rs, n) -> new AnimalDto(rs.getObject("id", UUID.class),
                 rs.getObject("group_id", UUID.class), rs.getString("tag"), rs.getString("rfid"),
                 rs.getString("sex"), rs.getObject("birth_date", LocalDate.class),
-                rs.getObject("dam_id", UUID.class), rs.getObject("sire_id", UUID.class), rs.getString("status"));
+                rs.getObject("dam_id", UUID.class), rs.getObject("sire_id", UUID.class), rs.getString("status"), null);
         String where = groupId == null ? " where farm_id = ?" : " where farm_id = ? and group_id = ?";
         Object[] countArgs = groupId == null ? new Object[]{farmId} : new Object[]{farmId, groupId};
         Long totalObj = jdbc.queryForObject("select count(*) from lvs_animals" + where, Long.class, countArgs);
@@ -101,8 +102,21 @@ public class LivestockService {
                 : new Object[]{farmId, groupId, safeLimit, safeOffset};
         String sql = "select id, group_id, tag, rfid, sex, birth_date, dam_id, sire_id, status"
                 + " from lvs_animals" + where + " order by tag, id limit ? offset ?";
-        List<AnimalDto> items = jdbc.query(sql, mapper, dataArgs);
+        List<AnimalDto> items = withMotherState(farmId, jdbc.query(sql, mapper, dataArgs));
         return com.bumi.agropastura.dto.PageResponse.of(items, safeLimit, safeOffset, total);
+    }
+
+    /** Adds the mother state of the female animals on a page with one query for all of them. */
+    private List<AnimalDto> withMotherState(UUID farmId, List<AnimalDto> animals) {
+        List<UUID> females = animals.stream().filter(a -> "female".equals(a.sex())).map(AnimalDto::id).toList();
+        if (females.isEmpty()) return animals;
+        LocalDate today = LocalDate.now(zone(farmId));
+        Map<UUID, MotherCareReader.Dam> dams = mothers.dams(farmId, today, females);
+        return animals.stream().map(a -> {
+            MotherCareReader.Dam dam = dams.get(a.id());
+            return dam == null ? a : new AnimalDto(a.id(), a.groupId(), a.tag(), a.rfid(), a.sex(), a.birthDate(),
+                    a.damId(), a.sireId(), a.status(), dam.dto(today));
+        }).toList();
     }
 
     public List<BlockDto> blocks(UUID farmId) {

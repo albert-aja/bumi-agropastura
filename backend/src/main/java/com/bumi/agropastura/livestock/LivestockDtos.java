@@ -32,7 +32,14 @@ public final class LivestockDtos {
     }
 
     public record AnimalDto(UUID id, UUID groupId, String tag, String rfid, String sex, LocalDate birthDate,
-                            UUID damId, UUID sireId, String status) {
+                            UUID damId, UUID sireId, String status, MotherStateDto motherState) {
+    }
+
+    /**
+     * Mother-care state of a female animal. {@code matedUnchecked}: an open mating with no conclusive pregnancy check.
+     */
+    public record MotherStateDto(boolean pregnant, boolean lactating, boolean dry, boolean matedUnchecked,
+                                 LocalDate dueOn, LocalDate dryOffOn, LocalDate weanOn, LocalDate nextBreedingOn) {
     }
 
     public record BlockDto(UUID id, String code, String name) {

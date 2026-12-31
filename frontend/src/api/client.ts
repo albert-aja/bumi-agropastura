@@ -795,6 +795,8 @@ export const api = {
     post<{ id: string }>(`/farms/${farmId}/livestock/matings/${matingId}/link-birth`, { birthEventId }),
   recordLivestockMating: (farmId: string, body: unknown) =>
     post<{ id: string }>(`/farms/${farmId}/livestock/matings`, body),
+  recordPregnancyCheck: (farmId: string, body: unknown, key?: string) =>
+    post<{ id: string }>(`/farms/${farmId}/livestock/pregnancy-checks`, body, key ? { 'Idempotency-Key': key } : undefined),
   recordLivestockWeighing: (farmId: string, body: unknown) =>
     post<{ id: string }>(`/farms/${farmId}/livestock/weighings`, body),
   planLivestockRation: (farmId: string, body: unknown) =>

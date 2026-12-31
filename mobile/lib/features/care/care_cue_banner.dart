@@ -42,6 +42,11 @@ final Map<String, CareCueText> careCueTexts = {
         ? l10n.careCueStageNow(crop, kind)
         : l10n.careCueStageExpected(crop, kind, _date(l10n, cue.params['expectedOn']));
   },
+  heatCheckDue: (l10n, cue) => l10n.careCueHeatCheck(_tag(cue), _date(l10n, cue.params['date'])),
+  birthDue: (l10n, cue) => l10n.careCueBirthDue(_tag(cue), _date(l10n, cue.params['date'])),
+  dryOffDue: (l10n, cue) => l10n.careCueDryOff(_tag(cue), _date(l10n, cue.params['date'])),
+  weaningDue: (l10n, cue) => l10n.careCueWeaning(_tag(cue), _date(l10n, cue.params['date'])),
+  rebreedDue: (l10n, cue) => l10n.careCueRebreed(_tag(cue), _date(l10n, cue.params['date'])),
   pondWaterCheck: (l10n, cue) => l10n.careCuePondWater(
     [
       for (final reason in cue.params['reasons'] as List? ?? const [])
@@ -56,6 +61,8 @@ final Map<String, CareCueText> careCueTexts = {
     _time(l10n, DateTime.tryParse('${cue.params['readingAt']}') ?? cue.showFrom),
   ),
 };
+
+String _tag(CareCue cue) => '${cue.params['tag'] ?? cue.subjectLabel}';
 
 String _date(AppLocalizations l10n, Object? value) {
   final date = DateTime.tryParse('$value');

@@ -27404,6 +27404,59 @@
           }
         }
       },
+      "MotherStateDto" : {
+        "type" : "object",
+        "properties" : {
+          "pregnant" : {
+            "type" : "boolean"
+          },
+          "lactating" : {
+            "type" : "boolean"
+          },
+          "dry" : {
+            "type" : "boolean"
+          },
+          "matedUnchecked" : {
+            "type" : "boolean"
+          },
+          "dueOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "dryOffOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "weanOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "nextBreedingOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "NewbornDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "tag" : {
+            "type" : "string"
+          },
+          "bornOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "ageDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "PregnancyCheckRequest" : {
         "required" : [ "checkedOn", "matingId", "method", "result" ],
         "type" : "object",
@@ -38654,6 +38707,15 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/PassportCareCaseSummaryDto"
+            }
+          },
+          "motherState" : {
+            "$ref" : "#/components/schemas/MotherStateDto"
+          },
+          "newborns" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/NewbornDto"
             }
           }
         }

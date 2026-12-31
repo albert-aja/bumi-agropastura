@@ -8351,6 +8351,72 @@ abstract class AppLocalizations {
   /// **'Recent Lifecycle Events'**
   String get passportEventsTitle;
 
+  /// No description provided for @motherPregnant.
+  ///
+  /// In en, this message translates to:
+  /// **'Pregnant'**
+  String get motherPregnant;
+
+  /// No description provided for @motherLactating.
+  ///
+  /// In en, this message translates to:
+  /// **'Lactating'**
+  String get motherLactating;
+
+  /// No description provided for @motherDry.
+  ///
+  /// In en, this message translates to:
+  /// **'Dry'**
+  String get motherDry;
+
+  /// No description provided for @motherMatedUnchecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Mated, not checked'**
+  String get motherMatedUnchecked;
+
+  /// No description provided for @passportNewbornsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Newborns'**
+  String get passportNewbornsTitle;
+
+  /// No description provided for @passportNewbornAge.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days old, born {date}'**
+  String passportNewbornAge(String days, String date);
+
+  /// No description provided for @careCueHeatCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag}: heat check due {date}. Watch for signs of heat.'**
+  String careCueHeatCheck(String tag, String date);
+
+  /// No description provided for @careCueBirthDue.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag}: birth expected {date}. Check on the dam often.'**
+  String careCueBirthDue(String tag, String date);
+
+  /// No description provided for @careCueDryOff.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag}: dry-off due {date}.'**
+  String careCueDryOff(String tag, String date);
+
+  /// No description provided for @careCueWeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag}: weaning due {date}.'**
+  String careCueWeaning(String tag, String date);
+
+  /// No description provided for @careCueRebreed.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag}: can be bred again from {date}. Check with your supervisor.'**
+  String careCueRebreed(String tag, String date);
+
   /// No description provided for @passportOfflineNotice.
   ///
   /// In en, this message translates to:

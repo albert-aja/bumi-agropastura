@@ -64,6 +64,11 @@ const checkFeedTray = 'CHECK_FEED_TRAY';
 const newArrivalWatch = 'NEW_ARRIVAL_WATCH';
 const postWeaningWatch = 'POST_WEANING_WATCH';
 const criticalStage = 'CRITICAL_STAGE';
+const heatCheckDue = 'HEAT_CHECK_DUE';
+const birthDue = 'BIRTH_DUE';
+const dryOffDue = 'DRY_OFF_DUE';
+const weaningDue = 'WEANING_DUE';
+const rebreedDue = 'REBREED_DUE';
 const treeImmatureCare = 'TREE_IMMATURE_CARE';
 const treeMatureCare = 'TREE_MATURE_CARE';
 

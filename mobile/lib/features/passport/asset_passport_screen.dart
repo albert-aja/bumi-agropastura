@@ -9,6 +9,7 @@ import '../../widgets/ui/bumi_card.dart';
 import '../../widgets/ui/bumi_status_badge.dart';
 import '../care/care_cue.dart';
 import '../care/care_cue_banner.dart';
+import '../care/mother_badges.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../work/field_work_controller.dart';
 
@@ -127,6 +128,7 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
       'costRollup': null,
       'linkedLots': const <dynamic>[],
       'activeCareCases': cachedCare,
+      if (norm == 'animal') 'motherState': hit?['motherState'],
     };
   }
 
@@ -190,6 +192,7 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
     final lots = (data['linkedLots'] as List?) ?? const [];
     final events = (data['recentEvents'] as List?) ?? const [];
     final lineage = (data['lineage'] as List?) ?? const [];
+    final newborns = (data['newborns'] as List?) ?? const [];
     final cost = data['costRollup'] as Map<String, dynamic>?;
     final code = (data['code'] as String?) ?? '';
     final name = (data['name'] as String?) ?? '';
@@ -249,6 +252,7 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
                         : l10n.passportClear,
                     tone: holds.isNotEmpty ? Tone.critical : Tone.ok,
                   ),
+                  ...motherBadges(l10n, data['motherState']),
                 ],
               ),
               const SizedBox(height: 10),
@@ -457,6 +461,35 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
             ],
           ),
         ),
+        if (newborns.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          BumiCard(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.passportNewbornsTitle,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                for (final raw in newborns.cast<Map<String, dynamic>>())
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    minTileHeight: 48,
+                    title: Text('${raw['tag']}'),
+                    subtitle: Text(
+                      l10n.passportNewbornAge(
+                        '${raw['ageDays']}',
+                        formatDay(l10n.localeName, '${raw['bornOn']}'),
+                      ),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push('/passport/animal/${raw['id']}'),
+                  ),
+              ],
+            ),
+          ),
+        ],
         if (lineage.isNotEmpty) ...[
           const SizedBox(height: 12),
           BumiCard(

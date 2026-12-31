@@ -21,6 +21,11 @@ export const CARE_CUE_TEXT_KEYS: Record<string, TranslationKey> = {
   NEW_ARRIVAL_WATCH: 'careCue.newArrival',
   POST_WEANING_WATCH: 'careCue.postWeaning',
   CRITICAL_STAGE: 'careCue.stage.silking',
+  HEAT_CHECK_DUE: 'careCue.heatCheck',
+  BIRTH_DUE: 'careCue.birthDue',
+  DRY_OFF_DUE: 'careCue.dryOff',
+  WEANING_DUE: 'careCue.weaning',
+  REBREED_DUE: 'careCue.rebreed',
   // CHECK_FEED_TRAY has no entry: it belongs to the phone's feeding form.
 }
 
@@ -45,7 +50,7 @@ const REASON_KEYS: Record<string, TranslationKey> = {
 }
 
 const TIME_PARAMS = ['reentryAllowedAt', 'readingAt']
-const DATE_PARAMS = ['plannedOn', 'arrivedOn', 'weanedOn', 'expectedOn']
+const DATE_PARAMS = ['plannedOn', 'arrivedOn', 'weanedOn', 'expectedOn', 'date']
 
 /** The cue's params as text: times in the reader's format, reason codes as words. */
 function textParams(cue: CareCue, locale: Locale): Record<string, string | number> {
