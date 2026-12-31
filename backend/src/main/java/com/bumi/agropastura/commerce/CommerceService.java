@@ -137,6 +137,7 @@ public class CommerceService {
                   from com_counterparties
                  where farm_id = ?
                  order by active desc, code
+                 limit 500
                 """, this::mapCounterparty, farmId);
     }
 
@@ -191,6 +192,7 @@ public class CommerceService {
                   join com_counterparties cp on cp.id = c.counterparty_id and cp.farm_id = c.farm_id
                  where c.farm_id = ?
                  order by c.valid_from desc, c.contract_code
+                 limit 500
                 """, this::mapContract, farmId);
     }
 
@@ -241,6 +243,7 @@ public class CommerceService {
                   join com_counterparties cp on cp.id = q.counterparty_id and cp.farm_id = q.farm_id
                  where q.farm_id = ?
                  order by q.created_at desc
+                 limit 500
                 """, this::mapQuote, farmId);
     }
 
@@ -342,6 +345,7 @@ public class CommerceService {
                   join com_counterparties cp on cp.id = o.counterparty_id and cp.farm_id = o.farm_id
                  where o.farm_id = ?
                  order by o.order_date desc, o.created_at desc
+                 limit 500
                 """, (rs, i) -> new OrderDto(
                 rs.getObject("id", UUID.class),
                 rs.getObject("farm_id", UUID.class),
@@ -462,6 +466,7 @@ public class CommerceService {
                   left join com_orders o on o.id = t.order_id and o.farm_id = t.farm_id
                  where t.farm_id = ?
                  order by t.weighed_at desc, t.created_at desc
+                 limit 500
                 """, this::mapWeighbridgeTicket, farmId);
     }
 
@@ -501,6 +506,7 @@ public class CommerceService {
                   left join com_weighbridge_tickets t on t.id = d.weighbridge_ticket_id and t.farm_id = d.farm_id
                  where d.farm_id = ?
                  order by d.dispatched_on desc, d.created_at desc
+                 limit 500
                 """, this::mapDispatch, farmId);
     }
 
@@ -576,6 +582,7 @@ public class CommerceService {
                   left join com_orders o on o.id = i.order_id and o.farm_id = i.farm_id
                  where i.farm_id = ?
                  order by i.issued_on desc, i.created_at desc
+                 limit 500
                 """, this::mapInvoice, farmId);
     }
 
@@ -644,6 +651,7 @@ public class CommerceService {
                   from com_export_batches
                  where farm_id = ?
                  order by exported_at desc
+                 limit 500
                 """, (rs, i) -> new ExportBatchDto(
                 rs.getObject("id", UUID.class),
                 rs.getObject("farm_id", UUID.class),

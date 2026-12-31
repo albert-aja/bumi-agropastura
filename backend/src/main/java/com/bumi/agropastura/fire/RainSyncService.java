@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -38,15 +39,28 @@ public class RainSyncService {
     private final AlertPlanApplier applier;
     private final FireSettingsService settings;
     private final JdbcTemplate jdbc;
+    private final TransactionTemplate tx;
     private final Clock clock;
 
-    @Transactional
+    /**
+     * Releases DB connections before the external Open-Meteo HTTP call, then acquires the
+     * per-farm advisory lock only for the brief write transaction persisting rain days and alerts.
+     */
     public void sync(UUID farmId) {
         Farm farm = farms.selectById(farmId);
-        // one instance at a time per farm, so an alert is never raised twice
-        jdbc.query("select pg_advisory_xact_lock(hashtext(?))", rs -> { }, CODE + farmId);
-        fetch(farm);
-        alert(farm);
+        if (farm == null) return;
+        Map<LocalDate, Double> fetched = fetchExternal(farm);
+        tx.executeWithoutResult(status -> {
+            // one instance at a time per farm, so an alert is never raised twice
+            jdbc.query("select pg_advisory_xact_lock(hashtext(?))", rs -> { }, CODE + farmId);
+            if (fetched != null) {
+                fetched.forEach((date, mm) -> jdbc.update(
+                        "insert into fire_rain_days (farm_id, rain_date, rain_mm) values (?, ?::date, ?)"
+                                + " on conflict (farm_id, rain_date) do update set rain_mm = excluded.rain_mm,"
+                                + " fetched_at = now()", farm.getId(), date.toString(), mm));
+            }
+            alert(farm);
+        });
     }
 
     /** Settings changed: raise or resolve the dry-spell alert against the new levels without fetching. */
@@ -79,19 +93,16 @@ public class RainSyncService {
         return LocalDate.now(clock.withZone(ZoneId.of(farm.getTimezone())));
     }
 
-    private void fetch(Farm farm) {
-        if (farm.getLatitude() == null || farm.getLongitude() == null) return;
+    private Map<LocalDate, Double> fetchExternal(Farm farm) {
+        if (farm.getLatitude() == null || farm.getLongitude() == null) return null;
         LocalDate today = today(farm);
         LocalDate last = jdbc.queryForObject("select max(rain_date) from fire_rain_days where farm_id = ?",
                 LocalDate.class, farm.getId());
-        if (last != null && !last.isBefore(today.minusDays(1))) return;
+        if (last != null && !last.isBefore(today.minusDays(1))) return null;
         int past = last == null ? BACKFILL_DAYS
                 : (int) Math.min(BACKFILL_DAYS, Math.max(MIN_DAYS, ChronoUnit.DAYS.between(last, today) + 1));
-        client.daily(farm.getLatitude().doubleValue(), farm.getLongitude().doubleValue(),
-                ZoneId.of(farm.getTimezone()), past).forEach((date, mm) -> jdbc.update(
-                "insert into fire_rain_days (farm_id, rain_date, rain_mm) values (?, ?::date, ?)"
-                        + " on conflict (farm_id, rain_date) do update set rain_mm = excluded.rain_mm,"
-                        + " fetched_at = now()", farm.getId(), date.toString(), mm));
+        return client.daily(farm.getLatitude().doubleValue(), farm.getLongitude().doubleValue(),
+                ZoneId.of(farm.getTimezone()), past);
     }
 
     private void alert(Farm farm) {
