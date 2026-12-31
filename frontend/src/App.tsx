@@ -14,7 +14,7 @@ import { canAccessMenuItem, getVisibleMenuGroups, getVisibleMenuItems, type Menu
 import type { SetupAction } from './lib/setup'
 import { startScreen } from './lib/wizard'
 import { mergeFarm, watchDeviceHealth, type FarmDevices } from './lib/deviceHealth'
-import { defaultLocaleForRole, loadStoredLocale, saveStoredLocale, t, type Locale } from './i18n'
+import { defaultLocaleForRole, loadLocale, loadStoredLocale, saveStoredLocale, t, type Locale } from './i18n'
 import { mergePage, PAGE_LIMIT } from './lib/paging'
 import { loadOverview } from './lib/overview'
 import { useHtmlLang } from './lib/htmlLang'
@@ -113,9 +113,19 @@ const PAGE_PHOTOS: Record<string, string> = {
   Inventory: sacks, Fertilizer: compost, Sensors: sensorMast,
 }
 
-export default function App() {
+export default function App({ startLocale = loadStoredLocale() ?? 'en' }: { startLocale?: Locale }) {
   const [session, setSession] = useState<AuthSession | null | undefined>(undefined)
-  const [loginLocale, setLoginLocale] = useState<Locale>(() => loadStoredLocale() ?? 'en')
+  const [loginLocale, setLoginLocale] = useState<Locale>(startLocale)
+  const [loginLocaleRequest] = useState(createLatest)
+  // the language is stored and shown only once its file is here; offline, the page keeps the one it has
+  const changeLoginLocale = (next: Locale) => {
+    const isLatest = loginLocaleRequest.next()
+    void loadLocale(next).then(() => {
+      if (!isLatest()) return
+      setLoginLocale(next)
+      saveStoredLocale(next)
+    }, () => {})
+  }
   useEffect(() => {
     void getSession().then(setSession)
     return onAuthStateChange(setSession)
@@ -133,15 +143,15 @@ export default function App() {
       <ToastProvider locale={loginLocale}>
         <Login
           locale={loginLocale}
-          onChangeLocale={(l) => { setLoginLocale(l); saveStoredLocale(l) }}
+          onChangeLocale={changeLoginLocale}
         />
       </ToastProvider>
     )
   }
-  return <Workspace email={session.email} />
+  return <Workspace email={session.email} startLocale={loginLocale} />
 }
 
-function Workspace({ email }: { email: string }) {
+function Workspace({ email, startLocale }: { email: string; startLocale: Locale }) {
   const [farms, setFarms] = useState<Farm[]>([])
   const [organizations, setOrganizations] = useState<OrganizationInfo[]>([])
   const [bootstrapLoaded, setBootstrapLoaded] = useState(false)
@@ -176,8 +186,10 @@ function Workspace({ email }: { email: string }) {
     try { return localStorage.getItem(FARM_KEY) ?? '' } catch { return '' }
   })
   const [loaded, setLoaded] = useState(false)
-  const [locale, setLocale] = useState<Locale>(() => loadStoredLocale() ?? 'en')
-  const [localeSeeded, setLocaleSeeded] = useState(() => loadStoredLocale() !== null)
+  const [locale, setLocale] = useState<Locale>(startLocale)
+  const [localeRequest] = useState(createLatest)
+  // a ref, not state: loadAll keeps the values of the first render
+  const localeSeeded = useRef(loadStoredLocale() !== null)
   const [devices, setDevices] = useState<Record<string, FarmDevices>>({})
   const [now, setNow] = useState(() => new Date())
   const [deviceReload, setDeviceReload] = useState(0)
@@ -233,10 +245,18 @@ function Workspace({ email }: { email: string }) {
 
   useHtmlLang(locale)
 
+  /** Shows a language once its file is here, unless a newer choice was made meanwhile. */
+  const showLocale = (next: Locale, then?: () => void) => {
+    const isLatest = localeRequest.next()
+    void loadLocale(next).then(() => {
+      if (!isLatest()) return
+      setLocale(next)
+      then?.()
+    }, () => {})
+  }
   const changeLocale = (next: Locale) => {
-    setLocale(next)
-    setLocaleSeeded(true)
-    saveStoredLocale(next)
+    localeSeeded.current = true
+    showLocale(next, () => saveStoredLocale(next))
   }
 
   const roleOf = useCallback((farmId: string) => farms.find((f) => f.id === farmId)?.role, [farms])
@@ -282,9 +302,9 @@ function Workspace({ email }: { email: string }) {
       const [fs] = await Promise.all([api.farms(), bootPromise])
       setFarms(fs)
       setFarmsOk(true)
-      if (!localeSeeded && fs.length > 0) {
-        setLocale(defaultLocaleForRole(fs[0].role))
-        setLocaleSeeded(true)
+      if (!localeSeeded.current && fs.length > 0) {
+        localeSeeded.current = true
+        showLocale(defaultLocaleForRole(fs[0].role))
       }
       const { loaded: perFarm, failed } = await loadPerFarm(fs, (f) => loadOverview(f.id, api.farmOverview))
       if (!isLatest()) return

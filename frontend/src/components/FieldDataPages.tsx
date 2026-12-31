@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { api } from '../api/client'
 import { atLeast } from '../lib/roles'
-import { t, type Locale } from '../i18n'
+import { loadLocale, t, type Locale } from '../i18n'
 import type {
   AnimalGroup, Equipment, EquipmentLog, Farm, FieldReport, Member, Pen, QuarantineHold, ReportTemplate, WorkOrder,
   ZoneSummary,
@@ -406,6 +406,8 @@ export function ReportsPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSu
   const publish = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true); setError('')
     try {
+      // the template keeps both labels, so both languages are needed here
+      await Promise.all([loadLocale('en'), loadLocale('id')])
       await api.publishTemplate(farm.id, {
         code: code.trim().toUpperCase(), kind: 'report', nameEn: nameEn.trim(), nameId: nameId.trim(),
         fields: [{ key: 'note', type: 'text', required: false, labelEn: t('en', 'reports.noteField'), labelId: t('id', 'reports.noteField'), options: [] }],
