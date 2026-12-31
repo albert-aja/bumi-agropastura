@@ -54,11 +54,6 @@ String? _localDay(Object? instant, String timezone) {
   return at == null ? null : farmLocalDate(at, timezone);
 }
 
-/// Whether a herd's event list holds a feeding on [today] (farm-local).
-bool fedOn(List<Map<String, Object?>> events, String today, String timezone) => events.any(
-  (e) => e['type'] == 'feeding' && _localDay(e['observedAt'], timezone) == today,
-);
-
 /// Zones named by this person's open work orders; all zones when none names one.
 List<Map<String, Object?>> assignedZones(
   List<Map<String, Object?>> zones,

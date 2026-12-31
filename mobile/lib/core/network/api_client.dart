@@ -222,12 +222,6 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
   Future<List<Map<String, Object?>>> trips(String farmId) =>
       _list('/farms/$farmId/livestock/trips');
 
-  /// Single movement trip detail with animals, untagged heads, and papers.
-  Future<Map<String, Object?>> trip(String farmId, String id) async {
-    final res = await _dio.get<Object?>('/farms/$farmId/livestock/trips/$id');
-    return Map<String, Object?>.from(res.data! as Map);
-  }
-
   /// Downloads attachment bytes (used for caching trip paper photos offline).
   Future<List<int>> downloadAttachment(String farmId, String attachmentId) async {
     final res = await _dio.get<List<int>>(
@@ -513,18 +507,11 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
   }
 
   /// The day's stored reading, or null when nothing was recorded.
-  Future<Map<String, Object?>?> zoneReading(String farmId, String zoneId, String date) async {
-    final res = await _dio.get<Object?>('/farms/$farmId/zones/$zoneId/readings/$date');
-    final data = res.data;
-    return data is Map ? Map<String, Object?>.from(data) : null;
+  /// Water, feeding and trip data of one farm in one answer (see `pullPhoneCache`).
+  Future<Map<String, Object?>> phoneCache(String farmId) async {
+    final res = await _dio.get<Object?>('/farms/$farmId/phone-cache');
+    return Map<String, Object?>.from(res.data! as Map);
   }
-
-  /// Water balance days of one zone, newest first.
-  Future<List<Map<String, Object?>>> zoneSnapshots(String farmId, String zoneId) =>
-      _list('/farms/$farmId/zones/$zoneId/snapshots?limit=5');
-
-  Future<List<Map<String, Object?>>> herdEvents(String farmId, String groupId) =>
-      _list('/farms/$farmId/animal-groups/$groupId/events');
 
   Future<List<Map<String, Object?>>> waterUnits(String farmId) async {
     final res = await _dio.get<List<dynamic>>(

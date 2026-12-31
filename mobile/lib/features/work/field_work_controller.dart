@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
@@ -19,6 +18,7 @@ import '../../core/sync/sync_steps.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../home/today_logic.dart';
 import '../ops/ops_forms.dart';
+import 'phone_cache.dart';
 import 'work_models.dart';
 import '../../core/network/fire_models.dart';
 
@@ -411,34 +411,14 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
           await db.cacheZones(farm.id, await api.zones(farm.id), DateTime.now());
         }
       }),
-      SyncStep('water_advice', () async {
-        if (farm.hasScope('crop') &&
+      SyncStep('phone_cache', () async {
+        final water = farm.hasScope('crop') &&
             farm.hasScope('water') &&
             (farm.isModuleEnabled('crop_plantation') ||
-                farm.isModuleEnabled('horticulture_hydroponics'))) {
-          final today = farmLocalDate(DateTime.now(), farm.timezone);
-          final before = {
-            for (final d in await db.readDocs(farm.id, 'water_advice')) d['id']: d,
-          };
-          final docs = <Map<String, Object?>>[];
-          for (final z in await db.readCachedZones(farm.id)) {
-            final zoneId = z['id']! as String;
-            try {
-              docs.add(
-                waterAdviceDoc(
-                  zoneId: zoneId,
-                  today: today,
-                  reading: await api.zoneReading(farm.id, zoneId, today),
-                  snapshots: await api.zoneSnapshots(farm.id, zoneId),
-                ),
-              );
-            } on DioException catch (e) {
-              if (e.response == null || e.response?.statusCode == 401) rethrow;
-              // one refused zone keeps what was cached and never fails the sync
-              if (before[zoneId] case final old?) docs.add(old);
-            }
-          }
-          await db.cacheDocs(farm.id, 'water_advice', docs);
+                farm.isModuleEnabled('horticulture_hydroponics'));
+        final livestock = farm.hasScope('livestock') && farm.isModuleEnabled('livestock');
+        if (water || livestock) {
+          await pullPhoneCache(api: api, db: db, farmId: farm.id, syncedAt: _now());
         }
       }),
       SyncStep('palm', () async {
@@ -483,19 +463,6 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
             // an older server has no care-cases endpoint: keep cached list
           }
           try {
-            final today = farmLocalDate(DateTime.now(), farm.timezone);
-            final fed = <Map<String, Object?>>[];
-            for (final g in await db.readDocs(farm.id, 'animal_group')) {
-              final events = await api.herdEvents(farm.id, g['id']! as String);
-              if (fedOn(events, today, farm.timezone)) {
-                fed.add({'id': g['id'], 'date': today});
-              }
-            }
-            await db.cacheDocs(farm.id, 'herd_fed', fed);
-          } catch (_) {
-            // the checklist then relies on what this phone queued
-          }
-          try {
             final dueList = await api.vaccinationDue(farm.id);
             num? requiredDoses;
             num? shortfallDoses;
@@ -524,24 +491,6 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
             ]);
           } catch (_) {
             // an older server has no due list: that must not fail the sync
-          }
-          try {
-            final syncedAt = _now();
-            final summaries = await api.trips(farm.id);
-            final details = <Map<String, Object?>>[];
-            for (final s in summaries) {
-              final id = s['id'] as String?;
-              if (id == null) continue;
-              try {
-                final d = await api.trip(farm.id, id);
-                details.add({...d, 'syncedAt': syncedAt});
-              } catch (_) {
-                details.add({...s, 'syncedAt': syncedAt});
-              }
-            }
-            await db.cacheDocs(farm.id, 'trip', details);
-          } catch (_) {
-            // an older server has no trips route: that must not fail the sync
           }
           try {
             await db.cacheDocs(farm.id, 'digester', await api.digesters(farm.id));
