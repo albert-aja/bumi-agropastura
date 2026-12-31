@@ -11,6 +11,7 @@ import { AlertTriangle, Boxes, Lock, Package, Plus, Warehouse } from 'lucide-rea
 import InventoryCostSection from './InventoryCostSection'
 import InventoryMovements from './InventoryMovements'
 import MrpForecastPanel from './MrpForecastPanel'
+import ProcurementTab from './procurement/ProcurementTab'
 import TransfersSection from './TransfersSection'
 import { Button, Badge, EmptyState, KpiCard, Notice, PageHeader, Progress, SegmentedTabs, SlideOverDrawer, TableCard, useConfirm } from './ui'
 
@@ -24,7 +25,7 @@ interface Data {
 }
 const EMPTY: Data = { stock: [], items: [], warehouses: [], bins: [], reservations: [], binStock: [] }
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
-type InventoryView = 'stock' | 'movements' | 'bins' | 'transfers' | 'costs' | 'mrp'
+type InventoryView = 'stock' | 'movements' | 'bins' | 'transfers' | 'costs' | 'mrp' | 'purchasing'
 
 export function StockTable({
   stock,
@@ -274,7 +275,7 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
   const canViewCosts = atLeast(farm?.role, 'manager')
   const canViewMrp = atLeast(farm?.role, 'supervisor')
   const activeView: InventoryView =
-    (inventoryView === 'costs' && !canViewCosts) || (inventoryView === 'mrp' && !canViewMrp)
+    (inventoryView === 'costs' && !canViewCosts) || ((inventoryView === 'mrp' || inventoryView === 'purchasing') && !canViewMrp)
       ? 'stock' : inventoryView
   const exportRows = activeView === 'stock' ? visible.map((row) => ({
     code: row.code, name: row.name, onHand: row.onHand, expired: row.expired, reserved: row.reserved, available: row.available, unit: row.uomCode,
@@ -319,8 +320,9 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
             { id: 'transfers', label: t(locale, 'inv.transfers') },
             ...(canViewCosts ? [{ id: 'costs' as const, label: t(locale, 'inv.costs') }] : []),
             ...(canViewMrp ? [{ id: 'mrp' as const, label: t(locale, 'inv.mrpTab') }] : []),
+            ...(canViewMrp ? [{ id: 'purchasing' as const, label: t(locale, 'prc.tab') }] : []),
           ]} />
-        {activeView !== 'movements' && activeView !== 'costs' && activeView !== 'transfers' && activeView !== 'mrp' && (
+        {activeView !== 'movements' && activeView !== 'costs' && activeView !== 'transfers' && activeView !== 'mrp' && activeView !== 'purchasing' && (
           <Button className="mb-2" disabled={exportRows.length === 0} onClick={() => downloadCsv(`inventory-${activeView}.csv`, exportRows)}>
             {t(locale, 'inv.exportCsv')}
           </Button>
@@ -358,6 +360,13 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
       )}
       {activeView === 'mrp' && canViewMrp && (
         <MrpForecastPanel farmId={id} canViewCost={canViewCosts} locale={locale} refreshKey={movementRefreshKey} />
+      )}
+      {activeView === 'purchasing' && farm && canViewMrp && (
+        <ProcurementTab farm={farm} items={data.items} bins={data.bins.map((b) => ({ id: b.id, name: binName(b) }))} locale={locale}
+          onStockChanged={() => {
+            setMovementRefreshKey((k) => k + 1)
+            void reload(id).then(setData).catch((e) => setErr(message(e)))
+          }} />
       )}
       {shown && (
         <LotListSection

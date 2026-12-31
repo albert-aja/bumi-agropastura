@@ -884,6 +884,18 @@ export const api = {
   reportTemplates: (farmId: string, all = false) => request<ReportTemplate[]>(`/farms/${farmId}/report-templates?all=${all}`),
   publishTemplate: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/report-templates`, body),
   /** Photos need the bearer token, so they cannot be a plain image source. */
+  prcSuppliers: (farmId: string) => request<import('../types/api').Supplier[]>(`/farms/${farmId}/procurement/suppliers`),
+  prcCreateSupplier: (farmId: string, body: unknown) => post<import('../types/api').Supplier>(`/farms/${farmId}/procurement/suppliers`, body),
+  prcOrders: (farmId: string) => request<import('../types/api').StockOrder[]>(`/farms/${farmId}/procurement/orders`),
+  prcCreateOrder: (farmId: string, body: unknown, key: string) =>
+    post<import('../types/api').StockOrder>(`/farms/${farmId}/procurement/orders`, body, { 'Idempotency-Key': key }),
+  prcOrderAction: (farmId: string, orderId: string, action: 'confirm' | 'cancel' | 'close-short', body?: unknown) =>
+    post<import('../types/api').StockOrder>(`/farms/${farmId}/procurement/orders/${orderId}/${action}`, body),
+  prcReceipts: (farmId: string) => request<import('../types/api').GoodsReceipt[]>(`/farms/${farmId}/procurement/receipts`),
+  prcSubmitReceipt: (farmId: string, body: unknown) =>
+    post<import('../types/api').GoodsReceipt>(`/farms/${farmId}/procurement/receipts`, body),
+  prcDecideReceipt: (farmId: string, receiptId: string, decision: 'confirm' | 'reject', body: unknown) =>
+    post<import('../types/api').GoodsReceipt>(`/farms/${farmId}/procurement/receipts/${receiptId}/${decision}`, body),
   attachmentContent: async (farmId: string, id: string) =>
     (await downloadBlob(`/farms/${farmId}/attachments/${id}/content`)).blob,
   equipment: (farmId: string) => request<Equipment[]>(`/farms/${farmId}/equipment`),

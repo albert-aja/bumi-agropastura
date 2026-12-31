@@ -5842,3 +5842,80 @@ export interface MemberReadiness {
   sharing: boolean
   badges: DrillBadge[]
 }
+
+export interface StockOrderLine {
+  id: string
+  itemId: string
+  itemName: string
+  uomCode: string
+  orderedQty: number
+  acceptedQty: number
+  outstandingQty: number
+  unitPriceIdr: number | null
+}
+
+export interface StockOrder {
+  id: string
+  orderCode: string
+  supplierId: string
+  supplierName: string
+  orderDate: string
+  expectedDate: string | null
+  status: 'draft' | 'confirmed' | 'partial' | 'fulfilled' | 'cancelled'
+  closedShortReason: string | null
+  notes: string | null
+  lines: StockOrderLine[]
+}
+
+export interface GoodsReceiptLine {
+  orderLineId: string
+  itemId: string
+  itemName: string
+  uomCode: string
+  orderedQty: number
+  previouslyAcceptedQty: number
+  acceptedQty: number
+  rejectedQty: number
+  rejectReason: string | null
+  lotCode: string | null
+  expiresOn: string | null
+  binId: string | null
+}
+
+export interface GoodsReceipt {
+  id: string
+  orderId: string
+  orderCode: string
+  supplierName: string
+  deliveredOn: string
+  deliveryNoteNo: string | null
+  notes: string | null
+  status: 'submitted' | 'confirmed' | 'rejected'
+  recordedBy: string
+  decidedBy: string | null
+  decidedAt: string | null
+  decisionNote: string | null
+  noPhotoReason: string | null
+  lines: GoodsReceiptLine[]
+  flags: string[]
+  photoCount: number
+  photoIds: string[]
+  samePerson: boolean
+}
+
+export interface Supplier {
+  id: string
+  farmId: string
+  code: string
+  name: string
+  partyKind: string
+  taxId: string | null
+  contactName: string | null
+  phone: string | null
+  email: string | null
+  address: string | null
+  paymentTermsDays: number | null
+  active: boolean
+  notes: string | null
+  createdAt: string
+}
