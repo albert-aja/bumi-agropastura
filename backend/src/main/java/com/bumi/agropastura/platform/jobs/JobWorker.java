@@ -1,5 +1,6 @@
 package com.bumi.agropastura.platform.jobs;
 
+import com.bumi.agropastura.ops.WorkerRun;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.bumi.agropastura.dto.ApiDtos.RunResultDto;
 import com.bumi.agropastura.entity.CalcJob;
@@ -100,6 +101,7 @@ public class JobWorker {
             int n = claimTx.execute(s -> jobs.reclaimStale(lease.toSeconds(), MAX_ATTEMPTS));
             if (n > 0) log.warn("reclaimed {} stale running calc jobs (lease {})", n, lease);
         } catch (RuntimeException e) {
+            WorkerRun.failed(e);
             log.error("stale calc job reclaim failed: {}", e.toString());
         }
     }

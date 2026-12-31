@@ -98,7 +98,7 @@ class OperationalMetricsTest {
         assertEquals(2, queries.get());
 
         // Health indicator stays UP (non-flapping readiness) with degraded queueStatus.
-        Health health = new OperationalHealthIndicator(metrics).health();
+        Health health = new OperationalHealthIndicator(metrics, mock(WorkerHealth.class)).health();
         assertEquals(Status.UP, health.getStatus());
         assertEquals("degraded", health.getDetails().get("queueStatus"));
         assertEquals(2, queries.get());
@@ -133,7 +133,7 @@ class OperationalMetricsTest {
         assertEquals(OperationalMetrics.NO_VALUE_SENTINEL,
                 registry.get("bumi.telemetry.aggregation_lag_seconds").gauge().value());
 
-        Health health = new OperationalHealthIndicator(metrics).health();
+        Health health = new OperationalHealthIndicator(metrics, mock(WorkerHealth.class)).health();
         assertEquals(Status.UP, health.getStatus());
         assertEquals("ok", health.getDetails().get("queueStatus"));
     }

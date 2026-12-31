@@ -1,5 +1,6 @@
 package com.bumi.agropastura.platform.jobs;
 
+import com.bumi.agropastura.ops.WorkerRun;
 import com.bumi.agropastura.engine.modules.fauna.FaunaRationModule;
 import com.bumi.agropastura.engine.modules.fauna.FaunaStockingModule;
 import com.bumi.agropastura.engine.modules.fauna.FaunaThiModule;
@@ -54,6 +55,7 @@ public class FaunaScheduler {
             try {
                 tickFarm(farm, now);
             } catch (RuntimeException e) {
+                WorkerRun.failed(e);
                 log.error("fauna scheduler of farm {} failed", farm.getId(), e);
             }
         }

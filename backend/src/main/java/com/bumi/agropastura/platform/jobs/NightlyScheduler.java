@@ -1,5 +1,6 @@
 package com.bumi.agropastura.platform.jobs;
 
+import com.bumi.agropastura.ops.WorkerRun;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.bumi.agropastura.entity.Batch;
 import com.bumi.agropastura.entity.CalcJob;
@@ -61,6 +62,7 @@ public class NightlyScheduler {
             try {
                 count += tickFarm(farm);
             } catch (RuntimeException e) {
+                WorkerRun.failed(e);
                 log.error("nightly of farm {} failed", farm.getId(), e);
             }
         }

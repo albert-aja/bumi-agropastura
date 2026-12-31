@@ -395,3 +395,5 @@ insert into field_drill_badges (farm_id, user_id, drill_id, last_practised_at) v
     ('c0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000004',
      'paddy_drying', now() - interval '1 day')
 on conflict (farm_id, user_id, drill_id) do nothing;
+
+-- worker_runs (migration 126) needs no demo rows: running background workers fill it.

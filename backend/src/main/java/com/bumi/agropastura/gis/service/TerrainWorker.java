@@ -1,5 +1,6 @@
 package com.bumi.agropastura.gis.service;
 
+import com.bumi.agropastura.ops.WorkerRun;
 import com.bumi.agropastura.gis.mapper.SpatialQueryDao;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -61,6 +62,7 @@ public class TerrainWorker {
             dispatched.set(false);
             log.warn("terrain worker dispatch skipped: raster executor queue is full");
         } catch (RuntimeException e) {
+            WorkerRun.failed(e);
             dispatched.set(false);
             log.warn("terrain worker dispatch failed: {}", e.getMessage(), e);
         }

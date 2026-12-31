@@ -1,5 +1,6 @@
 package com.bumi.agropastura.fire;
 
+import com.bumi.agropastura.ops.WorkerRun;
 import com.bumi.agropastura.entity.Farm;
 import com.bumi.agropastura.mapper.FarmMapper;
 import com.bumi.agropastura.service.ModuleConfigService;
@@ -42,6 +43,7 @@ class FireSyncWorker {
             try {
                 fireWeather.sync(farm.getId());
             } catch (RuntimeException e) {
+                WorkerRun.failed(e);
                 log.error("fire weather sync of farm {} failed", farm.getId(), e);
             }
         });
@@ -58,6 +60,7 @@ class FireSyncWorker {
             try {
                 if (modules.isEnabled(farm.getOrganizationId(), "field_ops")) action.accept(farm);
             } catch (RuntimeException e) {
+                WorkerRun.failed(e);
                 log.error("fire sync of farm {} failed", farm.getId(), e);
             }
         }

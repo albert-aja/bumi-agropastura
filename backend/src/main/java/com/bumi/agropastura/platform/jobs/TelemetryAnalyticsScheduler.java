@@ -1,5 +1,6 @@
 package com.bumi.agropastura.platform.jobs;
 
+import com.bumi.agropastura.ops.WorkerRun;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.bumi.agropastura.entity.CalcJob;
 import com.bumi.agropastura.entity.Device;
@@ -77,6 +78,7 @@ public class TelemetryAnalyticsScheduler {
             try {
                 count += tickFarm(farm, now);
             } catch (RuntimeException e) {
+                WorkerRun.failed(e);
                 log.error("telemetry analytics of farm {} failed", farm.getId(), e);
             }
         }

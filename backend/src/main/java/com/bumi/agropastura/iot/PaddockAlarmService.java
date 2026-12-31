@@ -1,5 +1,6 @@
 package com.bumi.agropastura.iot;
 
+import com.bumi.agropastura.ops.WorkerRun;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.bumi.agropastura.engine.AlertDraft;
 import com.bumi.agropastura.engine.alert.AlertLifecycle;
@@ -119,6 +120,7 @@ public class PaddockAlarmService {
                     if (live != null && (!collared || stale(live, animal, paddock(animal.groupId())))) resolve(live, now);
                 });
             } catch (RuntimeException e) {
+                WorkerRun.failed(e);
                 log.warn("paddock sweep failed for alert {}", alert.getId(), e);
             }
         }

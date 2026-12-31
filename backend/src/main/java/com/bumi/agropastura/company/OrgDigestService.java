@@ -1,5 +1,6 @@
 package com.bumi.agropastura.company;
 
+import com.bumi.agropastura.ops.WorkerRun;
 import com.bumi.agropastura.company.DigestDtos.*;
 import com.bumi.agropastura.company.DigestExportBuilder.DigestLine;
 import com.bumi.agropastura.company.DigestExportBuilder.DigestPayload;
@@ -156,6 +157,7 @@ public class OrgDigestService {
                     executeSchedule(s, now);
                     executed++;
                 } catch (Exception ex) {
+                    WorkerRun.failed(ex);
                     log.error("Digest schedule {} for org {} failed", s.id(), s.organizationId(), ex);
                 }
             }
@@ -198,6 +200,7 @@ public class OrgDigestService {
                         payload);
                 status = "sent";
             } catch (Exception ex) {
+                WorkerRun.failed(ex);
                 status = "failed";
                 String m = ex.getMessage();
                 errorMessage = m == null || m.isBlank() ? ex.getClass().getSimpleName() : m;
