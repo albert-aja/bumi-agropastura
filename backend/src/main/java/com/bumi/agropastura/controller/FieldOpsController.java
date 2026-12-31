@@ -7,6 +7,8 @@ import org.springframework.http.ResponseEntity;
 import java.util.concurrent.TimeUnit;
 import com.bumi.agropastura.dto.ApiDtos.IdDto;
 import com.bumi.agropastura.dto.FieldOpsDtos.*;
+import com.bumi.agropastura.loss.LossAccess;
+import com.bumi.agropastura.loss.LossDtos.LossType;
 import com.bumi.agropastura.security.FarmAccessGuard;
 import com.bumi.agropastura.security.Role;
 import com.bumi.agropastura.service.*;
@@ -22,6 +24,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /** Mobile Phase 2 field operations. Every handler checks role and the field_ops module first. */
@@ -38,6 +41,7 @@ public class FieldOpsController {
     private final FieldReportService reports;
     private final AttachmentService attachments;
     private final IdempotencyService idempotency;
+    private final LossAccess lossAccess;
 
     private record Caller(UUID user, UUID organizationId, Role role) {
     }
@@ -60,26 +64,11 @@ public class FieldOpsController {
 
     /** A photo of a loss record needs what the record itself needs; every other photo belongs to field work. */
     private Caller photoCaller(Authentication auth, UUID farmId, String subjectType) {
-        return switch (subjectType) {
-            case "livestock_event" -> sourceCaller(auth, farmId, Role.FIELD_OPERATOR, "livestock", "livestock");
-            case "aqua_event" -> sourceCaller(auth, farmId, Role.FIELD_OPERATOR, "aquaculture", "aquaculture");
-            case "harvest_write_off" -> sourceCaller(auth, farmId, Role.SUPERVISOR, "crop", "crop_plantation");
-            case "cold_movement" -> {
-                // the same scopes as recording a cold-lot movement, which needs no module
-                UUID user = FarmAccessGuard.userId(auth);
-                guard.requireAnyScope(user, farmId, Role.FIELD_OPERATOR, "inventory", "sensors", "livestock");
-                yield member(user, farmId);
-            }
-            default -> caller(auth, farmId, Role.FIELD_OPERATOR);
-        };
-    }
-
-    private Caller sourceCaller(Authentication auth, UUID farmId, Role min, String scope, String module) {
+        Optional<LossType> loss = LossType.ofPhotoSubject(subjectType);
+        if (loss.isEmpty()) return caller(auth, farmId, Role.FIELD_OPERATOR);
         UUID user = FarmAccessGuard.userId(auth);
-        guard.requireScope(user, farmId, min, scope);
-        Caller c = member(user, farmId);
-        modules.requireEnabled(c.organizationId(), module);
-        return c;
+        lossAccess.require(user, farmId, loss.get(), Role.FIELD_OPERATOR);
+        return member(user, farmId);
     }
 
     private void requireZone(Caller c, UUID farmId, UUID zoneId) {

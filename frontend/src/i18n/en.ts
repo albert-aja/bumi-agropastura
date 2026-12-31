@@ -4406,6 +4406,7 @@ export const en = {
   'audit.type.inventory_ledger': 'Inventory ledger',
   'audit.type.lot_hold': 'Lot hold event',
   'audit.type.aqua_profile_change': 'Aquaculture profile change',
+  'audit.type.loss_decision': 'Loss sign-off',
   'audit.action': 'Action',
   'audit.actionPlaceholder': 'Filter action…',
   'audit.actorId': 'Actor ID',

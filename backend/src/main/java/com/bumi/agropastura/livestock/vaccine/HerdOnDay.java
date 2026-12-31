@@ -1,5 +1,7 @@
 package com.bumi.agropastura.livestock.vaccine;
 
+import com.bumi.agropastura.loss.LossDtos.LossType;
+import com.bumi.agropastura.loss.LossReviewService;
 import com.bumi.agropastura.service.ConflictException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -19,9 +21,11 @@ import java.util.UUID;
 class HerdOnDay {
 
     private static final String EVENT_DAY = "livestock_day(e.farm_id, e.observed_at)";
+    /** A rejected death never left the herd; its reversal cancels its head on the same day. */
     private static final String REMOVAL =
-            "(e.event_type in ('mortality', 'sale', 'cull') or coalesce(e.product, '') = 'live_animal'"
-                    + " or (e.event_type = 'transfer_out' and e.trip_id is not null))";
+            "((e.event_type in ('mortality', 'sale', 'cull') or coalesce(e.product, '') = 'live_animal'"
+                    + " or (e.event_type = 'transfer_out' and e.trip_id is not null))"
+                    + " and not " + LossReviewService.rejected(LossType.CATTLE_DEATH, "e") + ")";
     private static final String LEAVING = "(e.event_type = 'transfer_out' or " + REMOVAL + ")";
 
     private final JdbcTemplate jdbc;

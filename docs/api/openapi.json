@@ -4794,6 +4794,58 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/loss-reviews/{id}/decision" : {
+      "post" : {
+        "tags" : [ "loss-controller" ],
+        "operationId" : "decide",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LossDecisionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LossReviewDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/location" : {
       "post" : {
         "tags" : [ "api-controller" ],
@@ -18645,6 +18697,43 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/loss-reviews" : {
+      "get" : {
+        "tags" : [ "loss-controller" ],
+        "operationId" : "reviews",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/LossReviewDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/livestock/vaccinations/unnamed" : {
       "get" : {
         "tags" : [ "vaccination-controller" ],
@@ -28185,6 +28274,114 @@
           "quarantined" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "LossDecisionRequest" : {
+        "required" : [ "decision" ],
+        "type" : "object",
+        "properties" : {
+          "decision" : {
+            "type" : "string"
+          },
+          "note" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "noPhotoReason" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "LossDecisionDto" : {
+        "type" : "object",
+        "properties" : {
+          "decision" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "noPhotoReason" : {
+            "type" : "string"
+          },
+          "reversalId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "decidedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "decidedByName" : {
+            "type" : "string"
+          },
+          "decidedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "LossReviewDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lossType" : {
+            "type" : "string",
+            "enum" : [ "cattle_death", "pond_mortality", "harvest_writeoff", "cold_spoilage" ]
+          },
+          "recordId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "subjectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "subjectLabel" : {
+            "type" : "string"
+          },
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "kg" : {
+            "type" : "number"
+          },
+          "recordedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "recordedByName" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "photos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AttachmentRefDto"
+            }
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "decision" : {
+            "$ref" : "#/components/schemas/LossDecisionDto"
+          },
+          "selfSigned" : {
+            "type" : "boolean"
           }
         }
       },

@@ -418,8 +418,9 @@ public class AquacultureService {
                 .isEmpty()) {
             throw new AccessDeniedException("access denied");
         }
+        // a voided row only cancels a rejected death; the death itself shows as superseded
         List<CohortEventDto> rows = jdbc.query(
-                EVENTS + " where e.cohort_id = ? order by e.event_at desc, e.created_at desc limit 500",
+                EVENTS + " where e.cohort_id = ? and not e.voided order by e.event_at desc, e.created_at desc limit 500",
                 (rs, i) -> event(rs, List.of()), cohortId);
         if (rows.isEmpty()) return rows;
         Map<UUID, List<HarvestGrade>> gradesByEvent = loadGrades(cohortId);
@@ -593,6 +594,9 @@ public class AquacultureService {
         if (original.isEmpty()) throw new IllegalArgumentException("unknown event to correct");
         if (!r.eventType().equals(original.get(0).get("event_type"))) {
             throw new IllegalArgumentException("a correction keeps the event type");
+        }
+        if (Boolean.TRUE.equals(original.get(0).get("voided"))) {
+            throw new ConflictException("that death was rejected; record a new one");
         }
         if (Boolean.TRUE.equals(original.get(0).get("superseded"))) {
             throw new ConflictException("that event was already corrected");

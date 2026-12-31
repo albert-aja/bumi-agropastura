@@ -21,7 +21,7 @@ import java.util.UUID;
 /**
  * Read-only, append-only audit stream unioned from existing history tables:
  * alert_transitions, fertilizer_lot_transitions, inv_ledger, inv_lot_hold_events,
- * and aqua_cohort_profile_changes. Also exposes latest zone diagnostics for
+ * aqua_cohort_profile_changes, and loss_decisions. Also exposes latest zone diagnostics for
  * flora.salinity@1, hydraulics.line@1, and hydraulics.capacity@1.
  */
 @Service
@@ -33,7 +33,8 @@ public class AuditLogService {
             "fertilizer_transition",
             "inventory_ledger",
             "lot_hold",
-            "aqua_profile_change");
+            "aqua_profile_change",
+            "loss_decision");
 
     private static final String BASE_UNION = """
             select t.id,
@@ -110,6 +111,21 @@ public class AuditLogService {
               from aqua_cohort_profile_changes ac
               left join aqua_cohorts c on c.id = ac.cohort_id
              where ac.farm_id = ?
+            union all
+            select ld.id,
+                   'loss_decision' as entity_type,
+                   lr.record_id as entity_id,
+                   ld.decision as action,
+                   'pending' as from_value,
+                   ld.decision as to_value,
+                   ld.decided_by as actor_user_id,
+                   'user' as actor_type,
+                   coalesce(ld.note, ld.no_photo_reason) as reason,
+                   lr.loss_type as detail,
+                   ld.decided_at as occurred_at
+              from loss_decisions ld
+              join loss_reviews lr on lr.id = ld.review_id
+             where ld.farm_id = ?
             """;
 
     private final JdbcTemplate jdbc;
@@ -120,8 +136,8 @@ public class AuditLogService {
         int safeOffset = Math.max(0, offset);
 
         List<Object> params = new ArrayList<>();
-        // 5 farm_id binds for BASE_UNION
-        for (int i = 0; i < 5; i++) params.add(farmId);
+        // 6 farm_id binds for BASE_UNION
+        for (int i = 0; i < 6; i++) params.add(farmId);
 
         StringBuilder where = new StringBuilder(" where 1=1");
         if (from != null) {

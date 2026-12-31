@@ -21,6 +21,7 @@ const ENTITY_TYPES = [
   'inventory_ledger',
   'lot_hold',
   'aqua_profile_change',
+  'loss_decision',
 ] as const
 
 const PAGE_SIZE = 25

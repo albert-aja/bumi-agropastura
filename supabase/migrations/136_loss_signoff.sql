@@ -74,6 +74,29 @@ alter table aqua_cohort_events add column voided boolean not null default false;
 alter table aqua_cohort_events add constraint ck_ace_voided
     check (not voided or (event_type = 'mortality' and corrects_event_id is not null));
 
+-- 017 keeps a removed animal removed. The one way back: the death that removed it was rejected, and no other death of
+-- this animal still stands.
+create or replace function guard_lvs_animal() returns trigger language plpgsql as $$
+begin
+    if tg_op = 'DELETE' then
+        raise exception 'animals cannot be deleted' using errcode = '55000';
+    end if;
+    if to_jsonb(new) - 'group_id' - 'status' is distinct from to_jsonb(old) - 'group_id' - 'status' then
+        raise exception 'animal facts are immutable' using errcode = '55000';
+    end if;
+    if old.status = 'dead' and new.status = 'active' and new.group_id = old.group_id
+       and (select bool_and(exists (select 1 from loss_reviews r join loss_decisions d on d.review_id = r.id
+                                     where r.loss_type = 'cattle_death' and r.record_id = e.id
+                                       and d.decision = 'rejected'))
+              from livestock_events e where e.animal_id = old.id and e.event_type = 'mortality') then
+        return new;
+    end if;
+    if old.status <> 'active' then
+        raise exception 'animal is % and cannot change', old.status using errcode = '23514';
+    end if;
+    return new;
+end $$;
+
 alter table cold_lot_movements drop constraint cold_lot_movements_movement_type_check;
 alter table cold_lot_movements add constraint cold_lot_movements_movement_type_check check (movement_type in (
     'PROCESS_OUT', 'CHILL_IN', 'SHRINK_ADJ', 'DISPATCH_OUT', 'RETURN_IN', 'REVERSAL', 'SPOILAGE_OUT'));
@@ -113,6 +136,10 @@ create policy loss_reviews_sel on loss_reviews for select
     using (auth_has_farm_role(farm_id,
                case when loss_type = 'harvest_writeoff' then 'supervisor' else 'field_operator' end)
            and (loss_type <> 'pond_mortality' or auth_has_farm_scope(farm_id, 'aquaculture')));
+
+-- The API hides reviews by itself; the server must always see a rejection, or a rejected loss would count again.
+create policy loss_reviews_api_sel on loss_reviews for select to bumi_api
+    using (auth_has_farm_role(farm_id, 'field_operator'));
 
 alter table loss_decisions enable row level security;
 -- The subquery runs under the reviews policy, so a decision is seen exactly when its review is.

@@ -4408,6 +4408,7 @@ export const id: Record<TranslationKey, string> = {
   'audit.type.inventory_ledger': 'Buku besar inventaris',
   'audit.type.lot_hold': 'Penahanan lot',
   'audit.type.aqua_profile_change': 'Perubahan profil akuakultur',
+  'audit.type.loss_decision': 'Persetujuan kerugian',
   'audit.action': 'Aksi',
   'audit.actionPlaceholder': 'Saring aksi…',
   'audit.actorId': 'ID Pelaku',

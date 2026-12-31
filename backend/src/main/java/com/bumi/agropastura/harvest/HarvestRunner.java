@@ -2,6 +2,8 @@ package com.bumi.agropastura.harvest;
 
 import com.bumi.agropastura.engine.modules.harvest.BlockModule;
 import com.bumi.agropastura.engine.modules.harvest.TripModule;
+import com.bumi.agropastura.loss.LossDtos.LossType;
+import com.bumi.agropastura.loss.LossReviewService;
 import com.bumi.agropastura.service.ModuleRunRecorder;
 import com.bumi.agropastura.service.ModuleRunRecorder.AlertScope;
 import com.bumi.agropastura.service.ModuleRunRecorder.Day;
@@ -181,8 +183,9 @@ public class HarvestRunner implements ModuleRunner {
                  where l.farm_id = ? and x.zone_id = ? and l.loaded_at >= ? group by 1""",
                 zone, farmId, zoneId, since);
         SortedMap<LocalDate, Double> writtenOff = perDay("""
-                select (created_at at time zone ?)::date, sum(bunches) from harvest_write_offs
-                 where farm_id = ? and zone_id = ? and created_at >= ? group by 1""",
+                select (created_at at time zone ?)::date, sum(bunches) from harvest_write_offs w
+                 where farm_id = ? and zone_id = ? and created_at >= ? and not %s group by 1"""
+                        .formatted(LossReviewService.rejected(LossType.HARVEST_WRITEOFF, "w")),
                 zone, farmId, zoneId, since);
         Set<LocalDate> notCompared = new HashSet<>(jdbc.query("""
                 select distinct (observed_at at time zone ?)::date from current_harvest_reports

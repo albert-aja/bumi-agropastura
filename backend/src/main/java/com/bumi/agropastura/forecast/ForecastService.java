@@ -1,6 +1,8 @@
 package com.bumi.agropastura.forecast;
 
 import com.bumi.agropastura.forecast.ForecastDtos.*;
+import com.bumi.agropastura.loss.LossDtos.LossType;
+import com.bumi.agropastura.loss.LossReviewService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -120,8 +122,9 @@ public class ForecastService {
                   join animal_groups g on g.id = le.group_id and g.farm_id = le.farm_id
                  where le.farm_id = ? and le.event_type = 'mortality'
                    and le.observed_at >= ? and le.observed_at < ?
+                   and not %s
                  order by le.group_id, le.observed_at
-                """, farmId, tsFrom, tsTo);
+                """.formatted(LossReviewService.rejected(LossType.CATTLE_DEATH, "le")), farmId, tsFrom, tsTo);
         Map<UUID, List<Map<String, Object>>> byGroup = new HashMap<>();
         for (Map<String, Object> m : mortalities) {
             byGroup.computeIfAbsent((UUID) m.get("group_id"), k -> new ArrayList<>()).add(m);

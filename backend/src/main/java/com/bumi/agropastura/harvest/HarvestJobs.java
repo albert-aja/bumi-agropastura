@@ -100,7 +100,7 @@ public class HarvestJobs {
 
     /**
      * Zones with a load, a harvest count, a non-bunch harvest report, an unplaced palm entry, or a write-off since
-     * the start date, and zones with a live alert.
+     * the start date, and zones with a live alert. A rejected write-off still counts here: its bunches wait again.
      */
     public Set<UUID> zonesToRun(UUID farmId, LocalDate start) {
         Set<UUID> zones = new LinkedHashSet<>(jdbc.queryForList("""

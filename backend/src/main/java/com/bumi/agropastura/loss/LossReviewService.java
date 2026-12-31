@@ -30,6 +30,21 @@ public class LossReviewService {
 
     private record Entry(UUID id, BigDecimal quantity, BigDecimal kg, UUID recordedBy) {}
 
+    /** SQL condition: the entry with this table alias was rejected, so it must not count as a loss. */
+    public static String rejected(LossType type, String alias) {
+        return "exists (select 1 from loss_reviews lr join loss_decisions ld on ld.review_id = lr.id"
+                + " where lr.loss_type = '" + type.db() + "' and lr.record_id = " + alias + ".id"
+                + " and ld.decision = 'rejected')";
+    }
+
+    /**
+     * Held to the end of the transaction, so that two entries written at the same time, or an entry and a decision,
+     * see each other in the day's total. Take it after the row lock of the herd, cohort or lot.
+     */
+    void lockSubject(LossType type, UUID subjectId) {
+        jdbc.queryForList("select pg_advisory_xact_lock(hashtextextended(?, 0))", type.db() + ":" + subjectId);
+    }
+
     /** The farm-local date the day totals are counted on. */
     public LocalDate farmDay(UUID farmId, Timestamp at) {
         return jdbc.queryForObject("select livestock_day(?, ?)", Date.class, farmId, at).toLocalDate();
@@ -45,8 +60,7 @@ public class LossReviewService {
         LossRuleDto rule = rules.farmRules(farmId).stream()
                 .filter(r -> r.lossType() == type).findFirst().orElseThrow();
         if (!rule.enabled() || (type == LossType.CATTLE_DEATH && !isCattle(subjectId))) return;
-        // two entries written at the same time would otherwise not see each other in the total
-        jdbc.queryForList("select pg_advisory_xact_lock(hashtextextended(?, 0))", type.db() + ":" + subjectId);
+        lockSubject(type, subjectId);
 
         List<Entry> entries = new ArrayList<>(otherEntries(farmId, type, recordId, subjectId, day));
         entries.add(new Entry(recordId, quantity, kg, user));
@@ -89,14 +103,13 @@ public class LossReviewService {
             case COLD_SPOILAGE -> "select e.id, null::numeric as quantity, -e.quantity_kg as kg, e.recorded_by"
                     + " from cold_lot_movements e where e.farm_id = ? and e.lot_id = ?"
                     + " and e.movement_type = 'SPOILAGE_OUT'"
-                    + " and not exists (select 1 from cold_lot_movements n where n.reverses_movement_id = e.id)"
+                    + " and not exists (select 1 from cold_lot_movements n where n.reverses_movement_id = e.id"
+                    + "   and n.movement_type = 'REVERSAL' and n.quantity_kg = -e.quantity_kg)"
                     + " and livestock_day(e.farm_id, e.moved_at) = ?";
         };
-        return jdbc.query(source + " and e.id <> ? and not exists (select 1 from loss_reviews r"
-                        + " join loss_decisions d on d.review_id = r.id"
-                        + " where r.loss_type = ? and r.record_id = e.id and d.decision = 'rejected')",
+        return jdbc.query(source + " and e.id <> ? and not " + rejected(type, "e"),
                 (rs, i) -> new Entry(rs.getObject("id", UUID.class), rs.getBigDecimal("quantity"),
                         rs.getBigDecimal("kg"), rs.getObject("recorded_by", UUID.class)),
-                farmId, subjectId, Date.valueOf(day), recordId, type.db());
+                farmId, subjectId, Date.valueOf(day), recordId);
     }
 }

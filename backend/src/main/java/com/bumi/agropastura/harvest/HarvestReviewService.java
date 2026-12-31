@@ -84,7 +84,7 @@ public class HarvestReviewService {
 
     /**
      * Codes already reviewed with the same (or broader) facts by a user, and with no live alert right now.
-     * A live alert is never blocked so its numbers stay up to date.
+     * An alert whose write-off was rejected counts as not reviewed. A live alert is never blocked so its numbers stay up to date.
      */
     public Set<String> reviewedCodes(UUID subjectId, Map<String, Set<String>> signatureByCode) {
         if (signatureByCode == null || signatureByCode.isEmpty()) return Set.of();
@@ -106,7 +106,9 @@ public class HarvestReviewService {
                      where a.dedup_key = ?
                        and a.status = 'RESOLVED'
                        and t.to_status = 'RESOLVED'
-                       and t.actor_type = 'user'""", String.class, dedupKey);
+                       and t.actor_type = 'user'
+                       and not exists (select 1 from harvest_write_offs w where w.alert_id = a.id and %s)"""
+                    .formatted(LossReviewService.rejected(LossType.HARVEST_WRITEOFF, "w")), String.class, dedupKey);
             for (String raw : detailTexts) {
                 Set<String> prev = extractSignature(raw);
                 if (!prev.isEmpty() && prev.containsAll(current)) {

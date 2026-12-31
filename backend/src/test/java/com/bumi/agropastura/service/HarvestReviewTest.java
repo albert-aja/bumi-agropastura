@@ -4,6 +4,8 @@ import com.bumi.agropastura.dto.ApiDtos.AnomalyAlertDto;
 import com.bumi.agropastura.entity.AnomalyAlert;
 import com.bumi.agropastura.harvest.HarvestRecordService;
 import com.bumi.agropastura.harvest.HarvestReviewService;
+import com.bumi.agropastura.loss.LossDecisionService;
+import com.bumi.agropastura.loss.LossDtos.LossDecisionRequest;
 import com.bumi.agropastura.mapper.AnomalyAlertMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,6 +29,7 @@ class HarvestReviewTest extends FieldModulesTestBase {
 
     @Autowired HarvestRecordService records;
     @Autowired HarvestReviewService review;
+    @Autowired LossDecisionService decisions;
     @Autowired AlertService alertService;
     @Autowired AnomalyAlertMapper alertMapper;
 
@@ -95,6 +98,31 @@ class HarvestReviewTest extends FieldModulesTestBase {
         assertEquals(1, jdbc.queryForObject("select count(*) from loss_reviews r join harvest_write_offs w"
                 + " on w.id = r.record_id where r.loss_type = 'harvest_writeoff' and r.quantity = 10"
                 + " and r.subject_id = ?", Integer.class, CORN01));
+    }
+
+    @Test
+    void rejectHarvestMakesBunchesWaitAndAlertReturn() {
+        jdbc.update("insert into loss_rules (organization_id, loss_type, enabled, min_quantity, updated_by)"
+                + " values (?, 'harvest_writeoff', true, 10, ?)", ORG, SUPERVISOR);
+        harvest(TODAY.minusDays(5), CORN01, "25", "bunch", PICKER, null);
+        load(TODAY.minusDays(4), CORN01, 15);
+        drain();
+        review.resolve(liveAlert("HARVEST_NOT_COLLECTED", CORN01), SUPERVISOR, "rotten: spoiled in rain");
+        drain();
+        assertNull(liveAlertOrNull("HARVEST_NOT_COLLECTED", CORN01));
+
+        UUID flagged = jdbc.queryForObject("select id from loss_reviews where subject_id = ?", UUID.class, CORN01);
+        decisions.decide(FARM, flagged, new LossDecisionRequest("rejected", "bunches are still there", null), SUPERVISOR);
+        drain();
+        AnomalyAlert back = liveAlert("HARVEST_NOT_COLLECTED", CORN01);
+        assertEquals(10.0, ((Number) back.getDetails().get("overdueBunches")).doubleValue(), 0.01);
+
+        // the bunches that wait again can be written off again
+        review.resolve(back, SUPERVISOR, "rotten: checked on site");
+        drain();
+        assertNull(liveAlertOrNull("HARVEST_NOT_COLLECTED", CORN01));
+        assertEquals(2, jdbc.queryForObject("select count(*) from loss_reviews where subject_id = ?",
+                Integer.class, CORN01));
     }
 
     @Test

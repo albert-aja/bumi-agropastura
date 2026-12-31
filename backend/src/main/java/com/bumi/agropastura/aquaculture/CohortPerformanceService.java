@@ -77,7 +77,7 @@ public class CohortPerformanceService {
                 "select coalesce(sum(e.count_qty), 0) as total_count,"
                         + " count(*) filter (where e.count_qty is null) as no_count"
                         + " from aqua_cohort_events e"
-                        + " where e.cohort_id = ? and e.event_type = 'mortality'"
+                        + " where e.cohort_id = ? and e.event_type = 'mortality' and not e.voided"
                         + " and not exists (select 1 from aqua_cohort_events n where n.corrects_event_id = e.id)",
                 cohortId);
         long deadCount = ((Number) deaths.get("total_count")).longValue();

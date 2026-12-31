@@ -36,6 +36,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import com.bumi.agropastura.loss.LossDtos.LossType;
+import com.bumi.agropastura.loss.LossReviewService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
@@ -436,8 +438,9 @@ public class PassportService {
             Object[] evArgs = prepend(farmId, cohortIds.toArray(), MAX_EVENTS);
             List<Map<String, Object>> evRows = jdbc.queryForList(
                     "select event_type, event_at, count_qty, weight_kg, avg_weight_g, notes"
-                            + " from aqua_cohort_events"
-                            + " where farm_id = ? and cohort_id in (" + ph + ")"
+                            + " from aqua_cohort_events e"
+                            + " where farm_id = ? and cohort_id in (" + ph + ") and not voided"
+                            + " and not " + LossReviewService.rejected(LossType.POND_MORTALITY, "e")
                             + " order by event_at desc limit ?",
                     evArgs);
             for (Map<String, Object> r : evRows) {
@@ -489,16 +492,19 @@ public class PassportService {
 
     private List<PassportEventDto> loadLivestockEvents(UUID farmId, UUID groupId, UUID animalId) {
         if (groupId == null && animalId == null) return List.of();
+        // neither a rejected death nor the adjustment that cancels it belongs to the animal's history
+        String standing = " and not " + LossReviewService.rejected(LossType.CATTLE_DEATH, "e")
+                + " and not exists (select 1 from loss_decisions x where x.reversal_id = e.id)";
         List<Map<String, Object>> rows;
         if (animalId != null) {
             rows = jdbc.queryForList(
-                    "select event_type, observed_at, quantity, uom, item, note from livestock_events"
-                            + " where farm_id = ? and animal_id = ? order by observed_at desc limit ?",
+                    "select event_type, observed_at, quantity, uom, item, note from livestock_events e"
+                            + " where farm_id = ? and animal_id = ?" + standing + " order by observed_at desc limit ?",
                     farmId, animalId, MAX_EVENTS);
         } else {
             rows = jdbc.queryForList(
-                    "select event_type, observed_at, quantity, uom, item, note from livestock_events"
-                            + " where farm_id = ? and group_id = ? order by observed_at desc limit ?",
+                    "select event_type, observed_at, quantity, uom, item, note from livestock_events e"
+                            + " where farm_id = ? and group_id = ?" + standing + " order by observed_at desc limit ?",
                     farmId, groupId, MAX_EVENTS);
         }
         List<PassportEventDto> out = new ArrayList<>();
