@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +30,7 @@ class WorkerRunStoreApiTest {
     }
 
     @Autowired WorkerRunStore store;
+    @Autowired JdbcTemplate jdbc;
 
     private static final Instant FIRST = Instant.parse("2026-12-31T01:00:00Z");
     private static final Instant LATER = Instant.parse("2026-12-31T02:00:00Z");
@@ -45,6 +47,14 @@ class WorkerRunStoreApiTest {
         assertEquals(LATER, row().lastFailureAt());
         assertEquals("IllegalStateException", row().lastError());
         assertEquals(3, row().failedItems());
+    }
+
+    /** With the restricted role on, a health call reads as bumi_api; no rows there would look like "all fine". */
+    @Test
+    void theRestrictedApiRoleCanRead() {
+        store.save("Test.run", FIRST, FIRST, true, null, "job-1", 0);
+        jdbc.execute("set local role bumi_api");
+        assertEquals(FIRST, row().lastSuccessAt());
     }
 
     @Test

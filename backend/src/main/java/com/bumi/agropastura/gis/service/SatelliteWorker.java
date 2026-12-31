@@ -15,6 +15,7 @@ import java.util.Optional;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Background worker executing queued Sentinel-2 index calculation runs outside synchronous HTTP requests.
@@ -33,6 +34,8 @@ public class SatelliteWorker {
     private final TransactionTemplate requiresNewTx;
     private final Executor rasterExecutor;
     private final AtomicBoolean dispatched = new AtomicBoolean(false);
+    /** A claim that failed on the raster thread, for the next poll to report: no queue row records it. */
+    private final AtomicReference<RuntimeException> lastFailure = new AtomicReference<>();
 
     public SatelliteWorker(SpatialQueryDao spatialDao,
                            GisSatelliteService satelliteService,
@@ -47,6 +50,8 @@ public class SatelliteWorker {
 
     @Scheduled(fixedDelayString = "${bumi.gis.satellite-worker-delay-ms:10000}")
     public void pollAndExecuteOne() {
+        RuntimeException failed = lastFailure.getAndSet(null);
+        if (failed != null) WorkerRun.failed(failed);
         if (!dispatched.compareAndSet(false, true)) {
             return;
         }
@@ -54,6 +59,9 @@ public class SatelliteWorker {
             rasterExecutor.execute(() -> {
                 try {
                     runOnce();
+                } catch (RuntimeException e) {
+                    lastFailure.set(e);
+                    log.error("satellite worker failed outside a run", e);
                 } finally {
                     dispatched.set(false);
                 }

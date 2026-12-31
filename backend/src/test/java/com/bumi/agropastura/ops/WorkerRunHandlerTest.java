@@ -1,5 +1,7 @@
 package com.bumi.agropastura.ops;
 
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import io.micrometer.observation.ObservationRegistry;
 import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
@@ -125,6 +127,32 @@ class WorkerRunHandlerTest {
         assertTrue(seen.get(0).matches("job-[0-9a-f]{8}"), seen.get(0));
         assertEquals(seen.get(0), saved.get(0).runId());
         assertNull(MDC.get("requestId"));
+    }
+
+    /** Spring logs an escaped exception only after the run has ended, so the run has to log it with its ID. */
+    @Test
+    void anEscapedExceptionIsLoggedWithItsRunId() {
+        ch.qos.logback.classic.Logger logger =
+                (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(WorkerRunHandler.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>() {
+            @Override
+            protected void append(ILoggingEvent event) {
+                event.getMDCPropertyMap();   // read on the logging thread, before the run removes it
+                super.append(event);
+            }
+        };
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            sample.body = () -> { throw new IllegalStateException("escaped-marker"); };
+            assertThrows(IllegalStateException.class, this::run);
+        } finally {
+            logger.detachAppender(appender);
+        }
+        ILoggingEvent event = appender.list.get(0);
+        assertTrue(event.getFormattedMessage().contains("Sample.run"));
+        assertEquals(saved.get(0).runId(), event.getMDCPropertyMap().get("requestId"));
+        assertTrue(event.getThrowableProxy().getMessage().contains("escaped-marker"));
     }
 
     @Test

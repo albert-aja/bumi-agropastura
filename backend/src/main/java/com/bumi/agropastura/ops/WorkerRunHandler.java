@@ -61,6 +61,8 @@ public class WorkerRunHandler implements ObservationHandler<ScheduledTaskObserva
         Started started = context.get(Started.class);
         if (started == null) return;
         try {
+            // Spring logs an escaped exception only after this, when the run ID is gone
+            if (context.getError() != null) log.error("Worker {} failed", name(context), context.getError());
             record(context, started);
         } catch (RuntimeException e) {
             log.warn("Could not record a worker run", e);
@@ -70,8 +72,12 @@ public class WorkerRunHandler implements ObservationHandler<ScheduledTaskObserva
         }
     }
 
+    private static String name(ScheduledTaskObservationContext context) {
+        return context.getMethod().getDeclaringClass().getSimpleName() + "." + context.getMethod().getName();
+    }
+
     private void record(ScheduledTaskObservationContext context, Started started) {
-        String worker = context.getMethod().getDeclaringClass().getSimpleName() + "." + context.getMethod().getName();
+        String worker = name(context);
         Throwable escaped = context.getError();
         int failures = started.run().failures() + (escaped == null ? 0 : 1);
         boolean ok = failures == 0;

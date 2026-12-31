@@ -9,6 +9,11 @@ create table if not exists worker_runs (
     failed_items     int not null default 0 check (failed_items >= 0)
 );
 
-alter table worker_runs enable row level security;   -- no policy: only the server reads it
+alter table worker_runs enable row level security;   -- nothing for authenticated: only the server reads it
+
+-- With BUMI_DB_RLS_ROLE set, a health call reads as bumi_api. Without this, apply_api_policies() would add a
+-- "false" select policy and every worker would look as if it had never run. The table holds no farm data.
+drop policy if exists worker_runs_api_sel on worker_runs;
+create policy worker_runs_api_sel on worker_runs for select to bumi_api using (true);
 
 call public.apply_api_policies();
