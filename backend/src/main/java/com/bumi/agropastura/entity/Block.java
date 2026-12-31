@@ -24,5 +24,7 @@ public class Block extends BaseEntity {
     private Integer plantingYear;
     private Integer targetRotationDays;
     private Integer palmCount;
+    private String ownershipMode;
+    private UUID partnerId;
     private OffsetDateTime createdAt;
 }

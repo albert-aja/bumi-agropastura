@@ -1501,6 +1501,55 @@ export const api = {
   createCommerceExportBatch: (farmId: string, body: unknown, key: string) =>
     post<ExportBatch>(`/farms/${farmId}/commerce/export-batches`, body, { 'Idempotency-Key': key }),
 
+  // Kemitraan (inti-plasma & titip ternak / gaduhan) — management records only, zero payment execution
+  commercePartnershipSummary: (farmId: string) =>
+    request<import('../types/api').PartnershipSummary>(`/farms/${farmId}/commerce/partnerships/summary`),
+  commercePartnershipAssets: (farmId: string) =>
+    request<import('../types/api').PartnerAssetOption[]>(`/farms/${farmId}/commerce/partnerships/assets`),
+  updateCommerceAssetOwnership: (
+    farmId: string,
+    assetType: 'block' | 'herd' | 'pond',
+    assetId: string,
+    body: { ownershipMode: import('../types/api').OwnershipMode; partnerId: string | null },
+  ) =>
+    request<import('../types/api').PartnerAssetOption>(
+      `/farms/${farmId}/commerce/partnerships/assets/${assetType}/${assetId}/ownership`,
+      { method: 'PATCH', body: JSON.stringify(body) },
+    ),
+  commercePartnerships: (farmId: string) =>
+    request<import('../types/api').Partnership[]>(`/farms/${farmId}/commerce/partnerships`),
+  createCommercePartnership: (farmId: string, body: unknown, key: string) =>
+    post<import('../types/api').Partnership>(`/farms/${farmId}/commerce/partnerships`, body, { 'Idempotency-Key': key }),
+  updateCommercePartnershipStatus: (farmId: string, partnershipId: string, status: string) =>
+    request<import('../types/api').Partnership>(
+      `/farms/${farmId}/commerce/partnerships/${partnershipId}/status`,
+      { method: 'PATCH', body: JSON.stringify({ status }) },
+    ),
+  commercePartnershipAdvances: (farmId: string, partnershipId: string) =>
+    request<import('../types/api').PartnershipAdvance[]>(`/farms/${farmId}/commerce/partnerships/${partnershipId}/advances`),
+  recordCommercePartnershipAdvance: (farmId: string, partnershipId: string, body: unknown, key: string) =>
+    post<import('../types/api').PartnershipAdvance>(
+      `/farms/${farmId}/commerce/partnerships/${partnershipId}/advances`,
+      body,
+      { 'Idempotency-Key': key },
+    ),
+  commercePartnershipReturns: (farmId: string, partnershipId: string) =>
+    request<import('../types/api').PartnershipReturn[]>(`/farms/${farmId}/commerce/partnerships/${partnershipId}/returns`),
+  recordCommercePartnershipReturn: (farmId: string, partnershipId: string, body: unknown, key: string) =>
+    post<import('../types/api').PartnershipReturn>(
+      `/farms/${farmId}/commerce/partnerships/${partnershipId}/returns`,
+      body,
+      { 'Idempotency-Key': key },
+    ),
+  commercePartnershipSettlements: (farmId: string, partnershipId: string) =>
+    request<import('../types/api').PartnershipSettlement[]>(`/farms/${farmId}/commerce/partnerships/${partnershipId}/settlements`),
+  createCommercePartnershipSettlement: (farmId: string, partnershipId: string, body: unknown, key: string) =>
+    post<import('../types/api').PartnershipSettlement>(
+      `/farms/${farmId}/commerce/partnerships/${partnershipId}/settlements`,
+      body,
+      { 'Idempotency-Key': key },
+    ),
+
   // H6 Slices 17-20: Whole company analytics (read-only & stateless what-if)
   companySeasonComparison: (farmId: string, aFrom: string, aTo: string, bFrom: string, bTo: string) =>
     request<SeasonComparison>(`/farms/${farmId}/company/season-comparison?aFrom=${aFrom}&aTo=${aTo}&bFrom=${bFrom}&bTo=${bTo}`),

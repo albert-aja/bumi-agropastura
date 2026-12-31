@@ -2,6 +2,7 @@ package com.bumi.agropastura.setup;
 
 import com.bumi.agropastura.gis.dto.GisDtos.FeatureVersionCreateRequest;
 import com.bumi.agropastura.gis.service.GisService;
+import com.bumi.agropastura.commerce.partnership.PartnershipService;
 import com.bumi.agropastura.setup.SetupDtos.*;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -56,8 +57,17 @@ public class FarmSetupService {
         UUID orgId = farmOrgId(farmId);
 
         List<BlockDto> blocks = jdbc.query(
-                "select id, code, name from blocks where farm_id = ? order by code, id",
-                (rs, i) -> new BlockDto(rs.getObject("id", UUID.class), rs.getString("code"), rs.getString("name")),
+                "select b.id, b.code, b.name, b.ownership_mode, b.partner_id, cp.name as partner_name"
+                        + " from blocks b"
+                        + " left join com_counterparties cp on cp.id = b.partner_id and cp.farm_id = b.farm_id"
+                        + " where b.farm_id = ? order by b.code, b.id",
+                (rs, i) -> new BlockDto(
+                        rs.getObject("id", UUID.class),
+                        rs.getString("code"),
+                        rs.getString("name"),
+                        rs.getString("ownership_mode"),
+                        rs.getObject("partner_id", UUID.class),
+                        rs.getString("partner_name")),
                 farmId);
 
         List<SoilOption> soils = jdbc.query(
@@ -96,9 +106,11 @@ public class FarmSetupService {
 
     @Transactional
     public UUID createBlock(UUID farmId, BlockCreateRequest req) {
+        String ownershipMode = PartnershipService.normalizeOwnershipMode(req.ownershipMode());
+        PartnershipService.validateAssetOwnership(jdbc, farmId, ownershipMode, req.partnerId());
         return jdbc.queryForObject(
-                "insert into blocks (farm_id, code, name, area_m2) values (?, ?, ?, ?) returning id",
-                UUID.class, farmId, req.code().trim(), req.name().trim(), req.areaM2());
+                "insert into blocks (farm_id, code, name, area_m2, ownership_mode, partner_id) values (?, ?, ?, ?, ?, ?) returning id",
+                UUID.class, farmId, req.code().trim(), req.name().trim(), req.areaM2(), ownershipMode, req.partnerId());
     }
 
     @Transactional
