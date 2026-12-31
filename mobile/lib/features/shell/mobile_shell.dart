@@ -120,20 +120,19 @@ class _MobileShellState extends ConsumerState<MobileShell> {
     final currentIndex = _indexForLocation(location);
 
     final alerts = state.alerts.length;
-    final onHome = currentIndex == 0 && activeFarm != null;
     final onMap = currentIndex == 1;
-    final barColor = onHome
-        ? context.colors.side.withValues(alpha: 0)
-        : context.colors.side;
+    final barColor = context.colors.side;
 
     return Scaffold(
-      extendBodyBehindAppBar: onHome,
+      extendBodyBehindAppBar: false,
       appBar: onMap
           ? null
           : AppBar(
               backgroundColor: barColor,
               foregroundColor: context.colors.onDark,
               surfaceTintColor: barColor,
+              elevation: 0,
+              scrolledUnderElevation: 2,
               titleSpacing: AppSpace.screen,
               title: activeFarm == null
                   ? Text(
@@ -144,9 +143,9 @@ class _MobileShellState extends ConsumerState<MobileShell> {
                       child: DropdownButton<String>(
                         value: activeFarm.id,
                         isExpanded: true,
-                        // Wider than the button, rows as tall as their names.
+                        // Wider than the button, >= 48dp touch target.
                         menuWidth: 300,
-                        itemHeight: null,
+                        itemHeight: 48,
                         iconEnabledColor: context.colors.onDark,
                         dropdownColor: context.colors.card,
                         selectedItemBuilder: (_) => [
@@ -227,7 +226,7 @@ class _MobileShellState extends ConsumerState<MobileShell> {
                 ),
               ],
             ),
-      body: SafeArea(top: !onHome && !onMap, child: widget.child),
+      body: SafeArea(top: !onMap, child: widget.child),
       bottomNavigationBar: FloatingNavBar(
         index: currentIndex,
         onSelected: (idx) =>

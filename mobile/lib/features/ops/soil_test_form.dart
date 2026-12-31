@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/farm_date.dart';
 import '../../core/widgets/buttons.dart';
 import '../../core/widgets/tri_state_number_field.dart';
 import '../../l10n/app_localizations.dart';
@@ -52,13 +53,6 @@ Map<String, Object?>? buildSoilTestPayload({
   };
 }
 
-String _todayIso() {
-  final n = DateTime.now();
-  return '${n.year.toString().padLeft(4, '0')}-'
-      '${n.month.toString().padLeft(2, '0')}-'
-      '${n.day.toString().padLeft(2, '0')}';
-}
-
 /// Supervisor+ laboratory soil test form. Blank fields stay null — never 0.
 class SoilTestFormScreen extends ConsumerStatefulWidget {
   const SoilTestFormScreen({super.key, this.initialZoneId});
@@ -71,7 +65,9 @@ class SoilTestFormScreen extends ConsumerStatefulWidget {
 
 class _SoilTestFormScreenState extends ConsumerState<SoilTestFormScreen> {
   late String? _zoneId = widget.initialZoneId;
-  String _sampleDate = _todayIso();
+  late String _sampleDate = farmTodayIso(
+    ref.read(sessionControllerProvider).activeFarm?.timezone,
+  );
   String _inputUnit = 'kg_ha';
   String _pkBasis = 'elemental';
   final String _source = 'manual';

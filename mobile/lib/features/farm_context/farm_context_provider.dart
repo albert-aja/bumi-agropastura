@@ -289,17 +289,27 @@ class SessionController extends StateNotifier<SessionState> {
     state = state.copyWith(displayName: stored);
   }
 
+  Future<bool>? _refreshInFlight;
+
   /// True only when a JWT for the signed-in user is ready to send.
   /// After an offline PIN unlock this exchanges the stored refresh token
   /// through the backend `/auth/refresh` endpoint.
-  Future<bool> ensureFreshToken() async {
+  /// Deduplicates concurrent calls behind a single in-flight Future so parallel
+  /// requests do not race refresh tokens.
+  Future<bool> ensureFreshToken() {
     final now = DateTime.now();
     if (_accessToken != null &&
         (state.userId == null || _tokenUserId == null || _tokenUserId == state.userId) &&
         _tokenExpiresAt != null &&
         _tokenExpiresAt!.isAfter(now.add(const Duration(seconds: 30)))) {
-      return true;
+      return Future.value(true);
     }
+    return _refreshInFlight ??= _doRefreshToken(now).whenComplete(() {
+      _refreshInFlight = null;
+    });
+  }
+
+  Future<bool> _doRefreshToken(DateTime now) async {
     try {
       final mgr = _ref.read(offlineSessionManagerProvider);
       final refreshToken = await mgr.readRefreshToken();

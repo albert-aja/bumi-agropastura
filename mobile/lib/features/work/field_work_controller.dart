@@ -326,7 +326,12 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
   }
 
   /// Sends the queue, uploads photos, then pulls fresh server state. Safe to call often.
-  Future<void> sync() async {
+  Future<void> sync() => _runSync(forceImmediate: false);
+
+  /// Manual "Sync now" action: resets retry backoff timers so waiting entries run immediately.
+  Future<void> syncNow() => _runSync(forceImmediate: true);
+
+  Future<void> _runSync({required bool forceImmediate}) async {
     if (_syncing) {
       _syncAgain = true;
       return;
@@ -335,14 +340,14 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
     try {
       do {
         _syncAgain = false;
-        await _syncOnce();
+        await _syncOnce(forceImmediate: forceImmediate);
       } while (_syncAgain);
     } finally {
       _syncing = false;
     }
   }
 
-  Future<void> _syncOnce() async {
+  Future<void> _syncOnce({bool forceImmediate = false}) async {
     final farm = _sessionState.activeFarm;
     final userId = _sessionState.userId;
     if (farm == null || userId == null) return;
@@ -365,7 +370,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
         transport: api,
         userId: userId,
         stillCurrent: current,
-      ).flushQueue();
+      ).flushQueue(forceImmediate: forceImmediate);
       await keepSent(db, queued);
       await AttachmentUploader(db: db, transport: api, userId: userId, stillCurrent: current).flush();
     }

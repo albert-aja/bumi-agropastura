@@ -68,7 +68,8 @@ class AttachmentUploader {
         await file.delete();
       } on DioException catch (e) {
         final code = e.response?.statusCode;
-        final refused = code == 400 || code == 403 || code == 413;
+        // 409 (photo limit reached) is terminal — do not retry endlessly.
+        final refused = code == 400 || code == 403 || code == 409 || code == 413;
         await _db.markAttachment(a.id, refused ? 'rejected' : 'pending', error: e.message);
         if (e.response == null || code == 429) return; // offline or throttled: stop, try again later
       }

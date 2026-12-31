@@ -96,6 +96,11 @@ void main() {
     expect(offenders, isEmpty);
   });
 
+  test('input and checkbox borders meet 3:1 outdoor contrast', () {
+    expect(_contrast(AppColors.light.borderStrong, AppColors.light.card), greaterThanOrEqualTo(3.0));
+    expect(_contrast(AppColors.dark.borderStrong, AppColors.dark.card), greaterThanOrEqualTo(3.0));
+  });
+
   test('theme text styles are at least 12', () {
     for (final brightness in Brightness.values) {
       final theme = buildAppTheme(brightness);

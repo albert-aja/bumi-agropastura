@@ -327,15 +327,43 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
       return const MutationOutcome.success();
     } on DioException catch (e) {
       final data = e.response?.data;
-      final message = (data is Map ? data['detail'] as String? : null) ?? e.message;
+      final serverDetail = data is Map ? (data['detail'] as String?)?.trim() : null;
+      final serverCode = data is Map ? (data['code'] as String?)?.trim() : null;
       final status = e.response?.statusCode;
+      final message = _friendlyErrorMessage(status, serverCode, serverDetail, e.type);
       return switch (status) {
+        null => MutationOutcome.retryableError(message, stopQueue: true),
+        401 => MutationOutcome.retryableError(message, stopQueue: true),
         409 => MutationOutcome.conflict(message),
         429 => MutationOutcome.retryableError(message, stopQueue: true),
         400 || 403 || 404 || 422 => MutationOutcome.rejected(message),
         _ => MutationOutcome.retryableError(message),
       };
     }
+  }
+
+  static String _friendlyErrorMessage(
+    int? status,
+    String? code,
+    String? detail,
+    DioExceptionType type,
+  ) {
+    if (status == null) {
+      return switch (type) {
+        DioExceptionType.connectionTimeout ||
+        DioExceptionType.sendTimeout ||
+        DioExceptionType.receiveTimeout => 'error:timeout',
+        _ => 'error:offline',
+      };
+    }
+    if (status == 401) return 'error:session_expired';
+    if (code != null && code.isNotEmpty) {
+      if (detail != null && detail.isNotEmpty) return '$code: $detail';
+      return code;
+    }
+    if (detail != null && detail.isNotEmpty) return detail;
+    if (status >= 500) return 'INTERNAL_ERROR';
+    return 'HTTP_$status';
   }
 
   @override

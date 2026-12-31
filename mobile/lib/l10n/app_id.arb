@@ -1815,5 +1815,20 @@
   "passportCareOpenWorkOrder": "Buka Perintah Kerja Perawatan",
   "passportCareGuideCta": "Panduan Perawatan Umum",
   "passportCareOpenedOn": "Dibuka {date}",
-  "@passportCareOpenedOn": {"placeholders": {"date": {"type": "String"}}}
+  "@passportCareOpenedOn": {"placeholders": {"date": {"type": "String"}}},
+  "numericInvalidError": "Masukkan angka yang valid (contoh: 12,5 atau 12.5).",
+  "localSaveFailed": "Gagal menyimpan di perangkat. Isian tetap di layar — silakan coba lagi.",
+  "syncErrOffline": "Tidak ada koneksi ke server. Disimpan di perangkat untuk dicoba ulang nanti.",
+  "syncErrTimeout": "Server terlalu lama merespons. Disimpan di perangkat untuk dicoba ulang nanti.",
+  "syncErrSessionExpired": "Sesi berakhir. Masuk kembali untuk melanjutkan sinkronisasi.",
+  "apiErrValidation": "Beberapa isian ditolak validasi.",
+  "apiErrConflict": "Tindakan ini bertentangan dengan status data saat ini.",
+  "apiErrDuplicateCode": "Data dengan kode ini sudah ada.",
+  "apiErrInsufficientStock": "Stok tidak mencukupi.",
+  "apiErrLotHeld": "Lot ini sedang ditahan atau dikarantina.",
+  "apiErrPhiHold": "Masa tunggu pra-panen (PHI) sedang aktif.",
+  "apiErrWithdrawalHold": "Masa henti obat sedang aktif.",
+  "apiErrInvalidTransition": "Perubahan status ini tidak diizinkan sekarang.",
+  "apiErrEquipmentRetired": "Peralatan ini sudah dipensiunkan.",
+  "apiErrInternal": "Terjadi gangguan server. Disimpan di perangkat untuk dicoba ulang nanti."
 }
