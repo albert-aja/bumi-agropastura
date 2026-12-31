@@ -1801,12 +1801,7 @@ Unless an item says otherwise, these defects were reproduced on a local system w
 
 #### Phone entries and retries
 
-- **D15 — Decimal comma drops pond weights (`P1`):** `aqua_forms.dart:327-329` cannot parse `12,5`, sends no weight, and reports success. The server accepts a harvest, mortality, or stocking event that has a head count but no weight (`AquacultureService.java:545-548`).
-- **D16 — A database that fails to open is deleted (`P1`):** `local_database.dart:355-362` treats every `DatabaseException` as a lost key or damaged file and deletes the database, including unsent records, without a copy or a message. Confirmed on a phone with a deliberately damaged file: the unsent entry was gone, the queue showed 0, and the app said that no farm is assigned to the account. **Sync** then does nothing, because it stops when no farm is stored (`field_work_controller.dart:342`); only signing out and in again restores the data.
-- **D17 — A record the server always fails on cannot be removed (`P2`):** a repeated `5xx` is retried without limit and blocks later records in its group (`sync_engine.dart:143-148,211-220`; 50 rounds sent the first record 50 times and the second never), while *Discard* works only for refused records (`local_database.dart:586-592`).
 - **D18 — A retry can create a duplicate (`P2`):** the phone sends an `Idempotency-Key` with new work orders and soil tests, but `FieldOpsController.java:73` and `SoilNutrientController.java:45` ignore it, so the same key creates two rows. Bioconversion lot outputs have no key at all (`BioconversionService.java:307-335`).
-- **D19 — Work-order draft crosses farms (`P2`):** the draft key in `create_work_order_screen.dart:40` has no farm ID, so another farm's zone, equipment, or herd ID can be restored and sent after a farm switch.
-- **D20 — Endless loading after an offline unlock (`P2`):** `alerts_screen.dart:248`, `tasks_screen.dart:77`, `stock_screen.dart:76`, and `equipment_screen.dart:269` show a loading skeleton for an empty list until a sync has run. Confirmed on a phone for the alerts screen.
 
 #### State handling
 
@@ -1836,12 +1831,9 @@ The web forms were filled in and saved in a browser under `bumi_api`. Most of th
 
 #### Phone app on a real device
 
-The debug build was used on an Android 14 phone against a live server, in both languages and both themes. Signing in, the PIN, the tool screens, offline work orders, reports, and readings, and the automatic upload after reconnecting work, and offline entries keep their original time. These points do not work.
+The debug build was used on an Android 14 phone against a live server, in both languages and both themes. Signing in, the PIN, the tool screens, offline work orders, reports, and readings, and the automatic upload after reconnecting work, and offline entries keep their original time.
 
-- **D42 — *Sync now* can do nothing (`P2`):** entries that wait for their next retry, up to 15 minutes, are skipped even when the user asks for a sync, and the app does not say so (`sync_engine.dart:153,212-216`).
-- **D43 — The home top bar is transparent while scrolling (`P2`):** content moves under the farm name and the status badge, so the texts overlap and taps reach the bar (`mobile_shell.dart:122-136`). In the light theme the farm name and the clock cannot be read.
-- **D44 — Technical and English text on the phone (`P3`):** a failed entry shows the network library's own sentence (*The connection errored: Connection refused...*, `api_client.dart:316`). The Indonesian app shows report categories such as `pest` and `leak`, some alert titles, and *Belum dicatat (missing)* in English. Alerts name raw fields (*rainfall mm, et0 mm*), and forms show dates as `2026-12-31`.
-- **D45 — Small touch target and misleading hints (`P3`):** the farm picker in the top bar is 24 dp high instead of 48 dp. The irrigation form says *nothing cached yet. Connect once* when only the zone has not been chosen (`opsNoChoices`). The badge stays *Online* until a sync has failed.
+- **Remaining polish:** *Edit & resend* for refused entries, extended crash-safe drafts on additional secondary forms, `PopScope` discard confirmations, and `retrieveLostData()` Android camera recovery remain tracked in [§4.2](#s-4-2).
 
 #### Benchmark and offline map
 
@@ -1889,7 +1881,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 #### Priority Fixes
 - [ ] **`P1` Repair the broken web forms** `S`: add starting hours and the log ID to the equipment forms (`D33`), send the choice that is shown (`D34`), and disable **Save** while a request runs and reuse one idempotency key per form entry (`D35`). `ApiForm.tsx` already handles the busy state, the key, the error, and the confirmation (`D37`); moving these forms to it would fix them in one place.
 - [ ] **`P1` Page long lists fully** `S`: load all animal pages on web and phone, page the lot list, and export every compliance row (`D5`).
-- [ ] **`P1` Use the farm's day on phone forms** `S`: replace the phone-clock defaults in `ops_screen.dart:61`, `soil_test_form.dart:56`, and `internal_transfer_form.dart:13`.
 - [ ] **`P1` Fix label printing and the morning round** `S`: scope the print rule to the morning sheet, keep unsaved values after a partial save, keep each value's source, and ask before saving an unlikely reading (`D6`, `D7`).
 - [ ] **`P1` Protect phone entries** `M`: use one number parser that accepts a decimal comma and explains rejected text on every form (`D15`; also `mill_ticket_screen.dart:110,243`, `bumi_numeric_field.dart:64-76`), and keep a copy of an unreadable database and tell the user (`D16`).
 

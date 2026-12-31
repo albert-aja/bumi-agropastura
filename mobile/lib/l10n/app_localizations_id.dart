@@ -5475,4 +5475,57 @@ class AppLocalizationsId extends AppLocalizations {
   String passportCareOpenedOn(String date) {
     return 'Dibuka $date';
   }
+
+  @override
+  String get numericInvalidError =>
+      'Masukkan angka yang valid (contoh: 12,5 atau 12.5).';
+
+  @override
+  String get localSaveFailed =>
+      'Gagal menyimpan di perangkat. Isian tetap di layar — silakan coba lagi.';
+
+  @override
+  String get syncErrOffline =>
+      'Tidak ada koneksi ke server. Disimpan di perangkat untuk dicoba ulang nanti.';
+
+  @override
+  String get syncErrTimeout =>
+      'Server terlalu lama merespons. Disimpan di perangkat untuk dicoba ulang nanti.';
+
+  @override
+  String get syncErrSessionExpired =>
+      'Sesi berakhir. Masuk kembali untuk melanjutkan sinkronisasi.';
+
+  @override
+  String get apiErrValidation => 'Beberapa isian ditolak validasi.';
+
+  @override
+  String get apiErrConflict =>
+      'Tindakan ini bertentangan dengan status data saat ini.';
+
+  @override
+  String get apiErrDuplicateCode => 'Data dengan kode ini sudah ada.';
+
+  @override
+  String get apiErrInsufficientStock => 'Stok tidak mencukupi.';
+
+  @override
+  String get apiErrLotHeld => 'Lot ini sedang ditahan atau dikarantina.';
+
+  @override
+  String get apiErrPhiHold => 'Masa tunggu pra-panen (PHI) sedang aktif.';
+
+  @override
+  String get apiErrWithdrawalHold => 'Masa henti obat sedang aktif.';
+
+  @override
+  String get apiErrInvalidTransition =>
+      'Perubahan status ini tidak diizinkan sekarang.';
+
+  @override
+  String get apiErrEquipmentRetired => 'Peralatan ini sudah dipensiunkan.';
+
+  @override
+  String get apiErrInternal =>
+      'Terjadi gangguan server. Disimpan di perangkat untuk dicoba ulang nanti.';
 }

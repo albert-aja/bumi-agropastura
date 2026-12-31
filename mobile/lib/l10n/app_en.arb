@@ -1967,5 +1967,20 @@
   "passportCareOpenWorkOrder": "Open Care Work Order",
   "passportCareGuideCta": "General Care Guide",
   "passportCareOpenedOn": "Opened {date}",
-  "@passportCareOpenedOn": {"placeholders": {"date": {"type": "String"}}}
+  "@passportCareOpenedOn": {"placeholders": {"date": {"type": "String"}}},
+  "numericInvalidError": "Enter a valid number (for example 12.5 or 12,5).",
+  "localSaveFailed": "Could not save on this device. Your entry was kept on screen — please try again.",
+  "syncErrOffline": "No connection to the server. Kept on device to retry later.",
+  "syncErrTimeout": "Server took too long to respond. Kept on device to retry later.",
+  "syncErrSessionExpired": "Session expired. Sign in again to continue syncing.",
+  "apiErrValidation": "Some fields were rejected by validation.",
+  "apiErrConflict": "This action conflicts with the current record state.",
+  "apiErrDuplicateCode": "A record with this code already exists.",
+  "apiErrInsufficientStock": "Not enough stock available.",
+  "apiErrLotHeld": "This lot is currently held or quarantined.",
+  "apiErrPhiHold": "Pre-harvest interval (PHI) hold is active.",
+  "apiErrWithdrawalHold": "Withdrawal period is active.",
+  "apiErrInvalidTransition": "This status change is not allowed now.",
+  "apiErrEquipmentRetired": "This equipment is retired.",
+  "apiErrInternal": "Server error occurred. Kept on device to retry later."
 }

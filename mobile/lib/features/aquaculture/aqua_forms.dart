@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/number_parser.dart';
 import '../../core/widgets/tri_state_number_field.dart';
 import '../../l10n/app_localizations.dart';
 import '../field_coach/cara_benar_sheet.dart';
@@ -318,16 +319,32 @@ class _AquaEventFormState extends ConsumerState<AquaEventForm>
     if (cohort == null || type == null) return;
     if (isEventTypeDisabled(cohort, type)) return;
 
+    final countParsed = parseIntInput(_countCtrl.text);
+    final weightParsed = parseDecimalInput(_weightCtrl.text);
+    final avgWeightParsed = parseDecimalInput(_avgWeightCtrl.text);
+    final moistureParsed = parseDecimalInput(_moistureCtrl.text);
+    final withdrawalParsed = parseIntInput(_withdrawalCtrl.text);
+    if (countParsed.isInvalid ||
+        weightParsed.isInvalid ||
+        avgWeightParsed.isInvalid ||
+        moistureParsed.isInvalid ||
+        withdrawalParsed.isInvalid) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.numericInvalidError)),
+      );
+      return;
+    }
+
     setState(() => _saving = true);
     try {
       final body = buildCohortEventBody(
         eventAt: DateTime.now(),
         eventType: type,
-        countQty: int.tryParse(_countCtrl.text.trim()),
-        weightKg: double.tryParse(_weightCtrl.text.trim()),
-        avgWeightG: double.tryParse(_avgWeightCtrl.text.trim()),
-        moisturePct: double.tryParse(_moistureCtrl.text.trim()),
-        withdrawalDays: int.tryParse(_withdrawalCtrl.text.trim()),
+        countQty: countParsed.value,
+        weightKg: weightParsed.value,
+        avgWeightG: avgWeightParsed.value,
+        moisturePct: moistureParsed.value,
+        withdrawalDays: withdrawalParsed.value,
         notes: _notesCtrl.text,
         itemId: type == 'feeding' ? _feedItemId : null,
       );

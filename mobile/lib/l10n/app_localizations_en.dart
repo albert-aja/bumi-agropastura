@@ -5441,4 +5441,57 @@ class AppLocalizationsEn extends AppLocalizations {
   String passportCareOpenedOn(String date) {
     return 'Opened $date';
   }
+
+  @override
+  String get numericInvalidError =>
+      'Enter a valid number (for example 12.5 or 12,5).';
+
+  @override
+  String get localSaveFailed =>
+      'Could not save on this device. Your entry was kept on screen — please try again.';
+
+  @override
+  String get syncErrOffline =>
+      'No connection to the server. Kept on device to retry later.';
+
+  @override
+  String get syncErrTimeout =>
+      'Server took too long to respond. Kept on device to retry later.';
+
+  @override
+  String get syncErrSessionExpired =>
+      'Session expired. Sign in again to continue syncing.';
+
+  @override
+  String get apiErrValidation => 'Some fields were rejected by validation.';
+
+  @override
+  String get apiErrConflict =>
+      'This action conflicts with the current record state.';
+
+  @override
+  String get apiErrDuplicateCode => 'A record with this code already exists.';
+
+  @override
+  String get apiErrInsufficientStock => 'Not enough stock available.';
+
+  @override
+  String get apiErrLotHeld => 'This lot is currently held or quarantined.';
+
+  @override
+  String get apiErrPhiHold => 'Pre-harvest interval (PHI) hold is active.';
+
+  @override
+  String get apiErrWithdrawalHold => 'Withdrawal period is active.';
+
+  @override
+  String get apiErrInvalidTransition =>
+      'This status change is not allowed now.';
+
+  @override
+  String get apiErrEquipmentRetired => 'This equipment is retired.';
+
+  @override
+  String get apiErrInternal =>
+      'Server error occurred. Kept on device to retry later.';
 }

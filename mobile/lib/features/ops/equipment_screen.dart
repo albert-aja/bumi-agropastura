@@ -265,7 +265,7 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
               onChanged: (v) => setState(() => _query = v),
             ),
             const SizedBox(height: AppSpace.gap),
-            if (lastSyncedAt == null && allEquipment.isEmpty)
+            if (lastSyncedAt == null && allEquipment.isEmpty && ref.watch(sessionControllerProvider).isOnline && !ref.watch(sessionControllerProvider).syncFailed)
               BumiCardSkeletonList(label: l10n.uiLoading)
             else if (units.isEmpty)
               EmptyState(

@@ -354,12 +354,34 @@ class LocalDatabase {
     }
     try {
       return await openIt();
-    } on DatabaseException {
-      // The key is gone or the file is damaged: nothing in it can be read.
-      // Start clean; the next sync downloads everything again.
+    } on DatabaseException catch (e) {
+      // Never silently wipe an unreadable encrypted database: preserve a timestamped
+      // backup copy first and record it so the UI warns the user.
+      final src = File(path);
+      if (await src.exists()) {
+        final ts = DateTime.now().toUtc().millisecondsSinceEpoch;
+        final backupPath = '$path.corrupt-$ts.bak';
+        try {
+          await src.copy(backupPath);
+          lastRecoveryBackupPath = backupPath;
+          lastRecoveryError = e.toString();
+        } catch (_) {
+          lastRecoveryBackupPath = path;
+          lastRecoveryError = e.toString();
+        }
+      }
       await _deleteFiles(path);
       return openIt();
     }
+  }
+
+  /// Set when an unreadable SQLCipher file had to be backed up and recreated.
+  static String? lastRecoveryBackupPath;
+  static String? lastRecoveryError;
+
+  static void clearRecoveryNotice() {
+    lastRecoveryBackupPath = null;
+    lastRecoveryError = null;
   }
 
   /// A plain SQLite file starts with this text; an encrypted one starts with
@@ -582,12 +604,23 @@ class LocalDatabase {
     return rows.map(SyncRecord.fromRow).toList();
   }
 
-  /// Drops a mutation the server refused, after the user chose to discard it.
+  /// Drops a mutation the server refused OR a repeatedly failing retryable record
+  /// after the user explicitly chooses to discard it.
   Future<void> discardRecord(String localId) async {
     await _db.delete(
       'sync_records',
-      where: "local_id = ? AND sync_status = 'conflict'",
+      where: "local_id = ? AND (sync_status = 'conflict' OR retry_count >= 1)",
       whereArgs: [localId],
+    );
+  }
+
+  /// Resets retry backoff timers so a manual "Sync now" attempts waiting items immediately.
+  Future<void> resetRetryBackoff({String? userId}) async {
+    await _db.update(
+      'sync_records',
+      {'next_retry_at': null},
+      where: "sync_status = 'pending' AND user_id = ?",
+      whereArgs: [userId ?? owner],
     );
   }
 

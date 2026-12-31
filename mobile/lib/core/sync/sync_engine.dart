@@ -150,10 +150,16 @@ class SyncEngine {
   /// Flushes due outbound mutations in FIFO order.
   /// Pauses immediately with `authRequired: true` if JWT refresh fails —
   /// preserving EVERY queued record intact until the user re-authenticates.
-  Future<SyncFlushResult> flushQueue() async {
+  /// When [forceImmediate] is true (manual "Sync now"), resets retry backoff timers
+  /// so waiting entries are attempted immediately.
+  Future<SyncFlushResult> flushQueue({bool forceImmediate = false}) async {
     final fresh = await _tokenRefresher.ensureFreshToken();
     if (!fresh) {
       return const SyncFlushResult(authRequired: true);
+    }
+
+    if (forceImmediate) {
+      await _db.resetRetryBackoff(userId: userId);
     }
 
     final now = _clock().toUtc();

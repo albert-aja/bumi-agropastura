@@ -37,7 +37,10 @@ class CreateWorkOrderScreen extends ConsumerStatefulWidget {
 }
 
 class _CreateWorkOrderScreenState extends ConsumerState<CreateWorkOrderScreen> {
-  static const _draftKey = 'work_order_create';
+  String get _draftKey {
+    final farmId = ref.read(sessionControllerProvider).activeFarm?.id ?? 'none';
+    return 'work_order_create:$farmId';
+  }
 
   final _titleCtrl = TextEditingController();
   final _descCtrl = TextEditingController();

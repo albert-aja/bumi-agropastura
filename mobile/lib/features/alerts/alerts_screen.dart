@@ -244,7 +244,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
             accentColor: context.colors.water,
             child: Text(l10n.alertsViewOnlyNote),
           ),
-        if (state.lastSyncedAt == null && all.isEmpty)
+        if (state.lastSyncedAt == null && all.isEmpty && state.isOnline && !state.syncFailed)
           BumiCardSkeletonList(label: l10n.uiLoading)
         else if (filtered.isEmpty)
           EmptyState(icon: Icons.notifications_none, message: l10n.alertsEmpty)

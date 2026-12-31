@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/number_parser.dart';
 import '../../core/widgets/tri_state_number_field.dart'
     show TriStateReadingValue;
 import '../../l10n/app_localizations.dart';
@@ -32,6 +33,7 @@ class BumiNumericField extends StatefulWidget {
 class _BumiNumericFieldState extends State<BumiNumericField> {
   late final TextEditingController _controller;
   late String _quality;
+  bool _invalid = false;
 
   @override
   void initState() {
@@ -62,17 +64,21 @@ class _BumiNumericFieldState extends State<BumiNumericField> {
   }
 
   void _emitFromText(String raw) {
-    final trimmed = raw.trim().replaceAll(',', '.');
-    if (trimmed.isEmpty) {
+    final parsed = parseDecimalInput(raw);
+    if (parsed.isEmpty) {
+      if (_invalid) setState(() => _invalid = false);
       widget.onChanged(const TriStateReadingValue.missing());
       return;
     }
-    final parsed = double.tryParse(trimmed);
-    if (parsed != null && parsed.isFinite) {
-      widget.onChanged(
-        TriStateReadingValue.recorded(parsed, quality: _quality),
-      );
+    if (parsed.isInvalid) {
+      if (!_invalid) setState(() => _invalid = true);
+      widget.onChanged(const TriStateReadingValue.missing());
+      return;
     }
+    if (_invalid) setState(() => _invalid = false);
+    widget.onChanged(
+      TriStateReadingValue.recorded(parsed.value!, quality: _quality),
+    );
   }
 
   @override

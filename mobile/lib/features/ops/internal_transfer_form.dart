@@ -3,18 +3,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/farm_date.dart';
 import '../../core/widgets/buttons.dart';
 import '../../core/widgets/tri_state_number_field.dart';
 import '../../l10n/app_localizations.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../work/field_work_controller.dart';
-
-String _todayIso() {
-  final n = DateTime.now();
-  return '${n.year.toString().padLeft(4, '0')}-'
-      '${n.month.toString().padLeft(2, '0')}-'
-      '${n.day.toString().padLeft(2, '0')}';
-}
 
 /// Supervisor+ circular internal transfer form wired to `POST /farms/{farmId}/transfers`.
 class InternalTransferFormScreen extends ConsumerStatefulWidget {
@@ -27,7 +21,9 @@ class InternalTransferFormScreen extends ConsumerStatefulWidget {
 
 class _InternalTransferFormScreenState
     extends ConsumerState<InternalTransferFormScreen> {
-  String _transferDate = _todayIso();
+  late String _transferDate = farmTodayIso(
+    ref.read(sessionControllerProvider).activeFarm?.timezone,
+  );
   String _originDomain = 'crop';
   String _destDomain = 'livestock';
   String _transferKind = 'residue_to_feed';

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/number_parser.dart';
 import '../../core/widgets/buttons.dart';
 import '../../core/widgets/states.dart';
 import '../../l10n/app_localizations.dart';
@@ -59,8 +60,8 @@ class _MillTicketScreenState extends ConsumerState<MillTicketScreen> {
   };
 
   bool get _swappedWeights {
-    final g = double.tryParse(_gross.text.trim());
-    final t = double.tryParse(_tare.text.trim());
+    final g = parseDecimalInput(_gross.text).value;
+    final t = parseDecimalInput(_tare.text).value;
     return g != null && t != null && g <= t;
   }
 
@@ -95,10 +96,19 @@ class _MillTicketScreenState extends ConsumerState<MillTicketScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final controller = ref.read(fieldWorkProvider.notifier);
-    await controller.submitMillTicket(body, _photo);
-    messenger.showSnackBar(SnackBar(content: Text(l10n.opsSaved)));
-    navigator.pop();
-    controller.sync();
+    try {
+      await controller.submitMillTicket(body, _photo);
+      messenger.showSnackBar(SnackBar(content: Text(l10n.opsSaved)));
+      navigator.pop();
+      controller.sync();
+    } catch (e) {
+      if (mounted) {
+        setState(() => _busy = false);
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.localSaveFailed)),
+        );
+      }
+    }
   }
 
   @override

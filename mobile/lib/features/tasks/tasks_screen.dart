@@ -74,7 +74,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
             ),
           ),
           const SizedBox(height: AppSpace.gap),
-          if (lastSyncedAt == null && orders.isEmpty)
+          if (lastSyncedAt == null && orders.isEmpty && ref.watch(sessionControllerProvider).isOnline && !ref.watch(sessionControllerProvider).syncFailed)
             BumiCardSkeletonList(label: l10n.uiLoading)
           else if (filtered.isEmpty)
             EmptyState(icon: Icons.checklist_outlined, message: l10n.tasksEmpty)

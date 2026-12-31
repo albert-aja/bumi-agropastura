@@ -9868,6 +9868,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Opened {date}'**
   String passportCareOpenedOn(String date);
+
+  /// No description provided for @numericInvalidError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid number (for example 12.5 or 12,5).'**
+  String get numericInvalidError;
+
+  /// No description provided for @localSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save on this device. Your entry was kept on screen — please try again.'**
+  String get localSaveFailed;
+
+  /// No description provided for @syncErrOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection to the server. Kept on device to retry later.'**
+  String get syncErrOffline;
+
+  /// No description provided for @syncErrTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Server took too long to respond. Kept on device to retry later.'**
+  String get syncErrTimeout;
+
+  /// No description provided for @syncErrSessionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Session expired. Sign in again to continue syncing.'**
+  String get syncErrSessionExpired;
+
+  /// No description provided for @apiErrValidation.
+  ///
+  /// In en, this message translates to:
+  /// **'Some fields were rejected by validation.'**
+  String get apiErrValidation;
+
+  /// No description provided for @apiErrConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This action conflicts with the current record state.'**
+  String get apiErrConflict;
+
+  /// No description provided for @apiErrDuplicateCode.
+  ///
+  /// In en, this message translates to:
+  /// **'A record with this code already exists.'**
+  String get apiErrDuplicateCode;
+
+  /// No description provided for @apiErrInsufficientStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough stock available.'**
+  String get apiErrInsufficientStock;
+
+  /// No description provided for @apiErrLotHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'This lot is currently held or quarantined.'**
+  String get apiErrLotHeld;
+
+  /// No description provided for @apiErrPhiHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Pre-harvest interval (PHI) hold is active.'**
+  String get apiErrPhiHold;
+
+  /// No description provided for @apiErrWithdrawalHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawal period is active.'**
+  String get apiErrWithdrawalHold;
+
+  /// No description provided for @apiErrInvalidTransition.
+  ///
+  /// In en, this message translates to:
+  /// **'This status change is not allowed now.'**
+  String get apiErrInvalidTransition;
+
+  /// No description provided for @apiErrEquipmentRetired.
+  ///
+  /// In en, this message translates to:
+  /// **'This equipment is retired.'**
+  String get apiErrEquipmentRetired;
+
+  /// No description provided for @apiErrInternal.
+  ///
+  /// In en, this message translates to:
+  /// **'Server error occurred. Kept on device to retry later.'**
+  String get apiErrInternal;
 }
 
 class _AppLocalizationsDelegate

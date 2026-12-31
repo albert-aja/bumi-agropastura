@@ -80,13 +80,40 @@ class SyncSheet extends ConsumerWidget {
     return work.order('$id')?.title;
   }
 
-  /// The sync engine prefixes its policy name; the user only needs the reason.
+  /// The sync engine prefixes its policy name; localize known codes and network errors.
   String _reason(AppLocalizations l10n, SyncRecord r) {
     final detail = (r.conflictDetail ?? '').replaceFirst(
       RegExp(r'^\[\w+\] '),
       '',
     );
-    return detail == stockUnconfirmed ? l10n.stockUnconfirmed : detail;
+    return _localizeSyncMessage(l10n, detail);
+  }
+
+  String _localizeSyncMessage(AppLocalizations l10n, String raw) {
+    if (raw == stockUnconfirmed) return l10n.stockUnconfirmed;
+    if (raw == 'error:offline') return l10n.syncErrOffline;
+    if (raw == 'error:timeout') return l10n.syncErrTimeout;
+    if (raw == 'error:session_expired') return l10n.syncErrSessionExpired;
+    final parts = raw.split(': ');
+    final code = parts.first.trim();
+    final rest = parts.length > 1 ? parts.sublist(1).join(': ').trim() : '';
+    final translated = switch (code) {
+      'VALIDATION_ERROR' => l10n.apiErrValidation,
+      'CONFLICT' => l10n.apiErrConflict,
+      'DUPLICATE_CODE' => l10n.apiErrDuplicateCode,
+      'INSUFFICIENT_STOCK' => l10n.apiErrInsufficientStock,
+      'LOT_HELD' => l10n.apiErrLotHeld,
+      'PHI_HOLD_ACTIVE' => l10n.apiErrPhiHold,
+      'WITHDRAWAL_HOLD_ACTIVE' => l10n.apiErrWithdrawalHold,
+      'INVALID_STATE_TRANSITION' => l10n.apiErrInvalidTransition,
+      'EQUIPMENT_RETIRED' => l10n.apiErrEquipmentRetired,
+      'INTERNAL_ERROR' => l10n.apiErrInternal,
+      _ => null,
+    };
+    if (translated != null) {
+      return rest.isEmpty ? translated : '$translated ($rest)';
+    }
+    return raw;
   }
 
   /// Side by side: what was sent and what the server holds now.
@@ -256,7 +283,7 @@ class SyncSheet extends ConsumerWidget {
                         ),
                         Text(
                           r.lastError?.isNotEmpty == true
-                              ? r.lastError!
+                              ? _localizeSyncMessage(l10n, r.lastError!)
                               : l10n.syncRetryHint,
                           style: TextStyle(
                             color: context.colors.muted,
@@ -266,6 +293,18 @@ class SyncSheet extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  if (r.retryCount >= 1) ...[
+                    const SizedBox(width: 8),
+                    SecondaryButton(
+                      label: l10n.syncDiscard,
+                      danger: true,
+                      onPressed: () async {
+                        if (await confirmDiscard(context, kind: _label(l10n, r.recordType), at: r.createdAt)) {
+                          await controller.discardRecord(r.localId);
+                        }
+                      },
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -332,7 +371,7 @@ class SyncSheet extends ConsumerWidget {
         PrimaryButton(
           label: l10n.syncNow,
           icon: Icons.sync,
-          onPressed: controller.sync,
+          onPressed: controller.syncNow,
         ),
         const SizedBox(height: AppSpace.section),
         Text(l10n.sentTodayTitle, style: Theme.of(context).textTheme.titleSmall),

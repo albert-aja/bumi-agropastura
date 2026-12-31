@@ -162,7 +162,7 @@ void main() {
     addTearDown(tester.view.reset);
     final db = (await tester.runAsync(() => _open(databaseFactoryFfiNoIsolate)))!;
     await tester.runAsync(
-      () => FormDraftStore(db, 'me').save('work_order_create', {
+      () => FormDraftStore(db, 'me').save('work_order_create:f', {
         'title': 'Old draft',
         'checklist': [
           {'label': 'Old step', 'required': true},
