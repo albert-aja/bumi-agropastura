@@ -320,10 +320,15 @@ class SessionController extends StateNotifier<SessionState> {
 
   Future<void> refreshCounts() async {
     final db = await _ref.read(localDatabaseProvider.future);
+    final queued = await db.unsyncedCount();
+    final conflicts = await db.conflictCount();
+    final others = await db.othersUnsyncedCount();
+    // Read `state` only now: `state = state.copyWith(x: await ...)` would copy it
+    // before waiting and would undo anything that changed meanwhile.
     state = state.copyWith(
-      queuedCount: await db.unsyncedCount(),
-      conflictCount: await db.conflictCount(),
-      othersCount: await db.othersUnsyncedCount(),
+      queuedCount: queued,
+      conflictCount: conflicts,
+      othersCount: others,
     );
   }
 
@@ -411,6 +416,9 @@ class SessionController extends StateNotifier<SessionState> {
     // The server language only decides the first time; a later pick wins.
     final locale = await _savedLocale() ?? Locale(boot.defaultLocale);
     await _saveSetting(_nameKey(boot.userId), boot.displayName ?? '');
+    final queued = await db.unsyncedCount();
+    final conflicts = await db.conflictCount();
+    final others = await db.othersUnsyncedCount();
     state = state.copyWith(
       displayName: boot.displayName,
       clearDisplayName: boot.displayName == null,
@@ -422,9 +430,9 @@ class SessionController extends StateNotifier<SessionState> {
       farms: boot.farms,
       activeFarmId: activeId,
       locale: locale,
-      queuedCount: await db.unsyncedCount(),
-      conflictCount: await db.conflictCount(),
-      othersCount: await db.othersUnsyncedCount(),
+      queuedCount: queued,
+      conflictCount: conflicts,
+      othersCount: others,
     );
 
     unawaited(_ref.read(pushControllerProvider.notifier).onSignedIn());
@@ -462,6 +470,9 @@ class SessionController extends StateNotifier<SessionState> {
         (userId == null ? null : await _rememberedFarm(userId, farms)) ??
         (farms.isEmpty ? null : farms.first.id);
     final name = userId == null ? null : await _cachedName(userId);
+    final queued = await db.unsyncedCount();
+    final conflicts = await db.conflictCount();
+    final others = await db.othersUnsyncedCount();
     state = state.copyWith(
       displayName: name,
       clearDisplayName: name == null,
@@ -472,9 +483,9 @@ class SessionController extends StateNotifier<SessionState> {
       userId: userId,
       farms: farms,
       activeFarmId: activeId,
-      queuedCount: await db.unsyncedCount(),
-      conflictCount: await db.conflictCount(),
-      othersCount: await db.othersUnsyncedCount(),
+      queuedCount: queued,
+      conflictCount: conflicts,
+      othersCount: others,
     );
     if (activeId != null) {
       await _loadCachedFarmData(activeId);
@@ -521,7 +532,8 @@ class SessionController extends StateNotifier<SessionState> {
     try {
       final db = await _ref.read(localDatabaseProvider.future);
       await db.cacheForecast(farmId, await apiClient.weatherForecast(farmId), DateTime.now().toUtc());
-      state = state.copyWith(weather: await db.readForecast(farmId));
+      final weather = await db.readForecast(farmId);
+      state = state.copyWith(weather: weather);
     } catch (_) {
       // keep what is cached
     }
@@ -542,15 +554,18 @@ class SessionController extends StateNotifier<SessionState> {
         : (jsonDecode(rawUnconfirmed) as List<dynamic>)
               .map((e) => e.toString())
               .toList();
+    final weather = await db.readForecast(farmId);
+    final queued = await db.unsyncedCount();
+    final conflicts = await db.conflictCount();
     state = state.copyWith(
       dataAsOf: asOf == null ? null : DateTime.parse(asOf),
       zonesCount: zones.length,
       alerts: alerts,
-      weather: await db.readForecast(farmId),
+      weather: weather,
       unconfirmedModules: unconfirmed,
       clearUnconfirmedModules: unconfirmed == null,
-      queuedCount: await db.unsyncedCount(),
-      conflictCount: await db.conflictCount(),
+      queuedCount: queued,
+      conflictCount: conflicts,
     );
   }
 

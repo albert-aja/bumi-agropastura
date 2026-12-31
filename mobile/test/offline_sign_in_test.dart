@@ -4,6 +4,7 @@ import 'package:bumi_mobile/features/auth/offline_pin_screen.dart';
 import 'package:bumi_mobile/features/auth/offline_pin_tile.dart';
 import 'package:bumi_mobile/features/farm_context/farm_context_provider.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -32,7 +33,12 @@ Future<MemoryStore> _signedIn({String? pin}) async {
   return store;
 }
 
-Future<void> _open(WidgetTester tester, MemoryStore store, String path) async {
+Future<void> _open(
+  WidgetTester tester,
+  MemoryStore store,
+  String path, {
+  List<Override> overrides = const [],
+}) async {
   phoneScreen(tester);
   await tester.pumpWidget(
     wrapRoutes(
@@ -49,7 +55,10 @@ Future<void> _open(WidgetTester tester, MemoryStore store, String path) async {
       ],
       state: session(noFarm: true),
       initial: path,
-      overrides: [secureStoreProvider.overrideWithValue(store)],
+      overrides: [
+        secureStoreProvider.overrideWithValue(store),
+        ...overrides,
+      ],
     ),
   );
   await tester.pumpAndSettle();
@@ -103,6 +112,24 @@ void main() {
     await tester.tap(find.text('Unlock'));
     await tester.pumpAndSettle();
     expect(find.textContaining('No shift PIN'), findsOneWidget);
+  });
+
+  testWidgets('a PIN unlock that cannot open the data says so', (tester) async {
+    await _open(
+      tester,
+      await _signedIn(pin: '123456'),
+      '/pin-unlock',
+      overrides: [
+        localDatabaseProvider.overrideWith(
+          (ref) async => throw StateError('database will not open'),
+        ),
+      ],
+    );
+    await tester.enterText(find.byType(TextField), '123456');
+    await tester.tap(find.text('Unlock'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('This did not work. Try again.'), findsOneWidget);
   });
 
   testWidgets('a PIN can be created from the profile tile', (tester) async {

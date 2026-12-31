@@ -54,7 +54,19 @@ class _OfflinePinScreenState extends ConsumerState<OfflinePinScreen> {
         .read(biometricServiceProvider)
         .authenticate(l10n.biometricPrompt);
     if (!ok) return; // cancelled: the PIN field is still there
-    await ref.read(sessionControllerProvider.notifier).completeOfflineUnlock();
+    await _openCachedShift();
+  }
+
+  Future<void> _openCachedShift() async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      await ref.read(sessionControllerProvider.notifier).completeOfflineUnlock();
+    } catch (_) {
+      // Drop the failed open so that the next try starts again.
+      ref.invalidate(localDatabaseProvider);
+      if (mounted) setState(() => _error = l10n.errUnknown);
+      return;
+    }
     if (mounted) context.go('/home');
   }
 
@@ -90,8 +102,7 @@ class _OfflinePinScreenState extends ConsumerState<OfflinePinScreen> {
       }
       return;
     }
-    await ref.read(sessionControllerProvider.notifier).completeOfflineUnlock();
-    if (mounted) context.go('/home');
+    await _openCachedShift();
   }
 
   @override
