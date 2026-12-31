@@ -1,5 +1,5 @@
 -- =====================================================================
--- 133_purchase_requests.sql
+-- 136_purchase_requests.sql
 -- Procurement slice B: purchase requests and their approval. Suggestions
 -- are computed on read and never stored.
 -- =====================================================================

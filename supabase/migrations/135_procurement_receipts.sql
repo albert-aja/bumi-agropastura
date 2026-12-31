@@ -1,5 +1,5 @@
 -- =====================================================================
--- 132_procurement_receipts.sql
+-- 135_procurement_receipts.sql
 -- Procurement slice A: purchase order lines can point to a stock item, and
 -- goods receipts record what actually arrived. Stock changes only when a
 -- supervisor confirms a receipt. Missing prices stay NULL (never 0).
