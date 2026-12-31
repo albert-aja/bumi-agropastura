@@ -19,7 +19,7 @@
 | Backend & Engine | Web Application | Mobile Application | Data & IoT Catalog |
 |---|---|---|---|
 | **547** API endpoints across **64** REST controllers (+ **2** exception advice handlers) | **34** registered views across **6** navigation groups (`menuRegistry.ts`) | **34** feature screens & **32** offline-queued mutation types | **246** PostgreSQL + PostGIS tables (+ **24** views) |
-| **28** calculation module descriptors (**26** keys; `water_balance` and `fauna.ration` `@1` & `@2`) | **4,624** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,607** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **115** SQL migration files (`001`–`054`, `056`–`116`; `055` unused) + **16** dev-only seed files |
+| **28** calculation module descriptors (**26** keys; `water_balance` and `fauna.ration` `@1` & `@2`) | **4,624** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,607** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **116** SQL migration files (`001`–`054`, `056`–`117`; `055` unused) + **16** dev-only seed files |
 | **22** `@Scheduled` background workers | Light & dark design-token theme (`theme/colors.ts`), lazy-loaded views | Offline SQLCipher DB, Shift PIN + biometric unlock, offline Field Coach & 10-drill hub | **19** sensor & GPS tracker types; **93** seeded global crop, soil, medium, species, aqua, product, crop-protection & bioconversion profiles |
 
 ---
@@ -425,7 +425,7 @@ $$
 
 ### 1.7 Database Schema, Migrations & Seed Reference
 
-All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`112` SQL files numbered `001`–`054` and `056`–`113`; `055` is unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
+All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`116` SQL files numbered `001`–`054` and `056`–`117`; `055` is unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
 
 | Migration | File | What it adds or changes |
 |---|---|---|
@@ -544,6 +544,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `114` | `114_bioconversion_substrate.sql` | Adds opt-in module `bioconversion_substrate` (default `false`), farm/invite scope token `bioconversion` (13 scopes), `inv_ledger` reference type `bioconversion_batch`, `bioconversion_profiles`, immutable `bioconversion_profile_versions` (3 global v1 `PLACEHOLDER` seeds: `BSF_MAGGOT`, `JAMUR_TIRAM`, `JAMUR_MERANG`), `substrate_units`, `bioconversion_batches`, append-only `bioconversion_events`, and append-only `substrate_climate_readings` (SELECT-only RLS on append-only tables, direct writes revoked); runs `call public.apply_api_policies();`. |
 | `115` | `115_checklist_item_hints.sql` | Optional `watch_out` common-mistake hint (1–200 characters) on `work_order_checklist_items`. |
 | `116` | `116_field_drill_sharing.sql` | Adds opt-in `field_drill_shares` and `field_drill_badges` (`on delete cascade` when sharing is turned off) with RLS (`user_id = auth.uid()` or `supervisor+`); runs `call public.apply_api_policies();`. |
+| `117` | `117_attachment_supabase_provider.sql` | Allows `supabase` as an `attachments.storage_provider`, so photo uploads work with Supabase Storage. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 

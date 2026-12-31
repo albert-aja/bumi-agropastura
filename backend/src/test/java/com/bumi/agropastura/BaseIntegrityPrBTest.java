@@ -290,7 +290,9 @@ class BaseIntegrityPrBTest {
                  where p.code = 'BEEF_CARCASS' order by v.version desc limit 1
                 """, UUID.class);
 
-        // 1. Default farm (allow_porcine=false, halal_designated=false): pig herd refused
+        // 1. Default farm (allow_porcine=false, halal_designated=false): pig herd refused.
+        // Set here because the demo seed marks this farm Halal.
+        jdbc.update("update farms set halal_designated = false, allow_porcine = false where id = ?", FARM);
         mvc.perform(post("/api/v1/farms/" + FARM + "/animal-groups")
                         .with(jwt().jwt(j -> j.subject(MANAGER)))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -298,7 +300,7 @@ class BaseIntegrityPrBTest {
                                 {"code":"PIG-01","name":"Porcine 1","species":"pig","penId":"%s","initialHead":10}
                                 """.formatted(penId)))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("PORCINE_NOT_ALLOWED_ON_FARM")));
+                .andExpect(jsonPath("$.code").value("PORCINE_NOT_ALLOWED_ON_FARM"));
 
         // 2. Halal farm: porcine herd creation is forbidden
         jdbc.update("update farms set halal_designated = true, allow_porcine = false where id = ?", FARM);
@@ -310,7 +312,7 @@ class BaseIntegrityPrBTest {
                                 {"code":"PIG-02","name":"Porcine 2","species":"pig","penId":"%s","initialHead":10}
                                 """.formatted(penId)))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("HALAL_ESTATE_PORCINE_FORBIDDEN")));
+                .andExpect(jsonPath("$.code").value("HALAL_ESTATE_PORCINE_FORBIDDEN"));
 
         // 3. Opt-in on non-Halal farm: pig herd creation and PIG profile assignment succeed
         jdbc.update("update farms set halal_designated = false, allow_porcine = true where id = ?", FARM);
@@ -333,14 +335,14 @@ class BaseIntegrityPrBTest {
         assertThatThrownBy(() -> herdProfiles.assign(FARM, ORG, UUID.fromString(MANAGER), pigHerdId,
                 new AssignProfileRequest(pigVersionId, LocalDate.now().plusDays(1))))
                 .isInstanceOf(ConflictException.class)
-                .hasMessageContaining("HALAL_ESTATE_PORCINE_FORBIDDEN");
+                .hasFieldOrPropertyWithValue("code", "HALAL_ESTATE_PORCINE_FORBIDDEN");
 
         ColdChainLotCreateRequest lotReq = new ColdChainLotCreateRequest(
                 UUID.randomUUID(), beefProdVersionId, "HALAL-MIX-1", pigHerdId, null,
                 LocalDate.now(), 2, new BigDecimal("180"), new BigDecimal("4.0"), null);
         assertThatThrownBy(() -> coldChain.createLot(FARM, ORG, lotReq, UUID.fromString(MANAGER)))
                 .isInstanceOf(ConflictException.class)
-                .hasMessageContaining("HALAL_ESTATE_PORCINE_FORBIDDEN");
+                .hasFieldOrPropertyWithValue("code", "HALAL_ESTATE_PORCINE_FORBIDDEN");
 
         // 5. DB check constraint ck_farms_halal_porcine forbids enabling allow_porcine on a Halal farm
         assertThatThrownBy(() -> jdbc.update("update farms set allow_porcine = true where id = ?", FARM))
@@ -391,7 +393,7 @@ class BaseIntegrityPrBTest {
         mvc.perform(get(base + "/nutrient-plans")
                         .with(jwt().jwt(j -> j.subject(SUPERVISOR))))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("MIXED_PK_UNIT_BASIS")));
+                .andExpect(jsonPath("$.code").value("MIXED_PK_UNIT_BASIS"));
     }
 }
 
