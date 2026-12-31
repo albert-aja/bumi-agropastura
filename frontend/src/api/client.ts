@@ -75,6 +75,15 @@ import type {
   SetupProgress,
   WaterLineRequest,
   WaterNetwork,
+  WaterNetworkEdge,
+  WaterNetworkNode,
+  WaterNetworkValidation,
+  WaterNetworkZoneLink,
+  WaterDeleteResult,
+  WaterEdgeWriteRequest,
+  WaterNodeWriteRequest,
+  WaterSourceWriteRequest,
+  WaterZoneLinkWriteRequest,
   ZoneCreateRequest,
   TripHistory,
   TruckLoad,
@@ -1213,6 +1222,36 @@ export const api = {
   createCropBatch: (farmId: string, body: CropBatchRequest, key: string) =>
     post<{ id: string }>(`/farms/${farmId}/crop-batches`, body, { 'Idempotency-Key': key }),
   waterNetwork: (farmId: string) => request<WaterNetwork>(`/farms/${farmId}/water-network`),
+  validateWaterNetwork: (farmId: string) =>
+    request<WaterNetworkValidation>(`/farms/${farmId}/water-network/validate`),
+  createWaterNetworkSource: (farmId: string, body: WaterSourceWriteRequest, key?: string) =>
+    post<WaterSource>(`/farms/${farmId}/water-network/sources`, body, key ? { 'Idempotency-Key': key } : undefined),
+  updateWaterNetworkSource: (farmId: string, sourceId: string, body: WaterSourceWriteRequest, key?: string) =>
+    request<WaterSource>(`/farms/${farmId}/water-network/sources/${sourceId}`, {
+      method: 'PUT', body: JSON.stringify(body), headers: key ? { 'Idempotency-Key': key } : undefined,
+    }),
+  deleteWaterNetworkSource: (farmId: string, sourceId: string, retire = false) =>
+    request<WaterDeleteResult>(`/farms/${farmId}/water-network/sources/${sourceId}?retire=${retire}`, { method: 'DELETE' }),
+  createWaterNetworkNode: (farmId: string, body: WaterNodeWriteRequest, key?: string) =>
+    post<WaterNetworkNode>(`/farms/${farmId}/water-network/nodes`, body, key ? { 'Idempotency-Key': key } : undefined),
+  updateWaterNetworkNode: (farmId: string, nodeId: string, body: WaterNodeWriteRequest, key?: string) =>
+    request<WaterNetworkNode>(`/farms/${farmId}/water-network/nodes/${nodeId}`, {
+      method: 'PUT', body: JSON.stringify(body), headers: key ? { 'Idempotency-Key': key } : undefined,
+    }),
+  deleteWaterNetworkNode: (farmId: string, nodeId: string, retire = false) =>
+    request<WaterDeleteResult>(`/farms/${farmId}/water-network/nodes/${nodeId}?retire=${retire}`, { method: 'DELETE' }),
+  createWaterNetworkEdge: (farmId: string, body: WaterEdgeWriteRequest, key?: string) =>
+    post<WaterNetworkEdge>(`/farms/${farmId}/water-network/edges`, body, key ? { 'Idempotency-Key': key } : undefined),
+  updateWaterNetworkEdge: (farmId: string, edgeId: string, body: WaterEdgeWriteRequest, key?: string) =>
+    request<WaterNetworkEdge>(`/farms/${farmId}/water-network/edges/${edgeId}`, {
+      method: 'PUT', body: JSON.stringify(body), headers: key ? { 'Idempotency-Key': key } : undefined,
+    }),
+  deleteWaterNetworkEdge: (farmId: string, edgeId: string, retire = false) =>
+    request<WaterDeleteResult>(`/farms/${farmId}/water-network/edges/${edgeId}?retire=${retire}`, { method: 'DELETE' }),
+  upsertWaterNetworkZoneLink: (farmId: string, body: WaterZoneLinkWriteRequest, key?: string) =>
+    post<WaterNetworkZoneLink>(`/farms/${farmId}/water-network/zone-links`, body, key ? { 'Idempotency-Key': key } : undefined),
+  deleteWaterNetworkZoneLink: (farmId: string, linkId: string) =>
+    request<WaterDeleteResult>(`/farms/${farmId}/water-network/zone-links/${linkId}`, { method: 'DELETE' }),
   createWaterLine: (farmId: string, body: WaterLineRequest, key: string) =>
     post<{ id: string }>(`/farms/${farmId}/water-lines`, body, { 'Idempotency-Key': key }),
 

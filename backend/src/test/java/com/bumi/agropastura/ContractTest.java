@@ -279,6 +279,12 @@ class ContractTest {
         pairs.put("SetupOptions", com.bumi.agropastura.setup.SetupDtos.SetupOptionsDto.class);
         pairs.put("Manifold", com.bumi.agropastura.setup.SetupDtos.ManifoldDto.class);
         pairs.put("WaterNetwork", com.bumi.agropastura.setup.SetupDtos.WaterNetworkDto.class);
+        pairs.put("WaterNetworkNode", com.bumi.agropastura.water.WaterNetworkDtos.WaterNetworkNodeDto.class);
+        pairs.put("WaterNetworkEdge", com.bumi.agropastura.water.WaterNetworkDtos.WaterNetworkEdgeDto.class);
+        pairs.put("WaterNetworkZoneLink", com.bumi.agropastura.water.WaterNetworkDtos.WaterNetworkZoneLinkDto.class);
+        pairs.put("WaterNetworkValidationIssue", com.bumi.agropastura.water.WaterNetworkDtos.WaterNetworkValidationIssueDto.class);
+        pairs.put("WaterNetworkValidation", com.bumi.agropastura.water.WaterNetworkDtos.WaterNetworkValidationDto.class);
+        pairs.put("WaterDeleteResult", com.bumi.agropastura.water.WaterNetworkDtos.WaterDeleteResultDto.class);
         pairs.put("ProductionLot", com.bumi.agropastura.lots.LotDtos.ProductionLotDto.class);
         pairs.put("LotEdge", com.bumi.agropastura.lots.LotDtos.LotEdgeDto.class);
         pairs.put("LotDetail", com.bumi.agropastura.lots.LotDtos.LotDetailDto.class);

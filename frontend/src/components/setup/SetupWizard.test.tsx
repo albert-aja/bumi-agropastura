@@ -18,7 +18,9 @@ const farm: Farm = {
 }
 
 const options: SetupOptions = { blocks: [], soils: [{ versionId: 's1', code: 'LOAM', name: 'Loam' }], crops: [] }
-const network: WaterNetwork = { pumps: [], manifolds: [] }
+const network: WaterNetwork = {
+  pumps: [], manifolds: [], waterSources: [], nodes: [], edges: [], zoneLinks: [],
+}
 const progressBase: SetupProgress = {
   location: false,
   blocks: 0,

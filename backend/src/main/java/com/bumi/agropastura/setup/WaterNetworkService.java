@@ -5,6 +5,7 @@ import com.bumi.agropastura.setup.SetupDtos.ManifoldDto;
 import com.bumi.agropastura.setup.SetupDtos.WaterLineRequest;
 import com.bumi.agropastura.setup.SetupDtos.WaterNetworkDto;
 import com.bumi.agropastura.setup.SetupDtos.ZoneShare;
+import com.bumi.agropastura.water.WaterNetworkUnifiedService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
@@ -23,17 +24,10 @@ import java.util.UUID;
 public class WaterNetworkService {
 
     private final JdbcTemplate jdbc;
+    private final WaterNetworkUnifiedService unified;
 
     public WaterNetworkDto network(UUID farmId) {
-        List<PumpDto> pumps = jdbc.query(
-                "select id, code, name from pumps where farm_id = ? order by code, id",
-                (rs, i) -> new PumpDto(rs.getObject("id", UUID.class), rs.getString("code"), rs.getString("name")),
-                farmId);
-        List<ManifoldDto> manifolds = jdbc.query(
-                "select id, code, name from manifolds where farm_id = ? order by code, id",
-                (rs, i) -> new ManifoldDto(rs.getObject("id", UUID.class), rs.getString("code"), rs.getString("name")),
-                farmId);
-        return new WaterNetworkDto(pumps, manifolds);
+        return unified.network(farmId);
     }
 
     @Transactional
@@ -107,6 +101,11 @@ public class WaterNetworkService {
                             + " values (?, ?, ?, ?)",
                     farmId, zs.zoneId(), lineId, zs.share());
         }
+        unified.syncFromSetup(
+                farmId, pumpId, manifoldId, lineId, req.flowRateLMin(),
+                req.zones().stream()
+                        .map(zs -> new WaterNetworkUnifiedService.SetupZoneShare(zs.zoneId(), zs.share()))
+                        .toList());
         return lineId;
     }
 

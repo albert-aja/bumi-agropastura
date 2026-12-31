@@ -85,12 +85,6 @@ public class SetupController {
                 () -> new IdDto(farmSetup.createCropBatch(farmId, req, user)), IdDto.class);
     }
 
-    @GetMapping("/farms/{farmId}/water-network")
-    public SetupDtos.WaterNetworkDto waterNetwork(Authentication auth, @PathVariable UUID farmId) {
-        guard.requireScope(FarmAccessGuard.userId(auth), farmId, Role.MANAGER, "water");
-        return waterNetwork.network(farmId);
-    }
-
     @PostMapping("/farms/{farmId}/water-lines")
     @ResponseStatus(HttpStatus.CREATED)
     public IdDto createWaterLine(Authentication auth, @PathVariable UUID farmId,

@@ -249,6 +249,285 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/water-network/sources/{sourceId}" : {
+      "put" : {
+        "tags" : [ "water-network-controller" ],
+        "operationId" : "updateSource",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "sourceId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WaterSourceWriteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WaterSourceDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "water-network-controller" ],
+        "operationId" : "deleteSource",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "sourceId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "retire",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WaterDeleteResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/water-network/nodes/{nodeId}" : {
+      "put" : {
+        "tags" : [ "water-network-controller" ],
+        "operationId" : "updateNode",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "nodeId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WaterNodeWriteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WaterNetworkNodeDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "water-network-controller" ],
+        "operationId" : "deleteNode",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "nodeId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "retire",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WaterDeleteResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/water-network/edges/{edgeId}" : {
+      "put" : {
+        "tags" : [ "water-network-controller" ],
+        "operationId" : "updateEdge",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "edgeId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WaterEdgeWriteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WaterNetworkEdgeDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "water-network-controller" ],
+        "operationId" : "deleteEdge",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "edgeId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "retire",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WaterDeleteResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/members/{userId}/scopes" : {
       "put" : {
         "tags" : [ "member-controller" ],
@@ -1971,6 +2250,182 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/WeatherForecastResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/water-network/zone-links" : {
+      "post" : {
+        "tags" : [ "water-network-controller" ],
+        "operationId" : "upsertZoneLink",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WaterZoneLinkWriteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WaterNetworkZoneLinkDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/water-network/sources" : {
+      "post" : {
+        "tags" : [ "water-network-controller" ],
+        "operationId" : "createSource",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WaterSourceWriteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WaterSourceDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/water-network/nodes" : {
+      "post" : {
+        "tags" : [ "water-network-controller" ],
+        "operationId" : "createNode",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WaterNodeWriteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WaterNetworkNodeDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/water-network/edges" : {
+      "post" : {
+        "tags" : [ "water-network-controller" ],
+        "operationId" : "createEdge",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WaterEdgeWriteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WaterNetworkEdgeDto"
                 }
               }
             }
@@ -16492,8 +16947,8 @@
     },
     "/api/v1/farms/{farmId}/water-network" : {
       "get" : {
-        "tags" : [ "setup-controller" ],
-        "operationId" : "waterNetwork",
+        "tags" : [ "water-network-controller" ],
+        "operationId" : "network",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -16510,6 +16965,33 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/WaterNetworkDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/water-network/validate" : {
+      "get" : {
+        "tags" : [ "water-network-controller" ],
+        "operationId" : "validate",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WaterNetworkValidationDto"
                 }
               }
             }
@@ -21595,6 +22077,41 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/water-network/zone-links/{linkId}" : {
+      "delete" : {
+        "tags" : [ "water-network-controller" ],
+        "operationId" : "deleteZoneLink",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "linkId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WaterDeleteResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/livestock/trips/{id}/papers/{paperId}" : {
       "delete" : {
         "tags" : [ "trip-controller" ],
@@ -21739,6 +22256,394 @@
         "properties" : {
           "fire" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "WaterSourceWriteRequest" : {
+        "required" : [ "code", "name", "sourceType" ],
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "maxLength" : 64,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "sourceType" : {
+            "pattern" : "river_intake|reservoir|borehole|well|pond|canal_intake|rainwater_tank|municipal|other",
+            "type" : "string"
+          },
+          "capacityM3" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "reliableFlowLMin" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "status" : {
+            "pattern" : "planned|active|seasonal|inactive|retired",
+            "type" : "string"
+          },
+          "geometry" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "object"
+            }
+          },
+          "sourceSrid" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "changeReason" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "metadata" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "object"
+            }
+          }
+        }
+      },
+      "WaterSourceDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "sourceType" : {
+            "type" : "string"
+          },
+          "capacityM3" : {
+            "type" : "number"
+          },
+          "reliableFlowLMin" : {
+            "type" : "number"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "spatialAssetId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "metadata" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "object"
+            }
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "WaterNodeWriteRequest" : {
+        "required" : [ "code", "name", "nodeKind" ],
+        "type" : "object",
+        "properties" : {
+          "nodeKind" : {
+            "pattern" : "water_source|reservoir|storage|pump|manifold|junction|outlet|zone_intake|drainage_outfall",
+            "type" : "string"
+          },
+          "code" : {
+            "maxLength" : 64,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "linkedTable" : {
+            "pattern" : "water_sources|pumps|manifolds|irrigation_lines|zones|spatial_assets",
+            "type" : "string"
+          },
+          "linkedId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "elevationM" : {
+            "type" : "number"
+          },
+          "ratedFlowLMin" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : true,
+            "type" : "number"
+          },
+          "status" : {
+            "pattern" : "planned|active|inactive|retired",
+            "type" : "string"
+          },
+          "geometry" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "object"
+            }
+          },
+          "sourceSrid" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "changeReason" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "metadata" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "object"
+            }
+          }
+        }
+      },
+      "WaterNetworkNodeDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "nodeKind" : {
+            "type" : "string"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "linkedTable" : {
+            "type" : "string"
+          },
+          "linkedId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "spatialAssetId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "elevationM" : {
+            "type" : "number"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "operationalStatus" : {
+            "type" : "string"
+          },
+          "ratedFlowLMin" : {
+            "type" : "number"
+          },
+          "ratedPowerW" : {
+            "type" : "number"
+          },
+          "powerSupplyId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "geometry" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "object"
+            }
+          },
+          "centroidLon" : {
+            "type" : "number"
+          },
+          "centroidLat" : {
+            "type" : "number"
+          },
+          "metadata" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "object"
+            }
+          }
+        }
+      },
+      "WaterEdgeWriteRequest" : {
+        "required" : [ "code", "edgeKind", "fromNodeId", "name", "toNodeId" ],
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "maxLength" : 64,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "edgeKind" : {
+            "pattern" : "intake_pipe|main_line|sub_main|canal|lateral_line|distribution|drainage_channel|gravity_feed",
+            "type" : "string"
+          },
+          "fromNodeId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "toNodeId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "linkedIrrigationLineId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createIrrigationLine" : {
+            "type" : "boolean"
+          },
+          "diameterMm" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : true,
+            "type" : "number"
+          },
+          "ratedFlowLMin" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : true,
+            "type" : "number"
+          },
+          "allocationFraction" : {
+            "maximum" : 1,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : true,
+            "type" : "number"
+          },
+          "status" : {
+            "pattern" : "planned|active|inactive|retired",
+            "type" : "string"
+          },
+          "geometry" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "object"
+            }
+          },
+          "sourceSrid" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "changeReason" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "metadata" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "object"
+            }
+          }
+        }
+      },
+      "WaterNetworkEdgeDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "edgeKind" : {
+            "type" : "string"
+          },
+          "fromNodeId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "toNodeId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "linkedIrrigationLineId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "linkedLineCode" : {
+            "type" : "string"
+          },
+          "linkedLineName" : {
+            "type" : "string"
+          },
+          "lineFlowRateLMin" : {
+            "type" : "number"
+          },
+          "nominalPressureKpa" : {
+            "type" : "number"
+          },
+          "spatialAssetId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "diameterMm" : {
+            "type" : "number"
+          },
+          "ratedFlowLMin" : {
+            "type" : "number"
+          },
+          "allocationFraction" : {
+            "type" : "number"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "operationalStatus" : {
+            "type" : "string"
+          },
+          "geometry" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "object"
+            }
+          },
+          "lengthM" : {
+            "type" : "number"
+          },
+          "metadata" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "object"
+            }
           }
         }
       },
@@ -23420,6 +24325,9 @@
           "productVersionId" : {
             "type" : "string",
             "format" : "uuid"
+          },
+          "deductStock" : {
+            "type" : "boolean"
           }
         }
       },
@@ -23805,6 +24713,63 @@
             "items" : {
               "$ref" : "#/components/schemas/WeatherForecastDayDto"
             }
+          }
+        }
+      },
+      "WaterZoneLinkWriteRequest" : {
+        "required" : [ "allocationFraction", "irrigationLineId", "zoneId" ],
+        "type" : "object",
+        "properties" : {
+          "zoneId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "irrigationLineId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "allocationFraction" : {
+            "maximum" : 1,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : true,
+            "type" : "number"
+          }
+        }
+      },
+      "WaterNetworkZoneLinkDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "zoneId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "zoneCode" : {
+            "type" : "string"
+          },
+          "zoneName" : {
+            "type" : "string"
+          },
+          "irrigationLineId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lineCode" : {
+            "type" : "string"
+          },
+          "lineName" : {
+            "type" : "string"
+          },
+          "allocationFraction" : {
+            "type" : "number"
           }
         }
       },
@@ -28051,6 +29016,10 @@
             "minimum" : 0,
             "exclusiveMinimum" : false,
             "type" : "number"
+          },
+          "cropProtectionProductId" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },
@@ -29406,51 +30375,6 @@
             "additionalProperties" : {
               "type" : "object"
             }
-          }
-        }
-      },
-      "WaterSourceDto" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "farmId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "code" : {
-            "type" : "string"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "sourceType" : {
-            "type" : "string"
-          },
-          "capacityM3" : {
-            "type" : "number"
-          },
-          "reliableFlowLMin" : {
-            "type" : "number"
-          },
-          "status" : {
-            "type" : "string"
-          },
-          "spatialAssetId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "metadata" : {
-            "type" : "object",
-            "additionalProperties" : {
-              "type" : "object"
-            }
-          },
-          "createdAt" : {
-            "type" : "string",
-            "format" : "date-time"
           }
         }
       },
@@ -35996,6 +36920,13 @@
           },
           "clearReorderThreshold" : {
             "type" : "boolean"
+          },
+          "cropProtectionProductId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "clearCropProtectionProductId" : {
+            "type" : "boolean"
           }
         }
       },
@@ -36020,6 +36951,31 @@
           },
           "reorderThreshold" : {
             "type" : "number"
+          },
+          "cropProtectionProductId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "cropProtectionProductCode" : {
+            "type" : "string"
+          },
+          "cropProtectionProductName" : {
+            "type" : "string"
+          },
+          "cropProtectionActiveIngredient" : {
+            "type" : "string"
+          },
+          "cropProtectionVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "defaultPhiDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "defaultReiHours" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -37227,6 +38183,106 @@
             "items" : {
               "$ref" : "#/components/schemas/ManifoldDto"
             }
+          },
+          "waterSources" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WaterSourceDto"
+            }
+          },
+          "nodes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WaterNetworkNodeDto"
+            }
+          },
+          "edges" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WaterNetworkEdgeDto"
+            }
+          },
+          "zoneLinks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WaterNetworkZoneLinkDto"
+            }
+          }
+        }
+      },
+      "WaterNetworkValidationDto" : {
+        "type" : "object",
+        "properties" : {
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "waterSourceCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "nodeCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "edgeCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "zoneLinkCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cycleCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "orphanNodeCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "orphanLineCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "disconnectedZoneCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "unplacedAssetCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "driftCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "issues" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WaterNetworkValidationIssueDto"
+            }
+          }
+        }
+      },
+      "WaterNetworkValidationIssueDto" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "severity" : {
+            "type" : "string"
+          },
+          "entityType" : {
+            "type" : "string"
+          },
+          "entityId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "message" : {
+            "type" : "string"
           }
         }
       },
@@ -46114,6 +47170,21 @@
           "token" : {
             "maxLength" : 512,
             "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "WaterDeleteResultDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "action" : {
+            "type" : "string"
+          },
+          "status" : {
             "type" : "string"
           }
         }

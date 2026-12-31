@@ -230,9 +230,11 @@ class GisSchemaTest {
     @Test
     void theLinkIsUniqueWithinAFarmOnly_andUnlinkedNodesAreFree() {
         String bravo = "c0000000-0000-0000-0000-000000000002";
-        assertEquals(1, jdbc.update(NODE, bravo, "HN-OTHER-FARM", "f1000000-0000-0000-0000-000000000001"));
         String junction = "insert into hydraulic_nodes (farm_id, node_kind, code, name) values (?::uuid, 'junction', ?, 'x')";
         assertEquals(1, jdbc.update(junction, bravo, "J1"));
         assertEquals(1, jdbc.update(junction, bravo, "J2"));
+        // Cross-farm pump links are rejected by check_hydraulic_node_linked_farm() (migration 124).
+        assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
+                () -> jdbc.update(NODE, bravo, "HN-OTHER-FARM", "f1000000-0000-0000-0000-000000000001"));
     }
 }
