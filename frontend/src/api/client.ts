@@ -329,6 +329,7 @@ export const api = {
   fireSettings: (farmId: string) => request<FireSettings>(`/farms/${farmId}/fire/settings`),
   saveFireSettings: (farmId: string, body: Pick<FireSettings, 'radiusKm' | 'watchDays' | 'highDays'>) =>
     request<FireSettings>(`/farms/${farmId}/fire/settings`, { method: 'PUT', body: JSON.stringify(body) }),
+  careCues: (farmId: string) => request<import('../types/api').CareCueList>(`/farms/${farmId}/care-cues`),
   firePatrols: (farmId: string) => request<FirePatrol[]>(`/farms/${farmId}/fire/patrols`),
   firePatrol: (farmId: string, id: string) => request<FirePatrolDetail>(`/farms/${farmId}/fire/patrols/${id}`),
   firePoints: (farmId: string) => request<PatrolPoint[]>(`/farms/${farmId}/fire/points`),

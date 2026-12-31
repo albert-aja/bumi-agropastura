@@ -5560,3 +5560,21 @@ export interface MemberReadiness {
   sharing: boolean
   badges: DrillBadge[]
 }
+
+export interface CareCue {
+  id: string
+  code: string
+  subjectType: 'zone' | 'block' | 'herd' | 'animal' | 'water_unit' | 'aqua_cohort'
+  subjectId: string
+  subjectLabel: string
+  showFrom: string
+  showUntil: string
+  params: Record<string, unknown>
+  placeholder: boolean
+}
+
+export interface CareCueList {
+  generatedAt: string
+  cues: CareCue[]
+  recentSprayHours: number | null
+}

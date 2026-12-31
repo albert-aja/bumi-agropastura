@@ -4832,4 +4832,6 @@ export const id: Record<TranslationKey, string> = {
   'tripPrint.colAgeMonths': 'Umur (bln)',
   'tripPrint.colLastShots': 'Vaksin terakhir',
   'tripPrint.untaggedHeads': 'Ekor tanpa tag',
+  'careCue.title': 'Pengingat perawatan',
+  'careCue.placeholder': 'Belum dikonfirmasi oleh ahli',
 }

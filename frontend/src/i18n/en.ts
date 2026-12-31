@@ -4830,6 +4830,8 @@ export const en = {
   'tripPrint.colAgeMonths': 'Age (mo)',
   'tripPrint.colLastShots': 'Last shots',
   'tripPrint.untaggedHeads': 'Untagged heads',
+  'careCue.title': 'Care reminders',
+  'careCue.placeholder': 'Not yet confirmed by an expert',
 } as const
 
 export type TranslationKey = keyof typeof en
