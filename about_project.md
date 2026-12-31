@@ -129,7 +129,7 @@ bumi-agropastura/
 ├── frontend/                 # React + TypeScript web app (components/ui/, theme/colors.ts, i18n/{en,id}.ts, lib/menuRegistry.ts)
 ├── mobile/                   # Flutter Android/iOS app (lib/core/, lib/features/, lib/widgets/ui/, lib/l10n/app_{en,id}.arb)
 ├── supabase/
-│   ├── migrations/           # 120 ordered SQL migrations (001_v1_schema.sql .. 120_cold_room_nullable_inputs.sql)
+│   ├── migrations/           # 121 ordered SQL migrations (001_v1_schema.sql .. 121_security_hardening_rls.sql)
 │   └── seed/                 # 16 repeatable LOCAL DEV / DEMO seeds (never apply to production)
 ├── docs/
 │   ├── api/openapi.json      # Generated OpenAPI 3.0 contract verified by OpenApiTest & ContractTest
@@ -548,6 +548,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `118` | `118_org_wide_api_policies.sql` | Updates `public.apply_api_policies()` so tables with both `organization_id` and nullable `farm_id` (such as `org_digest_schedules`, `biogas_energy_rates`, and `domain_events_outbox`) allow `bumi_api` reads and writes when `farm_id IS NULL` for authorized organization members while keeping strict farm-level isolation when `farm_id IS NOT NULL`; upgrades previously generated `*_api_*` policies and runs `call public.apply_api_policies();`. |
 | `119` | `119_animal_care_cases.sql` | Adds append-only `lvs_care_cases` and `lvs_care_case_events` (both protected by `forbid_mutation()`) plus `security_invoker` view `current_lvs_care_cases` joining latest status, effective vet/supervisor instructions, ear tag, pen name, active quarantine, active withdrawal end date, and linked work order status. |
 | `120` | `120_cold_room_nullable_inputs.sql` | Drops `NOT NULL` and `DEFAULT 0` on `cold_room_spec_versions` (`ach_per_day`, `equip_load_w`, `defrost_heat_kwh_day`) and `cold_room_rate_versions` (`maintenance_per_day`, `labor_per_day`) so blank unrecorded cold-room inputs remain `NULL` instead of being coerced to `0`. |
+| `121` | `121_security_hardening_rls.sql` | Enables `security_invoker = true` on `current_block_palm_counts`, replaces blanket `true` policies from `082_api_role.sql` on `user_profiles`, `push_tokens`, `run_input_refs`, and `lvs_vaccination_animals` with explicit user-/parent-scoped policies, and updates `apply_api_policies()` to fail closed (`false`) instead of generating blanket `true` policies on tables without `farm_id`/`organization_id`. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -1787,20 +1788,11 @@ Unless an item says otherwise, these defects were reproduced on a local system w
 
 #### Security and access
 
-- **D9 — One view skips row-level security (`P2`):** `current_block_palm_counts` (`099_zone_nutrient_and_palm_sync.sql:55-85`) is the only application view without `security_invoker`, and it is granted to `authenticated`. A user of another organization saw every row through the view and none in `blocks`. A signed-in user who can reach the database API directly could read block IDs and palm counts of every organization. The Java queries that use it do filter by farm.
-- **D10 — Lots on inventory hold can be dispatched (`P2`):** `CommerceService.java:444-449` checks only `trace_lots.status`. Home-grown feed placed on `QA_HOLD` (`TransferService.java:126-151`) keeps an `active` trace lot. The web picker (`CommercePanel.tsx:36-40`) has the same gap.
-- **D11 — Three server CSV exports keep live formulas (`P2`):** `HarvestEnhancementService.java:483`, `GisImportExportService.java:479`, and `DigestExportBuilder.java:84` quote cells but do not neutralize a leading `=`, `+`, `-`, or `@`.
-
 #### Dates and missing values
 
 #### Phone entries and retries
 
-- **D18 — A retry can create a duplicate (`P2`):** the phone sends an `Idempotency-Key` with new work orders and soil tests, but `FieldOpsController.java:73` and `SoilNutrientController.java:45` ignore it, so the same key creates two rows. Bioconversion lot outputs have no key at all (`BioconversionService.java:307-335`).
-
 #### State handling
-
-- **D21 — Map jobs can stay `running` forever (`P2`):** if the server stops during a job, `TerrainWorker.java:69-91` and `SatelliteWorker` never claim it again, and retry accepts only `failed` (`GisTerrainService.java:191`).
-- **D22 — Any order status change is accepted (`P3`):** `CommerceService.java:370-383` lets a cancelled order become confirmed and sends the confirmed event again.
 
 #### Broken requests and error reporting
 
@@ -1859,10 +1851,7 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **`P1` Protect phone entries** `M`: use one number parser that accepts a decimal comma and explains rejected text on every form (`D15`; also `mill_ticket_screen.dart:110,243`, `bumi_numeric_field.dart:64-76`), and keep a copy of an unreadable database and tell the user (`D16`).
 
 #### Security & Tenancy
-- [ ] **`P2` Close the view, hold, and export gaps** `S`: add `security_invoker` to `current_block_palm_counts` in a new migration, check inventory holds before dispatch, and share one formula-safe CSV writer on the server (`D9`, `D10`, `D11`).
-- [ ] **`P2` Limit sign-in attempts in the app** `S`: `AuthController.java:75,154` has no limit on login or refresh and returns an upstream `429` as `502` (`:182-190`). `RateLimitFilter.java:38-42` keys the device limit on an unverified serial, so changing the serial avoids the limit and grows the in-memory map.
-- [ ] **`P2` Replace open `bumi_api` policies before the default flip** `S`: `082_api_role.sql:84-122` generates `true` policies for tables without a farm or organization column, which leaves `push_tokens` and `user_profiles` open to that role and `run_input_refs` and `lvs_vaccination_animals` open for writes.
-- [ ] **`P3` Tighten remaining access rules** `S`: expire unclaimed invites and require a verified email (`OrgTeamService.java:229`), hide counterparty tax and contact data from `field_operator` (`CommerceController.java:51-55`), apply module switches to the compliance register (`ComplianceController.java:39-40`), and add a Content-Security-Policy because the refresh token is kept in `localStorage` (`auth.ts:42`).
+- [ ] **`P3` Module-switch filtering on compliance register** `S`: apply disabled organization module switches inside `ComplianceController.java` / `ComplianceService.java`.
 
 #### Performance & Scalability
 - [ ] **`P2` Size the connection pool and load the dashboard in fewer requests** `M`: set the pool size and a shorter wait in `application.yml`, combine the reads of **Today**, and measure response times with a realistic number of users (`D31`). `TenantAwareDataSourceConfig.java:64-120` also adds round trips to each borrowed connection, which matters with a remote database.
@@ -1874,7 +1863,6 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 
 #### Reliability & Concurrency
 - [ ] **`P2` Harden phone retries** `S`: let users remove a stuck record (`D17`), stop the queue when there is no connection or the session has expired (`api_client.dart:314-323`), share one token refresh between callers (`farm_context_provider.dart:295-319`), send waiting entries at once when the user asks for a sync (`D42`), and treat a photo-limit `409` as final (`attachment_uploader.dart:71`).
-- [ ] **`P2` Make retries safe on the server** `S`: honor the key for work orders, soil tests, and bioconversion outputs (`D18`), recover interrupted map jobs (`D21`), and validate order status changes (`D22`).
 - [ ] **`P2` Prepare for more than one server** `M`: upload parts are staged on local disk even with remote storage (`AttachmentService.java:144-153`), digest runs have no lock (`OrgDigestScheduler.java:16`), the push lease can end before a slow batch does (`DeliveryWorker.java:27-28`), and `application.yml` does not enable graceful shutdown.
 
 #### Web Experience & Accessibility

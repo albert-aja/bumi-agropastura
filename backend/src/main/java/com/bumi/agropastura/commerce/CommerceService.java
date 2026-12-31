@@ -422,16 +422,31 @@ public class CommerceService {
         return getOrder(farmId, orderId, true);
     }
 
+    private static final Map<String, Set<String>> ALLOWED_ORDER_TRANSITIONS = Map.of(
+            "draft", Set.of("confirmed", "cancelled"),
+            "confirmed", Set.of("partial", "fulfilled", "cancelled"),
+            "partial", Set.of("fulfilled", "cancelled"),
+            "fulfilled", Set.of(),
+            "cancelled", Set.of()
+    );
+
     @Transactional
     public OrderDto updateOrderStatus(UUID farmId, UUID orderId, String status) {
-        if (!Set.of("draft", "confirmed", "partial", "fulfilled", "cancelled").contains(status)) {
+        if (!ALLOWED_ORDER_TRANSITIONS.containsKey(status)) {
             throw new IllegalArgumentException("invalid order status: " + status);
         }
-        String prev = jdbc.query("select status from com_orders where farm_id = ? and id = ?",
+        String prev = jdbc.query("select status from com_orders where farm_id = ? and id = ? for update",
                 rs -> rs.next() ? rs.getString(1) : null, farmId, orderId);
         if (prev == null) throw new IllegalArgumentException("order not found");
+        if (prev.equals(status)) {
+            return getOrder(farmId, orderId, true);
+        }
+        if (!ALLOWED_ORDER_TRANSITIONS.getOrDefault(prev, Set.of()).contains(status)) {
+            throw new ConflictException("INVALID_STATE_TRANSITION",
+                    "cannot transition order from " + prev + " to " + status);
+        }
         jdbc.update("update com_orders set status = ? where farm_id = ? and id = ?", status, farmId, orderId);
-        if ("confirmed".equals(status) && !"confirmed".equals(prev)) {
+        if ("confirmed".equals(status)) {
             events.publish(farmId, DomainEventPublisher.COMMERCE_ORDER_CONFIRMED, "com_orders", orderId,
                     Map.of("orderId", orderId.toString(), "status", status));
         }
@@ -501,7 +516,26 @@ public class CommerceService {
                 rs -> rs.next() ? rs.getString(1) : null, farmId, req.traceLotId());
         if (lotStatus == null) throw new IllegalArgumentException("trace lot not found");
         if (!"active".equals(lotStatus)) {
-            throw new ConflictException("cannot dispatch lot in status: " + lotStatus);
+            throw new ConflictException("LOT_HELD", "cannot dispatch lot in status: " + lotStatus);
+        }
+        Boolean invHeld = jdbc.queryForObject("""
+                select exists (
+                    select 1
+                    from inv_lot_trace_links lnk
+                    where lnk.farm_id = ?
+                      and lnk.trace_lot_id = ?
+                      and (
+                          select h.action
+                          from inv_lot_hold_events h
+                          where h.farm_id = lnk.farm_id and h.lot_id = lnk.inv_lot_id
+                          order by h.created_at desc, h.id desc
+                          limit 1
+                      ) = 'hold'
+                )
+                """, Boolean.class, farmId, req.traceLotId());
+        if (Boolean.TRUE.equals(invHeld)) {
+            throw new ConflictException("LOT_HELD",
+                    "cannot dispatch trace lot linked to an inventory lot currently on hold");
         }
         if (req.weighbridgeTicketId() != null) {
             requireExists(farmId, "com_weighbridge_tickets", req.weighbridgeTicketId(), "weighbridge ticket not found");

@@ -82,10 +82,7 @@ public final class DigestExportBuilder {
     }
 
     static String csvEscape(String value) {
-        if (value == null) return "";
-        boolean needsQuotes = value.contains(",") || value.contains("\"") || value.contains("\n") || value.contains("\r");
-        if (!needsQuotes) return value;
-        return "\"" + value.replace("\"", "\"\"") + "\"";
+        return com.bumi.agropastura.util.CsvWriter.cell(value);
     }
 
     private static String pdfEscape(String value) {

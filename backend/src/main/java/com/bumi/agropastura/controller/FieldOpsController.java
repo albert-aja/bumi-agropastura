@@ -37,6 +37,7 @@ public class FieldOpsController {
     private final WorkOrderService workOrders;
     private final FieldReportService reports;
     private final AttachmentService attachments;
+    private final IdempotencyService idempotency;
 
     private record Caller(UUID user, UUID organizationId, Role role) {
     }
@@ -73,6 +74,7 @@ public class FieldOpsController {
     @PostMapping("/farms/{farmId}/work-orders")
     @ResponseStatus(HttpStatus.CREATED)
     public IdDto createWorkOrder(Authentication auth, @PathVariable UUID farmId,
+                                 @RequestHeader(value = "Idempotency-Key", required = false) String key,
                                  @Valid @RequestBody WorkOrderRequest r) {
         Caller c = caller(auth, farmId, Role.SUPERVISOR);
         requireZone(c, farmId, r.zoneId());
@@ -82,7 +84,8 @@ public class FieldOpsController {
             guard.requireScope(c.user(), farmId, Role.SUPERVISOR, "livestock");
             modules.requireEnabled(c.organizationId(), "livestock");
         }
-        return new IdDto(workOrders.create(farmId, r, c.user()));
+        return idempotency.executeAtomic(farmId, c.user(), "POST /work-orders", key, r, 201,
+                () -> new IdDto(workOrders.create(farmId, r, c.user())), IdDto.class);
     }
 
     @PostMapping("/farms/{farmId}/work-orders/{id}/begin")
