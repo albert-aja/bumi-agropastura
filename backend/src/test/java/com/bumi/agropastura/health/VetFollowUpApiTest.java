@@ -115,7 +115,7 @@ class VetFollowUpApiTest {
 
     private org.springframework.test.web.servlet.ResultActions close(UUID user, UUID visit, String note)
             throws Exception {
-        return mvc.perform(post("/api/v1/farms/{farmId}/health/vet-follow-ups/{visitId}/close", farmId, visit)
+        return mvc.perform(post("/api/v1/farms/{farmId}/health/vet-follow-ups/{visitId}/complete", farmId, visit)
                 .with(jwt().jwt(j -> j.subject(user.toString())))
                 .header("Idempotency-Key", "close-" + UUID.randomUUID())
                 .contentType(MediaType.APPLICATION_JSON)

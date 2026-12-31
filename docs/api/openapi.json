@@ -7690,7 +7690,7 @@
         }
       }
     },
-    "/api/v1/farms/{farmId}/health/vet-follow-ups/{visitId}/close" : {
+    "/api/v1/farms/{farmId}/health/vet-follow-ups/{visitId}/complete" : {
       "post" : {
         "tags" : [ "health-controller" ],
         "operationId" : "closeVetFollowUp",

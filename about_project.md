@@ -1180,7 +1180,7 @@ Follow-up dates recorded on vet visits are listed when they are due, and raise a
 <summary>Technical detail</summary>
 
 - **What is open:** calculated from `current_vet_visits`. A follow-up closes when a later visit to the same animal or herd takes place no earlier than 3 days before the due date, or sets a follow-up date of its own, or when a supervisor or vet closes it with a note (`vet_follow_up_closures`, `127`). Animals that are no longer active (sold, dead, culled, or moved to another farm) are left out. A voided or corrected visit no longer counts, and a closure stays with later corrections only while the follow-up date is unchanged.
-- **Routes:** `GET /farms/{farmId}/health/vet-follow-ups` (same access as vet visits) returns overdue rows and those due within 14 days of the farm's local date; `POST …/vet-follow-ups/{visitId}/close` needs `supervisor+` or `vet` and an idempotency key.
+- **Routes:** `GET /farms/{farmId}/health/vet-follow-ups` (same access as vet visits) returns overdue rows and those due within 14 days of the farm's local date; `POST …/vet-follow-ups/{visitId}/complete` needs `supervisor+` or `vet` and an idempotency key.
 - **Alert:** `VetFollowUpAlerts` runs hourly and keeps one `VET_FOLLOW_UP_DUE` warning per open follow-up from its due date. It resolves when the follow-up closes or `health_biosecurity` is switched off.
 - **Clients:** the web vet visits page lists the follow-ups above the form and shows the date in the visit table and CSV; the alert also reaches the phone. Phones have no vet visit screen.
 

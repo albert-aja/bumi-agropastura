@@ -657,7 +657,7 @@ export const api = {
   },
   vetFollowUps: (farmId: string) => request<VetFollowUp[]>(`/farms/${farmId}/health/vet-follow-ups`),
   closeVetFollowUp: (farmId: string, visitId: string, body: unknown, key: string) =>
-    post<unknown>(`/farms/${farmId}/health/vet-follow-ups/${visitId}/close`, body, { 'Idempotency-Key': key }),
+    post<unknown>(`/farms/${farmId}/health/vet-follow-ups/${visitId}/complete`, body, { 'Idempotency-Key': key }),
   recordVetVisit: (farmId: string, body: unknown, key: string) =>
     post<VetVisit>(`/farms/${farmId}/health/vet-visits`, body, { 'Idempotency-Key': key }),
   healthAuditPack: (farmId: string, from: string, to: string) =>

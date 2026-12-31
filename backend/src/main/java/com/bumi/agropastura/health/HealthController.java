@@ -112,7 +112,7 @@ public class HealthController {
         return followUps.open(farmId, followUps.today(farmId), FOLLOW_UP_HORIZON_DAYS);
     }
 
-    @PostMapping("/vet-follow-ups/{visitId}/close")
+    @PostMapping("/vet-follow-ups/{visitId}/complete")
     @ResponseStatus(HttpStatus.CREATED)
     public VetFollowUpClosureDto closeVetFollowUp(
             Authentication auth, @PathVariable UUID farmId,
@@ -121,7 +121,7 @@ public class HealthController {
             @Valid @RequestBody VetFollowUpCloseRequest req) {
         UUID user = FarmAccessGuard.userId(auth);
         requireHealth(user, farmId, Role.SUPERVISOR, VET_ONLY, "livestock", "compliance");
-        return idempotency.executeAtomic(farmId, user, "POST /health/vet-follow-ups/" + visitId + "/close", key, req,
+        return idempotency.executeAtomic(farmId, user, "POST /health/vet-follow-ups/" + visitId + "/complete", key, req,
                 201, () -> followUps.close(farmId, visitId, req, user), VetFollowUpClosureDto.class);
     }
 
