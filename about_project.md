@@ -485,7 +485,7 @@ $$
 
 ### 1.7 Database Schema, Migrations & Seed Reference
 
-All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`131` SQL files numbered `001`–`054`, `056`–`128`, and `131`–`134`; `055`, `129`, and `130` are unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
+All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`134` SQL files numbered `001`–`054`, `056`–`128`, and `131`–`137`; `055`, `129`, and `130` are unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
 
 | Migration | File | What it adds or changes |
 |---|---|---|
@@ -620,6 +620,9 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `132` | `132_milestone_date_traits.sql` | Nullable poultry milestone day traits (`point_of_lay_days`, `peak_lay_days`, `culling_days`, `incubation_days`) on `species_profile_versions` with range/ordering checks, nullable `placed_on`/`hatch_set_on` on `animal_groups`, nullable `target_harvest_weight_g` on `aqua_profile_versions`, and appended global `PLACEHOLDER` versions for poultry profiles plus `CATFISH`, `BANDENG`, and `VANNAMEI` ([§2.59](#s-2-59)). |
 | `133` | `133_resistance_rotation_warning.sql` | Optional `mode_of_action_group` on `crop_protection_products` (starter FRAC/IRAC/HRAC groups on the 8 global templates) and `inv_items` (veterinary and spray stock), plus chronological treatment lookup indexes for block/zone and herd rotation checks ([§2.60](#s-2-60)). |
 | `134` | `134_backup_power_readiness.sql` | Record-only backup-power readiness tables: append-only `generator_spec_versions`, farm-scoped polymorphic `generator_asset_links` (one-way soft unlink), and append-only `generator_transfer_drills` with triggers validating generator category, fuel item/tank references, and cross-farm asset ownership, plus read-only RLS and `apply_api_policies()` ([§2.61](#s-2-61)). |
+| `135` | `135_procurement_receipts.sql` | Purchase orders for stock items (`com_order_lines.inv_item_id`, closed-short reason), append-only-guarded `prc_goods_receipts` and `prc_goods_receipt_lines`, delivery photos, the `goods_receipt` ledger reference, and field-operator read access to purchase orders and suppliers. |
+| `136` | `136_purchase_requests.sql` | `prc_purchase_requests` and their lines with draft-only line edits, and the link from an order line to the request line it fulfils. |
+| `137` | `137_stock_counts.sql` | Blind physical stock counts (`inv_stock_counts`, lines, and append-only postings) and the `stock_count` ledger reference. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -1515,6 +1518,26 @@ Operational finance and executive analytics combine seasonal farm budgets, direc
 
 </details>
 
+<a id="s-2-62"></a>
+
+### §2.62 Procurement, Goods Receipts, Stock Counts & Supplier Scorecards
+
+The farm can ask to buy stock, order it from a supplier, record what arrived with photos, count shelves, and see how each supplier has performed. Suggestions and scorecards are advice: the app never sends an order to a supplier and never pays. Stock changes only when a supervisor confirms a delivery or posts a count.
+
+<details>
+<summary>Technical detail</summary>
+
+- **Scope and roles:** everything needs the `inventory` module and scope. Field operators record deliveries and counts, supervisors write purchase requests and confirm deliveries and counts, managers approve requests, create orders, and see purchase prices. The same person may record and approve; the record says so.
+- **Orders:** purchase orders reuse `com_orders` with every line linked to a stock item. They can be confirmed, cancelled, or closed short with a reason, and exported as CSV. Quantities stay in the item's own unit; there is no sack or package conversion.
+- **Goods receipts:** flags cover short, over, rejected, expired, missing photo, cancelled order, and a repeated delivery-note number. An over-delivery needs a manager and a note, an expired line needs a note, and a missing photo needs a reason. Confirmation books only accepted quantity into the inventory ledger; a second confirmation is refused. A missing price stays empty.
+- **Purchase suggestions:** computed on read from reorder levels and the demand forecast, with goods already on the way subtracted. Demand is summed per item before stock is subtracted once. An order-by date appears only when the supplier last used has at least three finished orders.
+- **Stock counts:** the phone never shows the book quantity, an empty field means not counted, and zero is a real count. The correction compares with the ledger at count time. If stock moved afterwards, the supervisor says whether that happened before or after the count; a shelf corrected since then must be counted again. Each correction is an `adjustment` ledger row referencing the count.
+- **Scorecards:** median lead time, share on time, share of ordered quantity filled, and share of delivery lines with rejects, each with its sample size. There is no combined score, and fewer than three finished orders shows "Not enough data".
+- **Surfaces:** web **Inventory → Purchasing** (Requests, Orders, Deliveries, Suppliers) and **Inventory → Stock counts** (`supervisor+`); phone **Receive delivery** and **Count stock** on the stock screen, both working offline with saved drafts.
+- **API routes:** `/api/v1/farms/{farmId}/procurement/*` (`ProcurementController`) and `/api/v1/farms/{farmId}/inventory/count-sheet` and `/counts` (`StockCountController`).
+
+</details>
+
 ---
 
 <a id="domain-9"></a>
@@ -1984,6 +2007,7 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 
 ### 3.3 Built on Server, Missing UI or Prepared Only
 
+- **Manual purchase requests:** the web creates requests from suggestions only. Requesting an item that was not suggested, and editing a draft, work on the server but have no screen.
 - **Organization digest email:** the only mail sender is `NoOpDigestMailSender`, so scheduled digests cannot be delivered (`OrgDigestService.java:136-157`).
 - **Push sources:** only fire alerts create phone notifications (`FireNotificationHandler.java:93`).
 - **Overlapping bioconversion routes:** the older lot and organization-profile endpoints (`BioconversionController.java:21-78`) have no client and overlap the batch API.
@@ -2010,6 +2034,8 @@ The debug build was used on an Android 14 phone against a live server, in both l
 
 ### 3.5 Not Yet Verified on Live Hardware or External Services
 
+- Procurement approvals and stock-count postings are protected by the server's role checks; the database row policies for `bumi_api` do not limit those writes by role.
+- Procurement ([§2.62](#s-2-62)): the purchasing and stock-count screens have not been checked in a real browser or on a phone, including delivery photos, offline sync, and layout at large text size. A stock use that syncs after its shelf count was posted would remove the goods twice; the review screen only warns the supervisor to sync all phones first.
 - The A4 morning briefing sheet on a real printer (the browser PDF output is correct), and pasting the copied briefing from a physical phone.
 - Physical Android and iOS devices in offline field conditions (camera chunked upload, GPS lock, NDEF NFC tag scan, Shift PIN + biometric unlock, airplane-mode queue recovery).
 - Web forms under `BUMI_DB_RLS_ROLE=bumi_api` that are not covered: the edit, retire, and delete buttons beside the forms for each role; the map uploads, **Profiles**, and **Devices** for roles below owner. The entry forms were saved as owner, manager, supervisor, and field operator, including the full fertilizer chain from batch to sale, the manure chain from collection to block and digester, feed mixing, irrigation node links, and the terrain and satellite uploads. Opening the 34 views is verified for all four roles in both languages at desktop and phone width; no view scrolls sideways.
@@ -2097,7 +2123,6 @@ All cues are reminders, not diagnoses. Expert-set periods and factors start as `
 
 #### Commercial, Compliance, Mobile Ergonomics & Ecosystem Ideas
 - [ ] 💡 **Indonesian commodity reference price board** `M`: append-only producer/wholesale/retail reference prices (provincial Disbun TBS/FFB, KKP fish prices, Kemendag/Bapanas feeds with manual fallback) shown as read-only benchmarks on Margin, Quotes, Harvest, and Aquaculture views without revaluing historical ledgers.
-- [ ] 💡 **Procurement workflow (PR -> PO -> GRN) & supplier scorecards** `L`: advisory draft purchase requests from low stock/feed runway, purchase orders, photo-backed Goods Receipt Notes with variance checks, physical phone stock-count reconciliation, and supplier lead-time/quality scoring.
 - [ ] 💡 **Nutrient plan to stock item mapping** `S`: let managers choose a preferred fertilizer item for each nutrient so the 90-day forecast shows kilograms and sacks. `inv_items` already stores N, P, and K percentages (`111`, lines 43–50), but `MrpForecastService.java:190-200` leaves these lines `unlinked`.
 - [ ] 💡 **Trace-to-passport link and setup presets** `S`: passports already open `TraceDrawer`, and alert playbooks already pre-fill work orders with checklist hints. Still missing: a link from `TraceDrawer` back to the passport, and setup templates (*Oil Palm + Cattle*, *Aquaculture*, *Horticulture*) that suggest module switches (`SetupWizard.tsx` has no module step).
 - [ ] 💡 **EUDR plot and land-legality export** `M`: for each dispatched lot, bundle origin-block GeoJSON with six-decimal WGS84 coordinates, a polygon validity check for plots over 4 ha, and land-title type (`HGU`, `SHM`, `SKT`, `STDB`). Topology checks (`GeoMath.java:81`) and GeoJSON export (`GisController.java:237`) can be reused; land-title fields do not exist. The certification packs below stay separate.
