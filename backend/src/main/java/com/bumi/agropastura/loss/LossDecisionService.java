@@ -171,8 +171,8 @@ public class LossDecisionService {
             case COLD_SPOILAGE -> {
                 // someone may have reversed all or part of it by hand
                 BigDecimal missing = jdbc.queryForObject("select -sum(quantity_kg) from cold_lot_movements"
-                        + " where id = ? or (reverses_movement_id = ? and movement_type = 'REVERSAL')",
-                        BigDecimal.class, review.recordId(), review.recordId());
+                        + " where lot_id = ? and (id = ? or (reverses_movement_id = ? and movement_type = 'REVERSAL'))",
+                        BigDecimal.class, review.subjectId(), review.recordId(), review.recordId());
                 if (missing.signum() <= 0) return null;
                 jdbc.update("insert into cold_lot_movements (id, farm_id, lot_id, cold_room_id, movement_type,"
                                 + " moved_at, calc_date, quantity_kg, reverses_movement_id, recorded_by, reason)"

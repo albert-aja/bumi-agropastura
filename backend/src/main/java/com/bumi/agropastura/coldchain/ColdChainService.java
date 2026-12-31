@@ -204,6 +204,9 @@ public class ColdChainService implements ModuleRunner {
         if (spoilage && (r.quantityKg().signum() > 0 || r.reason() == null || r.reason().isBlank())) {
             throw new IllegalArgumentException("spoilage needs a negative quantityKg and a reason");
         }
+        if ("REVERSAL".equals(r.movementType()) && r.reversesMovementId() != null) {
+            requireReversible(farmId, lotId, r.reversesMovementId(), r.quantityKg());
+        }
         String cutJson = writeJson(r.cutBreakdown());
         jdbc.update("""
                 insert into cold_lot_movements (id, farm_id, lot_id, cold_room_id, movement_type,
@@ -220,6 +223,25 @@ public class ColdChainService implements ModuleRunner {
                     null, r.quantityKg().negate(), user);
         }
         return listMovements(farmId, lotId).stream().filter(m -> r.id().equals(m.id())).findFirst().orElseThrow();
+    }
+
+    /**
+     * A movement is reversed on its own lot, and a spoilage never gives back more than it took. The lot row is locked
+     * as a rejected loss review locks it, since a rejection writes a reversal too.
+     */
+    private void requireReversible(UUID farmId, UUID lotId, UUID movementId, BigDecimal quantityKg) {
+        jdbc.queryForList("select id from cold_chain_lots where id = ? and farm_id = ? for update", lotId, farmId);
+        String type = jdbc.queryForList("select movement_type from cold_lot_movements"
+                        + " where id = ? and farm_id = ? and lot_id = ?", String.class, movementId, farmId, lotId)
+                .stream().findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("reversesMovementId is not a movement of this lot"));
+        if (!"SPOILAGE_OUT".equals(type)) return;
+        BigDecimal left = jdbc.queryForObject("select sum(quantity_kg) from cold_lot_movements where lot_id = ?"
+                        + " and (id = ? or (reverses_movement_id = ? and movement_type = 'REVERSAL'))",
+                BigDecimal.class, lotId, movementId, movementId);
+        if (left.add(quantityKg).signum() > 0) {
+            throw new ConflictException("this spoilage was already reversed, or the reversal is larger than what is left");
+        }
     }
 
     public CarcassAnalysisDto carcassAnalysis(UUID farmId, UUID lotId, boolean showCosts) {

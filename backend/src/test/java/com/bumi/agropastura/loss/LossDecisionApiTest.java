@@ -64,6 +64,21 @@ class LossDecisionApiTest extends LossApiSupport {
     }
 
     @Test
+    void reviewOfAnotherFarmIsRefused() throws Exception {
+        String herd = herdWithDeath(2);
+        String other = "c0000000-0000-0000-0000-000000000002";
+        jdbc.update("insert into farm_memberships (farm_id, user_id, role, scopes) values (?::uuid, ?::uuid,"
+                + " 'supervisor', array['all']) on conflict (farm_id, user_id) do update set role = excluded.role,"
+                + " scopes = excluded.scopes", other, SUPERVISOR);
+        String url = "/api/v1/farms/" + other + "/loss-reviews";
+        // the caller is a supervisor there, so only the review's own farm can be the reason
+        mvc.perform(get(url).with(jwt().jwt(j -> j.subject(SUPERVISOR)))).andExpect(status().isOk());
+        send(SUPERVISOR, url + "/" + review(herd) + "/decision", REJECT).andExpect(status().isForbidden());
+        assertEquals(0, decisions(herd));
+        assertEquals(8, heads(herd));
+    }
+
+    @Test
     void approveWithoutPhotoNeedsReason() throws Exception {
         String herd = herdWithDeath(2);
         String review = review(herd);
@@ -333,6 +348,35 @@ class LossDecisionApiTest extends LossApiSupport {
     }
 
     @Test
+    void manualReversalAfterARejectionIsRefused() throws Exception {
+        String lot = lot();
+        String movement = spoil(lot, 12);
+        decide(SUPERVISOR, review(lot), REJECT).andExpect(status().isOk());
+        reversal(lot, movement, 12).andExpect(status().isConflict());
+        assertEquals(0, balance(lot));
+    }
+
+    @Test
+    void spoilageIsNotReversedTwice() throws Exception {
+        String lot = lot();
+        String movement = spoil(lot, 12);
+        reverse(lot, movement, 5);
+        reversal(lot, movement, 8).andExpect(status().isConflict());
+        reverse(lot, movement, 7);
+        reversal(lot, movement, 12).andExpect(status().isConflict());
+        assertEquals(0, balance(lot));
+    }
+
+    @Test
+    void reversalOfAnotherLotsMovementIsRefused() throws Exception {
+        String lot = lot();
+        String movement = spoil(lot, 12);
+        reversal(lot(), movement, 12).andExpect(status().isBadRequest());
+        decide(SUPERVISOR, review(lot), REJECT).andExpect(status().isOk());
+        assertEquals(0, balance(lot));
+    }
+
+    @Test
     void onlyAFullReversalTakesASpoilageOutOfTheDayTotal() throws Exception {
         rule("cold_spoilage", null, 10);
         String lot = lot();
@@ -444,9 +488,13 @@ class LossDecisionApiTest extends LossApiSupport {
     }
 
     void reverse(String lot, String movement, int kg) throws Exception {
-        send(OPERATOR, COLD + "/lots/" + lot + "/movements", "{'id':'" + UUID.randomUUID()
+        reversal(lot, movement, kg).andExpect(status().isCreated());
+    }
+
+    ResultActions reversal(String lot, String movement, int kg) throws Exception {
+        return send(OPERATOR, COLD + "/lots/" + lot + "/movements", "{'id':'" + UUID.randomUUID()
                 + "','movementType':'REVERSAL','movedAt':'" + now() + "','quantityKg':" + kg
-                + ",'reversesMovementId':'" + movement + "'}").andExpect(status().isCreated());
+                + ",'reversesMovementId':'" + movement + "'}");
     }
 
     int balance(String lot) {
