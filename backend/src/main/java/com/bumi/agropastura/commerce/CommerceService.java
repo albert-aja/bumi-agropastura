@@ -262,7 +262,61 @@ public class CommerceService {
         } catch (DataIntegrityViolationException e) {
             throw new ConflictException("quote code or unit invalid");
         }
-        return getQuote(farmId, id);
+        QuoteDto base = getQuote(farmId, id);
+        if (!"sale".equals(req.direction()) || req.unitPriceIdr() == null) {
+            return base;
+        }
+        return attachBreakevenWarning(base, orgId);
+    }
+
+    private QuoteDto attachBreakevenWarning(QuoteDto q, UUID orgId) {
+        Boolean agEnabled = jdbc.query(
+                "select enabled from org_module_configs where organization_id = ? and module_key = 'ag_business'",
+                (rs, i) -> rs.getBoolean(1), orgId).stream().findFirst().orElse(false);
+        if (!Boolean.TRUE.equals(agEnabled)) {
+            return q;
+        }
+        // Match latest accepted costing.batch run for the lot code (or latest accepted farm costing run).
+        List<String> outputs = jdbc.queryForList("""
+                select cr.outputs::text
+                  from calculation_results cr
+                  left join trace_lots tl
+                    on cr.subject_type = 'lot' and cr.subject_id = tl.id and tl.farm_id = cr.farm_id
+                 where cr.farm_id = ?
+                   and cr.module_key = 'costing.batch'
+                   and cr.is_latest_accepted = true
+                   and tl.lot_code = ?
+                 order by cr.period_end desc, cr.created_at desc
+                 limit 1
+                """, String.class, q.farmId(), q.productCode());
+        if (outputs.isEmpty()) {
+            return q;
+        }
+        BigDecimal breakeven = extractBreakevenPrice(outputs.get(0));
+        if (breakeven != null && q.unitPriceIdr() != null && q.unitPriceIdr().compareTo(breakeven) < 0) {
+            return new QuoteDto(
+                    q.id(), q.farmId(), q.quoteCode(), q.direction(), q.counterpartyId(),
+                    q.counterpartyName(), q.contractId(), q.productCode(), q.quantity(), q.uomCode(),
+                    q.unitPriceIdr(), q.totalAmountIdr(), q.validUntil(), q.status(), q.notes(),
+                    q.createdAt(), "QUOTE_BELOW_BREAKEVEN", breakeven);
+        }
+        return q;
+    }
+
+    private static BigDecimal extractBreakevenPrice(String jsonText) {
+        if (jsonText == null || jsonText.isBlank()) return null;
+        try {
+            com.fasterxml.jackson.databind.JsonNode node = new com.fasterxml.jackson.databind.ObjectMapper().readTree(jsonText);
+            com.fasterxml.jackson.databind.JsonNode val = node.hasNonNull("breakevenPricePerKg")
+                    ? node.get("breakevenPricePerKg")
+                    : node.get("breakeven_price_per_kg");
+            if (val != null && val.isNumber()) {
+                return val.decimalValue();
+            }
+        } catch (Exception ignored) {
+            // unreadable JSON -> omit advisory warning
+        }
+        return null;
     }
 
     @Transactional
@@ -872,7 +926,8 @@ public class CommerceService {
                 rs.getBigDecimal("quantity"), rs.getString("uom_code"),
                 rs.getBigDecimal("unit_price_idr"), rs.getBigDecimal("total_amount_idr"),
                 toLocalDate(rs.getDate("valid_until")), rs.getString("status"),
-                rs.getString("notes"), toInstant(rs.getTimestamp("created_at")));
+                rs.getString("notes"), toInstant(rs.getTimestamp("created_at")),
+                null, null);
     }
 
     private WeighbridgeTicketDto mapWeighbridgeTicket(ResultSet rs, int row) throws SQLException {

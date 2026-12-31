@@ -4265,6 +4265,8 @@ export interface Quote {
   status: string
   notes: string | null
   createdAt: string
+  warning?: string | null
+  breakevenPricePerKg?: number | null
 }
 
 export interface OrderLine {

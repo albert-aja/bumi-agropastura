@@ -685,11 +685,14 @@ public class PassportService {
                 args.toArray());
         if (row == null) return null;
         Map<String, Object> outputs = parseJsonMap(row.get("outputs"));
+        Object unitCost = outputs.containsKey("unitCostPerKg") ? outputs.get("unitCostPerKg") : outputs.get("unit_cost_per_kg");
+        Object totalCost = outputs.containsKey("totalCost") ? outputs.get("totalCost") : outputs.get("total_cost");
+        Object breakeven = outputs.containsKey("breakevenPricePerKg") ? outputs.get("breakevenPricePerKg") : outputs.get("breakeven_price_per_kg");
         return new PassportCostRollupDto(
                 uuid(row.get("run_id")),
-                dec(outputs.get("unit_cost_per_kg")),
-                dec(outputs.get("total_cost")),
-                dec(outputs.get("breakeven_price_per_kg")),
+                dec(unitCost),
+                dec(totalCost),
+                dec(breakeven),
                 outputs.get("currency") != null ? String.valueOf(outputs.get("currency")) : "IDR",
                 localDate(row.get("period_end")));
     }
