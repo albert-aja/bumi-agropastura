@@ -3831,6 +3831,12 @@ abstract class AppLocalizations {
   /// **'Produce left during withdrawal'**
   String get alertRetroactiveWithdrawal;
 
+  /// No description provided for @alertResistanceRotationWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode-of-action rotation warning'**
+  String get alertResistanceRotationWarning;
+
   /// No description provided for @alertFaunaHeatMild.
   ///
   /// In en, this message translates to:

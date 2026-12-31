@@ -121,6 +121,7 @@ class ModuleSwitchGatingTest {
                 mock(IdempotencyService.class));
         CoreOpsController coreOps = new CoreOpsController(
                 guard, modules, mock(CropOpsService.class), mock(CropTreatmentService.class),
+                mock(com.bumi.agropastura.cropprotection.ResistanceRotationService.class),
                 mock(HerdEventService.class), mock(FaunaAnalyticsService.class), mock(FaunaRationService.class));
 
         when(modules.isEnabled(ORG, "livestock")).thenReturn(true);

@@ -39,12 +39,17 @@ public final class InventoryDtos {
             @NotBlank String category,
             @NotBlank String uomCode,
             @DecimalMin("0") BigDecimal reorderThreshold,
-            UUID cropProtectionProductId) {
+            UUID cropProtectionProductId,
+            @Size(max = 64) String modeOfActionGroup) {
         public ItemRequest(String code, String name, String category, String uomCode) {
-            this(code, name, category, uomCode, null, null);
+            this(code, name, category, uomCode, null, null, null);
         }
         public ItemRequest(String code, String name, String category, String uomCode, BigDecimal reorderThreshold) {
-            this(code, name, category, uomCode, reorderThreshold, null);
+            this(code, name, category, uomCode, reorderThreshold, null, null);
+        }
+        public ItemRequest(String code, String name, String category, String uomCode,
+                           BigDecimal reorderThreshold, UUID cropProtectionProductId) {
+            this(code, name, category, uomCode, reorderThreshold, cropProtectionProductId, null);
         }
     }
 
@@ -52,9 +57,15 @@ public final class InventoryDtos {
             @DecimalMin("0") BigDecimal reorderThreshold,
             boolean clearReorderThreshold,
             UUID cropProtectionProductId,
-            boolean clearCropProtectionProductId) {
+            boolean clearCropProtectionProductId,
+            @Size(max = 64) String modeOfActionGroup,
+            boolean clearModeOfActionGroup) {
         public ItemUpdateRequest(BigDecimal reorderThreshold, boolean clearReorderThreshold) {
-            this(reorderThreshold, clearReorderThreshold, null, false);
+            this(reorderThreshold, clearReorderThreshold, null, false, null, false);
+        }
+        public ItemUpdateRequest(BigDecimal reorderThreshold, boolean clearReorderThreshold,
+                                 UUID cropProtectionProductId, boolean clearCropProtectionProductId) {
+            this(reorderThreshold, clearReorderThreshold, cropProtectionProductId, clearCropProtectionProductId, null, false);
         }
     }
 
@@ -66,13 +77,23 @@ public final class InventoryDtos {
                           String cropProtectionActiveIngredient,
                           UUID cropProtectionVersionId,
                           Integer defaultPhiDays,
-                          Integer defaultReiHours) {
+                          Integer defaultReiHours,
+                          String modeOfActionGroup) {
         public ItemDto(UUID id, String code, String name, String category, String uomCode) {
-            this(id, code, name, category, uomCode, null, null, null, null, null, null, null, null);
+            this(id, code, name, category, uomCode, null, null, null, null, null, null, null, null, null);
         }
         public ItemDto(UUID id, String code, String name, String category, String uomCode,
                        BigDecimal reorderThreshold) {
-            this(id, code, name, category, uomCode, reorderThreshold, null, null, null, null, null, null, null);
+            this(id, code, name, category, uomCode, reorderThreshold, null, null, null, null, null, null, null, null);
+        }
+        public ItemDto(UUID id, String code, String name, String category, String uomCode,
+                       BigDecimal reorderThreshold, UUID cropProtectionProductId,
+                       String cropProtectionProductCode, String cropProtectionProductName,
+                       String cropProtectionActiveIngredient, UUID cropProtectionVersionId,
+                       Integer defaultPhiDays, Integer defaultReiHours) {
+            this(id, code, name, category, uomCode, reorderThreshold, cropProtectionProductId,
+                    cropProtectionProductCode, cropProtectionProductName, cropProtectionActiveIngredient,
+                    cropProtectionVersionId, defaultPhiDays, defaultReiHours, null);
         }
     }
 

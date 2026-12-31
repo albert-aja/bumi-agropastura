@@ -411,6 +411,8 @@ class ContractTest {
         pairs.put("OverdueHarvestRoundAlert", com.bumi.agropastura.harvest.HarvestDtos.OverdueHarvestRoundAlertDto.class);
         pairs.put("HarvestAdvisories", com.bumi.agropastura.harvest.HarvestDtos.HarvestAdvisoriesDto.class);
         pairs.put("CropProtectionProduct", com.bumi.agropastura.cropprotection.CropProtectionDtos.CropProtectionProductDto.class);
+        pairs.put("RotationWarning", com.bumi.agropastura.cropprotection.CropProtectionDtos.RotationWarningDto.class);
+        pairs.put("RotationCheck", com.bumi.agropastura.cropprotection.CropProtectionDtos.RotationCheckDto.class);
         pairs.forEach((name, cls) -> {
             Set<String> web = tsFields(ts, name);
             web.removeAll(SET_BY_WEB_CLIENT.getOrDefault(name, Set.of()));

@@ -199,6 +199,8 @@ export interface Treatment {
   reentryAllowedAt: string | null
   reiActive: boolean
   productVersionId?: string | null
+  modeOfActionGroup?: string | null
+  rotationWarning?: RotationWarning | null
 }
 
 export interface TreatmentList {
@@ -1565,6 +1567,7 @@ export interface InvItem {
   cropProtectionVersionId?: string | null
   defaultPhiDays?: number | null
   defaultReiHours?: number | null
+  modeOfActionGroup?: string | null
 }
 export interface InvStock { itemId: string; code: string; name: string; uomCode: string; onHand: number; expired: number; reserved: number; available: number; reorderThreshold: number | null; lowStock: boolean }
 export interface InvLot {
@@ -5528,6 +5531,23 @@ export interface HarvestAdvisories {
   harvestRoundOverdueDays: number
 }
 
+export interface RotationWarning {
+  modeOfActionGroup: string
+  consecutiveCount: number
+  scopeType: string
+  scopeId: string
+  scopeLabel: string
+}
+
+export interface RotationCheck {
+  modeOfActionGroup: string | null
+  consecutiveCount: number
+  warned: boolean
+  scopeType: string
+  scopeId: string
+  scopeLabel: string
+}
+
 export interface CropProtectionProduct {
   productId: string
   versionId: string
@@ -5548,6 +5568,7 @@ export interface CropProtectionProduct {
   isPlaceholder: boolean
   notes: string | null
   createdAt: string
+  modeOfActionGroup?: string | null
 }
 
 export interface CreateCropProtectionProductRequest {
@@ -5560,6 +5581,7 @@ export interface CreateCropProtectionProductRequest {
   defaultReiHours?: number | null
   cropPhiOverrides?: Record<string, number>
   notes?: string | null
+  modeOfActionGroup?: string | null
 }
 
 export type FeedNutrientSource = 'manual' | 'lab_assay' | 'supplier_coa' | 'reference'

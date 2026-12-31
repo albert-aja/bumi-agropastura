@@ -641,3 +641,18 @@ begin
         on conflict (id) do nothing;
     end if;
 end $$;
+
+-- ---------------------------------------------------------------------
+-- Resistance rotation warning (migration 133): demo veterinary item with MoA group
+-- ---------------------------------------------------------------------
+do $$
+declare
+    v_org uuid := 'a0000000-0000-0000-0000-000000000001';
+    v_user uuid := 'b0000000-0000-0000-0000-000000000003';
+begin
+    if exists (select 1 from organizations where id = v_org) then
+        insert into inv_items (organization_id, code, name, category, uom_code, mode_of_action_group, created_by)
+        values (v_org, 'VET-IVM-DEMO', 'Ivermectin 1%', 'veterinary', 'mL', 'Macrocyclic Lactone (ML)', v_user)
+        on conflict do nothing;
+    end if;
+end $$;
