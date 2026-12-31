@@ -14,3 +14,5 @@ Added 26 December 2026: 1400 px copies of `assets/images/` (unsplash.com, Unspla
 | compost-hands.jpg | THLT LCX | WshjU5cSNU8 |
 | field-sensor.jpg | Benjamin Sadjak | lQOGsCInJAI |
 | rain-clouds.jpg | Dave Hoefler | llEjCH71E9o |
+
+`plant-soil.jpg` (sign-in page): 1600 px copy made 31 December 2026 from the 5184 px original kept in git history. Photographer and source were not recorded in the repository.
