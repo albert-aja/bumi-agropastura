@@ -123,6 +123,15 @@ public class CropOpsService {
     }
 
     public List<CropStageTimelineDto> stageTimelines(UUID farmId) {
+        return stageTimelines(farmId, false);
+    }
+
+    /** The timelines of batches that are running now, without the planned ones. */
+    public List<CropStageTimelineDto> activeStageTimelines(UUID farmId) {
+        return stageTimelines(farmId, true);
+    }
+
+    private List<CropStageTimelineDto> stageTimelines(UUID farmId, boolean activeOnly) {
         Map<UUID, Map<String, Integer>> durations = new LinkedHashMap<>();
         jdbc.query("select crop_profile_version_id, stage, duration_days"
                         + " from farm_crop_stage_durations where farm_id = ?",
@@ -139,7 +148,8 @@ public class CropOpsService {
                         + " from batches b join zones z on z.id = b.zone_id and z.farm_id = b.farm_id"
                         + " join crop_profile_versions cpv on cpv.id = b.crop_profile_version_id"
                         + " join crop_profiles cp on cp.id = cpv.crop_profile_id"
-                        + " where b.farm_id = ? and b.status in ('active', 'planned') and b.subarea_key = ''"
+                        + " where b.farm_id = ? and b.status in ("
+                        + (activeOnly ? "'active'" : "'active', 'planned'") + ") and b.subarea_key = ''"
                         + " order by b.start_date, z.code",
                 (rs, i) -> {
                     UUID profileId = rs.getObject("crop_profile_version_id", UUID.class);

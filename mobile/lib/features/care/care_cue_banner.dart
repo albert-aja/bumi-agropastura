@@ -35,6 +35,13 @@ final Map<String, CareCueText> careCueTexts = {
   treeMatureCare: (l10n, cue) => cue.params['cropCode'] == 'OIL_PALM'
       ? l10n.careCuePalmMature('${cue.params['ageYears'] ?? '—'}')
       : l10n.careCueTreeMature('${cue.params['ageYears'] ?? '—'}'),
+  criticalStage: (l10n, cue) {
+    final crop = '${cue.params['cropName'] ?? cue.params['cropCode'] ?? '—'}';
+    final kind = '${cue.params['kind']}';
+    return cue.params['expectedOn'] == null
+        ? l10n.careCueStageNow(crop, kind)
+        : l10n.careCueStageExpected(crop, kind, _date(l10n, cue.params['expectedOn']));
+  },
   pondWaterCheck: (l10n, cue) => l10n.careCuePondWater(
     [
       for (final reason in cue.params['reasons'] as List? ?? const [])

@@ -63,6 +63,7 @@ const gradeSizes = 'GRADE_SIZES';
 const checkFeedTray = 'CHECK_FEED_TRAY';
 const newArrivalWatch = 'NEW_ARRIVAL_WATCH';
 const postWeaningWatch = 'POST_WEANING_WATCH';
+const criticalStage = 'CRITICAL_STAGE';
 const treeImmatureCare = 'TREE_IMMATURE_CARE';
 const treeMatureCare = 'TREE_MATURE_CARE';
 

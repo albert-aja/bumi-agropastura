@@ -3,7 +3,8 @@ import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import { newKey } from '../lib/idempotency'
 import type { Body } from '../lib/forms'
-import type { CropProtectionProduct, InvItem, InvLot, Treatment, ZoneSummary } from '../types/api'
+import type { CareCue, CropProtectionProduct, InvItem, InvLot, Treatment, ZoneSummary } from '../types/api'
+import { activeNow, careCueText } from './care/CareCueList'
 import { Button, Notice } from './ui'
 
 export interface TreatmentPrefill {
@@ -68,6 +69,7 @@ export interface CropTreatmentFormViewProps {
   quantityUsed?: string
   deductStock?: boolean
   lastSaved?: Treatment | null
+  stageCues?: CareCue[]
   productName: string
   appliedAt: string
   phiDays: string
@@ -129,6 +131,7 @@ export default function CropTreatmentForm({
   const [quantityUsed, setQuantityUsed] = useState('')
   const [deductStock, setDeductStock] = useState(false)
   const [lastSaved, setLastSaved] = useState<Treatment | null>(null)
+  const [careCues, setCareCues] = useState<CareCue[]>([])
   const [productName, setProductName] = useState('')
   const [appliedAt, setAppliedAt] = useState('')
   const [phiDays, setPhiDays] = useState('')
@@ -198,6 +201,20 @@ export default function CropTreatmentForm({
       .catch(() => { /* optional lot lookup */ })
     return () => { active = false }
   }, [farmId, selectedStockItemId])
+
+  useEffect(() => {
+    let active = true
+    setCareCues([])
+    if (!farmId) return
+    api.careCues(farmId)
+      .then((list) => { if (active) setCareCues(list.cues) })
+      .catch(() => { /* the note is advisory; the form works without it */ })
+    return () => { active = false }
+  }, [farmId])
+
+  const stageCues = careCues.filter(
+    (c) => c.code === 'CRITICAL_STAGE' && c.subjectId === zoneId && activeNow(c, Date.now()),
+  )
 
   const handleProductSelect = (versionId: string) => {
     const found = versionId ? catalog.find((p) => p.versionId === versionId) ?? null : null
@@ -308,6 +325,7 @@ export default function CropTreatmentForm({
       quantityUsed={quantityUsed}
       deductStock={deductStock}
       lastSaved={lastSaved}
+      stageCues={stageCues}
       productName={productName}
       appliedAt={appliedAt}
       phiDays={phiDays}
@@ -354,6 +372,7 @@ export function CropTreatmentFormView({
   quantityUsed = '',
   deductStock = false,
   lastSaved = null,
+  stageCues = [],
   productName,
   appliedAt,
   phiDays,
@@ -390,6 +409,13 @@ export function CropTreatmentFormView({
           ))}
         </select>
       </label>
+
+      {stageCues.map((cue) => (
+        <Notice key={cue.id} tone="warn">
+          {careCueText(cue, locale)}
+          {cue.placeholder && <div className="muted">{t(locale, 'careCue.placeholder')}</div>}
+        </Notice>
+      ))}
 
       {stockItems.length > 0 && onStockItemSelect && (
         <div className="space-y-2">

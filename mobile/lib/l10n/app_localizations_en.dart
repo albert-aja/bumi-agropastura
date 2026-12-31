@@ -5743,4 +5743,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String careCueTreeMature(String age) {
     return 'Mature trees, $age years: prune and keep the access paths clear.';
   }
+
+  @override
+  String careCueStageNow(String crop, String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'transplanting': '$crop is being transplanted.',
+      'silking': '$crop is silking.',
+      'flowering': '$crop is flowering.',
+      'fruit_set': '$crop is setting fruit.',
+      'other': '$crop is at a critical stage.',
+    });
+    return '$_temp0 Check with your supervisor before spraying.';
+  }
+
+  @override
+  String careCueStageExpected(String crop, String kind, String date) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'transplanting': '$crop: transplanting expected $date.',
+      'silking': '$crop: silking expected $date.',
+      'flowering': '$crop: flowering expected $date.',
+      'fruit_set': '$crop: fruit set expected $date.',
+      'other': '$crop: critical stage expected $date.',
+    });
+    return '$_temp0 Check with your supervisor before spraying.';
+  }
 }

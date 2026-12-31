@@ -440,8 +440,19 @@ insert into lvs_care_case_events (id, care_case_id, farm_id, status, note, recor
      'b0000000-0000-0000-0000-000000000003', now() - interval '1 day')
 on conflict do nothing;
 
--- Care cues: a demo goat profile with a weaning age.
--- PLACEHOLDER value for dev only; no expert has confirmed it. The profile is not assigned to a herd.
+-- Care cues: a demo organization corn profile with a critical stage (not assigned to a batch) and a demo goat
+-- profile with a weaning age (not assigned to a herd). PLACEHOLDER values for dev only; no expert has confirmed them.
+insert into crop_profiles (id, code, name, category, organization_id) values
+    ('99000000-0000-0000-0000-000000000b01', 'CORN_DEMO_STAGES', 'Demo corn', 'annual_row',
+     'a0000000-0000-0000-0000-000000000001')
+on conflict do nothing;
+
+insert into crop_profile_versions (id, crop_profile_id, version, params, notes) values
+    ('99000000-0000-0000-0000-000000000b02', '99000000-0000-0000-0000-000000000b01', 1,
+     '{"stages":{"seedling":{"kc":0.40,"irrigation_cutoff":false},"growing":{"kc":1.15,"irrigation_cutoff":false},"silking":{"kc":1.20,"irrigation_cutoff":false},"harvest_ready":{"kc":0.60,"irrigation_cutoff":true}},"lifecycle":["seedling","growing","silking","harvest_ready"],"critical_stages":{"silking":"silking"}}',
+     'PLACEHOLDER pending agronomist review')
+on conflict do nothing;
+
 insert into species_profiles (id, organization_id, code, name, category, species_key, purpose)
 select '99000000-0000-0000-0000-000000000b03', 'a0000000-0000-0000-0000-000000000001', 'GOAT_DEMO_WEANING',
        'Demo goat', category, species_key, purpose

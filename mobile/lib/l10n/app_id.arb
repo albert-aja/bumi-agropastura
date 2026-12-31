@@ -1918,5 +1918,9 @@
   "careCueTreeImmature": "Tanaman belum menghasilkan, umur {age} tahun: bersihkan piringan dan rawat tanaman penutup tanah.",
   "@careCueTreeImmature": {"placeholders": {"age": {"type": "String"}}},
   "careCueTreeMature": "Tanaman menghasilkan, umur {age} tahun: pangkas dan jaga jalan kerja tetap bersih.",
-  "@careCueTreeMature": {"placeholders": {"age": {"type": "String"}}}
+  "@careCueTreeMature": {"placeholders": {"age": {"type": "String"}}},
+  "careCueStageNow": "{kind, select, transplanting{{crop} sedang pindah tanam.} silking{{crop} sedang keluar rambut tongkol.} flowering{{crop} sedang berbunga.} fruit_set{{crop} sedang pembentukan buah.} other{{crop} sedang dalam fase kritis.}} Tanyakan pengawas sebelum menyemprot.",
+  "@careCueStageNow": {"placeholders": {"crop": {"type": "String"}, "kind": {"type": "String"}}},
+  "careCueStageExpected": "{kind, select, transplanting{{crop}: pindah tanam diperkirakan {date}.} silking{{crop}: keluar rambut tongkol diperkirakan {date}.} flowering{{crop}: pembungaan diperkirakan {date}.} fruit_set{{crop}: pembentukan buah diperkirakan {date}.} other{{crop}: fase kritis diperkirakan {date}.}} Tanyakan pengawas sebelum menyemprot.",
+  "@careCueStageExpected": {"placeholders": {"crop": {"type": "String"}, "kind": {"type": "String"}, "date": {"type": "String"}}}
 }

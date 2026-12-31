@@ -258,4 +258,22 @@ void main() {
 
     expect(find.textContaining('Spray information last updated'), findsOneWidget);
   });
+
+  testWidgets('a critical stage names the crop, now and when expected', (tester) async {
+    CareCue stage(String? expectedOn) => CareCue(
+      id: 'stage:$expectedOn',
+      code: criticalStage,
+      subjectType: 'zone',
+      subjectId: 'z1',
+      subjectLabel: 'Corn field 1',
+      showFrom: DateTime.utc(2020),
+      showUntil: DateTime.utc(2100),
+      params: {'cropName': 'Corn', 'kind': 'silking', 'expectedOn': expectedOn},
+    );
+
+    await tester.pumpWidget(wrapUi(CareCueBanner(cues: [stage(null), stage('2027-01-06')])));
+
+    expect(find.text('Corn is silking. Check with your supervisor before spraying.'), findsOneWidget);
+    expect(find.textContaining('Corn: silking expected'), findsOneWidget);
+  });
 }

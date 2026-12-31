@@ -2070,5 +2070,9 @@
   "careCueTreeImmature": "Young trees, {age} years: keep the circle around each tree weeded and look after the cover crop.",
   "@careCueTreeImmature": {"placeholders": {"age": {"type": "String"}}},
   "careCueTreeMature": "Mature trees, {age} years: prune and keep the access paths clear.",
-  "@careCueTreeMature": {"placeholders": {"age": {"type": "String"}}}
+  "@careCueTreeMature": {"placeholders": {"age": {"type": "String"}}},
+  "careCueStageNow": "{kind, select, transplanting{{crop} is being transplanted.} silking{{crop} is silking.} flowering{{crop} is flowering.} fruit_set{{crop} is setting fruit.} other{{crop} is at a critical stage.}} Check with your supervisor before spraying.",
+  "@careCueStageNow": {"placeholders": {"crop": {"type": "String"}, "kind": {"type": "String"}}},
+  "careCueStageExpected": "{kind, select, transplanting{{crop}: transplanting expected {date}.} silking{{crop}: silking expected {date}.} flowering{{crop}: flowering expected {date}.} fruit_set{{crop}: fruit set expected {date}.} other{{crop}: critical stage expected {date}.}} Check with your supervisor before spraying.",
+  "@careCueStageExpected": {"placeholders": {"crop": {"type": "String"}, "kind": {"type": "String"}, "date": {"type": "String"}}}
 }

@@ -5778,4 +5778,28 @@ class AppLocalizationsId extends AppLocalizations {
   String careCueTreeMature(String age) {
     return 'Tanaman menghasilkan, umur $age tahun: pangkas dan jaga jalan kerja tetap bersih.';
   }
+
+  @override
+  String careCueStageNow(String crop, String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'transplanting': '$crop sedang pindah tanam.',
+      'silking': '$crop sedang keluar rambut tongkol.',
+      'flowering': '$crop sedang berbunga.',
+      'fruit_set': '$crop sedang pembentukan buah.',
+      'other': '$crop sedang dalam fase kritis.',
+    });
+    return '$_temp0 Tanyakan pengawas sebelum menyemprot.';
+  }
+
+  @override
+  String careCueStageExpected(String crop, String kind, String date) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'transplanting': '$crop: pindah tanam diperkirakan $date.',
+      'silking': '$crop: keluar rambut tongkol diperkirakan $date.',
+      'flowering': '$crop: pembungaan diperkirakan $date.',
+      'fruit_set': '$crop: pembentukan buah diperkirakan $date.',
+      'other': '$crop: fase kritis diperkirakan $date.',
+    });
+    return '$_temp0 Tanyakan pengawas sebelum menyemprot.';
+  }
 }

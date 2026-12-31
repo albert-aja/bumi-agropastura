@@ -10366,6 +10366,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mature trees, {age} years: prune and keep the access paths clear.'**
   String careCueTreeMature(String age);
+
+  /// No description provided for @careCueStageNow.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, transplanting{{crop} is being transplanted.} silking{{crop} is silking.} flowering{{crop} is flowering.} fruit_set{{crop} is setting fruit.} other{{crop} is at a critical stage.}} Check with your supervisor before spraying.'**
+  String careCueStageNow(String crop, String kind);
+
+  /// No description provided for @careCueStageExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, transplanting{{crop}: transplanting expected {date}.} silking{{crop}: silking expected {date}.} flowering{{crop}: flowering expected {date}.} fruit_set{{crop}: fruit set expected {date}.} other{{crop}: critical stage expected {date}.}} Check with your supervisor before spraying.'**
+  String careCueStageExpected(String crop, String kind, String date);
 }
 
 class _AppLocalizationsDelegate
