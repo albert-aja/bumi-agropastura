@@ -5,6 +5,8 @@ import com.bumi.agropastura.commerce.partnership.PartnershipService;
 import com.bumi.agropastura.events.DomainEventPublisher;
 import com.bumi.agropastura.dto.CoreOpsDtos.*;
 import com.bumi.agropastura.livestock.FeedingService;
+import com.bumi.agropastura.loss.LossDtos.LossType;
+import com.bumi.agropastura.loss.LossReviewService;
 import com.bumi.agropastura.mapper.FarmMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -14,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -40,6 +43,7 @@ public class HerdEventService {
     private final java.time.Clock clock;
     private final FeedingService feeding;
     private final FarmMapper farms;
+    private final LossReviewService losses;
 
     public List<PenDto> pens(UUID farmId) {
         return jdbc.query("select * from livestock_pens where farm_id = ? order by code",
@@ -240,6 +244,10 @@ public class HerdEventService {
                     r.type().equals("mortality") ? "dead" : "sold", r.animalId());
         }
         if (toPen != null) jdbc.update("update animal_groups set pen_id = ? where id = ?", toPen, groupId);
+        if (r.type().equals("mortality")) {
+            losses.onRecorded(farmId, LossType.CATTLE_DEATH, r.id(), groupId, losses.farmDay(farmId, at),
+                    BigDecimal.valueOf(r.head()), null, user);
+        }
         return r.id();
     }
 

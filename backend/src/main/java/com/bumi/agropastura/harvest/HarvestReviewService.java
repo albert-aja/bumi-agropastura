@@ -2,6 +2,8 @@ package com.bumi.agropastura.harvest;
 
 import com.bumi.agropastura.dto.ApiDtos.AnomalyAlertDto;
 import com.bumi.agropastura.entity.AnomalyAlert;
+import com.bumi.agropastura.loss.LossDtos.LossType;
+import com.bumi.agropastura.loss.LossReviewService;
 import com.bumi.agropastura.service.AlertService;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -31,6 +33,7 @@ public class HarvestReviewService {
     private final HarvestJobs harvestJobs;
     private final ObjectMapper json;
     private final Clock clock;
+    private final LossReviewService losses;
 
     public record ParsedReason(String code, String note, String stored) {}
 
@@ -62,11 +65,17 @@ public class HarvestReviewService {
         if ("HARVEST_NOT_COLLECTED".equals(alert.getCode()) && alert.getZoneId() != null) {
             BigDecimal overdue = overdueBunches(alert.getDetails());
             if (overdue != null && overdue.signum() > 0) {
-                jdbc.update(
+                UUID writeOff = UUID.randomUUID();
+                Timestamp now = Timestamp.from(clock.instant());
+                int written = jdbc.update(
                         "insert into harvest_write_offs (id, farm_id, zone_id, bunches, reason, note, alert_id, recorded_by, created_at)"
                                 + " values (?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict (alert_id) do nothing",
-                        UUID.randomUUID(), alert.getFarmId(), alert.getZoneId(), overdue,
-                        parsed.code(), parsed.note(), alert.getId(), user, Timestamp.from(clock.instant()));
+                        writeOff, alert.getFarmId(), alert.getZoneId(), overdue,
+                        parsed.code(), parsed.note(), alert.getId(), user, now);
+                if (written == 1) {
+                    losses.onRecorded(alert.getFarmId(), LossType.HARVEST_WRITEOFF, writeOff, alert.getZoneId(),
+                            losses.farmDay(alert.getFarmId(), now), overdue, null, user);
+                }
                 harvestJobs.block(alert.getFarmId(), alert.getZoneId());
             }
         }

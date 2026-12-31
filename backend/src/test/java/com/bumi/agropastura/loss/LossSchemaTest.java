@@ -92,6 +92,12 @@ class LossSchemaTest {
     }
 
     @Test
+    void pondPhotosNeedTheAquacultureScope() {
+        assertTrue(jdbc.queryForObject("select qual from pg_policies where tablename = 'attachments'"
+                + " and policyname = 'attachments_sel'", String.class).contains("aquaculture"));
+    }
+
+    @Test
     void apiRoleHasPoliciesAndSignedInUsersOnlyRead() {
         for (String table : new String[]{"loss_rules", "loss_reviews", "loss_decisions"}) {
             assertTrue(jdbc.queryForObject("select has_table_privilege('bumi_api', ?, 'insert')",

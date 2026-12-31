@@ -90,7 +90,8 @@ alter table attachments add constraint attachments_subject_type_check check (sub
 drop policy attachments_sel on attachments;
 create policy attachments_sel on attachments for select
     using (auth_has_farm_role(farm_id,
-        case when subject_type in ('mill_ticket', 'harvest_write_off') then 'supervisor' else 'field_operator' end));
+               case when subject_type in ('mill_ticket', 'harvest_write_off') then 'supervisor' else 'field_operator' end)
+           and (subject_type <> 'aqua_event' or auth_has_farm_scope(farm_id, 'aquaculture')));
 
 -- =====================================================================
 -- 5. read-only access; the backend writes

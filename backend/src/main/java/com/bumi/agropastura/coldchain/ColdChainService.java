@@ -21,6 +21,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import com.bumi.agropastura.loss.LossDtos.LossType;
+import com.bumi.agropastura.loss.LossReviewService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
@@ -41,6 +43,7 @@ public class ColdChainService implements ModuleRunner {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final Clock clock;
+    private final LossReviewService losses;
 
     @Override
     public String subjectType(String moduleKey) {
@@ -197,6 +200,10 @@ public class ColdChainService implements ModuleRunner {
         if (r.quantityKg().signum() == 0) {
             throw new IllegalArgumentException("quantityKg must be non-zero");
         }
+        boolean spoilage = "SPOILAGE_OUT".equals(r.movementType());
+        if (spoilage && (r.quantityKg().signum() > 0 || r.reason() == null || r.reason().isBlank())) {
+            throw new IllegalArgumentException("spoilage needs a negative quantityKg and a reason");
+        }
         String cutJson = writeJson(r.cutBreakdown());
         jdbc.update("""
                 insert into cold_lot_movements (id, farm_id, lot_id, cold_room_id, movement_type,
@@ -207,6 +214,11 @@ public class ColdChainService implements ModuleRunner {
                 Timestamp.from(r.movedAt().toInstant()),
                 r.calcDate() == null ? null : Date.valueOf(r.calcDate()),
                 r.quantityKg(), cutJson, r.entryTempC(), r.reversesMovementId(), user, r.reason());
+        if (spoilage) {
+            Timestamp movedAt = Timestamp.from(r.movedAt().toInstant());
+            losses.onRecorded(farmId, LossType.COLD_SPOILAGE, r.id(), lotId, losses.farmDay(farmId, movedAt),
+                    null, r.quantityKg().negate(), user);
+        }
         return listMovements(farmId, lotId).stream().filter(m -> r.id().equals(m.id())).findFirst().orElseThrow();
     }
 

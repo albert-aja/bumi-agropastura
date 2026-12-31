@@ -84,6 +84,20 @@ class HarvestReviewTest extends FieldModulesTestBase {
     }
 
     @Test
+    void costlyWriteOffIsFlaggedForSignOff() {
+        jdbc.update("insert into loss_rules (organization_id, loss_type, enabled, min_quantity, updated_by)"
+                + " values (?, 'harvest_writeoff', true, 10, ?)", ORG, SUPERVISOR);
+        harvest(TODAY.minusDays(5), CORN01, "25", "bunch", PICKER, null);
+        load(TODAY.minusDays(4), CORN01, 15);
+        drain();
+        review.resolve(liveAlert("HARVEST_NOT_COLLECTED", CORN01), SUPERVISOR, "rotten: spoiled in rain");
+
+        assertEquals(1, jdbc.queryForObject("select count(*) from loss_reviews r join harvest_write_offs w"
+                + " on w.id = r.record_id where r.loss_type = 'harvest_writeoff' and r.quantity = 10"
+                + " and r.subject_id = ?", Integer.class, CORN01));
+    }
+
+    @Test
     void closingNotCollected_writesOff() {
         harvest(TODAY.minusDays(5), CORN01, "25", "bunch", PICKER, null);
         load(TODAY.minusDays(4), CORN01, 15);

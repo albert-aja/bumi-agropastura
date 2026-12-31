@@ -36026,7 +36026,7 @@
             "format" : "uuid"
           },
           "movementType" : {
-            "pattern" : "PROCESS_OUT|CHILL_IN|DISPATCH_OUT|RETURN_IN|REVERSAL",
+            "pattern" : "PROCESS_OUT|CHILL_IN|DISPATCH_OUT|RETURN_IN|REVERSAL|SPOILAGE_OUT",
             "type" : "string"
           },
           "movedAt" : {
@@ -37590,6 +37590,10 @@
             "items" : {
               "$ref" : "#/components/schemas/HarvestGrade"
             }
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },

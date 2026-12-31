@@ -6,6 +6,8 @@ import com.bumi.agropastura.inventory.InventoryDtos.IssueRequest;
 import com.bumi.agropastura.inventory.InventoryService;
 import com.bumi.agropastura.livestock.LivestockDtos.*;
 import com.bumi.agropastura.livestock.vaccine.VaccinationService;
+import com.bumi.agropastura.loss.LossDtos.LossType;
+import com.bumi.agropastura.loss.LossReviewService;
 import com.bumi.agropastura.service.ConflictException;
 import com.bumi.agropastura.service.HerdEventService;
 import com.bumi.agropastura.service.IdempotencyService;
@@ -57,6 +59,7 @@ public class LivestockService {
     private final VaccinationService vaccinations;
     private final com.bumi.agropastura.service.FaunaRationTrigger rations;
     private final FeedingService feeding;
+    private final LossReviewService losses;
 
     private record Animal(UUID id, UUID groupId, String sex, String status) {
     }
@@ -151,6 +154,10 @@ public class LivestockService {
             UUID id = insertEvent(farmId, group.id(), LEDGER_TYPE.getOrDefault(r.eventType(), r.eventType()),
                     r.heads(), r.animalId(), null, r.reason(), r.eventDate(), user);
             herds.checkBalance(group.id());
+            if ("death".equals(r.eventType())) {
+                losses.onRecorded(farmId, LossType.CATTLE_DEATH, id, group.id(), r.eventDate(),
+                        BigDecimal.valueOf(r.heads()), null, user);
+            }
             if ("sale".equals(r.eventType()) || "cull".equals(r.eventType())) {
                 audit.onLedgerEvent(farmId, at(farmId, r.eventDate()));
             }

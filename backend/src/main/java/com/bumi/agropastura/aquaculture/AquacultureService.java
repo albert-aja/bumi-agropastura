@@ -36,6 +36,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import com.bumi.agropastura.loss.LossDtos.LossType;
+import com.bumi.agropastura.loss.LossReviewService;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -61,6 +63,7 @@ public class AquacultureService {
     private final WaterLimitAlerts waterLimitAlerts;
     private final AquaFeedingService feedingService;
     private final ProductionLotService lotService;
+    private final LossReviewService losses;
 
     // ------------------------------------------------------------------ water units
 
@@ -427,6 +430,15 @@ public class AquacultureService {
     public CohortEventDto record(UUID farmId, UUID cohortId, CohortEventRequest r, UUID user) {
         Cohort c = lockCohort(farmId, cohortId);
         String type = r.eventType();
+        if (r.id() != null) {
+            // checked after the lock, so a concurrent retry is seen, and before the rules a retry would now fail
+            List<Boolean> existing = jdbc.queryForList("select cohort_id = ? and event_type = ? and recorded_by = ?"
+                    + " from aqua_cohort_events where id = ?", Boolean.class, cohortId, type, user, r.id());
+            if (!existing.isEmpty()) {
+                if (existing.get(0)) return storedEvent(r.id());
+                throw new ConflictException("event id already used");
+            }
+        }
         requireFields(r);
         if (type.equals("feeding") && !c.usesFeed()) {
             throw new IllegalArgumentException("this commodity is not fed");
@@ -450,7 +462,7 @@ public class AquacultureService {
         if (day.isBefore(c.start())) throw new IllegalArgumentException("event is before the cohort started");
         if (HARVESTS.contains(type)) requireNoWithdrawal(cohortId, c.zone(), day);
 
-        UUID id = UUID.randomUUID();
+        UUID id = r.id() != null ? r.id() : UUID.randomUUID();
         jdbc.update("insert into aqua_cohort_events (id, farm_id, cohort_id, event_at, event_type, count_qty,"
                         + " weight_kg, avg_weight_g, moisture_pct, withdrawal_days, reference_id, notes,"
                         + " corrects_event_id, recorded_by) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -487,6 +499,14 @@ public class AquacultureService {
             refreshWithdrawalUntil(cohortId, c.zone());
             lotService.quarantineLotsForRetroactiveAquaTreatment(farmId, cohortId, day, r.withdrawalDays());
         }
+        if (type.equals("mortality")) {
+            losses.onRecorded(farmId, LossType.POND_MORTALITY, id, cohortId, day,
+                    r.countQty() == null ? null : BigDecimal.valueOf(r.countQty()), r.weightKg(), user);
+        }
+        return storedEvent(id);
+    }
+
+    private CohortEventDto storedEvent(UUID id) {
         List<HarvestGrade> grades = gradesForEvent(id);
         return jdbc.queryForObject(EVENTS + " where e.id = ?", (rs, i) -> event(rs, grades), id);
     }

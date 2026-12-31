@@ -46,7 +46,7 @@ public final class ColdChainDtos {
     public record ColdLotMovementCreateRequest(
             @NotNull UUID id,
             UUID coldRoomId,
-            @NotNull @Pattern(regexp = "PROCESS_OUT|CHILL_IN|DISPATCH_OUT|RETURN_IN|REVERSAL") String movementType,
+            @NotNull @Pattern(regexp = "PROCESS_OUT|CHILL_IN|DISPATCH_OUT|RETURN_IN|REVERSAL|SPOILAGE_OUT") String movementType,
             @NotNull OffsetDateTime movedAt,
             LocalDate calcDate,
             @NotNull @DecimalMin(value = "-999999", inclusive = false) BigDecimal quantityKg,

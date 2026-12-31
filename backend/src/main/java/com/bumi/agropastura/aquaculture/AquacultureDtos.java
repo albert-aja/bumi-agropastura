@@ -180,7 +180,10 @@ public final class AquacultureDtos {
             @Size(max = 2000) String notes,
             UUID correctsEventId,
             UUID itemId,
-            List<@jakarta.validation.Valid HarvestGrade> grades) {}
+            List<@jakarta.validation.Valid HarvestGrade> grades,
+            // chosen by the client so that a retry is recognised; left out of the request hash when absent
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+            UUID id) {}
 
     public record AquaLedgerLineDto(UUID ledgerId, UUID itemId, String itemCode, String itemName,
                                     BigDecimal quantity, String uomCode, UUID cohortId, String cohortCode,
