@@ -14,6 +14,7 @@ import '../../widgets/ui/unsaved_changes_guard.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../work/field_work_controller.dart';
 import '../work/form_draft.dart';
+import 'goods_receipt_screen.dart';
 import 'material_request_screen.dart';
 import 'stock_logic.dart';
 
@@ -67,6 +68,17 @@ class _StockScreenState extends ConsumerState<StockScreen> {
         padding: const EdgeInsets.all(AppSpace.screen),
         children: [
           const PhotoStrip(Photos.sacks),
+          if (canUse && work.stockOrders.isNotEmpty) ...[
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              icon: const Icon(Icons.local_shipping_outlined),
+              label: Text(l10n.receiptTitle),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const GoodsReceiptScreen()),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
           TextField(
             decoration: InputDecoration(
               labelText: l10n.stockSearch,

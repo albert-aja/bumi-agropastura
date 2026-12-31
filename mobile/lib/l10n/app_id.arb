@@ -1892,5 +1892,25 @@
   "opsOptSexMale": "Jantan",
   "opsReiWarningTitle": "Peringatan masuk kembali (REI)",
   "opsReiWarningBody": "Tunda masuk area hingga {when}"
-  ,"@opsReiWarningBody": {"placeholders": {"when": {"type": "String"}}}
+  ,"@opsReiWarningBody": {"placeholders": {"when": {"type": "String"}}},
+  "receiptTitle": "Terima barang",
+  "receiptOrder": "Pesanan pembelian",
+  "receiptDate": "Tanggal terima",
+  "receiptNoteNo": "Nomor surat jalan",
+  "receiptOutstanding": "{qty} belum diterima",
+  "receiptAccepted": "Jumlah diterima baik",
+  "receiptRejected": "Jumlah ditolak",
+  "receiptReason": "Alasan penolakan",
+  "receiptReasonDamaged": "Rusak",
+  "receiptReasonExpired": "Kedaluwarsa",
+  "receiptReasonWrongItem": "Barang salah",
+  "receiptReasonPoorQuality": "Mutu buruk",
+  "receiptReasonOther": "Lainnya",
+  "receiptLot": "Kode lot",
+  "receiptExpires": "Tanggal kedaluwarsa",
+  "receiptBin": "Rak",
+  "receiptAddLot": "Tambah lot lain",
+  "receiptNotes": "Catatan",
+  "receiptAddPhoto": "Tambah foto",
+  "receiptNoPhotoHint": "Belum ada foto. Anda tetap bisa menyimpan, tetapi pemeriksa harus memberi alasan."
 }

@@ -5726,4 +5726,67 @@ class AppLocalizationsId extends AppLocalizations {
   String opsReiWarningBody(String when) {
     return 'Tunda masuk area hingga $when';
   }
+
+  @override
+  String get receiptTitle => 'Terima barang';
+
+  @override
+  String get receiptOrder => 'Pesanan pembelian';
+
+  @override
+  String get receiptDate => 'Tanggal terima';
+
+  @override
+  String get receiptNoteNo => 'Nomor surat jalan';
+
+  @override
+  String receiptOutstanding(String qty) {
+    return '$qty belum diterima';
+  }
+
+  @override
+  String get receiptAccepted => 'Jumlah diterima baik';
+
+  @override
+  String get receiptRejected => 'Jumlah ditolak';
+
+  @override
+  String get receiptReason => 'Alasan penolakan';
+
+  @override
+  String get receiptReasonDamaged => 'Rusak';
+
+  @override
+  String get receiptReasonExpired => 'Kedaluwarsa';
+
+  @override
+  String get receiptReasonWrongItem => 'Barang salah';
+
+  @override
+  String get receiptReasonPoorQuality => 'Mutu buruk';
+
+  @override
+  String get receiptReasonOther => 'Lainnya';
+
+  @override
+  String get receiptLot => 'Kode lot';
+
+  @override
+  String get receiptExpires => 'Tanggal kedaluwarsa';
+
+  @override
+  String get receiptBin => 'Rak';
+
+  @override
+  String get receiptAddLot => 'Tambah lot lain';
+
+  @override
+  String get receiptNotes => 'Catatan';
+
+  @override
+  String get receiptAddPhoto => 'Tambah foto';
+
+  @override
+  String get receiptNoPhotoHint =>
+      'Belum ada foto. Anda tetap bisa menyimpan, tetapi pemeriksa harus memberi alasan.';
 }

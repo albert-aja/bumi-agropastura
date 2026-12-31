@@ -5691,4 +5691,67 @@ class AppLocalizationsEn extends AppLocalizations {
   String opsReiWarningBody(String when) {
     return 'Keep workers out until $when';
   }
+
+  @override
+  String get receiptTitle => 'Receive delivery';
+
+  @override
+  String get receiptOrder => 'Purchase order';
+
+  @override
+  String get receiptDate => 'Delivery date';
+
+  @override
+  String get receiptNoteNo => 'Delivery note number';
+
+  @override
+  String receiptOutstanding(String qty) {
+    return '$qty still to come';
+  }
+
+  @override
+  String get receiptAccepted => 'Accepted quantity';
+
+  @override
+  String get receiptRejected => 'Rejected quantity';
+
+  @override
+  String get receiptReason => 'Reason for rejection';
+
+  @override
+  String get receiptReasonDamaged => 'Damaged';
+
+  @override
+  String get receiptReasonExpired => 'Expired';
+
+  @override
+  String get receiptReasonWrongItem => 'Wrong item';
+
+  @override
+  String get receiptReasonPoorQuality => 'Poor quality';
+
+  @override
+  String get receiptReasonOther => 'Other';
+
+  @override
+  String get receiptLot => 'Lot code';
+
+  @override
+  String get receiptExpires => 'Expiry date';
+
+  @override
+  String get receiptBin => 'Bin';
+
+  @override
+  String get receiptAddLot => 'Add another lot';
+
+  @override
+  String get receiptNotes => 'Notes';
+
+  @override
+  String get receiptAddPhoto => 'Add photo';
+
+  @override
+  String get receiptNoPhotoHint =>
+      'No photo yet. You can still save, but the reviewer must give a reason.';
 }

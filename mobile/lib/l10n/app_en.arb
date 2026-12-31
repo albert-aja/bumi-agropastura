@@ -2046,5 +2046,26 @@
   "opsOptSexMale": "Male",
   "opsReiWarningTitle": "Re-entry warning (REI)",
   "opsReiWarningBody": "Keep workers out until {when}"
-  ,"@opsReiWarningBody": {"placeholders": {"when": {"type": "String"}}}
+  ,"@opsReiWarningBody": {"placeholders": {"when": {"type": "String"}}},
+  "receiptTitle": "Receive delivery",
+  "receiptOrder": "Purchase order",
+  "receiptDate": "Delivery date",
+  "receiptNoteNo": "Delivery note number",
+  "receiptOutstanding": "{qty} still to come",
+  "@receiptOutstanding": {"placeholders": {"qty": {"type": "String"}}},
+  "receiptAccepted": "Accepted quantity",
+  "receiptRejected": "Rejected quantity",
+  "receiptReason": "Reason for rejection",
+  "receiptReasonDamaged": "Damaged",
+  "receiptReasonExpired": "Expired",
+  "receiptReasonWrongItem": "Wrong item",
+  "receiptReasonPoorQuality": "Poor quality",
+  "receiptReasonOther": "Other",
+  "receiptLot": "Lot code",
+  "receiptExpires": "Expiry date",
+  "receiptBin": "Bin",
+  "receiptAddLot": "Add another lot",
+  "receiptNotes": "Notes",
+  "receiptAddPhoto": "Add photo",
+  "receiptNoPhotoHint": "No photo yet. You can still save, but the reviewer must give a reason."
 }
