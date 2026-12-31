@@ -3426,6 +3426,12 @@ abstract class AppLocalizations {
   /// **'Vaccination due'**
   String get alertTitleVaccinationDue;
 
+  /// No description provided for @alertTitleVetFollowUpDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Vet follow-up due'**
+  String get alertTitleVetFollowUpDue;
+
   /// No description provided for @alertTitleWaterloggingRisk.
   ///
   /// In en, this message translates to:
@@ -3682,6 +3688,22 @@ abstract class AppLocalizations {
     String dueSoon,
     String partlyDone,
   );
+
+  /// No description provided for @alertMsgVetFollowUpDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow-up for {target} was due on {followUpDate}: {reason}.'**
+  String alertMsgVetFollowUpDue(
+    String target,
+    String followUpDate,
+    String reason,
+  );
+
+  /// No description provided for @alertMsgVetFollowUpDueNoTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'A vet follow-up was due on {followUpDate}: {reason}.'**
+  String alertMsgVetFollowUpDueNoTarget(String followUpDate, String reason);
 
   /// No description provided for @alertMsgWaterloggingRisk.
   ///

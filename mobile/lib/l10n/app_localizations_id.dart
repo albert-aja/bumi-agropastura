@@ -1798,6 +1798,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get alertTitleVaccinationDue => 'Vaksinasi jatuh tempo';
 
   @override
+  String get alertTitleVetFollowUpDue =>
+      'Tindak lanjut dokter hewan jatuh tempo';
+
+  @override
   String get alertTitleWaterloggingRisk => 'Risiko Genangan';
 
   @override
@@ -2012,6 +2016,20 @@ class AppLocalizationsId extends AppLocalizations {
     String partlyDone,
   ) {
     return 'Vaksinasi $disease di $groupName: $overdue terlambat, $dueSoon jatuh tempo dalam 14 hari, $partlyDone belum selesai.';
+  }
+
+  @override
+  String alertMsgVetFollowUpDue(
+    String target,
+    String followUpDate,
+    String reason,
+  ) {
+    return 'Tindak lanjut untuk $target jatuh tempo pada $followUpDate: $reason.';
+  }
+
+  @override
+  String alertMsgVetFollowUpDueNoTarget(String followUpDate, String reason) {
+    return 'Tindak lanjut dokter hewan jatuh tempo pada $followUpDate: $reason.';
   }
 
   @override
