@@ -5,6 +5,7 @@ import 'package:bumi_mobile/core/db/local_database.dart';
 import 'package:bumi_mobile/features/farm_context/farm_context_provider.dart';
 import 'package:bumi_mobile/features/harvest/mill_ticket_screen.dart';
 import 'package:bumi_mobile/features/work/field_work_controller.dart';
+import 'package:bumi_mobile/features/harvest/truck_load_screen.dart';
 import 'package:bumi_mobile/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -48,6 +49,9 @@ class RecordingWork extends FakeWork {
   @override
   Future<void> submitMillTicket(Map<String, Object?> body, CapturedPhoto? photo) async =>
       _record(body);
+
+  @override
+  Future<void> submitTruckLoad(Map<String, Object?> body) async => _record(body);
 }
 
 /// Opens [form] from a start page, so leaving it can be tested. Pumping again starts over.
@@ -210,6 +214,66 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(l10n.unsavedTitle), findsOneWidget);
+    });
+  });
+
+  group('truck load', () {
+    const screen = TruckLoadScreen();
+    const work = FieldWorkState(
+      zones: [
+        {'id': 'z1', 'code': 'Z1', 'name': 'North'},
+      ],
+    );
+    const full = <String, Object?>{
+      'plate': 'BK 1',
+      'driver': 'Budi',
+      'zones': {'z1': '120'},
+      'at': '2026-12-01T03:00:00.000Z',
+    };
+
+    testWidgets('truck load comes back', (tester) async {
+      final db = await openDb(tester);
+      await openForm(tester, screen, db, work: work);
+      await type(tester, l10n.harvestPlate, 'BK 1');
+      await type(tester, 'Z1 · North', '120');
+
+      await openForm(tester, screen, db, work: work);
+
+      expect(find.text('BK 1'), findsOneWidget);
+      expect(find.text('120'), findsOneWidget);
+      expect(find.text(l10n.draftRestored), findsOneWidget);
+    });
+
+    testWidgets('removed zone is not sent, and the time is kept', (tester) async {
+      final sent = <Map<String, Object?>>[];
+      final db = await openDb(tester);
+      await saveDraftRow(tester, db, 'truckLoad:f', {
+        ...full,
+        'zones': {'z1': '120', 'gone': '50'},
+      });
+      await openForm(tester, screen, db, work: work, sent: sent);
+
+      await tester.tap(find.text(l10n.opsSave));
+      await settleDb(tester);
+
+      expect(sent.single['lines'], [
+        {'zoneId': 'z1', 'bunches': 120},
+      ]);
+      expect(sent.single['loadedAt'], '2026-12-01T03:00:00.000Z');
+      expect(await readDraft(tester, db, 'truckLoad:f'), isNull);
+    });
+
+    testWidgets('failed save keeps the draft', (tester) async {
+      final db = await openDb(tester);
+      await saveDraftRow(tester, db, 'truckLoad:f', full);
+      await openForm(tester, screen, db, work: work, fail: true);
+
+      await tester.tap(find.text(l10n.opsSave));
+      await settleDb(tester);
+
+      expect(find.text(l10n.localSaveFailed), findsOneWidget);
+      expect(canTap(tester, l10n.opsSave), isTrue);
+      expect(await readDraft(tester, db, 'truckLoad:f'), isNotNull);
     });
   });
 }
