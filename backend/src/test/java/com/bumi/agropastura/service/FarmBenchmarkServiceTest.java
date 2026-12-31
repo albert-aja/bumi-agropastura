@@ -11,7 +11,13 @@ import org.springframework.jdbc.core.PreparedStatementCreator;
 import org.springframework.jdbc.core.RowMapper;
 
 import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -40,7 +46,7 @@ class FarmBenchmarkServiceTest {
             return List.of();
         });
 
-        FarmBenchmarkDao dao = new FarmBenchmarkDao(jdbc);
+        FarmBenchmarkDao dao = new FarmBenchmarkDao(jdbc, Clock.fixed(Instant.parse("2026-12-30T01:00:00Z"), ZoneOffset.UTC));
         FarmBenchmarkService service = new FarmBenchmarkService(dao);
         LocalDate asOf = LocalDate.of(2026, 12, 30);
 
@@ -67,7 +73,7 @@ class FarmBenchmarkServiceTest {
             return List.of();
         });
 
-        FarmBenchmarkDao dao = new FarmBenchmarkDao(jdbc);
+        FarmBenchmarkDao dao = new FarmBenchmarkDao(jdbc, Clock.fixed(Instant.parse("2026-12-30T01:00:00Z"), ZoneOffset.UTC));
         FarmBenchmarkService service = new FarmBenchmarkService(dao);
         LocalDate to = LocalDate.of(2026, 12, 30);
 
@@ -84,6 +90,35 @@ class FarmBenchmarkServiceTest {
 
         assertEquals(1, weekly2);
         assertEquals(weekly2, seasonal30);
+    }
+
+    @Test
+    void benchmarkUsesCurrentClockInstantMinus24hForTodaySilenceCutoff() throws Exception {
+        Instant fixedNow = Instant.parse("2026-12-30T01:00:00Z"); // 08:00 WIB
+        Instant expectedCutoff = fixedNow.minusSeconds(24 * 3600);
+        Timestamp[] capturedCutoff = new Timestamp[1];
+
+        Connection conn = mock(Connection.class);
+        PreparedStatement ps = mock(PreparedStatement.class);
+        when(conn.prepareStatement(anyString())).thenReturn(ps);
+        when(conn.createArrayOf(anyString(), any())).thenReturn(null);
+        doAnswer(inv -> {
+            capturedCutoff[0] = inv.getArgument(1);
+            return null;
+        }).when(ps).setTimestamp(eq(7), any(Timestamp.class));
+
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        when(jdbc.query(any(PreparedStatementCreator.class), any(RowMapper.class))).thenAnswer(inv -> {
+            PreparedStatementCreator psc = inv.getArgument(0);
+            psc.createPreparedStatement(conn);
+            return List.of();
+        });
+
+        FarmBenchmarkDao dao = new FarmBenchmarkDao(jdbc, Clock.fixed(fixedNow, ZoneOffset.UTC));
+        dao.queryBenchmark(List.of(farm("F1").getId()), LocalDate.of(2026, 12, 30));
+
+        assertNotNull(capturedCutoff[0]);
+        assertEquals(Timestamp.from(expectedCutoff), capturedCutoff[0]);
     }
 
     @Test

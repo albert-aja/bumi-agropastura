@@ -12,6 +12,7 @@ import java.sql.Array;
 import java.sql.Connection;
 import java.sql.Date;
 import java.sql.Timestamp;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -34,15 +35,21 @@ public class FarmBenchmarkDao {
     private static final DateTimeFormatter LABEL_FMT = DateTimeFormatter.ISO_LOCAL_DATE;
 
     private final JdbcTemplate jdbc;
+    private final Clock clock;
 
     /**
      * One set-based SQL query computing normalized KPIs for all provided farms at {@code asOfDate}.
      * Zero per-farm loops: constant 1 DB round-trip whether 2 or 200 farms.
+     * For the current day, sensor staleness uses the actual clock instant minus 24h (never UTC end-of-day)
+     * so devices reporting in the prior evening do not falsely appear silent in the morning.
      */
     public List<FarmBenchmarkRowDto> queryBenchmark(List<UUID> farmIds, LocalDate asOfDate) {
         if (farmIds == null || farmIds.isEmpty()) return List.of();
+        Instant now = clock.instant();
+        LocalDate todayUtc = LocalDate.ofInstant(now, ZoneOffset.UTC);
         Instant asOfEnd = asOfDate.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
-        Instant staleCutoff = asOfEnd.minusSeconds(STALE_AFTER_HOURS * 3600);
+        Instant cutoffBase = asOfDate.isBefore(todayUtc) ? asOfEnd : now;
+        Instant staleCutoff = cutoffBase.minusSeconds(STALE_AFTER_HOURS * 3600);
 
         String sql = """
                 with farm_set as (
