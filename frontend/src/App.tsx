@@ -148,10 +148,11 @@ export default function App({ startLocale = loadStoredLocale() ?? 'en' }: { star
       </ToastProvider>
     )
   }
-  return <Workspace email={session.email} startLocale={loginLocale} />
+  // the choice is kept here too: signing out unmounts the workspace, and it starts again from this
+  return <Workspace email={session.email} startLocale={loginLocale} onLocaleChosen={setLoginLocale} />
 }
 
-function Workspace({ email, startLocale }: { email: string; startLocale: Locale }) {
+function Workspace({ email, startLocale, onLocaleChosen }: { email: string; startLocale: Locale; onLocaleChosen: (locale: Locale) => void }) {
   const [farms, setFarms] = useState<Farm[]>([])
   const [organizations, setOrganizations] = useState<OrganizationInfo[]>([])
   const [bootstrapLoaded, setBootstrapLoaded] = useState(false)
@@ -256,7 +257,7 @@ function Workspace({ email, startLocale }: { email: string; startLocale: Locale 
   }
   const changeLocale = (next: Locale) => {
     localeSeeded.current = true
-    showLocale(next, () => saveStoredLocale(next))
+    showLocale(next, () => { saveStoredLocale(next); onLocaleChosen(next) })
   }
 
   const roleOf = useCallback((farmId: string) => farms.find((f) => f.id === farmId)?.role, [farms])
@@ -472,13 +473,15 @@ function Workspace({ email, startLocale }: { email: string; startLocale: Locale 
   const pageFallback = <div className="page"><SkeletonLoader rows={5} label={t(locale, 'ui.loading')} /></div>
   if (gate === 'code') {
     return (
-      <Suspense fallback={pageFallback}>
-        <CodeStep
-          locale={locale}
-          onDone={() => void loadAll()}
-          onSignOut={() => void signOut()}
-        />
-      </Suspense>
+      <ErrorBoundary locale={locale}>
+        <Suspense fallback={pageFallback}>
+          <CodeStep
+            locale={locale}
+            onDone={() => void loadAll()}
+            onSignOut={() => void signOut()}
+          />
+        </Suspense>
+      </ErrorBoundary>
     )
   }
   if (gate === 'askOwner') {
@@ -492,6 +495,7 @@ function Workspace({ email, startLocale }: { email: string; startLocale: Locale 
   const wizardOrgId = wizardState.orgId ?? activeWizardFarm?.organizationId ?? ownerOrg?.id ?? ''
   if (gate === 'farm' || wizardState.open) {
     return (
+      <ErrorBoundary locale={locale}>
       <Suspense fallback={pageFallback}>
       <SetupWizard
         organizationId={wizardOrgId}
@@ -510,6 +514,7 @@ function Workspace({ email, startLocale }: { email: string; startLocale: Locale 
         }}
       />
       </Suspense>
+      </ErrorBoundary>
     )
   }
 
