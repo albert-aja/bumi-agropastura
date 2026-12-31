@@ -19,7 +19,7 @@
 | Backend & Engine | Web Application | Mobile Application | Data & IoT Catalog |
 |---|---|---|---|
 | **547** API endpoints across **64** REST controllers (+ **2** exception advice handlers) | **34** registered views across **6** navigation groups (`menuRegistry.ts`) | **34** feature screens & **32** offline-queued mutation types | **246** PostgreSQL + PostGIS tables (+ **24** views) |
-| **28** calculation module descriptors (**26** keys; `water_balance` and `fauna.ration` `@1` & `@2`) | **4,624** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,607** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **116** SQL migration files (`001`–`054`, `056`–`117`; `055` unused) + **16** dev-only seed files |
+| **28** calculation module descriptors (**26** keys; `water_balance` and `fauna.ration` `@1` & `@2`) | **4,624** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,607** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **121** SQL migration files (`001`–`054`, `056`–`122`; `055` unused) + **16** dev-only seed files |
 | **22** `@Scheduled` background workers | Light & dark design-token theme (`theme/colors.ts`), lazy-loaded views | Offline SQLCipher DB, Shift PIN + biometric unlock, offline Field Coach & 10-drill hub | **19** sensor & GPS tracker types; **93** seeded global crop, soil, medium, species, aqua, product, crop-protection & bioconversion profiles |
 
 ---
@@ -425,7 +425,7 @@ $$
 
 ### 1.7 Database Schema, Migrations & Seed Reference
 
-All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`116` SQL files numbered `001`–`054` and `056`–`117`; `055` is unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
+All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`121` SQL files numbered `001`–`054` and `056`–`122`; `055` is unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
 
 | Migration | File | What it adds or changes |
 |---|---|---|
@@ -1684,7 +1684,7 @@ Operational hardening covers mobile release signing templates and iOS backup exc
 
 ### §2.51 Unified Compliance View & Commerce Form Builders
 
-Consolidates held-harvest PHI conflicts, retroactive holds, veterinary and aquaculture withdrawal windows, quarantined trace lots, and inventory lot holds into a single read-only web register with UTF-8 CSV export. Also adds inline contract and quote creation forms, a multi-line order builder with live subtotal preview, and searchable dropdown pickers for weighbridge orders and eligible trace lots in `CommercePanel.tsx`. Commercial flows remain record-only with zero payment execution, and quarantined lots cannot be dispatched. Dispatch does not yet check inventory-only holds ([§3.4](#s-3-4), `D10`).
+Consolidates held-harvest PHI conflicts, retroactive holds, veterinary and aquaculture withdrawal windows, quarantined trace lots, and inventory lot holds into a single read-only web register with UTF-8 CSV export (filtered by enabled organization modules). Also adds inline contract and quote creation forms, a multi-line order builder with live subtotal preview, and searchable dropdown pickers for weighbridge orders and eligible trace lots in `CommercePanel.tsx`. Commercial flows remain record-only with zero payment execution; quarantined and inventory-held lots (`invHeld`) are blocked from dispatch both in the UI and in `CommerceService` (`409 LOT_HELD`).
 
 <details><summary>Technical detail</summary>
 
@@ -1783,17 +1783,7 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 
 ### 3.4 Known Open Code Issues
 
-Unless an item says otherwise, these defects were reproduced on a local system with the full migration chain, the demo data, and `BUMI_DB_RLS_ROLE=bumi_api`. `D14` and `D19` were found by reading the code only. The phone items `D15` and `D17` were reproduced by running the app code in a test runner, not on a device; `D16`, `D20`, and `D42`–`D45` were seen on a physical phone. The `D` codes are used by the fix list in [§4.2](#s-4-2). File names are unique within `backend/src/main/java`, `frontend/src`, `mobile/lib`, or `supabase/migrations`.
-
-#### Broken or misleading features
-
-#### Security and access
-
-#### Dates and missing values
-
-#### Phone entries and retries
-
-#### State handling
+Remaining open code issues verified on `main`. File names are unique within `backend/src/main/java`, `frontend/src`, `mobile/lib`, or `supabase/migrations`.
 
 #### Broken requests and error reporting
 
@@ -1816,8 +1806,8 @@ The debug build was used on an Android 14 phone against a live server, in both l
 
 - The A4 morning briefing sheet on a real printer (the browser PDF output is correct), and pasting the copied briefing from a physical phone.
 - Physical Android and iOS devices in offline field conditions (camera chunked upload, GPS lock, NDEF NFC tag scan, Shift PIN + biometric unlock, airplane-mode queue recovery).
-- Web forms under `BUMI_DB_RLS_ROLE=bumi_api` that are not covered: the edit, retire, and delete buttons beside the forms for each role; the map uploads, **Profiles**, and **Devices** for roles below owner. The entry forms were saved as owner, manager, supervisor, and field operator, including the full fertilizer chain from batch to sale, the manure chain from collection to block and digester, feed mixing, irrigation node links, and the terrain and satellite uploads. The defects found are `D33`–`D38` ([§3.4](#s-3-4)). Opening the 34 views is verified for all four roles in both languages at desktop and phone width; no view scrolls sideways.
-- Parts of the phone app that the pass on a physical Android phone did not cover ([§3.4](#s-3-4), `D42`–`D45`): photos, GPS, QR and NFC scanning, biometric unlock, large system text, refused and conflicting entries, manager and owner accounts, a release build, and saving the livestock, aquaculture, harvest, and stock forms.
+- Web forms under `BUMI_DB_RLS_ROLE=bumi_api` that are not covered: the edit, retire, and delete buttons beside the forms for each role; the map uploads, **Profiles**, and **Devices** for roles below owner. The entry forms were saved as owner, manager, supervisor, and field operator, including the full fertilizer chain from batch to sale, the manure chain from collection to block and digester, feed mixing, irrigation node links, and the terrain and satellite uploads. Opening the 34 views is verified for all four roles in both languages at desktop and phone width; no view scrolls sideways.
+- Parts of the phone app that the pass on a physical Android phone did not cover: photos, GPS, QR and NFC scanning, biometric unlock, large system text, refused and conflicting entries, manager and owner accounts, a release build, and saving the livestock, aquaculture, harvest, and stock forms.
 - SMS code sign-in against a live Supabase project and SMS provider, and a browser and phone pass of the new sign-in and display-name screens.
 - Physical MQTT broker and live field hardware (soil probes, flow meters, pen climate sensors, aquaculture water-quality probes, animal GPS collars, tractor trackers).
 - Offline maps: the licence for copying map extracts to phones is not confirmed and the feature must not be released until it is; the full Indonesia cut, its size and cut time, and iOS have not been tried.
@@ -1849,7 +1839,7 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 `P0`–`P3` show priority. `D` codes refer to the evidence in [§3.4](#s-3-4).
 
 #### Priority Fixes
-- [ ] **`P1` Protect phone entries** `M`: use one number parser that accepts a decimal comma and explains rejected text on every form (`D15`; also `mill_ticket_screen.dart:110,243`, `bumi_numeric_field.dart:64-76`), and keep a copy of an unreadable database and tell the user (`D16`).
+- [ ] **`P1` Connect built features to screens** `M`: start with livestock purchase, sale, cull, and birth, and the spray stock link; then feed-stock triggers, phone briefing sources, and the smaller missing screens in [§3.3](#s-3-3).
 
 #### Performance & Scalability
 - [ ] **`P2` Collapse **Today** dashboard fan-out and benchmark** `M`: consolidate the ~18 concurrent requests fired by **Today** onto `GET /api/v1/farms/{farmId}/overview` and measure 1-user vs. 8-user latency (`D31`; HikariCP pool sizing, `statement_timeout`, and batched `TenantAwareDataSourceConfig` GUC setup are already configured).
@@ -1859,16 +1849,10 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **`P3` Eliminate remaining dashboard N+1 loops** `M`: batch per-farm and per-machine loops in `RoleDashboardService.java:214-250` and `CompanyAnalyticsService.java:361-368` (work-order checklist scoping + index `122` and `LIMIT 500` commerce bounds are done).
 
 #### Reliability & Concurrency
-- [ ] **`P2` Harden phone retries** `S`: let users remove a stuck record (`D17`), stop the queue when there is no connection or the session has expired (`api_client.dart:314-323`), share one token refresh between callers (`farm_context_provider.dart:295-319`), send waiting entries at once when the user asks for a sync (`D42`), and treat a photo-limit `409` as final (`attachment_uploader.dart:71`).
 - [ ] **`P2` Prepare for more than one server** `M`: upload parts are staged on local disk even with remote storage (`AttachmentService.java:144-153`), digest runs have no lock (`OrgDigestScheduler.java:16`), the push lease can end before a slow batch does (`DeliveryWorker.java:27-28`), and `application.yml` does not enable graceful shutdown.
 
-#### Web Experience & Accessibility
-- [ ] **`P3` Finish phone language formatting** `S`: translate the technical and English phone text (`D44`).
-
 #### Mobile Application
-- [ ] **`P1` Edit and resend refused entries** `M`: `sync_sheet.dart:193-227` offers only compare or discard. Open the refused entry in its form, show the reason in the user's language from the stable error code (`api_client.dart:316` shows English server text), and label every queue type (`sync_sheet.dart:58`, `profile_screen.dart:44-62`).
-- [ ] **`P2` Extend drafts and warn before leaving** `M`: drafts cover five areas (`ops_screen.dart:69-73`). Add palm harvest, spray, vaccination, scouting, mill ticket, truck load, fire stop, pond preparation, and stock forms; include the farm in the work-order draft (`D19`); confirm before Back discards input; and recover a photo after Android closes the app.
-- [ ] **`P2` Clear offline and outdoor display** `S`: replace the endless skeleton (`D20`), give the home top bar a solid background when scrolled (`D43`), enlarge the farm picker and correct the hints (`D45`), show the date and age of cached stock, tasks, and equipment (`sync_sheet.dart:149-156`), report failed local saves (`ops_screen.dart:198-221`, `mill_ticket_screen.dart:90-102`), and raise field and checkbox borders from a computed 1.47:1 to at least 3:1 (`app_theme.dart:206,222-223`).
+- [ ] **`P2` Extend drafts to remaining secondary forms** `M`: `OpsScreen` and `CreateWorkOrderScreen` already use `FormDraftStore`, `UnsavedChangesGuard` (`PopScope`), and `recoverLostCameraPhoto()`. Extend draft persistence and photo recovery to any remaining secondary forms (mill ticket, truck load, fire stop, pond preparation, stock).
 - [ ] **End-to-end web & mobile flow suite** `L`: start with a small check that opens every view and tab against a seeded database and fails on any `5xx` response or crashed view, then automated end-to-end daily-operations regression tests across web and Flutter 3.47+.
 
 #### Server, Data & IoT
