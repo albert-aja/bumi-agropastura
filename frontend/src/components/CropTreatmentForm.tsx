@@ -3,7 +3,7 @@ import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import { newKey } from '../lib/idempotency'
 import type { Body } from '../lib/forms'
-import type { CareCue, CropProtectionProduct, InvItem, InvLot, Treatment, ZoneSummary } from '../types/api'
+import type { CareCue, CropProtectionProduct, InvItem, InvLot, RotationCheck, Treatment, ZoneSummary } from '../types/api'
 import { activeNow, careCueText } from './care/CareCueList'
 import { Button, Notice } from './ui'
 
@@ -70,6 +70,7 @@ export interface CropTreatmentFormViewProps {
   deductStock?: boolean
   lastSaved?: Treatment | null
   stageCues?: CareCue[]
+  rotationCheck?: RotationCheck | null
   productName: string
   appliedAt: string
   phiDays: string
@@ -132,6 +133,7 @@ export default function CropTreatmentForm({
   const [deductStock, setDeductStock] = useState(false)
   const [lastSaved, setLastSaved] = useState<Treatment | null>(null)
   const [careCues, setCareCues] = useState<CareCue[]>([])
+  const [rotationCheck, setRotationCheck] = useState<RotationCheck | null>(null)
   const [productName, setProductName] = useState('')
   const [appliedAt, setAppliedAt] = useState('')
   const [phiDays, setPhiDays] = useState('')
@@ -215,6 +217,24 @@ export default function CropTreatmentForm({
   const stageCues = careCues.filter(
     (c) => c.code === 'CRITICAL_STAGE' && c.subjectId === zoneId && activeNow(c, Date.now()),
   )
+
+  const selectedMoa = useMemo(() => {
+    if (selectedProduct?.modeOfActionGroup) return selectedProduct.modeOfActionGroup
+    const stock = stockItems.find((i) => i.id === selectedStockItemId)
+    return stock?.modeOfActionGroup ?? null
+  }, [selectedProduct, stockItems, selectedStockItemId])
+
+  useEffect(() => {
+    let active = true
+    if (!farmId || !zoneId || !selectedMoa) {
+      setRotationCheck(null)
+      return
+    }
+    api.checkZoneRotation(farmId, zoneId, selectedMoa)
+      .then((res) => { if (active) setRotationCheck(res) })
+      .catch(() => { if (active) setRotationCheck(null) })
+    return () => { active = false }
+  }, [farmId, zoneId, selectedMoa])
 
   const handleProductSelect = (versionId: string) => {
     const found = versionId ? catalog.find((p) => p.versionId === versionId) ?? null : null
@@ -326,6 +346,7 @@ export default function CropTreatmentForm({
       deductStock={deductStock}
       lastSaved={lastSaved}
       stageCues={stageCues}
+      rotationCheck={rotationCheck}
       productName={productName}
       appliedAt={appliedAt}
       phiDays={phiDays}
@@ -373,6 +394,7 @@ export function CropTreatmentFormView({
   deductStock = false,
   lastSaved = null,
   stageCues = [],
+  rotationCheck = null,
   productName,
   appliedAt,
   phiDays,
@@ -431,6 +453,7 @@ export function CropTreatmentFormView({
                 <option key={item.id} value={item.id}>
                   {item.code} · {item.name}
                   {item.cropProtectionActiveIngredient ? ` (${item.cropProtectionActiveIngredient})` : ''}
+                  {item.modeOfActionGroup ? ` [${item.modeOfActionGroup}]` : ''}
                   {item.defaultPhiDays != null ? ` — PHI ${item.defaultPhiDays}d` : ''}
                   {item.defaultReiHours != null ? ` · REI ${item.defaultReiHours}h` : ''}
                 </option>
@@ -498,7 +521,8 @@ export function CropTreatmentFormView({
           <option value="">{t(locale, 'cropProtection.customOption')}</option>
           {catalog.map((p) => (
             <option key={p.versionId} value={p.versionId}>
-              {p.name} ({p.activeIngredient}) — PHI {p.phiDays}d
+              {p.name} ({p.activeIngredient})
+              {p.modeOfActionGroup ? ` [${p.modeOfActionGroup}]` : ''} — PHI {p.phiDays}d
               {p.matchedCropOverride ? ` · ${t(locale, 'cropProtection.cropOverrideBadge')}` : ''}
             </option>
           ))}
@@ -506,6 +530,15 @@ export function CropTreatmentFormView({
         {catalogErr && <Notice tone="error">{catalogErr}</Notice>}
         {selectedProduct?.isPlaceholder && (
           <Notice tone="warn">{t(locale, 'cropProtection.placeholderNotice')}</Notice>
+        )}
+        {rotationCheck?.warned && rotationCheck.modeOfActionGroup && (
+          <Notice tone="warn">
+            {t(locale, 'rotation.warningBanner', {
+              group: rotationCheck.modeOfActionGroup,
+              count: String(rotationCheck.consecutiveCount),
+              scope: rotationCheck.scopeLabel,
+            })}
+          </Notice>
         )}
       </div>
 
@@ -539,6 +572,15 @@ export function CropTreatmentFormView({
       {lastSaved?.reentryAllowedAt && lastSaved.reiActive && (
         <Notice tone="warn">
           {t(locale, 'spray.reiActive')}: {lastSaved.reentryAllowedAt}
+        </Notice>
+      )}
+      {lastSaved?.rotationWarning && (
+        <Notice tone="warn">
+          {t(locale, 'rotation.warningSaved', {
+            group: lastSaved.rotationWarning.modeOfActionGroup,
+            count: String(lastSaved.rotationWarning.consecutiveCount),
+            scope: lastSaved.rotationWarning.scopeLabel,
+          })}
         </Notice>
       )}
 

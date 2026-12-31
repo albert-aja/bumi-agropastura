@@ -132,6 +132,23 @@ class LivestockApiTest {
     }
 
     @Test
+    void clearingThePlacementDate_alsoClearsThePlacementAge() throws Exception {
+        String flock = group("poultry", 50);
+        placement(SUPERVISOR, flock, TODAY).andExpect(status().isOk());
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .patch(FARM_API + "/animal-groups/" + flock + "/dates").with(jwt().jwt(j -> j.subject(SUPERVISOR)))
+                .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isOk());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .patch(FARM_API + "/animal-groups/" + flock + "/dates").with(jwt().jwt(j -> j.subject(SUPERVISOR)))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"placedOn\":\"" + TODAY + "\"}"))
+                .andExpect(status().isOk());
+
+        read(FARM_API + "/animal-groups")
+                .andExpect(jsonPath("$[?(@.id == '" + flock + "')].placedAgeDays").value(0));
+    }
+
+    @Test
     void futurePlacement_is400() throws Exception {
         placement(SUPERVISOR, group("poultry", 50), TODAY.plusDays(2)).andExpect(status().isBadRequest());
     }

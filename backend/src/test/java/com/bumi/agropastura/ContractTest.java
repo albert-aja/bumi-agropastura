@@ -74,6 +74,7 @@ class ContractTest {
         String ts = read(TS_TYPES);
         Map<String, Class<?>> pairs = new LinkedHashMap<>();
         pairs.put("AssetPassport", com.bumi.agropastura.passport.PassportDtos.AssetPassportDto.class);
+        pairs.put("MilestoneEstimate", com.bumi.agropastura.milestones.MilestoneDtos.MilestoneEstimateDto.class);
         pairs.put("PassportLineageNode", com.bumi.agropastura.passport.PassportDtos.PassportLineageNodeDto.class);
         pairs.put("PassportEvent", com.bumi.agropastura.passport.PassportDtos.PassportEventDto.class);
         pairs.put("PassportCurvePoint", com.bumi.agropastura.passport.PassportDtos.PassportCurvePointDto.class);
@@ -129,6 +130,7 @@ class ContractTest {
         pairs.put("FertPolicy", com.bumi.agropastura.fertilizer.FertilizerDtos.PolicyDto.class);
         pairs.put("FertPolicyOverview", com.bumi.agropastura.fertilizer.FertilizerDtos.PolicyOverview.class);
         pairs.put("WeatherForecastDayDto", com.bumi.agropastura.weather.WeatherDtos.WeatherForecastDayDto.class);
+        pairs.put("WeatherForecastHourDto", com.bumi.agropastura.weather.WeatherDtos.WeatherForecastHourDto.class);
         pairs.put("WeatherForecastResponseDto", com.bumi.agropastura.weather.WeatherDtos.WeatherForecastResponseDto.class);
         pairs.put("Pen", com.bumi.agropastura.dto.CoreOpsDtos.PenDto.class);
         pairs.put("PenAnalytics", com.bumi.agropastura.dto.CoreOpsDtos.PenAnalyticsDto.class);
@@ -226,6 +228,15 @@ class ContractTest {
         pairs.put("EquipmentLog", com.bumi.agropastura.dto.EquipmentDtos.LogDto.class);
         pairs.put("EquipmentUnitCost", com.bumi.agropastura.dto.EquipmentDtos.EquipmentUnitCostDto.class);
         pairs.put("EquipmentCostSummary", com.bumi.agropastura.dto.EquipmentDtos.EquipmentCostSummaryDto.class);
+        pairs.put("GeneratorSpec", com.bumi.agropastura.backuppower.BackupPowerDtos.GeneratorSpecDto.class);
+        pairs.put("GeneratorAssetLink", com.bumi.agropastura.backuppower.BackupPowerDtos.GeneratorAssetLinkDto.class);
+        pairs.put("TestedAssetRef", com.bumi.agropastura.backuppower.BackupPowerDtos.TestedAssetRef.class);
+        pairs.put("TransferDrill", com.bumi.agropastura.backuppower.BackupPowerDtos.TransferDrillDto.class);
+        pairs.put("FuelItemOption", com.bumi.agropastura.backuppower.BackupPowerDtos.FuelItemOptionDto.class);
+        pairs.put("FuelTankOption", com.bumi.agropastura.backuppower.BackupPowerDtos.FuelTankOptionDto.class);
+        pairs.put("CriticalAssetOption", com.bumi.agropastura.backuppower.BackupPowerDtos.CriticalAssetOptionDto.class);
+        pairs.put("GeneratorReadiness", com.bumi.agropastura.backuppower.BackupPowerDtos.GeneratorReadinessDto.class);
+        pairs.put("BackupPowerOverview", com.bumi.agropastura.backuppower.BackupPowerDtos.BackupPowerOverviewDto.class);
         pairs.put("InvLot", com.bumi.agropastura.inventory.InventoryDtos.LotDto.class);
         pairs.put("InvMovement", com.bumi.agropastura.inventory.InventoryDtos.MovementDto.class);
         pairs.put("InvAllocation", com.bumi.agropastura.inventory.InventoryDtos.AllocationDto.class);
@@ -411,6 +422,8 @@ class ContractTest {
         pairs.put("OverdueHarvestRoundAlert", com.bumi.agropastura.harvest.HarvestDtos.OverdueHarvestRoundAlertDto.class);
         pairs.put("HarvestAdvisories", com.bumi.agropastura.harvest.HarvestDtos.HarvestAdvisoriesDto.class);
         pairs.put("CropProtectionProduct", com.bumi.agropastura.cropprotection.CropProtectionDtos.CropProtectionProductDto.class);
+        pairs.put("RotationWarning", com.bumi.agropastura.cropprotection.CropProtectionDtos.RotationWarningDto.class);
+        pairs.put("RotationCheck", com.bumi.agropastura.cropprotection.CropProtectionDtos.RotationCheckDto.class);
         pairs.forEach((name, cls) -> {
             Set<String> web = tsFields(ts, name);
             web.removeAll(SET_BY_WEB_CLIENT.getOrDefault(name, Set.of()));

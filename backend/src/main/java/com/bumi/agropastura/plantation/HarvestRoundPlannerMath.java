@@ -95,6 +95,7 @@ public final class HarvestRoundPlannerMath {
                     b.blockCode(),
                     b.blockName(),
                     b.lastHarvestDate(),
+                    (b.lastHarvestDate() != null && daysSince != null) ? b.lastHarvestDate().plusDays(targetDays) : null,
                     daysSince,
                     targetDays,
                     overdueDays,

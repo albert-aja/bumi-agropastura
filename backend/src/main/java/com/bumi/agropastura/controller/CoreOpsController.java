@@ -31,6 +31,7 @@ public class CoreOpsController {
     private final ModuleConfigService modules;
     private final CropOpsService crops;
     private final com.bumi.agropastura.service.CropTreatmentService treatments;
+    private final com.bumi.agropastura.cropprotection.ResistanceRotationService rotation;
     private final HerdEventService livestock;
     private final com.bumi.agropastura.service.FaunaAnalyticsService fauna;
     private final com.bumi.agropastura.service.FaunaRationService rations;
@@ -110,6 +111,15 @@ public class CoreOpsController {
         UUID user = crop(auth, farmId);
         guard.requireRoleOrSpecialistZone(user, farmId, zoneId, Role.FIELD_OPERATOR, AGRONOMIST_ONLY, "crop");
         return treatments.list(farmId, zoneId);
+    }
+
+    @GetMapping("/farms/{farmId}/zones/{zoneId}/treatments/rotation-check")
+    public com.bumi.agropastura.cropprotection.CropProtectionDtos.RotationCheckDto zoneRotationCheck(
+            Authentication auth, @PathVariable UUID farmId, @PathVariable UUID zoneId,
+            @RequestParam(required = false) String modeOfActionGroup) {
+        UUID user = crop(auth, farmId);
+        guard.requireRoleOrSpecialistZone(user, farmId, zoneId, Role.FIELD_OPERATOR, AGRONOMIST_ONLY, "crop");
+        return rotation.previewForZone(farmId, zoneId, modeOfActionGroup);
     }
 
     @GetMapping("/farms/{farmId}/crop-observations")
@@ -203,10 +213,25 @@ public class CoreOpsController {
         return livestock.setPlacement(farmId, groupId, r);
     }
 
+    @PatchMapping("/farms/{farmId}/animal-groups/{id}/dates")
+    public void updateGroupDates(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+                                 @Valid @RequestBody GroupDatesRequest r) {
+        stock(auth, farmId, Role.SUPERVISOR);
+        livestock.updateGroupDates(farmId, id, r);
+    }
+
     @GetMapping("/farms/{farmId}/animal-groups/{id}/events")
     public List<LivestockEventDto> events(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
         stockReadOrVet(auth, farmId);
         return livestock.events(farmId, id);
+    }
+
+    @GetMapping("/farms/{farmId}/animal-groups/{id}/treatments/rotation-check")
+    public com.bumi.agropastura.cropprotection.CropProtectionDtos.RotationCheckDto herdRotationCheck(
+            Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+            @RequestParam(required = false) String modeOfActionGroup) {
+        stockReadOrVet(auth, farmId);
+        return rotation.previewForHerd(farmId, id, modeOfActionGroup);
     }
 
     @GetMapping("/farms/{farmId}/animal-groups/{id}/quarantine")

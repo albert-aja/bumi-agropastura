@@ -4,14 +4,16 @@ import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import { downloadCsv, type CsvRow } from '../lib/csv'
 import { fmtDate, fmtNum } from '../lib/locale'
-import type { MrpDemandLine, MrpForecast } from '../types/api'
-import { Badge, Button, EmptyState, KpiCard, Notice, TableCard } from './ui'
+import type { MilestoneEstimate, MrpDemandLine, MrpForecast } from '../types/api'
+import { Badge, Button, EmptyState, KpiCard, MilestoneList, Notice, TableCard } from './ui'
 
 type Horizon = 30 | 90 | 180
 type CategoryFilter = 'all' | MrpDemandLine['category']
+type MilestoneDomainFilter = 'all' | MilestoneEstimate['domain']
 
 const HORIZONS: Horizon[] = [30, 90, 180]
 const CATEGORIES: CategoryFilter[] = ['all', 'fertilizer', 'feed', 'vaccine', 'seedling_stock']
+const MILESTONE_DOMAINS: MilestoneDomainFilter[] = ['all', 'crop', 'oil_palm', 'poultry', 'aquaculture']
 
 function statusTone(status: MrpDemandLine['status']): 'ok' | 'warn' | 'bad' | 'info' {
   switch (status) {
@@ -97,6 +99,14 @@ export function MrpForecastView({
       .sort()
     return dates[0] ?? null
   }, [data])
+
+  const [milestoneDomain, setMilestoneDomain] = useState<MilestoneDomainFilter>('all')
+
+  const filteredMilestones = useMemo(() => {
+    const all = data?.milestones ?? []
+    if (milestoneDomain === 'all') return all
+    return all.filter((m) => m.domain === milestoneDomain)
+  }, [data, milestoneDomain])
 
   const showCost = canViewCost && data?.estimatedTotalShortfallCost !== undefined
 
@@ -299,6 +309,34 @@ export function MrpForecastView({
             ))}
           </div>
         </>
+      )}
+
+      {!loading && data && (data.milestones?.length ?? 0) > 0 && (
+        <section className="space-y-3 pt-2">
+          <div>
+            <h3 className="text-base font-semibold">{t(locale, 'mrp.milestonesTitle')}</h3>
+            <p className="muted text-sm">{t(locale, 'mrp.milestonesSubtitle')}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {MILESTONE_DOMAINS.map((dom) => (
+              <Button
+                key={dom}
+                variant={milestoneDomain === dom ? 'primary' : 'secondary'}
+                onClick={() => setMilestoneDomain(dom)}
+                aria-pressed={milestoneDomain === dom}
+              >
+                {t(locale, `milestone.domain.${dom}`)}
+              </Button>
+            ))}
+          </div>
+          <MilestoneList
+            milestones={filteredMilestones}
+            locale={locale}
+            showSubject
+            layout="table"
+            emptyMessage={t(locale, 'mrp.milestonesEmpty')}
+          />
+        </section>
       )}
     </div>
   )

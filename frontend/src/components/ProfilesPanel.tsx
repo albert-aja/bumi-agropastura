@@ -17,6 +17,10 @@ function paramPreview(p: OrgProfileSummary): string {
     const parts: string[] = []
     if (m.gestationDays != null) parts.push(`G ${m.gestationDays}d`)
     if (m.oestrousCycleDays != null) parts.push(`C ${m.oestrousCycleDays}d`)
+    if (m.pointOfLayDays != null) parts.push(`POL ${m.pointOfLayDays}d`)
+    if (m.peakLayDays != null) parts.push(`Peak ${m.peakLayDays}d`)
+    if (m.cullingDays != null) parts.push(`Cull ${m.cullingDays}d`)
+    if (m.incubationDays != null) parts.push(`Hatch ${m.incubationDays}d`)
     if (p.purpose) parts.push(p.purpose)
     return parts.join(' · ') || '—'
   }
@@ -275,6 +279,7 @@ function CropProtectionCreateForm({ organizationId, locale }: { organizationId: 
   const [code, setCode] = useState('')
   const [name, setName] = useState('')
   const [activeIngredient, setActiveIngredient] = useState('')
+  const [modeOfActionGroup, setModeOfActionGroup] = useState('')
   const [category, setCategory] = useState<'insecticide' | 'fungicide' | 'herbicide' | 'bactericide' | 'biological' | 'other'>('fungicide')
   const [phiDays, setPhiDays] = useState('')
   const [reiHours, setReiHours] = useState('')
@@ -292,10 +297,11 @@ function CropProtectionCreateForm({ organizationId, locale }: { organizationId: 
         name: name.trim(),
         activeIngredient: activeIngredient.trim(),
         category,
+        modeOfActionGroup: modeOfActionGroup.trim() || null,
         defaultPhiDays: Number(phiDays),
         defaultReiHours: reiHours.trim() === '' ? null : Number(reiHours),
       })
-      setCode(''); setName(''); setActiveIngredient(''); setPhiDays(''); setReiHours('')
+      setCode(''); setName(''); setActiveIngredient(''); setModeOfActionGroup(''); setPhiDays(''); setReiHours('')
       setMsg(t(locale, 'form.saved'))
     } catch (ex) {
       setErr(ex instanceof Error ? ex.message : String(ex))
@@ -309,6 +315,7 @@ function CropProtectionCreateForm({ organizationId, locale }: { organizationId: 
       <label>{t(locale, 'cropProtection.productCode')}<input required maxLength={64} value={code} onChange={(e) => setCode(e.target.value)} /></label>
       <label>{t(locale, 'cropProtection.productName')}<input required maxLength={200} value={name} onChange={(e) => setName(e.target.value)} /></label>
       <label>{t(locale, 'cropProtection.activeIngredient')}<input required maxLength={200} value={activeIngredient} onChange={(e) => setActiveIngredient(e.target.value)} /></label>
+      <label>{t(locale, 'cropProtection.modeOfActionGroup')}<input maxLength={64} placeholder={t(locale, 'cropProtection.modeOfActionPlaceholder')} value={modeOfActionGroup} onChange={(e) => setModeOfActionGroup(e.target.value)} /></label>
       <label>{t(locale, 'cropProtection.category')}<select value={category} onChange={(e) => setCategory(e.target.value as typeof category)}>
         {(['insecticide', 'fungicide', 'herbicide', 'bactericide', 'biological', 'other'] as const).map((c) => (
           <option key={c} value={c}>{c}</option>

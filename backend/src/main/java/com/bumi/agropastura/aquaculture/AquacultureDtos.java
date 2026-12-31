@@ -26,7 +26,20 @@ public final class AquacultureDtos {
                                  BigDecimal tempMinC, BigDecimal tempMaxC, BigDecimal doMinMgL, BigDecimal phMin,
                                  BigDecimal phMax, BigDecimal salinityMinPsu, BigDecimal salinityMaxPsu,
                                  BigDecimal nh3MaxMgL, String stockingUnit, BigDecimal maxStockingDensity,
-                                 BigDecimal targetFcr, BigDecimal expectedMoistureLossPct) {}
+                                 BigDecimal targetFcr, BigDecimal expectedMoistureLossPct,
+                                 BigDecimal targetHarvestWeightG) {
+        public AquaProfileDto(UUID id, UUID organizationId, String code, String name, String commodityGroup,
+                              boolean usesFeed, UUID versionId, int versionNo, LocalDate effectiveFrom,
+                              BigDecimal tempMinC, BigDecimal tempMaxC, BigDecimal doMinMgL, BigDecimal phMin,
+                              BigDecimal phMax, BigDecimal salinityMinPsu, BigDecimal salinityMaxPsu,
+                              BigDecimal nh3MaxMgL, String stockingUnit, BigDecimal maxStockingDensity,
+                              BigDecimal targetFcr, BigDecimal expectedMoistureLossPct) {
+            this(id, organizationId, code, name, commodityGroup, usesFeed, versionId, versionNo,
+                    effectiveFrom, tempMinC, tempMaxC, doMinMgL, phMin, phMax, salinityMinPsu,
+                    salinityMaxPsu, nh3MaxMgL, stockingUnit, maxStockingDensity, targetFcr,
+                    expectedMoistureLossPct, null);
+        }
+    }
 
     public record ProfileVersionRequest(
             @NotNull LocalDate effectiveFrom,
@@ -42,7 +55,18 @@ public final class AquacultureDtos {
             String stockingUnit,
             @Positive BigDecimal maxStockingDensity,
             @Positive BigDecimal targetFcr,
-            @DecimalMin("0") @DecimalMax("100") BigDecimal expectedMoistureLossPct) {}
+            @DecimalMin("0") @DecimalMax("100") BigDecimal expectedMoistureLossPct,
+            @Positive BigDecimal targetHarvestWeightG) {
+        public ProfileVersionRequest(
+                LocalDate effectiveFrom, BigDecimal tempMinC, BigDecimal tempMaxC, BigDecimal doMinMgL,
+                BigDecimal phMin, BigDecimal phMax, BigDecimal salinityMinPsu, BigDecimal salinityMaxPsu,
+                BigDecimal nh3MaxMgL, String stockingUnit, BigDecimal maxStockingDensity,
+                BigDecimal targetFcr, BigDecimal expectedMoistureLossPct) {
+            this(effectiveFrom, tempMinC, tempMaxC, doMinMgL, phMin, phMax, salinityMinPsu,
+                    salinityMaxPsu, nh3MaxMgL, stockingUnit, maxStockingDensity, targetFcr,
+                    expectedMoistureLossPct, null);
+        }
+    }
 
     public record MoveProfileRequest(
             @NotNull UUID profileVersionId,

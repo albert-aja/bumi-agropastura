@@ -21,6 +21,7 @@ ConflictPolicy policyForRecordType(String recordType) => switch (recordType) {
   'crop_treatment' ||
   'livestock_head_event' ||
   'livestock_birth' ||
+  'contractor_progress' ||
   'field_report' ||
   'fire_patrol' ||
   'fire_stop' ||
@@ -32,7 +33,8 @@ ConflictPolicy policyForRecordType(String recordType) => switch (recordType) {
   'power_load' ||
   'internal_transfer' ||
   'field_drill_sharing' ||
-  'field_drill_badges' => ConflictPolicy.appendOnly,
+  'field_drill_badges' ||
+  'backup_power_drill' => ConflictPolicy.appendOnly,
   'task_completion' || 'alert_action' => ConflictPolicy.serverFsm,
   'consumption_intent' || 'inventory_reservation' => ConflictPolicy.stockLedger,
   'animal_movement' || 'harvest_release' => ConflictPolicy.biosecurityGate,
@@ -52,6 +54,7 @@ const reservationType = 'inventory_reservation';
 const internalTransferType = 'internal_transfer';
 const fieldDrillSharingType = 'field_drill_sharing';
 const fieldDrillBadgesType = 'field_drill_badges';
+const backupPowerDrillType = 'backup_power_drill';
 
 /// Conflict detail when the server may or may not have taken the stock; the app translates it.
 const stockUnconfirmed = 'STOCK_UNCONFIRMED';
@@ -68,7 +71,9 @@ Set<String> unsentPhotoSubjects(List<SyncRecord> unsynced) => {
   for (final r in unsynced)
     if (r.recordType == 'field_report')
       ?syncGroupOf(r)
-    else if (r.recordType == 'fire_stop' || r.recordType == 'mill_ticket')
+    else if (r.recordType == 'fire_stop' ||
+        r.recordType == 'mill_ticket' ||
+        r.recordType == 'contractor_progress')
       r.localId,
 };
 

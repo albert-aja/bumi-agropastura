@@ -1,5 +1,6 @@
 package com.bumi.agropastura.inventory;
 
+import com.bumi.agropastura.milestones.MilestoneDtos.MilestoneEstimateDto;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -40,6 +41,18 @@ public final class MrpForecastDtos {
             int shortfallCount,
             int unlinkedCount,
             BigDecimal estimatedTotalShortfallCost,
-            List<MrpDemandLineDto> lines) {
+            List<MrpDemandLineDto> lines,
+            List<MilestoneEstimateDto> milestones) {
+        public MrpForecastDto(
+                int horizonDays,
+                LocalDate asOfDate,
+                int totalItemsEvaluated,
+                int shortfallCount,
+                int unlinkedCount,
+                BigDecimal estimatedTotalShortfallCost,
+                List<MrpDemandLineDto> lines) {
+            this(horizonDays, asOfDate, totalItemsEvaluated, shortfallCount, unlinkedCount,
+                    estimatedTotalShortfallCost, lines, List.of());
+        }
     }
 }

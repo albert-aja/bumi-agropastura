@@ -161,4 +161,45 @@ describe('MrpForecastPanel', () => {
     expect(csv).toContain("\"'=SUM(A1:A2)\"")
     expect(csv).toContain('Est. cost (IDR)')
   })
+
+  it('renders upcoming harvest and milestone dates section when present', () => {
+    const withMilestones: MrpForecast = {
+      ...SAMPLE_FORECAST,
+      milestones: [
+        {
+          domain: 'oil_palm',
+          milestoneCode: 'oil_palm_next_round',
+          subjectType: 'block',
+          subjectId: 'b1',
+          subjectCode: 'B-01',
+          subjectName: 'North Block',
+          detailLabel: null,
+          estimatedDate: '2027-01-04',
+          daysRemaining: 5,
+          status: 'upcoming',
+          missingReason: null,
+          isPlaceholder: true,
+          basisSummary: '10d rotation',
+        },
+      ],
+    }
+    const html = renderToStaticMarkup(
+      <MrpForecastView
+        data={withMilestones}
+        horizon={90}
+        category="all"
+        shortfallsOnly={false}
+        loading={false}
+        err=""
+        canViewCost={true}
+        locale="en"
+        onHorizon={() => {}}
+        onCategory={() => {}}
+        onShortfallsOnly={() => {}}
+      />
+    )
+    expect(html).toContain('Upcoming Harvest &amp; Milestone Dates')
+    expect(html).toContain('Next oil palm round')
+    expect(html).toContain('B-01')
+  })
 })

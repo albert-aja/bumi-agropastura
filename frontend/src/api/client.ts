@@ -6,7 +6,7 @@ import type { Action } from '../lib/inventory'
 import type { SetupAction } from '../lib/setup'
 import type { Body } from '../lib/forms'
 import type {
-  BreedingEvent, AquaCohort, AquaProfile, AquaSettleResult, AquaUnsettledFeedingsResponse, CalcConfigSummary, CohortEvent, PondPrepLog, PondPrepLogRequest, AquaHealthVisit, AquaHealthVisitRequest, WaterReading, WaterUnit, AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, BulkHandoff, CoaRecord, CommerceSummary, Contract, Counterparty, Equipment, EquipmentCostSummary, EquipmentLog, ExportBatch, ExportBatchItem, FarmBudget, FarmExpense, FarmIncome, FeedingResult, FieldReport, FinanceMarginSummary, ForecastRiskSummary, GradingRun, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, CarcassAnalysis, CircularCompostAnalysis, CostingBatchAnalysis, ColdRoomSummary, ColdRoomSpec, ColdRoomEnergyLog, ColdHeatLoadAnalysis, ColdStorageAnalysis, ColdUnitCostAnalysis, ColdChainLot, ColdLotMovement, ColdProductProfile, HydroSolutionAdvice, InviteOutcome, Invoice, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, LotDispatch, MachineRiskReport, ManagerDashboard, Member, NutrientReading, Order, OrgModuleConfig, OrgProfileDomain, OrgProfileSummary, OrgProfileVersion, OrgSettings, OrgTeam, OwnerDashboard, Pen, PenAnalytics, PostProdSummary, ProcessingRun, QuarantineHold, Quote, Ration, RecallTrace, ReferenceLists, ReportTemplate, SeasonComparison, ShiftHandover, StorageSensorPoint, StorageUnit, SupervisorDashboard, SustainabilityReport, UnsettledFeedingsResponse, SpeciesProfileOption, HerdProfileAssignment, WeighbridgeTicket, WhatIfResult, WorkOrder,
+  BreedingEvent, AquaCohort, AquaProfile, AquaSettleResult, AquaUnsettledFeedingsResponse, CalcConfigSummary, CohortEvent, PondPrepLog, PondPrepLogRequest, AquaHealthVisit, AquaHealthVisitRequest, WaterReading, WaterUnit, AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, BulkHandoff, CoaRecord, CommerceSummary, Contract, Counterparty, Equipment, EquipmentCostSummary, EquipmentLog, BackupPowerOverview, GeneratorSpec, GeneratorSpecRequest, GeneratorAssetLinkRequest, TransferDrill, TransferDrillRequest, ExportBatch, ExportBatchItem, FarmBudget, FarmExpense, FarmIncome, FeedingResult, FieldReport, FinanceMarginSummary, ForecastRiskSummary, GradingRun, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, CarcassAnalysis, CircularCompostAnalysis, CostingBatchAnalysis, ColdRoomSummary, ColdRoomSpec, ColdRoomEnergyLog, ColdHeatLoadAnalysis, ColdStorageAnalysis, ColdUnitCostAnalysis, ColdChainLot, ColdLotMovement, ColdProductProfile, HydroSolutionAdvice, InviteOutcome, Invoice, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, LotDispatch, MachineRiskReport, ManagerDashboard, Member, NutrientReading, Order, OrgModuleConfig, OrgProfileDomain, OrgProfileSummary, OrgProfileVersion, OrgSettings, OrgTeam, OwnerDashboard, Pen, PenAnalytics, PostProdSummary, ProcessingRun, QuarantineHold, Quote, Ration, RecallTrace, ReferenceLists, ReportTemplate, SeasonComparison, ShiftHandover, StorageSensorPoint, StorageUnit, SupervisorDashboard, SustainabilityReport, UnsettledFeedingsResponse, SpeciesProfileOption, HerdProfileAssignment, WeighbridgeTicket, WhatIfResult, WorkOrder,
   FirePatrol, FirePatrolDetail, FireSettings, FireSummary, PatrolPoint, PatrolPointRequest, PatrolPointVisit, QurbanPlan, QurbanReservation,
   NameShotRequest, PostponeVaccinationRequest, UnnamedShot, Vaccination, VaccinationDemandForecast, VaccinationDue, VaccinationRequest,
   VaccineSchedule, VaccineScheduleRequest,
@@ -59,6 +59,10 @@ import type {
   HarvestReportRow,
   HarvestSettings,
   BlockCreateRequest,
+  AttachmentInitResult,
+  ContractorJob,
+  ContractorJobDetail,
+  ContractorJobSignOff,
   Crew,
   CrewAttendance,
   CrewPieceEntry,
@@ -292,6 +296,20 @@ async function downloadBlob(path: string): Promise<{ blob: Blob; fileName: strin
   const disp = res.headers.get('Content-Disposition') ?? ''
   const match = disp.match(/filename="([^"]+)"/)
   return { blob: await res.blob(), fileName: match?.[1] ?? null }
+}
+
+async function putBinary<T>(path: string, body: Blob | ArrayBuffer): Promise<T> {
+  const token = await getAccessToken()
+  const res = await fetch(`${BASE}${path}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body,
+  })
+  if (!res.ok) throw await toApiError(res)
+  return res.json() as Promise<T>
 }
 
 /** Every farm-scoped call carries the farm in the URL; the backend re-checks role and ownership of each id. */
@@ -725,6 +743,8 @@ export const api = {
   setGroupPlacement: (farmId: string, groupId: string, body: { placedOn: string | null; placedAgeDays: number | null }) =>
     request<AnimalGroup>(`/farms/${farmId}/livestock/groups/${groupId}/placement`, { method: 'PATCH', body: JSON.stringify(body) }),
   createGroup: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/animal-groups`, body),
+  updateGroupDates: (farmId: string, groupId: string, body: { placedOn: string | null; hatchSetOn: string | null }) =>
+    patch(`/farms/${farmId}/animal-groups/${groupId}/dates`, body),
   groupAnalytics: (farmId: string) => request<GroupAnalytics[]>(`/farms/${farmId}/animal-groups/analytics`),
   feedNutrients: (farmId: string) =>
     request<import('../types/api').FeedNutrientSpec[]>(`/farms/${farmId}/inventory/feed-nutrients`),
@@ -893,6 +913,19 @@ export const api = {
   /** Photos need the bearer token, so they cannot be a plain image source. */
   attachmentContent: async (farmId: string, id: string) =>
     (await downloadBlob(`/farms/${farmId}/attachments/${id}/content`)).blob,
+  initAttachment: (farmId: string, body: {
+    clientId: string
+    subjectType: 'work_order' | 'field_report' | 'fire_stop' | 'mill_ticket' | 'trip_paper' | 'contractor_progress'
+    subjectId: string
+    fileName: string
+    contentType: 'image/jpeg' | 'image/png'
+    byteSize: number
+    sha256: string
+  }) => post<AttachmentInitResult>(`/farms/${farmId}/attachments/init`, body),
+  uploadAttachmentChunk: (farmId: string, id: string, offset: number, chunk: Blob | ArrayBuffer) =>
+    putBinary<AttachmentInitResult>(`/farms/${farmId}/attachments/${id}/chunks?offset=${offset}`, chunk),
+  completeAttachment: (farmId: string, id: string) =>
+    post<AttachmentInitResult>(`/farms/${farmId}/attachments/${id}/complete`),
   equipment: (farmId: string) => request<Equipment[]>(`/farms/${farmId}/equipment`),
   createEquipment: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/equipment`, body),
   retireEquipment: (farmId: string, id: string) => post<void>(`/farms/${farmId}/equipment/${id}/retire`),
@@ -901,6 +934,22 @@ export const api = {
     post<{ id: string }>(`/farms/${farmId}/equipment/${id}/logs`, body),
   equipmentCostSummary: (farmId: string, from: string, to: string) =>
     request<EquipmentCostSummary>(`/farms/${farmId}/equipment/cost-summary?from=${from}&to=${to}`),
+  backupPowerOverview: (farmId: string) =>
+    request<BackupPowerOverview>(`/farms/${farmId}/backup-power/overview`),
+  generatorSpecVersions: (farmId: string, equipmentId: string) =>
+    request<GeneratorSpec[]>(`/farms/${farmId}/backup-power/generators/${equipmentId}/spec-versions`),
+  addGeneratorSpecVersion: (farmId: string, equipmentId: string, body: GeneratorSpecRequest, idempotencyKey: string) =>
+    post<{ id: string }>(`/farms/${farmId}/backup-power/generators/${equipmentId}/spec-versions`, body, { 'Idempotency-Key': idempotencyKey }),
+  linkGeneratorAsset: (farmId: string, body: GeneratorAssetLinkRequest, idempotencyKey: string) =>
+    post<{ id: string }>(`/farms/${farmId}/backup-power/links`, body, { 'Idempotency-Key': idempotencyKey }),
+  unlinkGeneratorAsset: (farmId: string, linkId: string, idempotencyKey: string) =>
+    post<void>(`/farms/${farmId}/backup-power/links/${linkId}/unlink`, undefined, { 'Idempotency-Key': idempotencyKey }),
+  backupPowerDrills: (farmId: string, generatorId?: string) => {
+    const suffix = generatorId ? `?generatorId=${encodeURIComponent(generatorId)}` : ''
+    return request<TransferDrill[]>(`/farms/${farmId}/backup-power/drills${suffix}`)
+  },
+  logTransferDrill: (farmId: string, body: TransferDrillRequest, idempotencyKey: string) =>
+    post<{ id: string }>(`/farms/${farmId}/backup-power/drills`, body, { 'Idempotency-Key': idempotencyKey }),
   bootstrap: () => request<Bootstrap>('/me/bootstrap'),
   updateProfile: (body: UpdateProfileRequest) =>
     request<Profile>('/me/profile', { method: 'PATCH', body: JSON.stringify(body) }),
@@ -1322,6 +1371,25 @@ export const api = {
     post<{ id: string }>(`/farms/${farmId}/crews/piece-entries`, body, { 'Idempotency-Key': key }),
   crewEarnings: (farmId: string, from: string, to: string) =>
     request<EarningsSummary>(`/farms/${farmId}/crews/earnings?from=${from}&to=${to}`),
+  contractorJobs: (farmId: string, filters?: { status?: string; workType?: string; contractorWorkerId?: string; unbookedOnly?: boolean }) => {
+    const q = new URLSearchParams()
+    if (filters?.status) q.set('status', filters.status)
+    if (filters?.workType) q.set('workType', filters.workType)
+    if (filters?.contractorWorkerId) q.set('contractorWorkerId', filters.contractorWorkerId)
+    if (filters?.unbookedOnly) q.set('unbookedOnly', 'true')
+    const suffix = q.toString() ? `?${q}` : ''
+    return request<ContractorJob[]>(`/farms/${farmId}/crews/contractor-jobs${suffix}`)
+  },
+  contractorJob: (farmId: string, jobId: string) =>
+    request<ContractorJobDetail>(`/farms/${farmId}/crews/contractor-jobs/${jobId}`),
+  createContractorJob: (farmId: string, body: unknown, key: string) =>
+    post<{ id: string }>(`/farms/${farmId}/crews/contractor-jobs`, body, { 'Idempotency-Key': key }),
+  updateContractorJob: (farmId: string, jobId: string, body: unknown) =>
+    request<ContractorJob>(`/farms/${farmId}/crews/contractor-jobs/${jobId}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  recordContractorProgress: (farmId: string, jobId: string, body: unknown, key: string) =>
+    post<{ id: string }>(`/farms/${farmId}/crews/contractor-jobs/${jobId}/progress`, body, { 'Idempotency-Key': key }),
+  signOffContractorJob: (farmId: string, jobId: string, body: unknown, key: string) =>
+    post<ContractorJobSignOff>(`/farms/${farmId}/crews/contractor-jobs/${jobId}/sign-off`, body, { 'Idempotency-Key': key }),
 
   // H2 Slice 7: Garden & Hydroponics
   hortMedia: (farmId: string) => request<GrowingMedium[]>(`/farms/${farmId}/horticulture/media`),
@@ -1668,6 +1736,14 @@ export const api = {
       body,
       idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
     ),
+  checkZoneRotation: (farmId: string, zoneId: string, modeOfActionGroup?: string | null) => {
+    const q = modeOfActionGroup ? `?modeOfActionGroup=${encodeURIComponent(modeOfActionGroup)}` : ''
+    return request<import('../types/api').RotationCheck>(`/farms/${farmId}/zones/${zoneId}/treatments/rotation-check${q}`)
+  },
+  checkHerdRotation: (farmId: string, groupId: string, modeOfActionGroup?: string | null) => {
+    const q = modeOfActionGroup ? `?modeOfActionGroup=${encodeURIComponent(modeOfActionGroup)}` : ''
+    return request<import('../types/api').RotationCheck>(`/farms/${farmId}/animal-groups/${groupId}/treatments/rotation-check${q}`)
+  },
   bioconversionProfiles: (farmId: string) =>
     request<import('../types/api').SubstrateProfile[]>(`/farms/${farmId}/bioconversion/profiles`),
   bioconversionUnits: (farmId: string) =>

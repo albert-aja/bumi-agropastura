@@ -1,6 +1,7 @@
 package com.bumi.agropastura.passport;
 
 import com.bumi.agropastura.livestock.LivestockDtos.MotherStateDto;
+import com.bumi.agropastura.milestones.MilestoneDtos.MilestoneEstimateDto;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -30,7 +31,30 @@ public final class PassportDtos {
             List<PassportLotDto> linkedLots,
             List<PassportCareCaseSummaryDto> activeCareCases,
             MotherStateDto motherState,
-            List<NewbornDto> newborns) {}
+            List<NewbornDto> newborns,
+            List<MilestoneEstimateDto> milestones) {
+        public AssetPassportDto(
+                String assetType,
+                UUID assetId,
+                UUID farmId,
+                String code,
+                String name,
+                String status,
+                String activeProfileName,
+                boolean isPlaceholder,
+                String farmLocalTime,
+                List<PassportLineageNodeDto> lineage,
+                List<PassportEventDto> recentEvents,
+                List<PassportCurvePointDto> growthCurve,
+                List<PassportHoldDto> activeHolds,
+                PassportCostRollupDto costRollup,
+                List<PassportLotDto> linkedLots,
+                List<PassportCareCaseSummaryDto> activeCareCases) {
+            this(assetType, assetId, farmId, code, name, status, activeProfileName, isPlaceholder,
+                    farmLocalTime, lineage, recentEvents, growthCurve, activeHolds, costRollup,
+                    linkedLots, activeCareCases, null, List.of(), List.of());
+        }
+    }
 
     /** A registered offspring still younger than the weaning age. */
     public record NewbornDto(UUID id, String tag, LocalDate bornOn, int ageDays) {}

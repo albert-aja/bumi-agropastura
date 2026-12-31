@@ -92,6 +92,7 @@ export function HarvestRoundPlannerView({
               <th>{t(locale, 'palm.colBlock')}</th>
               <th>{t(locale, 'palm.plannerColStatus')}</th>
               <th>{t(locale, 'palm.plannerColLastHarvest')}</th>
+              <th>{t(locale, 'palm.plannerColNextRound')}</th>
               <th>{t(locale, 'palm.plannerColCycle')}</th>
               <th>{t(locale, 'palm.plannerColEstFfb')}</th>
               <th>{t(locale, 'palm.plannerColCrew')}</th>
@@ -110,6 +111,7 @@ export function HarvestRoundPlannerView({
                   <Badge tone={statusTone(b.status)}>{statusLabel(b.status, locale)}</Badge>
                 </td>
                 <td>{b.lastHarvestDate ? fmtDate(b.lastHarvestDate, locale) : '—'}</td>
+                <td className="tabular-nums">{b.nextHarvestDate ? fmtDate(b.nextHarvestDate, locale) : '—'}</td>
                 <td>
                   {b.daysSinceLastHarvest == null ? '—' : fmtNum(b.daysSinceLastHarvest, locale, 0)}
                   {' / '}

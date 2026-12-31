@@ -1656,6 +1656,24 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get sprayHeading => 'Waktu penyemprotan dan pemupukan';
+
+  @override
+  String get sprayGood => 'Waktu semprot baik';
+
+  @override
+  String get sprayWind => 'Risiko semprotan terbawa angin tinggi';
+
+  @override
+  String get sprayRain => 'Risiko tercuci hujan';
+
+  @override
+  String get sprayNote => 'Saran dari prakiraan harian hari ini dan besok.';
+
+  @override
+  String get sprayNoteHourly => 'Saran 6 jam ke depan dari prakiraan per jam.';
+
+  @override
   String get themeLabel => 'Tema';
 
   @override
@@ -2082,6 +2100,10 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get alertRetroactiveWithdrawal =>
       'Hasil ternak keluar saat masa henti obat';
+
+  @override
+  String get alertResistanceRotationWarning =>
+      'Peringatan rotasi mekanisme kerja';
 
   @override
   String get alertFaunaHeatMild => 'Risiko cekaman panas ringan';
@@ -5963,4 +5985,345 @@ class AppLocalizationsId extends AppLocalizations {
     });
     return '$_temp0 Tanyakan pengawas sebelum menyemprot.';
   }
+
+  @override
+  String get passportMilestonesTitle => 'Perkiraan Panen & Tonggak';
+
+  @override
+  String get milestonePlaceholder => 'Parameter sementara';
+
+  @override
+  String get milestoneCodeCropHarvest => 'Panen tanaman';
+
+  @override
+  String get milestoneCodeOilPalmNextRound => 'Rotasi panen sawit berikutnya';
+
+  @override
+  String get milestoneCodePoultryPointOfLay => 'Awal bertelur';
+
+  @override
+  String get milestoneCodePoultryPeakLay => 'Puncak bertelur';
+
+  @override
+  String get milestoneCodePoultryCulling => 'Tanggal afkir';
+
+  @override
+  String get milestoneCodePoultryHatch => 'Perkiraan tetas';
+
+  @override
+  String get milestoneCodePondTargetSize => 'Ukuran panen target';
+
+  @override
+  String get milestoneStatusOverdue => 'Terlambat';
+
+  @override
+  String get milestoneStatusDueSoon => 'Segera';
+
+  @override
+  String get milestoneStatusUpcoming => 'Mendatang';
+
+  @override
+  String get milestoneStatusReady => 'Siap';
+
+  @override
+  String get milestoneStatusMissingData => 'Data kurang';
+
+  @override
+  String milestoneDaysOverdue(int days) {
+    return 'Terlambat ${days}h';
+  }
+
+  @override
+  String get milestoneDaysReady => 'Jatuh tempo hari ini / siap';
+
+  @override
+  String milestoneDaysIn(int days) {
+    return 'Dalam ${days}h';
+  }
+
+  @override
+  String get milestoneMissingNoHarvestGddTrait =>
+      'Target GDD panen belum diatur';
+
+  @override
+  String get milestoneMissingNoRecentGdd => 'Perlu pembacaan GDD terbaru';
+
+  @override
+  String get milestoneMissingZeroGddRate => 'Laju GDD terbaru nol';
+
+  @override
+  String get milestoneMissingNoHarvestHistory => 'Belum ada riwayat panen';
+
+  @override
+  String get milestoneMissingNoRotationTrait => 'Interval rotasi belum diatur';
+
+  @override
+  String get milestoneMissingPlacedOn => 'Tanggal chick-in belum dicatat';
+
+  @override
+  String get milestoneMissingHatchSetOn => 'Tanggal masuk tetas belum dicatat';
+
+  @override
+  String get milestoneMissingNoPoultryTrait =>
+      'Tetapkan profil unggas dengan hari tonggak';
+
+  @override
+  String get milestoneMissingNoRecentSample => 'Perlu sampel berat terbaru';
+
+  @override
+  String get milestoneMissingNoTargetSizeTrait =>
+      'Berat panen target belum diatur';
+
+  @override
+  String get milestoneMissingNoGrowthConfig =>
+      'Pita pertumbuhan belum dikonfigurasi';
+
+  @override
+  String get milestoneMissingHorizonExceeded =>
+      'Melebihi jendela proyeksi 2 tahun';
+
+  @override
+  String get backupPowerTitle => 'Daya cadangan';
+
+  @override
+  String get backupPowerAdvisory =>
+      'Tampilan kesiapan saja. Aplikasi ini tidak pernah memindahkan sakelar, menyalakan genset, atau mengontrol pompa.';
+
+  @override
+  String get backupPowerEmpty =>
+      'Belum ada genset tersimpan. Tambahkan genset di Peralatan lalu sinkronkan.';
+
+  @override
+  String get backupPowerUnlinkedTitle => 'Aset kritis belum tertaut';
+
+  @override
+  String backupPowerUnlinkedCount(int count) {
+    return '$count aset kritis belum tertaut';
+  }
+
+  @override
+  String get backupPowerStatusReady => 'Siap';
+
+  @override
+  String get backupPowerStatusWarning => 'Peringatan';
+
+  @override
+  String get backupPowerStatusCritical => 'Kritis';
+
+  @override
+  String get backupPowerStatusRetired => 'Pensiun';
+
+  @override
+  String get backupPowerEqOperational => 'Beroperasi';
+
+  @override
+  String get backupPowerEqUnderRepair => 'Dalam perbaikan';
+
+  @override
+  String get backupPowerEqRetired => 'Pensiun';
+
+  @override
+  String get backupPowerFuelLabel => 'BBM';
+
+  @override
+  String get backupPowerRuntimeLabel => 'Est. durasi';
+
+  @override
+  String get backupPowerSharedRuntimeLabel => 'Durasi bersama';
+
+  @override
+  String get backupPowerSharedIncomplete =>
+      'Durasi bersama belum lengkap (konsumsi genset lain kosong)';
+
+  @override
+  String backupPowerLinkedAssets(int count) {
+    return 'Aset tertaut ($count)';
+  }
+
+  @override
+  String get backupPowerNoLinkedAssets => 'Belum ada aset tertaut.';
+
+  @override
+  String get backupPowerLastDrill => 'Latihan terakhir';
+
+  @override
+  String get backupPowerNeverDrilled => 'Belum pernah latihan';
+
+  @override
+  String get backupPowerDrillOk => 'Sesuai jadwal';
+
+  @override
+  String get backupPowerDrillDueSoon => 'Segera jatuh tempo';
+
+  @override
+  String get backupPowerDrillOverdue => 'Terlambat';
+
+  @override
+  String get backupPowerDrillIssues => 'Ada kendala';
+
+  @override
+  String get backupPowerDrillFailed => 'Gagal';
+
+  @override
+  String get backupPowerOutcomePass => 'Lulus';
+
+  @override
+  String get backupPowerOutcomeIssues => 'Lulus dengan kendala';
+
+  @override
+  String get backupPowerOutcomeFail => 'Gagal';
+
+  @override
+  String get backupPowerLogDrill => 'Catat latihan transfer beban';
+
+  @override
+  String get backupPowerDrillQueued =>
+      'Latihan transfer beban masuk antrean sinkronisasi.';
+
+  @override
+  String get backupPowerPendingDrill => 'Menunggu sinkron';
+
+  @override
+  String get backupPowerTransferSec => 'Waktu transfer (detik)';
+
+  @override
+  String get backupPowerDurationMin => 'Durasi (menit)';
+
+  @override
+  String get backupPowerLoadKw => 'Beban diuji (kW)';
+
+  @override
+  String get backupPowerFuelBefore => 'BBM sebelum (L)';
+
+  @override
+  String get backupPowerFuelAfter => 'BBM sesudah (L)';
+
+  @override
+  String get backupPowerTestedAssets => 'Aset diverifikasi';
+
+  @override
+  String get backupPowerIssuesFound => 'Kendala yang ditemukan';
+
+  @override
+  String get backupPowerIssuesRequired =>
+      'Jelaskan kendala jika hasil bukan Lulus.';
+
+  @override
+  String get backupPowerFuelOrderError =>
+      'BBM sesudah tidak boleh melebihi BBM sebelum.';
+
+  @override
+  String get backupPowerNotes => 'Catatan';
+
+  @override
+  String get backupPowerSaveDrill => 'Simpan latihan';
+
+  @override
+  String get backupPowerAssetColdRoom => 'Ruang dingin';
+
+  @override
+  String get backupPowerAssetWaterUnit => 'Kolam / tangki';
+
+  @override
+  String get backupPowerAssetPump => 'Pompa';
+
+  @override
+  String backupPowerHoursValue(String hours) {
+    return '$hours j';
+  }
+
+  @override
+  String backupPowerLitresValue(String litres) {
+    return '$litres L';
+  }
+
+  @override
+  String get backupPowerOverload =>
+      'Beban terhubung melebihi kapasitas kW terukur.';
+
+  @override
+  String get contractorJobsTitle => 'Pekerjaan borongan';
+
+  @override
+  String get contractorJobsDisclaimer =>
+      'Catatan progres dan persetujuan saja tanpa pembayaran atau perbankan.';
+
+  @override
+  String get contractorJobsEmpty => 'Belum ada pekerjaan borongan tersimpan.';
+
+  @override
+  String get contractorWorkClearing => 'Buka lahan';
+
+  @override
+  String get contractorWorkPruning => 'Pemangkasan';
+
+  @override
+  String get contractorWorkWeeding => 'Penyiangan';
+
+  @override
+  String get contractorWorkDredging => 'Pengerukan';
+
+  @override
+  String get contractorWorkOther => 'Lainnya';
+
+  @override
+  String get contractorStatusOpen => 'Terbuka';
+
+  @override
+  String get contractorStatusInProgress => 'Berjalan';
+
+  @override
+  String get contractorStatusSignedOff => 'Disetujui';
+
+  @override
+  String get contractorStatusCancelled => 'Dibatalkan';
+
+  @override
+  String contractorPhotoCount(int count) {
+    return '$count foto';
+  }
+
+  @override
+  String get contractorProgressPctLabel => 'Progres (%)';
+
+  @override
+  String get contractorCompletedQtyLabel => 'Kuantitas selesai (opsional)';
+
+  @override
+  String get contractorProgressNoteLabel => 'Catatan progres';
+
+  @override
+  String get contractorAddPhoto => 'Tambah foto';
+
+  @override
+  String get contractorSaveProgress => 'Simpan progres offline';
+
+  @override
+  String get contractorProgressInvalid =>
+      'Isi progres 0 sampai 100 dan catatan.';
+
+  @override
+  String get contractorSignOffTitle => 'Persetujuan pengawas (online)';
+
+  @override
+  String get contractorApprove => 'Setujui';
+
+  @override
+  String get contractorReject => 'Perbaikan';
+
+  @override
+  String get contractorNoPhotoReasonLabel => 'Alasan tanpa foto';
+
+  @override
+  String get contractorSignOffNoteLabel => 'Catatan persetujuan';
+
+  @override
+  String get contractorSubmitSignOff => 'Kirim keputusan';
+
+  @override
+  String get contractorSignOffInvalid =>
+      'Isi catatan dan alasan bila menyetujui tanpa foto.';
+
+  @override
+  String get contractorProgressRecord => 'Progres borongan';
 }

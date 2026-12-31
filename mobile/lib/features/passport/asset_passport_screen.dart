@@ -6,6 +6,7 @@ import '../../core/format.dart';
 import '../../core/theme/app_colors.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_card.dart';
+import '../../widgets/ui/bumi_milestone_list.dart';
 import '../../widgets/ui/bumi_status_badge.dart';
 import '../care/care_cue.dart';
 import '../care/care_cue_banner.dart';
@@ -131,6 +132,7 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
       'linkedLots': const <dynamic>[],
       'activeCareCases': cachedCare,
       if (norm == 'animal') 'motherState': hit?['motherState'],
+      'milestones': const <dynamic>[],
     };
   }
 
@@ -190,6 +192,7 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
     final colors = context.colors;
     final holds = (data['activeHolds'] as List?) ?? const [];
     final careCases = (data['activeCareCases'] as List?) ?? const [];
+    final milestones = (data['milestones'] as List?) ?? const [];
     final curve = (data['growthCurve'] as List?) ?? const [];
     final lots = (data['linkedLots'] as List?) ?? const [];
     final events = (data['recentEvents'] as List?) ?? const [];
@@ -235,6 +238,13 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
             asOf: work.careCuesAt,
             zone: widget.assetType == 'zone',
             spray: work.sprayInfo,
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (milestones.isNotEmpty) ...[
+          BumiMilestoneList(
+            milestones: milestones,
+            title: l10n.passportMilestonesTitle,
           ),
           const SizedBox(height: 12),
         ],

@@ -278,6 +278,13 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
   Future<List<Map<String, Object?>>> equipment(String farmId) =>
       _list('/farms/$farmId/equipment');
 
+  Future<Map<String, Object?>> backupPowerOverview(String farmId) async {
+    final res = await _dio.get<Map<String, dynamic>>(
+      '/farms/$farmId/backup-power/overview',
+    );
+    return Map<String, Object?>.from(res.data!);
+  }
+
   /// Balance per item, keyed by item id for the local cache.
   Future<List<Map<String, Object?>>> stock(String farmId) async => [
         for (final s in await _list('/farms/$farmId/inventory/stock')) {...s, 'id': s['itemId']},
@@ -649,6 +656,37 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
       '/farms/$farmId/field-drills/mine',
     );
     return res.data ?? const {};
+  }
+
+  Future<List<Map<String, Object?>>> listContractorJobs(String farmId) async {
+    final res = await _dio.get<List<dynamic>>(
+      '/farms/$farmId/crews/contractor-jobs',
+    );
+    return (res.data ?? const [])
+        .whereType<Map>()
+        .map((e) => Map<String, Object?>.from(e))
+        .toList();
+  }
+
+  Future<Map<String, Object?>> getContractorJob(String farmId, String jobId) async {
+    final res = await _dio.get<Map<String, dynamic>>(
+      '/farms/$farmId/crews/contractor-jobs/$jobId',
+    );
+    return Map<String, Object?>.from(res.data ?? const {});
+  }
+
+  Future<Map<String, Object?>> signOffContractorJob(
+    String farmId,
+    String jobId,
+    Map<String, Object?> body,
+    String idempotencyKey,
+  ) async {
+    final res = await _dio.post<Map<String, dynamic>>(
+      '/farms/$farmId/crews/contractor-jobs/$jobId/sign-off',
+      data: body,
+      options: Options(headers: {'Idempotency-Key': idempotencyKey}),
+    );
+    return Map<String, Object?>.from(res.data ?? const {});
   }
 }
 

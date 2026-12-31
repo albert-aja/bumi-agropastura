@@ -25,6 +25,7 @@ const samplePlan: HarvestPlan = {
       blockCode: 'B-01',
       blockName: 'North Block',
       lastHarvestDate: '2026-12-15',
+      nextHarvestDate: '2026-12-25',
       daysSinceLastHarvest: 14,
       targetRotationDays: 10,
       overdueDays: 4,

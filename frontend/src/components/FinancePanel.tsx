@@ -8,6 +8,7 @@ import { makeIdempotencyKey } from '../lib/wizard'
 import type {
   AllocationPolicy,
   BudgetVariance,
+  ContractorJob,
   CostingBatchAnalysis,
   Farm,
   FarmBudget,
@@ -189,7 +190,12 @@ export function FinanceView({
                 <td>{fmtDate(e.expenseDate, locale)}</td>
                 <td>{t(locale, `fin.cat.${e.category}`)}</td>
                 <td>{e.targetLabel}</td>
-                <td>{e.description}</td>
+                <td>
+                  {e.description}
+                  {e.contractorJobCode && (
+                    <div className="mt-1"><Badge tone="flag">{t(locale, 'fin.contractorJobBadge', { code: e.contractorJobCode })}</Badge></div>
+                  )}
+                </td>
                 <td>{e.vendorName ?? '—'}</td>
                 <td>{money(e.amountIdr)}</td>
                 {onVoidExpense && <td><Button onClick={() => onVoidExpense(e)}>{t(locale, 'fin.void')}</Button></td>}
@@ -292,8 +298,9 @@ export default function FinancePanel({ farm, zones, locale }: {
   const [busy, setBusy] = useState(false)
 
   const [expForm, setExpForm] = useState({
-    expenseDate: init.to, category: 'fertilizer', targetType: 'farm', zoneId: '', description: '', vendorName: '', amountIdr: '', receiptRef: '',
+    expenseDate: init.to, category: 'fertilizer', targetType: 'farm', blockId: '', zoneId: '', description: '', vendorName: '', amountIdr: '', receiptRef: '', contractorJobId: '',
   })
+  const [signedOffJobs, setSignedOffJobs] = useState<ContractorJob[]>([])
   const [incForm, setIncForm] = useState({
     incomeDate: init.to, sourceType: 'crop_sale', targetType: 'farm', zoneId: '', productLabel: '', buyerName: '', amountIdr: '',
   })
@@ -334,6 +341,9 @@ export default function FinancePanel({ farm, zones, locale }: {
       if (!isLatest()) return
       setMargin(m); setExpenses(e); setIncomes(i); setVariances(v); setBudgets(b); setPolicy(p)
       setPolForm({ cropBasis: p.cropBasis, livestockBasis: p.livestockBasis, overheadSplit: p.overheadSplit })
+      api.contractorJobs(farm.id, { status: 'signed_off', unbookedOnly: true })
+        .then((rows) => { if (isLatest()) setSignedOffJobs(rows) })
+        .catch(() => { if (isLatest()) setSignedOffJobs([]) })
     } catch (err) {
       if (!isLatest()) return
       setError(message(err))
@@ -350,13 +360,15 @@ export default function FinancePanel({ farm, zones, locale }: {
         expenseDate: expForm.expenseDate,
         category: expForm.category,
         targetType: expForm.targetType,
+        blockId: expForm.targetType === 'block' ? expForm.blockId || null : null,
         zoneId: expForm.targetType === 'zone' ? expForm.zoneId || null : null,
         description: expForm.description.trim(),
         vendorName: expForm.vendorName.trim() || null,
         amountIdr: Number(expForm.amountIdr),
         receiptRef: expForm.receiptRef.trim() || null,
+        contractorJobId: expForm.category === 'labour' ? expForm.contractorJobId || null : null,
       }, makeIdempotencyKey())
-      setExpForm((cur) => ({ ...cur, description: '', vendorName: '', amountIdr: '', receiptRef: '' }))
+      setExpForm((cur) => ({ ...cur, targetType: 'farm', blockId: '', zoneId: '', description: '', vendorName: '', amountIdr: '', receiptRef: '', contractorJobId: '' }))
       await load()
     } catch (err) { setError(message(err)) } finally { setBusy(false) }
   }
@@ -560,9 +572,39 @@ export default function FinancePanel({ farm, zones, locale }: {
           <SectionHeader title={t(locale, 'fin.addExpense')} />
           <form className="form-grid" onSubmit={(e) => void submitExpense(e)}>
             <label>{t(locale, 'fin.date')}<input type="date" required value={expForm.expenseDate} onChange={(e) => setExpForm((v) => ({ ...v, expenseDate: e.target.value }))} /></label>
-            <label>{t(locale, 'fin.category')}<select value={expForm.category} onChange={(e) => setExpForm((v) => ({ ...v, category: e.target.value }))}>
+            <label>{t(locale, 'fin.category')}<select value={expForm.category} onChange={(e) => setExpForm((v) => ({ ...v, category: e.target.value, contractorJobId: e.target.value === 'labour' ? v.contractorJobId : '' }))}>
               {EXPENSE_CATEGORIES.map((c) => <option key={c} value={c}>{t(locale, `fin.cat.${c}`)}</option>)}
             </select></label>
+            {expForm.category === 'labour' && signedOffJobs.length > 0 && (
+              <label>{t(locale, 'fin.contractorJob')}
+                <select
+                  value={expForm.contractorJobId}
+                  onChange={(e) => {
+                    const jobId = e.target.value
+                    const job = signedOffJobs.find((j) => j.id === jobId)
+                    if (!job) {
+                      setExpForm((v) => ({ ...v, contractorJobId: '' }))
+                      return
+                    }
+                    setExpForm((v) => ({
+                      ...v,
+                      contractorJobId: job.id,
+                      targetType: job.targetType === 'block' ? 'block' : job.targetType === 'zone' ? 'zone' : 'farm',
+                      blockId: job.targetType === 'block' ? job.blockId ?? '' : '',
+                      zoneId: job.targetType === 'zone' ? job.zoneId ?? '' : '',
+                      description: `${job.jobCode}: ${job.title}`,
+                      vendorName: job.contractorCompany ?? job.contractorName,
+                      amountIdr: job.agreedAmountIdr != null ? String(job.agreedAmountIdr) : v.amountIdr,
+                    }))
+                  }}
+                >
+                  <option value="">{t(locale, 'common.none')}</option>
+                  {signedOffJobs.map((j) => (
+                    <option key={j.id} value={j.id}>{j.jobCode} · {j.title}</option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label>{t(locale, 'fin.targetType')}<select value={expForm.targetType} onChange={(e) => setExpForm((v) => ({ ...v, targetType: e.target.value }))}>
               <option value="farm">{t(locale, 'fin.target.farm')}</option>
               <option value="zone">{t(locale, 'fin.target.zone')}</option>

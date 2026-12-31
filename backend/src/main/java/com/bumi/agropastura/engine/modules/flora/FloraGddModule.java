@@ -41,9 +41,21 @@ public class FloraGddModule extends TelemetryModule {
             boolean skipped,
             BigDecimal gddDay,
             BigDecimal gddCum,
+            BigDecimal targetGdd,
+            BigDecimal remainingGdd,
             List<String> flags,
             List<String> missing,
-            boolean incomplete) {}
+            boolean incomplete) {
+        public GddOutput(
+                boolean skipped,
+                BigDecimal gddDay,
+                BigDecimal gddCum,
+                List<String> flags,
+                List<String> missing,
+                boolean incomplete) {
+            this(skipped, gddDay, gddCum, null, null, flags, missing, incomplete);
+        }
+    }
 
     private final GddInput in;
     private GddOutput out;
@@ -87,10 +99,19 @@ public class FloraGddModule extends TelemetryModule {
             flags.add(FLAG_HARVEST_OPEN);
         }
 
+        BigDecimal targetGdd = null;
+        BigDecimal remainingGdd = null;
+        if (in.harvestWindowGdd() != null && Double.isFinite(in.harvestWindowGdd())) {
+            targetGdd = BigDecimal.valueOf(in.harvestWindowGdd()).setScale(2, RoundingMode.HALF_UP);
+            remainingGdd = BigDecimal.valueOf(Math.max(0.0, in.harvestWindowGdd() - cum)).setScale(2, RoundingMode.HALF_UP);
+        }
+
         return new GddOutput(
                 false,
                 BigDecimal.valueOf(day).setScale(2, RoundingMode.HALF_UP),
                 BigDecimal.valueOf(cum).setScale(2, RoundingMode.HALF_UP),
+                targetGdd,
+                remainingGdd,
                 List.copyOf(flags),
                 List.of(),
                 false);
@@ -141,6 +162,8 @@ public class FloraGddModule extends TelemetryModule {
         outputs.put("skipped", res.skipped());
         outputs.put("gddDay", res.gddDay());
         outputs.put("gddCum", res.gddCum());
+        outputs.put("targetGdd", res.targetGdd());
+        outputs.put("remainingGdd", res.remainingGdd());
         outputs.put("stage", in.currentStage());
 
         Map<String, Object> flags = new LinkedHashMap<>();

@@ -321,7 +321,7 @@ class HomeScreen extends ConsumerWidget {
               if (state.weather case final weather?
                   when weather.farmId == farm.id) ...[
                 SectionHeader(l10n.weatherTitle),
-                WeatherStrip(cache: weather),
+                WeatherStrip(cache: weather, timezone: farm.timezone),
               ],
               if (farm.isModuleEnabled('field_ops')) ...[
                 SectionHeader(l10n.fireTitle),

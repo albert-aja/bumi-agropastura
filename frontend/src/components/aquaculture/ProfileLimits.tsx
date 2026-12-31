@@ -20,6 +20,7 @@ const LIMIT_FIELDS = [
   ['maxStockingDensity', 'aqua.limit.maxDensity'],
   ['targetFcr', 'aqua.limit.targetFcr'],
   ['expectedMoistureLossPct', 'aqua.limit.moistureLoss'],
+  ['targetHarvestWeightG', 'aqua.limit.targetHarvestWeightG'],
 ] as const
 
 type LimitKey = (typeof LIMIT_FIELDS)[number][0]
