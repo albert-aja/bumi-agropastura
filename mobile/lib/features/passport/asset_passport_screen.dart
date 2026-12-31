@@ -223,8 +223,8 @@ class _AssetPassportScreenState extends ConsumerState<AssetPassportScreen> {
           _ActiveCareBanner(careCases: careCases),
           const SizedBox(height: 12),
         ],
-        if (cues.isNotEmpty) ...[
-          CareCueBanner(cues: cues, asOf: work.careCuesAt),
+        if (cues.isNotEmpty || (widget.assetType == 'zone' && work.careCuesAt != null)) ...[
+          CareCueBanner(cues: cues, asOf: work.careCuesAt, zone: widget.assetType == 'zone'),
           const SizedBox(height: 12),
         ],
         // 1. Header & hold status

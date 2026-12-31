@@ -5662,4 +5662,18 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get careCuePlaceholder => 'Belum dikonfirmasi oleh ahli';
+
+  @override
+  String careCueReentry(String time, String product) {
+    return 'Jangan masuk sampai $time. $product telah disemprotkan.';
+  }
+
+  @override
+  String get careCueRecentSpray =>
+      'Baru disemprot, waktu boleh masuk kembali tidak dicatat. Tanyakan pengawas Anda.';
+
+  @override
+  String careCueStaleNotice(String time) {
+    return 'Informasi penyemprotan terakhir diperbarui $time. Tanyakan pengawas Anda sebelum masuk.';
+  }
 }

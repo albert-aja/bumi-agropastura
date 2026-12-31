@@ -11,6 +11,8 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/ui/bumi_card.dart';
 import '../../widgets/ui/bumi_status_badge.dart';
 import '../farm_context/farm_context_provider.dart';
+import '../care/care_cue.dart';
+import '../care/care_cue_banner.dart';
 import 'field_work_controller.dart';
 import 'work_list.dart';
 
@@ -106,6 +108,14 @@ class _WorkOrderScreenState extends ConsumerState<WorkOrderScreen> {
       body: ListView(
         padding: const EdgeInsets.all(AppSpace.screen),
         children: [
+          if (order.zoneId != null) ...[
+            CareCueBanner(
+              cues: activeCues(work.careCues, DateTime.now(), subjectId: order.zoneId),
+              asOf: work.careCuesAt,
+              zone: true,
+            ),
+            const SizedBox(height: AppSpace.gap),
+          ],
           BumiCard(
             accentColor: accent,
             child: Column(

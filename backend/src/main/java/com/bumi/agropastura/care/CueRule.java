@@ -11,6 +11,11 @@ public interface CueRule {
     /** Organization module key, for example {@code livestock} or {@code crop_plantation}. */
     String module();
 
+    /** Every module that turns this rule on; any one of them being enabled is enough. */
+    default List<String> modules() {
+        return List.of(module());
+    }
+
     /** Farm scope token, for example {@code livestock} or {@code crop}. */
     String scope();
 

@@ -198,4 +198,64 @@ void main() {
     expect(find.byType(CareCueBanner), findsOneWidget);
     expect(find.textContaining('A long care reminder'), findsOneWidget);
   });
+
+  group('localSprayCues', () {
+    final applied = DateTime.utc(2027, 1, 10, 8);
+
+    SyncRecord spray({Object? rei = 24, String status = 'pending'}) => SyncRecord(
+      localId: 'r-$rei-$status',
+      tenantId: 'o',
+      farmId: 'f',
+      recordType: 'crop_treatment',
+      payload: {
+        'group': 'z1',
+        'body': {'appliedAt': applied.toIso8601String(), 'productName': 'Copper', 'reiHours': ?rei},
+      },
+      createdAt: applied,
+      updatedAt: applied,
+      syncStatus: status,
+      idempotencyKey: 'k-$rei-$status',
+    );
+
+    test('a queued spray gives the cue the server would', () {
+      final cue = localSprayCues([spray()]).single;
+
+      expect(cue.code, 'REENTRY_CAUTION');
+      expect(cue.subjectType, 'zone');
+      expect(cue.subjectId, 'z1');
+      expect(cue.showFrom, applied);
+      expect(cue.showUntil, applied.add(const Duration(hours: 24)));
+      expect(cue.params['product'], 'Copper');
+    });
+
+    test('an untimed spray counts only with configured hours; zero and refused sprays give none', () {
+      expect(localSprayCues([spray(rei: null)]), isEmpty);
+      expect(localSprayCues([spray(rei: null)], recentSprayHours: 24).single.code, 'RECENT_SPRAY_NO_REENTRY');
+      expect(localSprayCues([spray(rei: 0)], recentSprayHours: 24), isEmpty);
+      expect(localSprayCues([spray(status: 'conflict')]), isEmpty);
+    });
+
+    test('a spray is not shown twice around its sync', () {
+      final local = localSprayCues([spray()]);
+
+      expect(localSprayCues([spray(status: 'synced')]), isEmpty);
+      expect(withLocalSprayCues(local, local), hasLength(1));
+    });
+  });
+
+  testWidgets('the zone passport warns when the spray list is more than a day old', (tester) async {
+    await tester.pumpWidget(wrapRoutes(
+      [
+        GoRoute(
+          path: '/home',
+          builder: (_, _) => const AssetPassportScreen(assetType: 'zone', assetId: 'z1'),
+        ),
+      ],
+      state: session(),
+      work: FieldWorkState(careCuesAt: DateTime.now().subtract(const Duration(hours: 25))),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Spray information last updated'), findsOneWidget);
+  });
 }

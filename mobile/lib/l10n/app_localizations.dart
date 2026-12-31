@@ -10210,6 +10210,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not yet confirmed by an expert'**
   String get careCuePlaceholder;
+
+  /// No description provided for @careCueReentry.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not enter until {time}. {product} was sprayed.'**
+  String careCueReentry(String time, String product);
+
+  /// No description provided for @careCueRecentSpray.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently sprayed, re-entry time not recorded. Ask your supervisor.'**
+  String get careCueRecentSpray;
+
+  /// No description provided for @careCueStaleNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Spray information last updated {time}. Check with your supervisor before entering.'**
+  String careCueStaleNotice(String time);
 }
 
 class _AppLocalizationsDelegate

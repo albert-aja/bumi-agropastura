@@ -1875,5 +1875,10 @@
   "careCueShowAll": "Tampilkan semua",
   "careCueAsOf": "Per {time}",
   "@careCueAsOf": {"placeholders": {"time": {"type": "String"}}},
-  "careCuePlaceholder": "Belum dikonfirmasi oleh ahli"
+  "careCuePlaceholder": "Belum dikonfirmasi oleh ahli",
+  "careCueReentry": "Jangan masuk sampai {time}. {product} telah disemprotkan.",
+  "@careCueReentry": {"placeholders": {"time": {"type": "String"}, "product": {"type": "String"}}},
+  "careCueRecentSpray": "Baru disemprot, waktu boleh masuk kembali tidak dicatat. Tanyakan pengawas Anda.",
+  "careCueStaleNotice": "Informasi penyemprotan terakhir diperbarui {time}. Tanyakan pengawas Anda sebelum masuk.",
+  "@careCueStaleNotice": {"placeholders": {"time": {"type": "String"}}}
 }

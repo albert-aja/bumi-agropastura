@@ -354,7 +354,14 @@ class FieldWorkController extends StateNotifier<FieldWorkState> {
       waterAdvice: waterAdvice,
       herdFed: herdFed,
       careCases: careCases,
-      careCues: care.cues,
+      careCues: withLocalSprayCues(
+        care.cues,
+        localSprayCues(
+          [for (final r in records) if (r.farmId == farm.id) r],
+          recentSprayHours: care.recentSprayHours,
+          zones: zones,
+        ),
+      ),
       careCuesAt: care.asOf,
       recentSprayHours: care.recentSprayHours,
       pendingPlans: pendingPlans,

@@ -4834,4 +4834,6 @@ export const id: Record<TranslationKey, string> = {
   'tripPrint.untaggedHeads': 'Ekor tanpa tag',
   'careCue.title': 'Pengingat perawatan',
   'careCue.placeholder': 'Belum dikonfirmasi oleh ahli',
+  'careCue.reentry': 'Jangan masuk sampai {reentryAllowedAt}. {product} telah disemprotkan.',
+  'careCue.recentSpray': 'Baru disemprot, waktu boleh masuk kembali tidak dicatat. Tanyakan pengawas Anda.',
 }

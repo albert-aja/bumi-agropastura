@@ -9,7 +9,22 @@ import { Card, Notice, SectionHeader } from '../ui'
  * The sentence for each cue code this app knows; `{name}` marks take the cue's params.
  * A code with no entry, for example from a newer server, draws nothing.
  */
-export const CARE_CUE_TEXT_KEYS: Record<string, TranslationKey> = {}
+export const CARE_CUE_TEXT_KEYS: Record<string, TranslationKey> = {
+  REENTRY_CAUTION: 'careCue.reentry',
+  RECENT_SPRAY_NO_REENTRY: 'careCue.recentSpray',
+}
+
+const TIME_PARAMS = ['reentryAllowedAt']
+
+/** The cue's params as text: times in the reader's format. */
+function textParams(cue: CareCue, locale: Locale): Record<string, string | number> {
+  return Object.fromEntries(Object.entries(cue.params).map(([name, value]) => {
+    if (TIME_PARAMS.includes(name)) {
+      return [name, new Date(String(value)).toLocaleString(locale === 'id' ? 'id-ID' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })]
+    }
+    return [name, value as string | number]
+  }))
+}
 
 interface Row { farm: Farm; cue: CareCue }
 
@@ -47,7 +62,7 @@ export default function CareCueList({ farms, locale }: { farms: Farm[]; locale: 
               <li key={`${farm.id}:${cue.id}`}>
                 <strong>{cue.subjectLabel}</strong>
                 {farms.length > 1 && <span className="muted"> · {farm.name}</span>}
-                <div>{t(locale, CARE_CUE_TEXT_KEYS[cue.code], cue.params as Record<string, string | number>)}</div>
+                <div>{t(locale, CARE_CUE_TEXT_KEYS[cue.code], textParams(cue, locale))}</div>
                 {cue.placeholder && <div className="muted">{t(locale, 'careCue.placeholder')}</div>}
               </li>
             ))}

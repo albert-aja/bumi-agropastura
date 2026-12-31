@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../../core/db/local_database.dart';
 import '../../core/network/api_client.dart';
+import '../ops/ops_forms.dart' show computeReentryAllowedAt;
 
 const _cueKind = 'care_cue';
 const _metaKind = 'care_cue_meta';
@@ -52,6 +53,81 @@ List<CareCue> activeCues(List<CareCue> all, DateTime now, {String? subjectId}) =
   for (final c in all)
     if (!now.isBefore(c.showFrom) && now.isBefore(c.showUntil) && (subjectId == null || c.subjectId == subjectId)) c,
 ];
+
+const reentryCaution = 'REENTRY_CAUTION';
+const recentSprayNoReentry = 'RECENT_SPRAY_NO_REENTRY';
+
+/// Spray cues from treatments still waiting to be sent, built like the server builds them. A refused
+/// (conflict) record gives none. [recentSprayHours] null means an untimed spray gives no cue.
+List<CareCue> localSprayCues(
+  List<SyncRecord> records, {
+  int? recentSprayHours,
+  List<Map<String, Object?>> zones = const [],
+}) {
+  var cues = <CareCue>[];
+  for (final r in records) {
+    if (r.recordType != 'crop_treatment' || r.syncStatus == 'synced' || r.syncStatus == 'conflict') continue;
+    final zoneId = r.payload['group'];
+    final body = r.payload['body'];
+    if (zoneId is! String || body is! Map) continue;
+    final appliedAt = DateTime.tryParse('${body['appliedAt']}');
+    if (appliedAt == null) continue;
+    final rei = body['reiHours'];
+    final timed = rei != null && '$rei'.isNotEmpty;
+    final until = timed
+        ? computeReentryAllowedAt(appliedAt, rei)
+        : recentSprayHours == null
+        ? null
+        : appliedAt.add(Duration(hours: recentSprayHours));
+    if (until == null) continue;
+    final code = timed ? reentryCaution : recentSprayNoReentry;
+    final zone = zones.where((z) => z['id'] == zoneId).firstOrNull;
+    cues = withLocalSprayCues(cues, [
+      CareCue(
+        id: '$code:$zoneId:${appliedAt.toUtc().toIso8601String()}',
+        code: code,
+        subjectType: 'zone',
+        subjectId: zoneId,
+        subjectLabel: zone?['name'] as String? ?? '—',
+        showFrom: appliedAt,
+        showUntil: until,
+        params: {
+          'product': body['productName'],
+          if (timed) 'reentryAllowedAt': until.toUtc().toIso8601String(),
+          if (!timed) 'appliedAt': appliedAt.toUtc().toIso8601String(),
+        },
+      ),
+    ]);
+  }
+  return cues;
+}
+
+/// Adds [local] spray cues to [cues], keeping one per zone and code: the one that ends later, starting at the
+/// earlier of the two starts.
+List<CareCue> withLocalSprayCues(List<CareCue> cues, List<CareCue> local) {
+  final out = [...cues];
+  for (final c in local) {
+    final i = out.indexWhere((o) => o.code == c.code && o.subjectId == c.subjectId);
+    if (i < 0) {
+      out.add(c);
+      continue;
+    }
+    final old = out[i];
+    final last = c.showUntil.isAfter(old.showUntil) ? c : old;
+    out[i] = CareCue(
+      id: last.id,
+      code: last.code,
+      subjectType: last.subjectType,
+      subjectId: last.subjectId,
+      subjectLabel: old.subjectLabel,
+      showFrom: c.showFrom.isBefore(old.showFrom) ? c.showFrom : old.showFrom,
+      showUntil: last.showUntil,
+      params: last.params,
+      placeholder: last.placeholder,
+    );
+  }
+  return out..sort((a, b) => a.showFrom.compareTo(b.showFrom));
+}
 
 /// Downloads the farm's cues. An older server answers 404, and the cached list stays.
 Future<void> pullCareCues({required ApiClient api, required LocalDatabase db, required String farmId}) async {

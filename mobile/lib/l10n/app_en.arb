@@ -2027,5 +2027,10 @@
   "careCueShowAll": "Show all",
   "careCueAsOf": "As of {time}",
   "@careCueAsOf": {"placeholders": {"time": {"type": "String"}}},
-  "careCuePlaceholder": "Not yet confirmed by an expert"
+  "careCuePlaceholder": "Not yet confirmed by an expert",
+  "careCueReentry": "Do not enter until {time}. {product} was sprayed.",
+  "@careCueReentry": {"placeholders": {"time": {"type": "String"}, "product": {"type": "String"}}},
+  "careCueRecentSpray": "Recently sprayed, re-entry time not recorded. Ask your supervisor.",
+  "careCueStaleNotice": "Spray information last updated {time}. Check with your supervisor before entering.",
+  "@careCueStaleNotice": {"placeholders": {"time": {"type": "String"}}}
 }

@@ -5628,4 +5628,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get careCuePlaceholder => 'Not yet confirmed by an expert';
+
+  @override
+  String careCueReentry(String time, String product) {
+    return 'Do not enter until $time. $product was sprayed.';
+  }
+
+  @override
+  String get careCueRecentSpray =>
+      'Recently sprayed, re-entry time not recorded. Ask your supervisor.';
+
+  @override
+  String careCueStaleNotice(String time) {
+    return 'Spray information last updated $time. Check with your supervisor before entering.';
+  }
 }

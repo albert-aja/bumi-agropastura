@@ -12,7 +12,26 @@ typedef CareCueText = String Function(AppLocalizations l10n, CareCue cue);
 
 /// The sentence for each cue code this app knows. A code with no entry, for
 /// example from a newer server, draws nothing.
-final Map<String, CareCueText> careCueTexts = {};
+final Map<String, CareCueText> careCueTexts = {
+  reentryCaution: (l10n, cue) => l10n.careCueReentry(
+    _time(l10n, DateTime.tryParse('${cue.params['reentryAllowedAt']}') ?? cue.showUntil),
+    '${cue.params['product'] ?? '—'}',
+  ),
+  recentSprayNoReentry: (l10n, cue) => l10n.careCueRecentSpray,
+};
+
+/// Cues about people's safety: shown in the critical tone with a warning icon.
+const _criticalCodes = {reentryCaution, recentSprayNoReentry};
+
+/// Older than this, the list may miss a recent spray.
+const _staleAfter = Duration(hours: 24);
+
+String _time(AppLocalizations l10n, DateTime time) =>
+    DateFormat.MMMd(l10n.localeName).add_Hm().format(time.toLocal());
+
+Icon _icon(BuildContext context, CareCue cue, {double? size}) => _criticalCodes.contains(cue.code)
+    ? Icon(Icons.warning_amber_rounded, size: size, color: context.colors.critical)
+    : Icon(Icons.info_outline, size: size, color: context.colors.warningDark);
 
 List<CareCue> _known(List<CareCue> cues) => [
   for (final c in cues)
@@ -27,8 +46,7 @@ class _AsOf extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final time = DateFormat.MMMd(l10n.localeName).add_Hm().format(asOf.toLocal());
-    return Text(l10n.careCueAsOf(time), style: TextStyle(fontSize: 12, color: context.colors.muted));
+    return Text(l10n.careCueAsOf(_time(l10n, asOf)), style: TextStyle(fontSize: 12, color: context.colors.muted));
   }
 }
 
@@ -44,17 +62,21 @@ class _Placeholder extends StatelessWidget {
 
 /// The cues of one subject. Pass only those active now (see [activeCues]).
 class CareCueBanner extends StatelessWidget {
-  const CareCueBanner({super.key, required this.cues, this.asOf});
+  const CareCueBanner({super.key, required this.cues, this.asOf, this.zone = false});
 
   final List<CareCue> cues;
 
   /// When the server computed the list.
   final DateTime? asOf;
 
+  /// A zone's banner shows how old the list is even with no cue, so silence never reads as "safe to enter".
+  final bool zone;
+
   @override
   Widget build(BuildContext context) {
     final known = _known(cues);
-    if (known.isEmpty) return const SizedBox.shrink();
+    if (known.isEmpty && !(zone && asOf != null)) return const SizedBox.shrink();
+    final stale = zone && asOf != null && DateTime.now().difference(asOf!) > _staleAfter;
     final l10n = AppLocalizations.of(context)!;
     return AppCard(
       child: Column(
@@ -66,13 +88,18 @@ class CareCueBanner extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.info_outline, size: 20, color: context.colors.warningDark),
+                  _icon(context, cue, size: 20),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(careCueTexts[cue.code]!(l10n, cue)),
+                        Text(
+                          careCueTexts[cue.code]!(l10n, cue),
+                          style: _criticalCodes.contains(cue.code)
+                              ? TextStyle(color: context.colors.critical, fontWeight: FontWeight.w600)
+                              : null,
+                        ),
                         if (cue.placeholder) const _Placeholder(),
                       ],
                     ),
@@ -80,7 +107,17 @@ class CareCueBanner extends StatelessWidget {
                 ],
               ),
             ),
-          if (asOf != null) _AsOf(asOf!),
+          if (stale)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.history, size: 20, color: context.colors.warningDark),
+                const SizedBox(width: 8),
+                Expanded(child: Text(l10n.careCueStaleNotice(_time(l10n, asOf!)))),
+              ],
+            )
+          else if (asOf != null)
+            _AsOf(asOf!),
         ],
       ),
     );
@@ -124,7 +161,7 @@ class _CareTodaySectionState extends State<CareTodaySection> {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   minTileHeight: 48,
-                  leading: Icon(Icons.info_outline, color: context.colors.warningDark),
+                  leading: _icon(context, cue),
                   title: Text(cue.subjectLabel),
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

@@ -4832,6 +4832,8 @@ export const en = {
   'tripPrint.untaggedHeads': 'Untagged heads',
   'careCue.title': 'Care reminders',
   'careCue.placeholder': 'Not yet confirmed by an expert',
+  'careCue.reentry': 'Do not enter until {reentryAllowedAt}. {product} was sprayed.',
+  'careCue.recentSpray': 'Recently sprayed, re-entry time not recorded. Ask your supervisor.',
 } as const
 
 export type TranslationKey = keyof typeof en

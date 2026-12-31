@@ -19,7 +19,7 @@
 | Backend & Engine | Web Application | Mobile Application | Data & IoT Catalog |
 |---|---|---|---|
 | **548** API endpoints across **65** REST controllers (+ **2** exception advice handlers) | **34** registered views across **6** navigation groups (`menuRegistry.ts`) | **34** feature screens & **32** offline-queued mutation types | **246** PostgreSQL + PostGIS tables (+ **24** views) |
-| **28** calculation module descriptors (**26** keys; `water_balance` and `fauna.ration` `@1` & `@2`) | **4,786** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,678** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **123** SQL migration files (`001`–`054`, `056`–`123`, `125`; `055` and `124` unused) + **16** dev-only seed files |
+| **28** calculation module descriptors (**26** keys; `water_balance` and `fauna.ration` `@1` & `@2`) | **4,788** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,681** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **123** SQL migration files (`001`–`054`, `056`–`123`, `125`; `055` and `124` unused) + **16** dev-only seed files |
 | **22** `@Scheduled` background workers | Light & dark design-token theme (`theme/colors.ts`), lazy-loaded views | Offline SQLCipher DB, Shift PIN + biometric unlock, offline Field Coach & 10-drill hub | **19** sensor & GPS tracker types; **93** seeded global crop, soil, medium, species, aqua, product, crop-protection & bioconversion profiles |
 
 ---
@@ -1432,9 +1432,9 @@ Operational finance and executive analytics combine seasonal farm budgets, direc
 
 <a id="s-2-56"></a>
 
-#### §2.56 Biological Care Cues: Foundation
+#### §2.56 Biological Care Cues
 
-The server can turn recorded dates, stages and readings into short care reminders, and the phone and web show the ones that apply now. The phone keeps the list for offline use. This is the shared mechanism only: no reminder rule exists yet, so nothing is shown until one is added ([§4.3](#s-4-3)).
+The server can turn recorded dates, stages and readings into short care reminders, and the phone and web show the ones that apply now. The phone keeps the list for offline use. One reminder exists: a sprayed zone asks workers not to enter yet. Reminders never block saving. The other planned reminders are listed in [§4.3](#s-4-3).
 
 <details><summary>Technical detail</summary>
 
@@ -1442,6 +1442,7 @@ The server can turn recorded dates, stages and readings into short care reminder
 - **Settings:** `care.cues` (`125`) is a managed `calc_config_versions` module. A missing or `null` key hides the cue that needs it, and cues built on unconfirmed settings are marked as not yet confirmed by an expert.
 - **Phone (`features/care/`):** one `care_cues` sync step caches the list, the time it was computed and `recent_spray_hours`. A `404` from an older server keeps the cached list. `CareTodaySection` on Home shows up to five reminders with *Show all* and opens the subject's passport; `CareCueBanner` sits above the passport header, online and offline. An unknown code draws nothing.
 - **Web:** `CareCueList.tsx` on the Dashboard.
+- **Spray and re-entry (`SprayRules`):** read from `crop_treatments` for members with the `crop` scope when crop plantation or horticulture is on. `REENTRY_CAUTION` runs until the recorded re-entry time; `RECENT_SPRAY_NO_REENTRY` covers a spray with no recorded interval for `recent_spray_hours`. A zone gets one cue of each kind, ending with the later spray; an interval of `0` gives none. The phone builds the same cue from a spray still waiting to be sent, and shows it on the zone passport, on field forms with a selected zone and on work orders linked to a zone, with a warning icon in the critical tone. These places also show the age of the list, and after 24 hours ask the worker to check with a supervisor before entering.
 
 </details>
 
@@ -1920,7 +1921,6 @@ All cues are reminders, not diagnoses. Expert-set periods and factors start as `
 - [ ] 💡 **New-arrival and post-weaning watch** `S`: a configurable reminder window, about 14 days, to raise concentrate slowly and watch water intake. Needs the purchase and birth screens in [§3.3](#s-3-3) first.
 - [ ] 💡 **Immature (*TBM*) and mature (*TM*) tree cues** `S`: use `blocks.planting_year` and the age bands in `PlantationService.java:33-66` to show priorities such as *kastrasi*, circle weeding, pruning, and loose-fruit pickup. Bands are seeded for oil palm only; cocoa, coffee, and citrus need their own.
 - [ ] 💡 **Time-since-harvest cue** `S`: show elapsed time since harvest on dispatch and truck-load cards for oil palm bunches, fresh fish and carcasses, and wet corn or cocoa. Harvest times are already stored (`014`, `041`); target windows need expert review.
-- [ ] 💡 **Zone spray & re-entry awareness banner (Awareness)** `S`: extend existing crop treatment / PHI records to surface a high-contrast *Recently sprayed / re-entry caution* banner when a worker scans a zone QR/NFC tag into Asset Passport or opens a crop task or field form (cached offline; operational safety reminder only, using recorded treatment date and configurable re-entry window).
 - [ ] 💡 **Inline pre-feed pond water-check banner (Awareness)** `S`: surface existing out-of-band or low-DO pond water-quality status (and `aqua.growth@1` *"check the water first"* guidance) as an offline-cached warning banner directly at the top of the mobile aquaculture feeding form (`aqua_forms.dart`) before a worker throws feed into a stressed pond.
 
 #### Commercial, Compliance, Mobile Ergonomics & Ecosystem Ideas

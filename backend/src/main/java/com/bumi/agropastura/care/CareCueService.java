@@ -65,7 +65,7 @@ public class CareCueService {
         Instant horizon = days == null ? Instant.MAX : ctx.now().plus(Duration.ofDays(days));
         List<CareCueDto> out = new ArrayList<>();
         for (CueRule rule : rules) {
-            if (!(scopes.contains("all") || scopes.contains(rule.scope())) || !moduleEnabled.test(rule.module())) {
+            if (!(scopes.contains("all") || scopes.contains(rule.scope())) || rule.modules().stream().noneMatch(moduleEnabled)) {
                 continue;
             }
             try {
