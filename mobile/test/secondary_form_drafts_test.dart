@@ -11,6 +11,9 @@ import 'package:bumi_mobile/features/stock/stock_screen.dart';
 import 'package:bumi_mobile/core/network/fire_models.dart';
 import 'package:bumi_mobile/core/widgets/photo_viewer.dart';
 import 'package:bumi_mobile/features/fire/stop_form.dart';
+import 'package:bumi_mobile/features/aquaculture/aqua_models.dart';
+import 'package:bumi_mobile/features/aquaculture/aqua_prep_form.dart';
+import 'package:bumi_mobile/features/aquaculture/aqua_screen.dart';
 import 'package:bumi_mobile/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -83,6 +86,10 @@ class RecordingWork extends FakeWork {
     'at': at?.toUtc().toIso8601String(),
     'photos': photos.length,
   });
+
+  @override
+  Future<void> queueAquaPrepLog(String waterUnitId, Map<String, Object?> body) async =>
+      _record({...body, 'unit': waterUnitId});
 }
 
 /// Opens [form] from a start page, so leaving it can be tested. Pumping again starts over.
@@ -545,6 +552,80 @@ void main() {
       expect(find.text(l10n.localSaveFailed), findsOneWidget);
       expect(canTap(tester, l10n.fireSaveStop), isTrue);
       expect(await readDraft(tester, db, 'fireStop:p1:f'), isNotNull);
+    });
+  });
+
+  group('pond preparation', () {
+    const units = [
+      WaterUnit(id: 'u1', code: 'P1', name: 'Pond 1', unitType: 'pond', waterType: 'fresh'),
+      WaterUnit(id: 'u2', code: 'P2', name: 'Pond 2', unitType: 'pond', waterType: 'fresh'),
+    ];
+    const screen = Scaffold(body: AquaPrepLogForm(units: units, cohorts: []));
+
+    testWidgets('comes back after changing tabs', (tester) async {
+      final db = await openDb(tester);
+      const work = FieldWorkState(
+        waterUnits: [
+          {'id': 'u1', 'code': 'P1', 'name': 'Pond 1', 'unitType': 'pond', 'waterType': 'fresh'},
+        ],
+      );
+      await openForm(tester, const AquacultureScreen(), db, work: work);
+      await tester.tap(find.text(l10n.aquaTabPrep));
+      await settleDb(tester);
+      await type(tester, l10n.aquaPrepQuantity, '25');
+      // a focused field would keep the tab alive
+      FocusManager.instance.primaryFocus?.unfocus();
+      await settleDb(tester);
+
+      await tester.tap(find.text(l10n.aquaTabHeld));
+      await settleDb(tester);
+      expect(find.text('25'), findsNothing);
+      await tester.tap(find.text(l10n.aquaTabPrep));
+      await settleDb(tester);
+
+      expect(find.text('25'), findsOneWidget);
+    });
+
+    testWidgets('removed pond falls back to the first pond', (tester) async {
+      final sent = <Map<String, Object?>>[];
+      final db = await openDb(tester);
+      await saveDraftRow(tester, db, 'aquaPrep:f', {
+        'unitId': 'gone',
+        'previousCohortId': 'c-gone',
+        'nextCohortId': 'c-gone',
+        'quantity': '25',
+      });
+      await openForm(tester, screen, db, sent: sent);
+
+      await tester.tap(find.text(l10n.opsSave));
+      await settleDb(tester);
+
+      expect(sent.single['unit'], 'u1');
+      expect(sent.single['quantity'], 25);
+      expect(sent.single.containsKey('previousCohortId'), isFalse);
+      expect(sent.single.containsKey('nextCohortId'), isFalse);
+    });
+
+    testWidgets('restored time is used once, and saving clears the draft', (tester) async {
+      final sent = <Map<String, Object?>>[];
+      final db = await openDb(tester);
+      await saveDraftRow(tester, db, 'aquaPrep:f', {
+        'unitId': 'u2',
+        'quantity': '25',
+        'at': '2026-12-01T03:00:00.000Z',
+      });
+      await openForm(tester, screen, db, sent: sent);
+
+      await tester.tap(find.text(l10n.opsSave));
+      await settleDb(tester);
+      expect(sent.last['performedAt'], '2026-12-01T03:00:00.000Z');
+      expect(sent.last['unit'], 'u2');
+      expect(await readDraft(tester, db, 'aquaPrep:f'), isNull);
+
+      await type(tester, l10n.aquaPrepQuantity, '10');
+      await tester.tap(find.text(l10n.opsSave));
+      await settleDb(tester);
+      expect(sent.last['performedAt'], isNot('2026-12-01T03:00:00.000Z'));
     });
   });
 }
