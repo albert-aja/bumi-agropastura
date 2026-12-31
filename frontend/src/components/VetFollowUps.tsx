@@ -1,9 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { t, type Locale } from '../i18n'
 import { fmtDate } from '../lib/locale'
+import { atLeast } from '../lib/roles'
 import type { VetFollowUp } from '../types/api'
 import { CalendarCheck } from 'lucide-react'
-import { Badge, Button, EmptyState, Modal, SectionHeader, TableCard } from './ui'
+import { Badge, Button, EmptyState, Modal, Notice, SectionHeader, TableCard } from './ui'
+
+/** A vet sits outside the role ladder, and may close a follow-up like a supervisor. */
+export const canCloseFollowUps = (role: Parameters<typeof atLeast>[0]) => role === 'vet' || atLeast(role, 'supervisor')
 
 function DueBadge({ locale, daysOverdue }: { locale: Locale; daysOverdue: number }) {
   if (daysOverdue > 0) {
@@ -16,16 +20,22 @@ function DueBadge({ locale, daysOverdue }: { locale: Locale; daysOverdue: number
   )
 }
 
-export function VetFollowUpsView({ locale, rows, canManage, onClose }: {
+export function VetFollowUpsView({ locale, rows, failed, canManage, onClose }: {
   locale: Locale
-  rows: VetFollowUp[]
+  /** null until loaded: an empty list must mean nothing is due. */
+  rows: VetFollowUp[] | null
+  failed?: boolean
   canManage: boolean
   onClose?: (row: VetFollowUp) => void
 }) {
   return (
     <div>
       <SectionHeader title={t(locale, 'health.followUps')} />
-      {rows.length === 0 ? <EmptyState icon={CalendarCheck}>{t(locale, 'health.followUpsEmpty')}</EmptyState> : (
+      {rows === null ? (
+        failed
+          ? <Notice tone="warn">{t(locale, 'health.followUpsFailed')}</Notice>
+          : <p className="muted">{t(locale, 'ui.loading')}</p>
+      ) : rows.length === 0 ? <EmptyState icon={CalendarCheck}>{t(locale, 'health.followUpsEmpty')}</EmptyState> : (
         <TableCard>
           <thead>
             <tr>

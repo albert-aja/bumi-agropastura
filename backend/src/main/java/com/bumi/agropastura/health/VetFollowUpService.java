@@ -27,8 +27,8 @@ public class VetFollowUpService {
 
     /**
      * A later visit closes a follow-up when it sets a date of its own or takes place no earlier than 3 days
-     * before the due date, so an unrelated visit the next day does not hide it. A closure also covers the
-     * correction of the visit it was recorded on.
+     * before the due date, so an unrelated visit the next day does not hide it. A closure also covers every
+     * later correction of its visit, as long as the follow-up date stays the same.
      */
     private static final String OPEN = "select v.id, v.group_id, g.code as group_code, v.animal_id,"
             + " a.tag as animal_tag, v.visit_date, v.follow_up_date, v.vet_name, v.reason, v.advisory_note"
@@ -37,8 +37,12 @@ public class VetFollowUpService {
             + " left join lvs_animals a on a.id = v.animal_id"
             + " where v.farm_id = ? and v.follow_up_date is not null and v.follow_up_date <= ?"
             + " and (a.id is null or a.status = 'active')"
-            + " and not exists (select 1 from vet_follow_up_closures c"
-            + "                  where c.visit_id = v.id or c.visit_id = v.corrects_id)"
+            + " and not exists (with recursive chain as ("
+            + "                    select v.id, v.corrects_id, v.follow_up_date"
+            + "                    union all select p.id, p.corrects_id, p.follow_up_date"
+            + "                      from vet_visits p join chain on p.id = chain.corrects_id)"
+            + "                  select 1 from chain join vet_follow_up_closures c on c.visit_id = chain.id"
+            + "                   where chain.follow_up_date = v.follow_up_date)"
             + " and not exists (select 1 from current_vet_visits n"
             + "                  where n.farm_id = v.farm_id and n.observed_at > v.observed_at"
             + "                    and n.animal_id is not distinct from v.animal_id"

@@ -6,7 +6,7 @@ import { fmtDate, fmtNum } from '../lib/locale'
 import { atLeast } from '../lib/roles'
 import { makeIdempotencyKey } from '../lib/wizard'
 import type { AnimalGroup, Farm, VetFollowUp, VetVisit } from '../types/api'
-import { CloseFollowUpDialog, VetFollowUpsView } from './VetFollowUps'
+import { canCloseFollowUps, CloseFollowUpDialog, VetFollowUpsView } from './VetFollowUps'
 import { Stethoscope } from 'lucide-react'
 import { Badge, Button, Card, EmptyState, Notice, SectionHeader, TableCard, useConfirm } from './ui'
 import { farmTodayIso } from '../lib/farmDate'
@@ -85,7 +85,9 @@ export default function VetVisitsSection({ farm, locale }: { farm: Farm; locale:
   const [to, setTo] = useState(init.to)
   const [groups, setGroups] = useState<AnimalGroup[]>([])
   const [rows, setRows] = useState<VetVisit[]>([])
-  const [followUps, setFollowUps] = useState<VetFollowUp[]>([])
+  // kept with its farm, so another farm's rows are never shown while loading
+  const [followUps, setFollowUps] = useState<{ farmId: string; rows: VetFollowUp[] | null } | null>(null)
+  const due = followUps?.farmId === farm.id ? followUps : null
   const [closing, setClosing] = useState<VetFollowUp | null>(null)
   const [groupId, setGroupId] = useState('')
   const [vetName, setVetName] = useState('')
@@ -102,12 +104,14 @@ export default function VetVisitsSection({ farm, locale }: { farm: Farm; locale:
   const canManage = atLeast(farm.role, 'supervisor')
 
   const load = useCallback(async () => {
-    const [g, v, due] = await Promise.all([
-      api.animalGroups(farm.id), api.vetVisits(farm.id, { from, to }), api.vetFollowUps(farm.id),
-    ])
+    // loaded on its own: a failure here must not blank the visits, and the reverse
+    void api.vetFollowUps(farm.id).then(
+      (rows) => setFollowUps({ farmId: farm.id, rows }),
+      () => setFollowUps({ farmId: farm.id, rows: null }),
+    )
+    const [g, v] = await Promise.all([api.animalGroups(farm.id), api.vetVisits(farm.id, { from, to })])
     setGroups(g)
     setRows(v)
-    setFollowUps(due)
   }, [farm.id, from, to])
 
   useEffect(() => {
@@ -197,7 +201,7 @@ export default function VetVisitsSection({ farm, locale }: { farm: Farm; locale:
 
   return (
     <div className="space-y-4">
-      <VetFollowUpsView locale={locale} rows={followUps} canManage={canManage} onClose={setClosing} />
+      <VetFollowUpsView locale={locale} rows={due?.rows ?? null} failed={due !== null && due.rows === null} canManage={canCloseFollowUps(farm.role)} onClose={setClosing} />
       {closing && (
         <CloseFollowUpDialog locale={locale} busy={busy} onSave={(note) => void closeFollowUp(note)} onCancel={() => setClosing(null)} />
       )}

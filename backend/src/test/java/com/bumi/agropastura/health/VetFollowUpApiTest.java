@@ -176,6 +176,48 @@ class VetFollowUpApiTest {
         assertThat(open()).isEmpty();
     }
 
+    private UUID correct(UUID visit, int due, String vetName) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("insert into vet_visits (id, farm_id, group_id, animal_id, visit_date, observed_at, vet_name,"
+                + " reason, follow_up_date, recorded_by, corrects_id) select ?, farm_id, group_id, animal_id,"
+                + " visit_date, observed_at, ?, reason, ?, recorded_by, id from vet_visits where id = ?",
+                id, vetName, java.sql.Date.valueOf(LocalDate.now(ZoneOffset.UTC).plusDays(due)), visit);
+        return id;
+    }
+
+    @Test
+    void aCorrectionWithANewDateReopensAClosedFollowUp() throws Exception {
+        UUID first = visit(animalId, herdId, -20, -1);
+        close(supervisor, first, "done").andExpect(status().isCreated());
+        UUID corrected = correct(first, 10, "drh. Sari");
+        assertThat(open()).containsExactly(corrected);
+    }
+
+    @Test
+    void correctingACorrectionKeepsItClosed() throws Exception {
+        UUID first = visit(animalId, herdId, -20, -1);
+        close(supervisor, first, "done").andExpect(status().isCreated());
+        correct(correct(first, -1, "drh. Sri"), -1, "drh. Sari W");
+        assertThat(open()).isEmpty();
+    }
+
+    @Test
+    void aVetCanCloseUnderTheApiRole() {
+        UUID due = visit(animalId, herdId, -20, -1);
+        UUID vet = UUID.randomUUID();
+        jdbc.update("insert into auth.users(id) values (?)", vet);
+        jdbc.update("insert into organization_memberships (organization_id, user_id, role)"
+                + " values (?, ?, 'field_operator')", orgId, vet);
+        jdbc.update("insert into farm_memberships (farm_id, user_id, role, scopes)"
+                + " values (?, ?, 'vet', array['livestock'])", farmId, vet);
+        jdbc.queryForObject("select set_config('request.jwt.claim.sub', ?, true)", String.class, vet.toString());
+        jdbc.execute("set local role bumi_api");
+
+        followUps.close(farmId, due, new HealthDtos.VetFollowUpCloseRequest(UUID.randomUUID(), "seen"), vet);
+
+        assertThat(open()).isEmpty();
+    }
+
     @Test
     void soldAnimalIsLeftOut() {
         visit(animalId, herdId, -20, -1);

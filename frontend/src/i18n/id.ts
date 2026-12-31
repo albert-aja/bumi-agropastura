@@ -3292,6 +3292,7 @@ export const id: Record<TranslationKey, string> = {
   'health.vetLicense': 'Nomor izin',
   'health.reason': 'Alasan',
   'health.followUps': 'Tindak lanjut jatuh tempo',
+  'health.followUpsFailed': 'Tindak lanjut tidak dapat dimuat. Muat ulang halaman untuk mencoba lagi.',
   'health.followUpsEmpty': 'Tidak ada tindak lanjut jatuh tempo dalam 14 hari ke depan.',
   'health.followUpOverdue': 'Terlambat {n} hari',
   'health.followUpToday': 'Jatuh tempo hari ini',

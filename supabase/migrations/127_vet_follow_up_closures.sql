@@ -18,7 +18,10 @@ create trigger trg_vet_follow_up_closures_append_only
 
 alter table vet_follow_up_closures enable row level security;
 
+-- Same audience as vet_visits (123): a vet with livestock scope reads and closes.
 create policy vet_follow_up_closures_sel on vet_follow_up_closures for select
-    using (auth_has_farm_role(farm_id, 'field_operator'));
+    using (auth_has_farm_role_or_specialist(farm_id, 'field_operator', array['vet'], 'livestock'));
+create policy vet_follow_up_closures_api_ins on vet_follow_up_closures for insert to bumi_api
+    with check (auth_has_farm_role_or_specialist(farm_id, 'field_operator', array['vet'], 'livestock'));
 
 call public.apply_api_policies();

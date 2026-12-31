@@ -3290,6 +3290,7 @@ export const en = {
   'health.vetLicense': 'License',
   'health.reason': 'Reason',
   'health.followUps': 'Follow-ups due',
+  'health.followUpsFailed': 'Could not load follow-ups. Refresh the page to try again.',
   'health.followUpsEmpty': 'No follow-ups are due in the next 14 days.',
   'health.followUpOverdue': 'Overdue by {n} days',
   'health.followUpToday': 'Due today',
