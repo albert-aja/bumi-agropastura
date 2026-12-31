@@ -1917,7 +1917,7 @@ This backlog contains **strictly unfinished work** (`S` up to 1 day · `M` sever
 - [ ] **`P1B` Connect remaining built features to screens** `M`: feed-stock triggers, phone morning briefing sources, and the smaller missing screens in [§3.3](#s-3-3).
 
 #### Observability & Maintainability
-- [ ] **`P3` Split oversized files when next changed** `S`: split `CommercePanel.tsx`, `field_work_controller.dart`, `farm_map_screen.dart`, `FinanceService`, and `CommerceService` when they are next changed.
+- [ ] **`P3` Split oversized files when next changed** `S`: split `CommercePanel.tsx` and `field_work_controller.dart` when they are next changed.
 
 <a id="s-4-3"></a>
 
