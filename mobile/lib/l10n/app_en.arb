@@ -2388,5 +2388,9 @@
   "earTagEmpty": "No matching animal or group found.",
   "crewSwitchTitle": "Switch crew member",
   "photoErrAccessDenied": "No longer allowed to upload to this record.",
-  "photoErrFileMissing": "Photo file is no longer on this phone."
+  "photoErrFileMissing": "Photo file is no longer on this phone.",
+  "gloveModeActive": "Glove mode is on",
+  "gloveModeTurnOff": "Turn off",
+  "repeatCopied": "Copied from last entry: {fields}",
+  "@repeatCopied": {"placeholders": {"fields": {"type": "String"}}}
 }

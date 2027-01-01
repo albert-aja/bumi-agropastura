@@ -6665,4 +6665,15 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get photoErrFileMissing => 'File foto sudah tidak ada di ponsel ini.';
+
+  @override
+  String get gloveModeActive => 'Mode sarung tangan aktif';
+
+  @override
+  String get gloveModeTurnOff => 'Matikan';
+
+  @override
+  String repeatCopied(String fields) {
+    return 'Disalin dari entri terakhir: $fields';
+  }
 }

@@ -762,3 +762,16 @@ String? phiHoldUntil({
   until.sort();
   return until.isEmpty || until.last.compareTo(day(now)) < 0 ? null : until.last;
 }
+
+/// What "Repeat last entry" may copy. Only picks and planned amounts: never dates,
+/// times, notes or measured values, so a reading is never carried to another day.
+const _repeatKeys = <OpsAction, List<String>>{
+  OpsAction.feed: ['groupId', 'itemId', 'item', 'quantity', 'uom'],
+  OpsAction.irrigation: ['zoneId', 'lineId', 'durationMin'],
+};
+
+/// The part of [values] worth remembering; a blank stays out, it is never 0.
+Map<String, Object?> lastEntryDefaults(OpsAction action, Map<String, Object?> values) => {
+  for (final key in _repeatKeys[action] ?? const <String>[])
+    if (values[key] != null && values[key] != '') key: values[key],
+};

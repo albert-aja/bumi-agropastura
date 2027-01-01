@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../widgets/ui/bumi_glove_mode_tile.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/dialogs.dart';
@@ -231,7 +232,16 @@ class _MobileShellState extends ConsumerState<MobileShell> {
                 ),
               ],
             ),
-      body: SafeArea(top: !onMap, child: widget.child),
+      body: SafeArea(
+        top: !onMap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const GloveModeBanner(),
+            Expanded(child: widget.child),
+          ],
+        ),
+      ),
       bottomNavigationBar: FloatingNavBar(
         index: currentIndex,
         onSelected: (idx) =>

@@ -164,9 +164,12 @@ TriStateReadingValue decodeTriState(Object? v) => v is Map && v['value'] is num
     : const TriStateReadingValue.missing();
 
 class DraftBanner extends StatelessWidget {
-  const DraftBanner({super.key, required this.onClear});
+  const DraftBanner({super.key, required this.onClear, this.message});
 
   final VoidCallback onClear;
+
+  /// Defaults to the restored-draft text.
+  final String? message;
 
   @override
   Widget build(BuildContext context) {
@@ -183,7 +186,7 @@ class DraftBanner extends StatelessWidget {
           Icon(Icons.restore, size: 18, color: context.colors.infoDark),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(l10n.draftRestored, style: TextStyle(color: context.colors.infoDark)),
+            child: Text(message ?? l10n.draftRestored, style: TextStyle(color: context.colors.infoDark)),
           ),
           TextButton(
             style: TextButton.styleFrom(minimumSize: const Size(64, 48)),

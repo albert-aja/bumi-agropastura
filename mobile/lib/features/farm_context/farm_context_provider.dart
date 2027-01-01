@@ -398,6 +398,7 @@ class SessionController extends StateNotifier<SessionState> {
       _wipeCount++;
       await db.clearCaches();
       await FormDraftStore.wipeAll(db);
+      await LastEntryStore.wipeAll(db);
       _wipeCount++;
     }
     db.owner = boot.userId;
@@ -644,6 +645,7 @@ class SessionController extends StateNotifier<SessionState> {
     await DrillProgressStore.wipe(db, db.owner);
     await DrillSharingStore.wipeForUser(db, db.owner);
     await FormDraftStore.wipeAll(db);
+    await LastEntryStore.wipeAll(db);
     await _ref.read(offlineSessionManagerProvider).wipeSession();
     db.owner = '';
     // Language is a preference: it stays after sign-out.

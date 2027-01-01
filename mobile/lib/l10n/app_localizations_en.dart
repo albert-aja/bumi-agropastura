@@ -6637,4 +6637,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get photoErrFileMissing => 'Photo file is no longer on this phone.';
+
+  @override
+  String get gloveModeActive => 'Glove mode is on';
+
+  @override
+  String get gloveModeTurnOff => 'Turn off';
+
+  @override
+  String repeatCopied(String fields) {
+    return 'Copied from last entry: $fields';
+  }
 }
