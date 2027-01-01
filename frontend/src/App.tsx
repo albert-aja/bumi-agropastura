@@ -60,13 +60,15 @@ const SetupWizard = lazy(() => import('./components/setup/SetupWizard'))
 import GettingStarted, { type ChecklistTarget } from './components/GettingStarted'
 import { LookAhead } from './components/WeatherForecastCard'
 const LabelsPanel = lazy(() => import('./components/LabelsPanel'))
+const OperationsCalendar = lazy(() => import('./components/OperationsCalendar'))
+const WallboardMode = lazy(() => import('./components/WallboardMode'))
 const FireWatchPage = lazy(() => import('./components/FireWatchPage'))
 const FarmMapView = lazy(() => import('./components/map/FarmMapView'))
 import Login from './components/Login'
 import ZoneList from './components/ZoneList'
 const SensorsPage = lazy(() => import('./components/SensorsPage'))
 const InventoryPanelLazy = lazy(() => import('./components/InventoryPanel'))
-import QuickSearch, { type SearchHit } from './components/QuickSearch'
+import QuickSearch, { type QuickActionSpec, type SearchHit } from './components/QuickSearch'
 const AlertsPage = lazy(() => import('./components/OperationsPages').then((m) => ({ default: m.AlertsPage })))
 const CropsPage = lazy(() => import('./components/OperationsPages').then((m) => ({ default: m.CropsPage })))
 const IrrigationPage = lazy(() => import('./components/OperationsPages').then((m) => ({ default: m.IrrigationPage })))
@@ -184,6 +186,7 @@ function Workspace({ email, startLocale, onLocaleChosen }: { email: string; star
   const [loadRequest] = useState(createLatest)
   const [historyRequest] = useState(createLatest)
   const [view, setViewState] = useState<View>(viewFromHash)
+  const [wallboardOpen, setWallboardOpen] = useState(false)
   const [setupStart, setSetupStart] = useState<{ farmId: string; action: SetupAction }>()
   const [farmChoice, setFarmChoice] = useState(() => {
     const linkedFarm = routeFromHash().farmId
@@ -434,6 +437,14 @@ function Workspace({ email, startLocale, onLocaleChosen }: { email: string; star
   }
   const pickSearchHit = (hit: SearchHit) => {
     setSearchOpen(false)
+    if (hit.kind === 'action') {
+      if (hit.id === 'open:calendar' && canAccessMenuItem('Calendar', accessCtx)) { setView('Calendar'); return }
+      if (hit.id === 'open:wallboard') { setWallboardOpen(true); return }
+      if (hit.id === 'open:labels' && canAccessMenuItem('Labels', accessCtx)) { setView('Labels'); return }
+      if (hit.id === 'setup:event' && active) { setSetupStart({ farmId: active.id, action: 'event' }); setView('Setup'); return }
+      if (hit.id === 'setup:plan' && active) { setSetupStart({ farmId: active.id, action: 'plan' }); setView('Setup'); return }
+      return
+    }
     if (hit.kind === 'view') {
       if (canAccessMenuItem(hit.id as View, accessCtx)) setView(hit.id as View)
       return
@@ -459,6 +470,23 @@ function Workspace({ email, startLocale, onLocaleChosen }: { email: string; star
   }), [activeRole, scopesByFarm, activeFarmId, modulesByFarm])
   const visibleMenuGroups = useMemo(() => getVisibleMenuGroups(accessCtx), [accessCtx])
   const visibleMenuItems = useMemo(() => getVisibleMenuItems(accessCtx), [accessCtx])
+  const quickActions = useMemo<QuickActionSpec[]>(() => {
+    const list: QuickActionSpec[] = []
+    if (active && canAccessMenuItem('Calendar', accessCtx)) {
+      list.push({ id: 'open:calendar', label: t(locale, 'quickAction.openCalendar'), detail: t(locale, 'calendar.help') })
+    }
+    if (farms.length > 0) {
+      list.push({ id: 'open:wallboard', label: t(locale, 'quickAction.openWallboard'), detail: t(locale, 'wallboard.help') })
+    }
+    if (canAccessMenuItem('Labels', accessCtx)) {
+      list.push({ id: 'open:labels', label: t(locale, 'quickAction.printLabels'), detail: t(locale, 'labels.help') })
+    }
+    if (active && canAccessMenuItem('Setup', accessCtx) && atLeast(active.role, 'supervisor')) {
+      list.push({ id: 'setup:event', label: t(locale, 'quickAction.logEvent'), detail: t(locale, 'setup.heading') })
+      list.push({ id: 'setup:plan', label: t(locale, 'quickAction.planIrrigation'), detail: t(locale, 'setup.heading') })
+    }
+    return list
+  }, [accessCtx, active, farms.length, locale])
   const canViewCurrent = canAccessMenuItem(view, accessCtx)
   useEffect(() => {
     if (!loaded || !bootstrapLoaded) return
@@ -568,6 +596,8 @@ function Workspace({ email, startLocale, onLocaleChosen }: { email: string; star
       ) : view === 'Morning' ? (
         active ? <MorningRound key={active.id} farm={active} zones={shownZones} locale={locale} canRun={atLeast(active.role, 'supervisor')} onChanged={() => void loadAll()}
           briefing={{ queue, devices: shownDevices, alertsUnknown: hiddenAlertFarms.includes(active.id), modulesByFarm, scopesByFarm }} /> : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
+      ) : view === 'Calendar' ? (
+        active ? <OperationsCalendar key={active.id} farm={active} zones={shownZones} modules={modulesByFarm[active.id]} locale={locale} /> : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Compare' ? (
         active ? <ZoneComparison key={active.id} farm={active} zones={shownZones} locale={locale} /> : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Help' ? (
@@ -758,7 +788,21 @@ function Workspace({ email, startLocale, onLocaleChosen }: { email: string; star
       )}
       </Suspense>
       </ErrorBoundary>
-      <QuickSearch open={searchOpen} farms={farms} zones={zones} modulesByFarm={modulesByFarm} navItems={visibleMenuItems} locale={locale} onClose={() => setSearchOpen(false)} onPick={pickSearchHit} />
+      <QuickSearch open={searchOpen} farms={farms} zones={zones} modulesByFarm={modulesByFarm} navItems={visibleMenuItems} actions={quickActions} locale={locale} onClose={() => setSearchOpen(false)} onPick={pickSearchHit} />
+      {wallboardOpen && (
+        <Suspense fallback={null}>
+          <WallboardMode
+            farmName={active?.name ?? (farms.length === 1 ? farms[0].name : t(locale, 'wallboard.allFarms'))}
+            zones={shownZones}
+            queue={queue}
+            devices={shownDevices}
+            alertsUnknown={shownFarms.some((f) => hiddenAlertFarms.includes(f.id))}
+            locale={locale}
+            onRefresh={() => void loadAll()}
+            onClose={() => setWallboardOpen(false)}
+          />
+        </Suspense>
+      )}
       {passportRoute && active && (
         <AssetPassportDrawer
           farmId={active.id}

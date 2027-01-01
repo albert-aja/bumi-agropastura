@@ -1,6 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+// ignore: depend_on_referenced_packages
+import 'package:ndef_record/ndef_record.dart';
 import 'package:nfc_manager/nfc_manager.dart';
 import 'package:nfc_manager_ndef/nfc_manager_ndef.dart';
 
@@ -110,11 +114,47 @@ String? decodeNdefRecords(Iterable<RawNdefRecord> records) {
   return fallback;
 }
 
-/// Abstraction over hardware NFC reading so widget tests can emit tags without a device.
+/// Result of writing a `bumi://v1/{type}/{id}` NDEF URI record to a physical NFC tag.
+enum NfcWriteResult {
+  written,
+  unavailable,
+  readOnly,
+  tooSmall,
+  cancelled,
+  failed,
+}
+
+/// Encodes a URI string into an NFC Forum Well-Known RTD_URI (`U` / `0x55`) record.
+/// Uses prefix code `0x00` for custom schemes like `bumi://v1/{type}/{id}` so
+/// `decodeNdefRecord` reconstructs the exact original string verbatim.
+RawNdefRecord encodeNdefUriRecord(String uri) {
+  final trimmed = uri.trim();
+  if (trimmed.isEmpty) {
+    throw ArgumentError('URI must not be empty');
+  }
+  var prefixCode = 0;
+  var remainder = trimmed;
+  for (var i = 1; i < _uriPrefixes.length; i++) {
+    final prefix = _uriPrefixes[i];
+    if (trimmed.startsWith(prefix)) {
+      prefixCode = i;
+      remainder = trimmed.substring(prefix.length);
+      break;
+    }
+  }
+  return (
+    tnf: 1,
+    type: const [0x55],
+    payload: [prefixCode, ...utf8.encode(remainder)],
+  );
+}
+
+/// Abstraction over hardware NFC reading & writing so widget tests can emit tags without a device.
 abstract class NfcReader {
   Future<bool> isAvailable();
   Future<void> start(void Function(String raw) onTag);
   Future<void> stop();
+  Future<NfcWriteResult> writeUri(String uri);
 }
 
 class DeviceNfcReader implements NfcReader {
@@ -172,6 +212,71 @@ class DeviceNfcReader implements NfcReader {
       await NfcManager.instance.stopSession();
     } catch (_) {
       // Safe to ignore if the OS already closed the NFC session.
+    }
+  }
+
+  @override
+  Future<NfcWriteResult> writeUri(String uri) async {
+    if (!await isAvailable()) return NfcWriteResult.unavailable;
+    final encoded = encodeNdefUriRecord(uri);
+    final ndefRecord = NdefRecord(
+      typeNameFormat: TypeNameFormat.wellKnown,
+      type: Uint8List.fromList(encoded.type),
+      identifier: Uint8List(0),
+      payload: Uint8List.fromList(encoded.payload),
+    );
+    final message = NdefMessage(records: [ndefRecord]);
+    final completer = Completer<NfcWriteResult>();
+    try {
+      await stop();
+      _running = true;
+      await NfcManager.instance.startSession(
+        pollingOptions: {NfcPollingOption.iso14443, NfcPollingOption.iso15693},
+        invalidateAfterFirstReadIos: false,
+        onDiscovered: (tag) async {
+          try {
+            final ndef = Ndef.from(tag);
+            if (ndef == null) {
+              if (!completer.isCompleted) {
+                completer.complete(NfcWriteResult.failed);
+              }
+              return;
+            }
+            if (!ndef.isWritable) {
+              if (!completer.isCompleted) {
+                completer.complete(NfcWriteResult.readOnly);
+              }
+              return;
+            }
+            if (message.byteLength > ndef.maxSize) {
+              if (!completer.isCompleted) {
+                completer.complete(NfcWriteResult.tooSmall);
+              }
+              return;
+            }
+            await ndef.write(message: message);
+            if (!completer.isCompleted) {
+              completer.complete(NfcWriteResult.written);
+            }
+          } catch (_) {
+            if (!completer.isCompleted) {
+              completer.complete(NfcWriteResult.failed);
+            }
+          } finally {
+            await stop();
+          }
+        },
+      );
+      return await completer.future.timeout(
+        const Duration(seconds: 20),
+        onTimeout: () async {
+          await stop();
+          return NfcWriteResult.cancelled;
+        },
+      );
+    } catch (_) {
+      await stop();
+      return NfcWriteResult.failed;
     }
   }
 }

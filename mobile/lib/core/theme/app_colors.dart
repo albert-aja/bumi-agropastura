@@ -155,6 +155,44 @@ class AppColors extends ThemeExtension<AppColors> {
     onDark: Color(0xFFFFFFFF),
   );
 
+  /// High-contrast outdoor sunlight palette for one-hand glove mode.
+  static const highContrast = AppColors._(
+    page: Color(0xFFFFFFFF),
+    card: Color(0xFFFFFFFF),
+    subtle: Color(0xFFF0F0E8),
+    border: Color(0xFF1F2937),
+    borderStrong: Color(0xFF000000),
+    text: Color(0xFF000000),
+    secondary: Color(0xFF111827),
+    muted: Color(0xFF1F2937),
+    brand: Color(0xFF0B2E1A),
+    brandDark: Color(0xFF061C0F),
+    sage: Color(0xFF1E4D32),
+    brandSoft: Color(0xFFD5E8DC),
+    side: Color(0xFF0B2E1A),
+    onSide: Color(0xFFFFFFFF),
+    water: Color(0xFF004E89),
+    infoDark: Color(0xFF00335C),
+    infoTint: Color(0xFFCDE7FA),
+    ok: Color(0xFF0E6B2E),
+    okDark: Color(0xFF0A4E21),
+    okTint: Color(0xFFC8F5D8),
+    warning: Color(0xFF92400E),
+    warningDark: Color(0xFF6B2F08),
+    warningTint: Color(0xFFFDE68A),
+    critical: Color(0xFF991B1B),
+    criticalDark: Color(0xFF7F1D1D),
+    criticalTint: Color(0xFFFECACA),
+    track: Color(0xFFE5E7EB),
+    sun: Color(0xFFF59E0B),
+    mapBackground: Color(0xFFFFFFFF),
+    mapZoneFill: Color(0xFF0E6B2E),
+    mapBlockStroke: Color(0xFF92400E),
+    mapFarmStroke: Color(0xFF000000),
+    onBrand: Color(0xFFFFFFFF),
+    onDark: Color(0xFFFFFFFF),
+  );
+
   /// `#RRGGBB`, for map styles.
   static String hex(Color c) =>
       '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
