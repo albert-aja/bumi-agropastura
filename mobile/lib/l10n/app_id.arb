@@ -57,6 +57,11 @@
   },
   "farmSwitcherTitle": "Kebun / Unit Aktif",
   "farmNoAccess": "Belum ada kebun atau unit yang ditugaskan ke akun Anda.",
+  "switchPersonTitle": "Ganti orang",
+  "switchPersonAdd": "Tambah orang",
+  "switchPersonHint": "Pilih siapa yang mengambil alih, lalu masukkan PIN Shift mereka sendiri. Catatan Anda yang belum terkirim tidak terlihat orang lain.",
+  "switchPersonEmpty": "Belum ada orang lain di ponsel ini. Tambah orang: mereka masuk sekali dengan koneksi lalu membuat PIN Shift.",
+  "switchPersonFailed": "Tidak bisa berganti. Periksa PIN; orang itu mungkin harus masuk secara online lagi.",
   "roleOwner": "Pemilik",
   "roleManager": "Manajer",
   "roleSupervisor": "Supervisor",
@@ -2145,6 +2150,8 @@
       "date": { "type": "String" }
     }
   },
+  "syncItemParasiteAck": "Pengingat parasit diketahui",
+  "parasiteAckReason": "Alasan",
   "parasiteAcknowledge": "Konfirmasi",
   "parasiteQueuedOffline": "Disimpan offline untuk dikirim saat online.",
   "parasiteTriggerInterval": "Interval",

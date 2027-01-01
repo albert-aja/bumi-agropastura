@@ -7,6 +7,7 @@ import '../../core/sync/attachment_uploader.dart';
 import '../../core/sync/sync_engine.dart';
 import '../../core/sync/sync_steps.dart';
 import '../care/care_cue.dart';
+import '../livestock/parasite_control_cue.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../../core/network/fire_models.dart';
 import 'field_work_state.dart';
@@ -108,6 +109,11 @@ mixin FieldWorkSync on StateNotifier<FieldWorkState> {
         final livestock = farm.hasScope('livestock') && farm.isModuleEnabled('livestock');
         if (water || livestock) {
           await pullPhoneCache(api: api, db: db, farmId: farm.id, syncedAt: nowIso());
+        }
+      }),
+      SyncStep('parasite_cues', () async {
+        if (farm.hasScope('livestock') && farm.isModuleEnabled('livestock')) {
+          await pullParasiteCues(api: api, db: db, farmId: farm.id);
         }
       }),
       // every module's reminders, already limited by the server to this person's scope

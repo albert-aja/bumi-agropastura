@@ -48,7 +48,7 @@ class CareCaseApiTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired ObjectMapper json;
 
-    UUID supervisor, operator, stranger, orgId, otherOrgId, farmId, otherFarmId;
+    UUID supervisor, operator, stranger, vet, orgId, otherOrgId, farmId, otherFarmId;
     UUID penId, herdId, animalId, otherAnimalId;
 
     @BeforeEach
@@ -80,6 +80,11 @@ class CareCaseApiTest {
         UUID otherPenId = jdbc.queryForObject("insert into livestock_pens (farm_id, code, name, is_quarantine) values (?, 'OP1', 'Other Pen', false) returning id", UUID.class, otherFarmId);
         herdId = jdbc.queryForObject("insert into animal_groups (farm_id, code, name, species, pen_id, initial_head) values (?, 'H1', 'Herd 1', 'cattle', ?, 10) returning id", UUID.class, farmId, penId);
         UUID otherHerdId = jdbc.queryForObject("insert into animal_groups (farm_id, code, name, species, pen_id, initial_head) values (?, 'OH1', 'Other Herd', 'cattle', ?, 5) returning id", UUID.class, otherFarmId, otherPenId);
+
+        vet = UUID.randomUUID();
+        jdbc.update("insert into auth.users(id) values (?)", vet);
+        jdbc.update("insert into organization_memberships (organization_id, user_id, role) values (?, ?, 'field_operator')", orgId, vet);
+        jdbc.update("insert into farm_memberships (farm_id, user_id, role, scopes) values (?, ?, 'vet', array['livestock'])", farmId, vet);
 
         animalId = jdbc.queryForObject(
                 "insert into lvs_animals (organization_id, farm_id, group_id, tag, sex, created_by)"
@@ -260,6 +265,38 @@ class CareCaseApiTest {
                         .with(jwt().jwt(j -> j.subject(supervisor.toString())))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(crossAnimalBody))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void vetOpensACaseButCannotRaiseItsWorkOrder() throws Exception {
+        String body = """
+                {
+                  "animalId": "%s",
+                  "conditionName": "Mastitis",
+                  "severity": "moderate",
+                  "careInstructions": "Check the udder daily.",
+                  "createWorkOrder": %s
+                }
+                """;
+        mvc.perform(post("/api/v1/farms/{farmId}/health/care-cases", farmId)
+                        .with(jwt().jwt(j -> j.subject(vet.toString())))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body.formatted(animalId, true)))
+                .andExpect(status().isForbidden());
+
+        String created = mvc.perform(post("/api/v1/farms/{farmId}/health/care-cases", farmId)
+                        .with(jwt().jwt(j -> j.subject(vet.toString())))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body.formatted(animalId, false)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+
+        mvc.perform(post("/api/v1/farms/{farmId}/health/care-cases/{caseId}/events", farmId,
+                        com.jayway.jsonpath.JsonPath.<String>read(created, "$.id"))
+                        .with(jwt().jwt(j -> j.subject(vet.toString())))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\": \"active\", \"createWorkOrder\": true}"))
                 .andExpect(status().isForbidden());
     }
 }

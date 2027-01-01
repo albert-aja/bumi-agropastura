@@ -24,8 +24,10 @@ import '../alerts/alert_summary_card.dart';
 import '../care/care_cue.dart';
 import '../care/care_cue_banner.dart';
 import '../farm_context/farm_context_provider.dart';
+import '../farm_context/role_label.dart';
 import '../fire/fire_card.dart';
 import '../fire/fire_screen.dart';
+import '../livestock/parasite_today_section.dart';
 import '../work/field_work_controller.dart';
 import '../work/work_list.dart';
 import '../work/work_models.dart';
@@ -36,13 +38,6 @@ import 'weather_strip.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
-
-  String _roleLabel(AppLocalizations l10n, String role) => switch (role) {
-    'owner' => l10n.roleOwner,
-    'manager' => l10n.roleManager,
-    'supervisor' => l10n.roleSupervisor,
-    _ => l10n.roleFieldOperator,
-  };
 
   void _openZoneActions(
     BuildContext context,
@@ -263,7 +258,7 @@ class HomeScreen extends ConsumerWidget {
                         runSpacing: 6,
                         children: [
                           StatusChip(
-                            label: _roleLabel(l10n, farm.role),
+                            label: roleLabel(l10n, farm.role),
                             tone: Tone.ok,
                             icon: Icons.verified_user_outlined,
                           ),
@@ -348,6 +343,8 @@ class HomeScreen extends ConsumerWidget {
               ),
               if (herds.isNotEmpty && work.careCases.isNotEmpty)
                 NeedsCareTodaySection(careCases: work.careCases),
+              if (herds.isNotEmpty && work.parasiteCues.isNotEmpty)
+                ParasiteTodaySection(farmId: farm.id, cues: work.parasiteCues, records: work.records),
               CareTodaySection(
                 cues: activeCues(
                   work.careCues,

@@ -83,7 +83,6 @@ Each of the 66 parent stories has its own heading. Below it, the story is split 
   2. Type `#/team`, `#/finance` and `#/auditlog` as `field_operator`.
   3. Sign in on the phone as each role; open **My Work → All Tools**.
 - **The story fails if:** A hidden view opens by typing its address, a menu is missing for an entitled role, or a role sees another role's data.
-- **[[KNOWN GAP]](#gap-ba-01):** the phone labels `vet` and `agronomist` as Field Operator.
 - **Story result (26 sub-cases):** [ ] PASS / [ ] FAIL / [ ] BLOCKED
 
 | ID & check | Surface | Role & state | Exact steps & edge input | Expected result | Fail criteria | Status, tester, date & evidence |
@@ -112,8 +111,8 @@ Each of the 66 parent stories has its own heading. Below it, the story is split 
 | **BA-01-022**<br>Vet phone tools<br>_Refusal_ | Mobile | `vet` | Open **My Work → All Tools**. | **Supervisor Tools** is not shown. | The group is shown. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-01-023**<br>Agronomist phone tools<br>_Refusal_ | Mobile | `agronomist` | Open **My Work → All Tools**. | **Supervisor Tools** is not shown. | The group is shown. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-01-024**<br>Phone tabs<br>_Positive_ | Mobile | `field_operator` | Look at the bottom tabs. | The tabs are My Work, Map, Alerts and Profile. | A tab is missing or extra. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
-| **BA-01-025**<br>Vet role name on the phone<br>_Positive_<br>[[KNOWN GAP]](#gap-ba-01) | Mobile | `vet` | Open **Profile** and read the role. | The role reads as vet. | The role reads Field Operator. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
-| **BA-01-026**<br>Agronomist role name on the phone<br>_Positive_<br>[[KNOWN GAP]](#gap-ba-01) | Mobile | `agronomist` | Open **Profile** and read the role. | The role reads as agronomist. | The role reads Field Operator. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
+| **BA-01-025**<br>Vet role name on the phone<br>_Positive_ | Mobile | `vet` | Open **Profile** and read the role. | The role reads as vet. | The role reads Field Operator. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
+| **BA-01-026**<br>Agronomist role name on the phone<br>_Positive_ | Mobile | `agronomist` | Open **Profile** and read the role. | The role reads as agronomist. | The role reads Field Operator. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 
 <a id="ba-02"></a>
 
@@ -224,7 +223,6 @@ Each of the 66 parent stories has its own heading. Below it, the story is split 
   4. B signs out; A signs in and syncs.
   5. Enter a wrong PIN several times for A.
 - **The story fails if:** B sees, edits, sends or deletes A's record, or the reading is stored under B's name.
-- **[[KNOWN GAP]](#gap-ba-05):** switching crew by PIN without signing out exists in code but has no screen. Mark that part BLOCKED.
 - **Story result (9 sub-cases):** [ ] PASS / [ ] FAIL / [ ] BLOCKED
 
 | ID & check | Surface | Role & state | Exact steps & edge input | Expected result | Fail criteria | Status, tester, date & evidence |
@@ -237,7 +235,7 @@ Each of the 66 parent stories has its own heading. Below it, the story is split 
 | **BA-05-006**<br>The reading arrives once<br>_Repeat_ | Web | `supervisor` | Open the zone's readings for that day. | Exactly one reading is shown. | It is missing or appears twice. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-05-007**<br>Wrong PIN waits<br>_Refusal_ | Mobile (Real Phone) | `field_operator` (Worker A) | Enter a wrong Shift PIN several times. | A waiting time is imposed and grows. | Unlimited tries are allowed. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-05-008**<br>Too many wrong PINs<br>_Refusal_ | Mobile (Real Phone) | `field_operator` (Worker A) | Keep entering wrong PINs after the waiting times. | The PIN is removed and a full sign-in is needed. | The PIN still works, or the app opens. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
-| **BA-05-009**<br>Switch crew by PIN<br>_Positive_<br>[[KNOWN GAP]](#gap-ba-05) | Mobile (Real Phone) | `field_operator` (Workers A and B) | Look for a way to change to Worker B with a PIN, without signing out. | Worker B can take over by PIN. | No screen offers it. Record BLOCKED while the gap is open. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
+| **BA-05-009**<br>Switch crew by PIN<br>_Positive_ | Mobile (Real Phone) | `field_operator` (Workers A and B) | Both workers have signed in on this phone and set a Shift PIN. Go offline, open **Profile**, **Switch person**, choose Worker B and enter their PIN. | Worker B can take over by PIN. | The switch fails, Worker A has to sign out, or Worker B sees Worker A's queued records. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 
 ### Section B — Land, water, irrigation and zero-versus-missing
 
@@ -430,7 +428,6 @@ Each of the 66 parent stories has its own heading. Below it, the story is split 
   3. Add a soil test with `POST /farms/{farmId}/soil-tests`.
   4. Type `#/livestock` and `#/work`, then call the vet-visit and work-order routes.
 - **The story fails if:** A permitted write fails, or any vet visit or work order is visible.
-- **[[KNOWN GAP]](#gap-ba-12):** the web soil test form is in **Field setup**, which agronomists cannot open, so step 3 works only through the API.
 - **Story result (11 sub-cases):** [ ] PASS / [ ] FAIL / [ ] BLOCKED
 
 | ID & check | Surface | Role & state | Exact steps & edge input | Expected result | Fail criteria | Status, tester, date & evidence |
@@ -438,7 +435,7 @@ Each of the 66 parent stories has its own heading. Below it, the story is split 
 | **BA-12-001**<br>Record an observation<br>_Positive_ | Web | `agronomist` | **Crops → Observations**: **Record observation**. | It is saved under the agronomist's name. | It is refused or has another name. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-12-002**<br>Record pest scouting<br>_Positive_ | Web | `agronomist` | **Crops → Scouting & Audit**: **Record pest scouting**. | It is saved under the agronomist's name. | It is refused or has another name. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-12-003**<br>Add a soil test through the API<br>_Positive_ | API | `agronomist` | `POST /farms/{farmId}/soil-tests` with a zone ID in the body. | It is saved under the agronomist's name. | It is refused or has another name. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
-| **BA-12-004**<br>Add a soil test on the web<br>_Positive_<br>[[KNOWN GAP]](#gap-ba-12) | Web | `agronomist` | Look for the soil test form. | The agronomist can open the form and save. | The form cannot be opened. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
+| **BA-12-004**<br>Add a soil test on the web<br>_Positive_ | Web | `agronomist` | Open **Crops**, then the **Soil test** tab. | The agronomist can open the form and save. | The form cannot be opened. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-12-005**<br>Operator adds a soil test<br>_Refusal_ | API | `field_operator` | `POST /farms/{farmId}/soil-tests`. | The answer is `403`. | A soil test is stored. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-12-006**<br>Livestock page<br>_Refusal_ | Web | `agronomist` | Type `#/livestock`. | The page does not open. | Herd data is shown. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-12-007**<br>Work page<br>_Refusal_ | Web | `agronomist` | Type `#/work`. | The page does not open. | A work order is shown. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
@@ -527,7 +524,6 @@ Each of the 66 parent stories has its own heading. Below it, the story is split 
   4. Scan the ear tag or animal label.
   5. Look for any edit button as the worker; call the care-case write route.
 - **The story fails if:** Instructions are shortened or missing, the case is not available offline, or a worker can change it.
-- **[[KNOWN GAP]](#gap-ba-15):** the web hides **New care case** from a `vet`, although the API allows it.
 - **Story result (14 sub-cases):** [ ] PASS / [ ] FAIL / [ ] BLOCKED
 
 | ID & check | Surface | Role & state | Exact steps & edge input | Expected result | Fail criteria | Status, tester, date & evidence |
@@ -545,7 +541,7 @@ Each of the 66 parent stories has its own heading. Below it, the story is split 
 | **BA-15-011**<br>Worker creates a case<br>_Refusal_ | API | `field_operator` | `POST /farms/{farmId}/health/care-cases`. | The answer is `403`. | A case is stored. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-15-012**<br>Worker changes a case<br>_Refusal_ | API | `field_operator` | `POST /farms/{farmId}/health/care-cases/{caseId}/events`. | The answer is `403`. | An event is stored. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-15-013**<br>Vet opens a case through the API<br>_Positive_ | API | `vet` | `POST /farms/{farmId}/health/care-cases`. | The case is stored under the vet's name. | It is refused. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
-| **BA-15-014**<br>Vet opens a case on the web<br>_Positive_<br>[[KNOWN GAP]](#gap-ba-15) | Web | `vet` | Look for **New care case**. | The button is offered and works. | The button is hidden. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
+| **BA-15-014**<br>Vet opens a case on the web<br>_Positive_ | Web | `vet` | Look for **New care case**. | The button is offered and works. | The button is hidden. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 
 <a id="ba-16"></a>
 
@@ -669,7 +665,6 @@ Each of the 66 parent stories has its own heading. Below it, the story is split 
   4. **Acknowledge** one cue and **Defer** another with a reason.
   5. View a herd with no history.
 - **The story fails if:** A treatment or stock movement is created, or a herd without history looks overdue.
-- **[[KNOWN GAP]](#gap-ba-20):** the phone's parasite card exists in code but is not on any screen. Mark that part BLOCKED.
 - **Story result (14 sub-cases):** [ ] PASS / [ ] FAIL / [ ] BLOCKED
 
 | ID & check | Surface | Role & state | Exact steps & edge input | Expected result | Fail criteria | Status, tester, date & evidence |
@@ -687,7 +682,7 @@ Each of the 66 parent stories has its own heading. Below it, the story is split 
 | **BA-20-011**<br>Advice only<br>_Refusal_ | Web | `supervisor` | After acknowledging, check treatments and **Movement history**. | No treatment and no stock movement was created. | Either was created. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-20-012**<br>Herd without history<br>_Blank vs zero_ | Web | `supervisor` | Open a herd with no treatments. | It shows **Unscheduled** and `—`. | It looks overdue or shows 0 days. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-20-013**<br>Alert on the phone<br>_Positive_ | Mobile | `supervisor` | Open **Alerts** on the phone. | **Antiparasitic review due** is listed. | The alert is missing. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
-| **BA-20-014**<br>Parasite card on the phone<br>_Positive_<br>[[KNOWN GAP]](#gap-ba-20) | Mobile | `supervisor` | Look for the parasite card. | The card shows the cues. | No screen shows it. Record BLOCKED while the gap is open. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
+| **BA-20-014**<br>Parasite card on the phone<br>_Positive_ | Mobile | `supervisor` | Sync, then open **My Work** and look for **Parasite Control Cues**. | The card shows the cues. | A due cue is missing, or a cue shows without the livestock scope. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 
 ### Section E — Aquaculture (opt-in)
 
@@ -1071,7 +1066,6 @@ Each of the 66 parent stories has its own heading. Below it, the story is split 
   4. Look for the calculation run, irrigation approval and module change from BA-07, BA-08 and BA-32.
   5. **Export CSV**; check the **Outbox events** tab.
 - **The story fails if:** An entry is missing for a listed type, or can be edited.
-- **[[KNOWN GAP]](#gap-ba-33):** calculation runs, irrigation approvals, and module and team changes are not in the audit log. Step 4 is expected to FAIL until they are added or the owner accepts it.
 - **Story result (19 sub-cases):** [ ] PASS / [ ] FAIL / [ ] BLOCKED
 
 | ID & check | Surface | Role & state | Exact steps & edge input | Expected result | Fail criteria | Status, tester, date & evidence |
@@ -1088,10 +1082,10 @@ Each of the 66 parent stories has its own heading. Below it, the story is split 
 | **BA-33-010**<br>Lot holds<br>_Positive_ | Web | `manager` | Filter and find the hold from BA-28. | The hold has person, time and reason. | The entry or a field is missing. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-33-011**<br>Pond profile changes<br>_Positive_ | Web | `manager`; a cohort moved to another profile version | Filter and find the change. | The change shows old and new values. | The entry or a value is missing. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-33-012**<br>Loss decisions<br>_Positive_ | Web | `manager` | Filter and find the decision from BA-27. | The decision has person, time and note. | The entry or a field is missing. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
-| **BA-33-013**<br>Calculation runs<br>_Positive_<br>[[KNOWN GAP]](#gap-ba-33) | Web | `manager` | Look for the run from BA-07. | The run is listed. | The run is not listed. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
-| **BA-33-014**<br>Irrigation approvals<br>_Positive_<br>[[KNOWN GAP]](#gap-ba-33) | Web | `manager` | Look for the approval from BA-08. | The approval is listed. | The approval is not listed. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
-| **BA-33-015**<br>Module changes<br>_Positive_<br>[[KNOWN GAP]](#gap-ba-33) | Web | `manager` | Look for the switch from BA-32. | The change is listed. | The change is not listed. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
-| **BA-33-016**<br>Team changes<br>_Positive_<br>[[KNOWN GAP]](#gap-ba-33) | Web | `manager` | Look for the assignment from BA-02. | The change is listed. | The change is not listed. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
+| **BA-33-013**<br>Calculation runs<br>_Positive_ | Web | `manager` | Look for the run from BA-07. | The run is listed. | The run is not listed. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
+| **BA-33-014**<br>Irrigation approvals<br>_Positive_ | Web | `manager` | Look for the approval from BA-08. | The approval is listed. | The approval is not listed. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
+| **BA-33-015**<br>Module changes<br>_Positive_ | Web | `manager` | Look for the switch from BA-32. | The change is listed. | The change is not listed. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
+| **BA-33-016**<br>Team changes<br>_Positive_ | Web | `manager` | Look for the assignment from BA-02. | The change is listed. | The change is not listed. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-33-017**<br>Log is read-only<br>_Unchangeable_ | Web | `manager` | Look for edit and delete actions on an entry. | There are none. | An entry can be edited. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-33-018**<br>Export<br>_Positive_ | Web | `manager` | **Export CSV**. | The file holds the filtered entries. | Entries are missing. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-33-019**<br>Outbox<br>_Positive_ | Web | `manager` | Open the **Outbox events** tab. | The events are listed with their state. | The tab is empty or fails. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
@@ -2050,16 +2044,7 @@ Simulated data is enough for a first pass. Live hardware rows stay BLOCKED until
 
 ## 3. Known gaps found while writing this matrix
 
-The baseline was checked against the code on `main`. These points differ. Fix each one, or have the owner accept it in writing, before sign-off.
-
-| Scenario | What the app does today | Effect on the test |
-|---|---|---|
-| <a id="gap-ba-01"></a>BA-01 | The phone shows `vet` and `agronomist` as Field Operator. | Cosmetic; log it. |
-| <a id="gap-ba-05"></a>BA-05 | Switching crew by PIN has no screen. Workers must sign out with **Sign out and keep**. | Queue isolation is testable; PIN switching is BLOCKED. |
-| <a id="gap-ba-12"></a>BA-12 | The web soil test form is in **Field setup**, which agronomists cannot open. | Test through the API. |
-| <a id="gap-ba-15"></a>BA-15 | **New care case** is hidden from a `vet` on the web; the API allows it. | A supervisor opens the case. |
-| <a id="gap-ba-20"></a>BA-20 | The phone parasite card is not on any screen. | Only the alert is testable on the phone. |
-| <a id="gap-ba-33"></a>BA-33 | The audit log covers alerts, fertilizer release, stock, lot holds, pond profile changes and loss decisions only. | Runs, approvals, and module and team changes are expected to FAIL. |
+None is open.
 
 Three other parts exist in the phone code without a screen and are therefore not tested: glove mode, the repeat-last-entry button and voice notes.
 
@@ -2140,7 +2125,7 @@ Build commit: ____________________  Environment: ____________________  Run dates
 |---|---|---|---|---|
 | Parent stories (`BA-XX`) | 66 | | | |
 | Sub-cases (`BA-XX-NNN`) | 734 | | | |
-| Of which marked [KNOWN GAP] | 10 | | | |
+| Of which marked [KNOWN GAP] | 0 | | | |
 
 | Role | Name | Production rollout | `bumi_api` default | Signature | Date | Accepted gaps or conditions |
 |---|---|---|---|---|---|---|

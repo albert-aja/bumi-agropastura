@@ -1,4 +1,7 @@
+import 'package:dio/dio.dart';
+
 import '../../core/db/local_database.dart';
+import '../../core/network/api_client.dart';
 
 class ParasiteRotationHint {
   const ParasiteRotationHint({
@@ -106,37 +109,28 @@ class ParasiteCueRow {
   }
 }
 
-/// Builds a `user_id`-bound offline queue record for an advisory parasite cue action.
-/// Uses the action UUID as both `localId` and `idempotencyKey` so retries never duplicate.
-SyncRecord buildParasiteCueActionRecord({
-  required String actionId,
-  required String userId,
-  required String tenantId,
-  required String farmId,
-  required String groupId,
-  required String cueKey,
-  required String action,
-  required String reason,
-  String? deferUntil,
-  DateTime? now,
-}) {
-  final ts = (now ?? DateTime.now()).toUtc();
-  return SyncRecord(
-    localId: actionId,
-    tenantId: tenantId,
-    farmId: farmId,
-    recordType: 'parasite_cue_$action',
-    payload: {
-      'id': actionId,
-      'groupId': groupId,
-      'cueKey': cueKey,
-      'reason': reason.trim(),
-      'deferUntil': ?deferUntil,
-    },
-    createdAt: ts,
-    updatedAt: ts,
-    syncStatus: 'pending',
-    idempotencyKey: actionId,
-    userId: userId,
-  );
+/// Queue type of an acknowledged cue. It records that the advice was read; nothing else.
+const parasiteAckType = 'parasite_cue_acknowledge';
+
+const _cueKind = 'parasite_cue';
+const _dueStates = {'OVERDUE', 'DUE_SOON', 'FOLLOW_UP_DUE'};
+
+/// Downloads the farm's parasite cues. An older server answers 404, and the cached list stays.
+Future<void> pullParasiteCues({required ApiClient api, required LocalDatabase db, required String farmId}) async {
+  try {
+    await db.cacheDocs(farmId, _cueKind, [
+      for (final c in await api.parasiteCues(farmId)) {...c, 'id': '${c['groupId']}:${c['cueKey']}'},
+    ]);
+  } on DioException catch (e) {
+    if (e.response?.statusCode != 404) rethrow;
+  }
+}
+
+/// The cached cues that are due, overdue ones first. A herd without history is not due.
+Future<List<ParasiteCueRow>> readDueParasiteCues(LocalDatabase db, String farmId) async {
+  final due = [
+    for (final c in await db.readDocs(farmId, _cueKind))
+      if (_dueStates.contains(c['state'])) ParasiteCueRow.fromJson(Map<String, dynamic>.from(c)),
+  ];
+  return due..sort((a, b) => (a.daysUntilDue ?? 0).compareTo(b.daysUntilDue ?? 0));
 }

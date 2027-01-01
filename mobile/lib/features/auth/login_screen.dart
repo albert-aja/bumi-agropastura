@@ -37,6 +37,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   /// A crew member who closed the app without signal starts on the PIN screen.
   Future<void> _offerPinUnlock() async {
     if (!mounted || ref.read(startupPinOfferedProvider)) return;
+    // adding a crew member: somebody is signed in already
+    if (GoRouterState.of(context).uri.queryParameters['add'] == '1') return;
     ref.read(startupPinOfferedProvider.notifier).state = true;
     var allowed = false;
     try {
@@ -242,6 +244,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               l10n.loginOfflineHint,
                               textAlign: TextAlign.center,
                             ),
+                          ),
+                          TextButton.icon(
+                            onPressed: () => context.push('/switch-person'),
+                            icon: const Icon(Icons.switch_account_outlined),
+                            label: Text(l10n.switchPersonTitle),
                           ),
                         ],
                       ),

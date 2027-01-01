@@ -304,9 +304,14 @@ class SessionController extends StateNotifier<SessionState> {
         _tokenExpiresAt!.isAfter(now.add(const Duration(seconds: 30)))) {
       return Future.value(true);
     }
-    return _refreshInFlight ??= _doRefreshToken(now).whenComplete(() {
-      _refreshInFlight = null;
+    final running = _refreshInFlight;
+    if (running != null) return running;
+    late final Future<bool> started;
+    // a crew switch drops the field, so an older refresh must not clear a newer one
+    started = _doRefreshToken(now).whenComplete(() {
+      if (identical(_refreshInFlight, started)) _refreshInFlight = null;
     });
+    return _refreshInFlight = started;
   }
 
   Future<bool> _doRefreshToken(DateTime now) async {
@@ -315,13 +320,18 @@ class SessionController extends StateNotifier<SessionState> {
       final refreshToken = await mgr.readRefreshToken();
       if (refreshToken == null) return _accessToken != null;
       final res = await apiClient.refreshAuth(refreshToken);
+      // the server has replaced the token either way: keep it for its owner
+      await mgr.saveRefreshToken(res.refreshToken, userId: res.userId);
       if (state.userId != null && res.userId != state.userId) return false;
       _accessToken = res.accessToken;
       _tokenUserId = res.userId;
       _tokenExpiresAt = now.add(Duration(seconds: res.expiresIn));
-      await mgr.saveRefreshToken(res.refreshToken);
       await recordServerContact();
       state = state.copyWith(authRefreshRequired: false);
+      if (_pushOwed) {
+        _pushOwed = false;
+        unawaited(_ref.read(pushControllerProvider.notifier).onSignedIn());
+      }
       return true;
     } catch (_) {
       return false;
@@ -445,6 +455,12 @@ class SessionController extends StateNotifier<SessionState> {
       othersCount: others,
     );
 
+    await mgr.syncCrewProfile(
+      userId: boot.userId,
+      displayName: boot.displayName ?? '',
+      farms: await db.readCachedFarms(),
+    );
+    _pushOwed = false;
     unawaited(_ref.read(pushControllerProvider.notifier).onSignedIn());
 
     if (activeId != null) {
@@ -500,7 +516,56 @@ class SessionController extends StateNotifier<SessionState> {
     if (activeId != null) {
       await _loadCachedFarmData(activeId);
     }
+    await rememberForCrew();
   }
+
+  /// Keeps the signed-in person on the shared phone's crew list, once they have a Shift PIN.
+  Future<void> rememberForCrew() async {
+    final userId = state.userId;
+    if (userId == null) return;
+    try {
+      final db = await _ref.read(localDatabaseProvider.future);
+      await _ref.read(offlineSessionManagerProvider).syncCrewProfile(
+        userId: userId,
+        displayName: state.displayName ?? '',
+        farms: await db.readCachedFarms(),
+      );
+    } catch (_) {
+      // The crew list is a convenience: it must never break sign-in or the PIN.
+    }
+  }
+
+  /// Alerts on this phone must follow the person holding it, once they can be reached.
+  bool _pushOwed = false;
+
+  /// Hands a shared phone to another crew member by their PIN, without a connection.
+  /// False when the PIN is wrong, used up or too old. Nobody's unsent work moves.
+  Future<bool> switchCrew(String userId, String pin) async {
+    final mgr = _ref.read(offlineSessionManagerProvider);
+    if (!await mgr.switchCrewWithPin(userId, pin, DateTime.now())) return false;
+    abortSync();
+    _accessToken = null;
+    _tokenUserId = null;
+    _tokenExpiresAt = null;
+    _refreshInFlight = null;
+    _pushOwed = true;
+    _wipeCount++;
+    final db = await _ref.read(localDatabaseProvider.future);
+    final farms = await mgr.crewFarms(userId);
+    // Downloads made for other roles or scopes must not be shown to this person.
+    if (_access(await db.readCachedFarms()) != _access(farms)) await db.clearCaches();
+    await db.cacheFarms(farms);
+    db.owner = userId;
+    final name = (await mgr.listCrewProfiles()).where((p) => p.userId == userId).firstOrNull?.displayName;
+    if (name != null && name != userId) await _saveSetting(_nameKey(userId), name);
+    _wipeCount++;
+    state = SessionState(locale: state.locale, isAuthenticated: state.isAuthenticated, userId: userId);
+    await completeOfflineUnlock();
+    return true;
+  }
+
+  static String _access(List<Map<String, Object?>> farms) =>
+      ([for (final f in farms) '${f['id']} ${f['role']} ${f['scopes_json']}']..sort()).join('|');
 
   /// Shows what a finished sync downloaded.
   Future<void> reloadFarmData() async {

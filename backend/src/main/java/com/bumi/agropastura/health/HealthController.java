@@ -49,6 +49,13 @@ public class HealthController {
         return role;
     }
 
+    /** A vet manages care cases, but work orders stay with supervisors and above. */
+    private void requireCaseWrite(UUID user, UUID farmId, Boolean createWorkOrder) {
+        if (requireLivestockCare(user, farmId, Role.SUPERVISOR) == Role.VET && Boolean.TRUE.equals(createWorkOrder)) {
+            throw new AccessDeniedException("access denied");
+        }
+    }
+
     private Role requireLivestockCare(UUID user, UUID farmId, Role min) {
         Role role = guard.requireRoleOrSpecialist(user, farmId, min, VET_ONLY, "livestock");
         Farm farm = farms.selectById(farmId);
@@ -152,7 +159,7 @@ public class HealthController {
             @RequestHeader(value = "Idempotency-Key", required = false) String key,
             @Valid @RequestBody CareCaseCreateRequest req) {
         UUID user = FarmAccessGuard.userId(auth);
-        requireLivestockCare(user, farmId, Role.SUPERVISOR);
+        requireCaseWrite(user, farmId, req.createWorkOrder());
         return idempotency.executeAtomic(farmId, user, "POST /health/care-cases", key, req, 201,
                 () -> careCases.create(farmId, req, user), CareCaseDto.class);
     }
@@ -165,7 +172,7 @@ public class HealthController {
             @RequestHeader(value = "Idempotency-Key", required = false) String key,
             @Valid @RequestBody CareCaseEventRequest req) {
         UUID user = FarmAccessGuard.userId(auth);
-        requireLivestockCare(user, farmId, Role.SUPERVISOR);
+        requireCaseWrite(user, farmId, req.createWorkOrder());
         return idempotency.executeAtomic(farmId, user, "POST /health/care-cases/" + caseId + "/events", key, req, 201,
                 () -> careCases.appendEvent(farmId, caseId, req, user), CareCaseDto.class);
     }

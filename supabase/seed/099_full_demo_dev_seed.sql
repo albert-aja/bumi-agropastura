@@ -1370,3 +1370,22 @@ select farm_id, id, checked_in_at + interval '45 minutes', recorded_by, 'web'
   from biosecurity_gate_logs
  where id in ('99000000-0000-0000-0000-000000001540', '99000000-0000-0000-0000-000000001541')
 on conflict (gate_log_id) do nothing;
+
+-- ---------------------------------------------------------------------
+-- Access change log (migration 159): memberships above log themselves; these two add a module switch
+-- and a farm access change so the audit log shows both kinds
+-- ---------------------------------------------------------------------
+insert into access_change_logs (id, organization_id, farm_id, entry_type, subject_id, subject, action,
+                                old_value, new_value, actor_user_id, created_at)
+select v.id::uuid, f.organization_id, case when v.on_farm then f.id end, v.entry_type, f.organization_id,
+       v.subject, v.action, v.old_value, v.new_value, m.user_id, now() - v.age
+  from farms f
+  join lateral (select user_id from farm_memberships where farm_id = f.id order by user_id limit 1) m on true
+ cross join (values
+        ('99000000-0000-0000-0000-000000001590', false, 'module_change', 'aquaculture', 'enabled',
+         'disabled', 'enabled', interval '5 days'),
+        ('99000000-0000-0000-0000-000000001591', true, 'team_change', 'DEV DEMO worker', 'access_changed',
+         'field_operator (all)', 'field_operator (crop, water)', interval '2 days')
+       ) as v(id, on_farm, entry_type, subject, action, old_value, new_value, age)
+ where f.id = 'c0000000-0000-0000-0000-000000000001'
+on conflict (id) do nothing;

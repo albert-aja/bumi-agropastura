@@ -57,6 +57,11 @@
   },
   "farmSwitcherTitle": "Active Farm",
   "farmNoAccess": "No farms assigned to your account.",
+  "switchPersonTitle": "Switch person",
+  "switchPersonAdd": "Add a person",
+  "switchPersonHint": "Choose who is taking over, then enter their own Shift PIN. Nobody else can see your unsent records.",
+  "switchPersonEmpty": "Nobody else is set up on this phone. Add a person: they sign in once with a connection and set a Shift PIN.",
+  "switchPersonFailed": "Could not switch. Check the PIN; that person may need to sign in online again.",
   "roleOwner": "Owner",
   "roleManager": "Manager",
   "roleSupervisor": "Supervisor",
@@ -2305,6 +2310,8 @@
       "date": { "type": "String" }
     }
   },
+  "syncItemParasiteAck": "Parasite cue acknowledged",
+  "parasiteAckReason": "Reason",
   "parasiteAcknowledge": "Acknowledge",
   "parasiteQueuedOffline": "Saved offline to send when online.",
   "parasiteTriggerInterval": "Interval",

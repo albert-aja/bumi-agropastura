@@ -563,6 +563,9 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
     return (res.data ?? const []).cast<Map<String, Object?>>();
   }
 
+  /// Parasite control cues of one farm (see `pullParasiteCues`).
+  Future<List<Map<String, Object?>>> parasiteCues(String farmId) => _list('/farms/$farmId/livestock/parasite-control/cues');
+
   /// Care reminders of one farm (see `pullCareCues`).
   Future<Map<String, Object?>> careCues(String farmId) async {
     final res = await _dio.get<Object?>('/farms/$farmId/care-cues');

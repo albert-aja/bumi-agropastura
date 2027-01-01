@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -144,6 +146,8 @@ class _PinSetupDialogState extends ConsumerState<_PinSetupDialog> {
       return;
     }
     await ref.read(offlineSessionManagerProvider).setPin(pin);
+    // the PIN is saved; the crew list follows without holding the dialog
+    unawaited(ref.read(sessionControllerProvider.notifier).rememberForCrew());
     if (mounted) Navigator.of(context).pop(true);
   }
 

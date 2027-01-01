@@ -42,6 +42,7 @@ import 'features/stock/material_request_screen.dart';
 import 'features/stock/stock_screen.dart';
 import 'features/tasks/create_work_order_screen.dart';
 import 'features/tasks/tasks_screen.dart';
+import 'features/auth/switch_person_screen.dart';
 import 'features/work/field_work_controller.dart';
 import 'features/work/report_detail_screen.dart';
 import 'features/work/report_list_screen.dart';
@@ -61,14 +62,17 @@ final _routerProvider = Provider<GoRouter>((ref) {
     initialLocation: isAuth ? '/home' : '/login',
     redirect: (context, state) {
       final path = state.matchedLocation;
-      final public = path == '/login' || path == '/pin-unlock';
+      final public = path == '/login' || path == '/pin-unlock' || path == '/switch-person';
       if (!isAuth && !public) return '/login';
-      if (isAuth && public) return '/home';
+      // a shared phone: the signed-in person can hand it over or add a crew member
+      final handOver = path == '/switch-person' || state.uri.queryParameters['add'] == '1';
+      if (isAuth && public && !handOver) return '/home';
       return null;
     },
     routes: [
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(path: '/pin-unlock', builder: (_, _) => const OfflinePinScreen()),
+      GoRoute(path: '/switch-person', builder: (_, _) => const SwitchPersonScreen()),
       GoRoute(
         path: '/tasks',
         builder: (context, _) => Scaffold(

@@ -1,6 +1,7 @@
 import '../../core/db/local_database.dart';
 import '../../core/network/fire_models.dart';
 import '../care/care_cue.dart';
+import '../livestock/parasite_control_cue.dart';
 import 'field_capture.dart';
 import 'work_models.dart';
 
@@ -41,6 +42,7 @@ class FieldWorkState {
     this.herdFed = const [],
     this.careCases = const [],
     this.careCues = const [],
+    this.parasiteCues = const [],
     this.careCuesAt,
     this.careCuesFetchedAt,
     this.recentSprayHours,
@@ -75,6 +77,9 @@ class FieldWorkState {
 
   /// Care reminders of the next two weeks; see [activeCues] for those that apply now.
   final List<CareCue> careCues;
+
+  /// Due parasite control cues, as last downloaded.
+  final List<ParasiteCueRow> parasiteCues;
 
   /// When the server computed [careCues].
   final DateTime? careCuesAt;

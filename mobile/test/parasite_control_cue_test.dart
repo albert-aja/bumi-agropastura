@@ -1,28 +1,28 @@
+import 'package:bumi_mobile/core/db/local_database.dart';
 import 'package:bumi_mobile/core/theme/app_colors.dart';
 import 'package:bumi_mobile/features/livestock/parasite_control_card.dart';
 import 'package:bumi_mobile/features/livestock/parasite_control_cue.dart';
 import 'package:bumi_mobile/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
-  test('buildParasiteCueActionRecord binds userId and idempotencyKey', () {
-    final record = buildParasiteCueActionRecord(
-      actionId: 'act-1',
-      userId: 'user-1',
-      tenantId: 'org-1',
-      farmId: 'farm-1',
-      groupId: 'herd-1',
-      cueKey: 'farm-1:PARASITE_CONTROL_DUE:herd-1:move:m1',
-      action: 'acknowledge',
-      reason: 'Reviewed after paddock move',
-      now: DateTime.utc(2027, 1, 1),
-    );
-    expect(record.userId, 'user-1');
-    expect(record.tenantId, 'org-1');
-    expect(record.idempotencyKey, 'act-1');
-    expect(record.recordType, 'parasite_cue_acknowledge');
-    expect(record.syncStatus, 'pending');
+  test('only due cues are read back, overdue first; no history is never due', () async {
+    sqfliteFfiInit();
+    final db = await LocalDatabase.open(factory: databaseFactoryFfi, pathOverride: inMemoryDatabasePath);
+    addTearDown(db.close);
+    Map<String, Object?> cue(String group, String state, int? days) =>
+        {'id': '$group:k', 'cueKey': 'k', 'cueType': 'INTERVAL', 'groupId': group, 'state': state, 'daysUntilDue': days};
+    await db.cacheDocs('farm-1', 'parasite_cue', [
+      cue('soon', 'DUE_SOON', 3),
+      cue('late', 'OVERDUE', -2),
+      cue('none', 'UNSCHEDULED', null),
+      cue('fine', 'ON_TRACK', 40),
+    ]);
+
+    final due = await readDueParasiteCues(db, 'farm-1');
+    expect([for (final c in due) c.groupId], ['late', 'soon']);
   });
 
   testWidgets('ParasiteControlCard renders V2 paddock-move badge, details, dash, and MoA warning',

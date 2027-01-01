@@ -132,6 +132,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get farmNoAccess => 'No farms assigned to your account.';
 
   @override
+  String get switchPersonTitle => 'Switch person';
+
+  @override
+  String get switchPersonAdd => 'Add a person';
+
+  @override
+  String get switchPersonHint =>
+      'Choose who is taking over, then enter their own Shift PIN. Nobody else can see your unsent records.';
+
+  @override
+  String get switchPersonEmpty =>
+      'Nobody else is set up on this phone. Add a person: they sign in once with a connection and set a Shift PIN.';
+
+  @override
+  String get switchPersonFailed =>
+      'Could not switch. Check the PIN; that person may need to sign in online again.';
+
+  @override
   String get roleOwner => 'Owner';
 
   @override
@@ -6428,6 +6446,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String parasiteNextDue(String date) {
     return 'Next due: $date';
   }
+
+  @override
+  String get syncItemParasiteAck => 'Parasite cue acknowledged';
+
+  @override
+  String get parasiteAckReason => 'Reason';
 
   @override
   String get parasiteAcknowledge => 'Acknowledge';

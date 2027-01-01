@@ -22,6 +22,7 @@ import '../farm_context/farm_context_provider.dart';
 import '../home/today_logic.dart';
 import 'conflict_compare.dart';
 import 'field_work_controller.dart';
+import '../livestock/parasite_control_cue.dart';
 
 /// The form and filled-in answers that send a refused entry again; null when no form can.
 ({OpsAction action, Map<String, String> initial})? resendTarget(SyncRecord r) {
@@ -128,6 +129,7 @@ class SyncSheet extends ConsumerWidget {
     'aqua_prep_log' => l10n.syncItemAquaPrepLog,
     'aqua_event' => l10n.syncItemAquaEvent,
     'contractor_progress' => l10n.contractorProgressRecord,
+    parasiteAckType => l10n.syncItemParasiteAck,
     gateCheckInType => l10n.syncItemGateCheckIn,
     _ => type,
   };

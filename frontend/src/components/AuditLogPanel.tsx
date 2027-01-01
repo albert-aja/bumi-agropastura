@@ -22,6 +22,10 @@ const ENTITY_TYPES = [
   'lot_hold',
   'aqua_profile_change',
   'loss_decision',
+  'calculation_run',
+  'irrigation_approval',
+  'module_change',
+  'team_change',
 ] as const
 
 const PAGE_SIZE = 25

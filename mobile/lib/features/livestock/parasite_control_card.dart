@@ -34,9 +34,9 @@ class ParasiteControlCard extends StatelessWidget {
       _ => l10n.parasiteTriggerInterval,
     };
     final stateColor = switch (cue.state) {
-      'OVERDUE' => colors.critical,
-      'DUE_SOON' || 'FOLLOW_UP_DUE' => colors.warning,
-      'ON_TRACK' => colors.ok,
+      'OVERDUE' => colors.criticalDark,
+      'DUE_SOON' || 'FOLLOW_UP_DUE' => colors.warningDark,
+      'ON_TRACK' => colors.okDark,
       _ => colors.muted,
     };
 
@@ -103,7 +103,7 @@ class ParasiteControlCard extends StatelessWidget {
                         hint.consecutiveCount,
                       ),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: hint.warning ? colors.warning : colors.muted,
+                      color: hint.warning ? colors.warningDark : colors.muted,
                     ),
               ),
             ],

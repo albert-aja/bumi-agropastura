@@ -312,6 +312,36 @@ abstract class AppLocalizations {
   /// **'No farms assigned to your account.'**
   String get farmNoAccess;
 
+  /// No description provided for @switchPersonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch person'**
+  String get switchPersonTitle;
+
+  /// No description provided for @switchPersonAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a person'**
+  String get switchPersonAdd;
+
+  /// No description provided for @switchPersonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose who is taking over, then enter their own Shift PIN. Nobody else can see your unsent records.'**
+  String get switchPersonHint;
+
+  /// No description provided for @switchPersonEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody else is set up on this phone. Add a person: they sign in once with a connection and set a Shift PIN.'**
+  String get switchPersonEmpty;
+
+  /// No description provided for @switchPersonFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not switch. Check the PIN; that person may need to sign in online again.'**
+  String get switchPersonFailed;
+
   /// No description provided for @roleOwner.
   ///
   /// In en, this message translates to:
@@ -11521,6 +11551,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Next due: {date}'**
   String parasiteNextDue(String date);
+
+  /// No description provided for @syncItemParasiteAck.
+  ///
+  /// In en, this message translates to:
+  /// **'Parasite cue acknowledged'**
+  String get syncItemParasiteAck;
+
+  /// No description provided for @parasiteAckReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get parasiteAckReason;
 
   /// No description provided for @parasiteAcknowledge.
   ///
