@@ -4,7 +4,7 @@ Quick manual verification pass to run on `main` after merges involving web route
 
 ## 1. Web (Browser as `owner`)
 
-- [ ] Open **Audit Log** (`#/audit-log`), apply a filter, and confirm entries load cleanly.
+- [ ] Open **Audit Log** (`#/auditlog`), apply a filter, and confirm entries load cleanly.
 - [ ] Open **Zones → Snapshots**, verify **Zone Diagnostics** renders, and click a result to open `TraceDrawer`.
 - [ ] Open **Fertilizer**, dispatch a reservation, and confirm it records cleanly.
 - [ ] Toggle a module in **Modules**, navigate across several lazy-loaded pages, and confirm zero runtime errors in the browser console.
