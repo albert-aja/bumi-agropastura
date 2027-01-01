@@ -92,7 +92,8 @@ public class ApiController {
             List<String> scopes = List.copyOf(guard.effectiveScopes(user, f.getId()));
             Map<String, Boolean> modules = moduleConfigs.enabledModules(f.getOrganizationId());
             farmDtos.add(new BootstrapFarmDto(f.getId(), f.getOrganizationId(), f.getCode(), f.getName(),
-                    f.getTimezone(), role.db(), scopes, modules, f.getLatitude(), f.getLongitude(), f.getUtmSrid()));
+                    f.getTimezone(), role.db(), scopes, modules, f.getLatitude(), f.getLongitude(), f.getUtmSrid(),
+                    f.getProvinceCode()));
         }
         String defaultLocale = (highest == null || highest == Role.FIELD_OPERATOR) ? "id" : "en";
         return new BootstrapDto(user, defaultLocale, OffsetDateTime.now(ZoneOffset.UTC), farmDtos,
@@ -113,7 +114,7 @@ public class ApiController {
         return guard.accessibleFarms(user).stream()
                 .map(f -> new FarmDto(f.getId(), f.getOrganizationId(), f.getCode(), f.getName(), f.getTimezone(),
                         guard.effectiveRole(user, f.getId()).map(Role::db).orElse("field_operator"),
-                        f.getLatitude(), f.getLongitude(), f.getElevationM(), f.getUtmSrid()))
+                        f.getLatitude(), f.getLongitude(), f.getElevationM(), f.getUtmSrid(), f.getProvinceCode()))
                 .toList();
     }
 
@@ -483,5 +484,16 @@ public class ApiController {
     public void setFarmLocation(Authentication auth, @PathVariable UUID farmId, @Valid @RequestBody FarmLocationRequest r) {
         requireScope(auth, farmId, Role.MANAGER, "map");
         zoneAttributes.updateLocation(farmId, r);
+    }
+
+    @PutMapping("/farms/{farmId}/settings")
+    public FarmDto updateFarmSettings(Authentication auth, @PathVariable UUID farmId,
+                                      @Valid @RequestBody FarmSettingsRequest r) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.require(user, farmId, Role.MANAGER);
+        Farm f = zoneAttributes.updateSettings(farmId, r);
+        return new FarmDto(f.getId(), f.getOrganizationId(), f.getCode(), f.getName(), f.getTimezone(),
+                guard.effectiveRole(user, f.getId()).map(Role::db).orElse("field_operator"),
+                f.getLatitude(), f.getLongitude(), f.getElevationM(), f.getUtmSrid(), f.getProvinceCode());
     }
 }

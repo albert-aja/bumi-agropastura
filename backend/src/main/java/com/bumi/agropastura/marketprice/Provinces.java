@@ -6,12 +6,12 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /** PIHPS province ids against BPS 2-digit codes. */
-final class Provinces {
+public final class Provinces {
 
-    static final String NATIONAL = "NATIONAL";
-    static final String NATIONAL_LABEL = "Nasional";
+    public static final String NATIONAL = "NATIONAL";
+    public static final String NATIONAL_LABEL = "Nasional";
 
-    record Province(int biId, String bpsCode, String name) {}
+    public record Province(int biId, String bpsCode, String name) {}
 
     private static final Map<String, Province> BY_BPS = Arrays.stream(new Province[]{
             p(1, "11", "Aceh"), p(2, "12", "Sumatera Utara"), p(3, "13", "Sumatera Barat"), p(4, "14", "Riau"),
@@ -31,8 +31,12 @@ final class Provinces {
         return new Province(biId, bpsCode, name);
     }
 
-    static Province byBps(String code) {
-        return BY_BPS.get(code);
+    public static Province byBps(String code) {
+        return code == null ? null : BY_BPS.get(code);
+    }
+
+    public static boolean isValidBps(String code) {
+        return code != null && BY_BPS.containsKey(code);
     }
 
     private Provinces() {}

@@ -17,6 +17,7 @@ const farm = (role: Farm['role']): Farm => ({
   longitude: 106.8,
   elevationM: 50,
   utmSrid: 32748,
+  provinceCode: null,
   role,
 })
 

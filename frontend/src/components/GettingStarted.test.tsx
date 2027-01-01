@@ -14,6 +14,7 @@ const makeFarm = (role: Farm['role']): Farm => ({
   longitude: null,
   elevationM: null,
   utmSrid: null,
+  provinceCode: null,
 })
 
 const none: SetupProgress = {

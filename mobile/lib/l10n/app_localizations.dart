@@ -11449,6 +11449,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Send your saved stock use first, then count.'**
   String get countSendUseFirst;
+
+  /// No description provided for @alertParasiteControlDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Antiparasitic review due'**
+  String get alertParasiteControlDue;
+
+  /// No description provided for @parasiteHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Parasite Control Cues'**
+  String get parasiteHeading;
+
+  /// No description provided for @parasiteAdvisory.
+  ///
+  /// In en, this message translates to:
+  /// **'Advisory schedule cues only. No automatic treatments or diagnoses.'**
+  String get parasiteAdvisory;
+
+  /// No description provided for @parasiteStateOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get parasiteStateOverdue;
+
+  /// No description provided for @parasiteStateDueSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Due soon'**
+  String get parasiteStateDueSoon;
+
+  /// No description provided for @parasiteStateFollowUpDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow-up due'**
+  String get parasiteStateFollowUpDue;
+
+  /// No description provided for @parasiteStateOnTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'On track'**
+  String get parasiteStateOnTrack;
+
+  /// No description provided for @parasiteStateUnscheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'Unscheduled'**
+  String get parasiteStateUnscheduled;
+
+  /// No description provided for @parasiteStateDeferred.
+  ///
+  /// In en, this message translates to:
+  /// **'Deferred'**
+  String get parasiteStateDeferred;
+
+  /// No description provided for @parasiteRotationWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'{group} ×{count} (consider rotating MoA)'**
+  String parasiteRotationWarning(String group, int count);
+
+  /// No description provided for @parasiteRotationOk.
+  ///
+  /// In en, this message translates to:
+  /// **'{group} ×{count}'**
+  String parasiteRotationOk(String group, int count);
+
+  /// No description provided for @parasiteNextDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Next due: {date}'**
+  String parasiteNextDue(String date);
+
+  /// No description provided for @parasiteAcknowledge.
+  ///
+  /// In en, this message translates to:
+  /// **'Acknowledge'**
+  String get parasiteAcknowledge;
+
+  /// No description provided for @parasiteQueuedOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved offline to send when online.'**
+  String get parasiteQueuedOffline;
+
+  /// No description provided for @parasiteTriggerInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Interval'**
+  String get parasiteTriggerInterval;
+
+  /// No description provided for @parasiteTriggerFollowUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Vet follow-up'**
+  String get parasiteTriggerFollowUp;
+
+  /// No description provided for @parasiteTriggerPaddockMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Post-paddock move'**
+  String get parasiteTriggerPaddockMove;
+
+  /// No description provided for @parasiteTriggerSeasonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Seasonal window'**
+  String get parasiteTriggerSeasonal;
+
+  /// No description provided for @parasitePaddockDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Paddock: {label}'**
+  String parasitePaddockDetail(String label);
+
+  /// No description provided for @parasiteSeasonDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Season: {label}'**
+  String parasiteSeasonDetail(String label);
 }
 
 class _AppLocalizationsDelegate

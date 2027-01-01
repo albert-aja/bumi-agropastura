@@ -20,6 +20,7 @@ const farm: Farm = {
   longitude: null,
   elevationM: null,
   utmSrid: null,
+  provinceCode: null,
 }
 
 describe('AuditLogPanel', () => {

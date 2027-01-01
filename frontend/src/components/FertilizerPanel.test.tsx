@@ -36,7 +36,7 @@ describe('fertilizer forms', () => {
         expect(h, name).not.toMatch(/fert\.field\.|opt\./)
       }
       const farm = { id: 'f', name: 'Farm', role: 'manager' as const, organizationId: 'o', code: 'F', timezone: 'UTC',
-        latitude: null, longitude: null, elevationM: null, utmSrid: null }
+        latitude: null, longitude: null, elevationM: null, utmSrid: null, provinceCode: null }
       expect(renderToString(<FertilizerPanel farms={[farm]} locale={locale} />)).not.toMatch(/fert\./)
     }
   })

@@ -6412,4 +6412,76 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get countSendUseFirst =>
       'Kirim dulu catatan pemakaian stok yang tersimpan, lalu hitung.';
+
+  @override
+  String get alertParasiteControlDue => 'Jadwal tinjauan antiparasit';
+
+  @override
+  String get parasiteHeading => 'Pengingat Kontrol Parasit';
+
+  @override
+  String get parasiteAdvisory =>
+      'Pengingat jadwal bersifat saran saja. Tidak ada pengobatan otomatis atau diagnosis.';
+
+  @override
+  String get parasiteStateOverdue => 'Terlambat';
+
+  @override
+  String get parasiteStateDueSoon => 'Segera jatuh tempo';
+
+  @override
+  String get parasiteStateFollowUpDue => 'Tindak lanjut jatuh tempo';
+
+  @override
+  String get parasiteStateOnTrack => 'Sesuai jadwal';
+
+  @override
+  String get parasiteStateUnscheduled => 'Belum dijadwalkan';
+
+  @override
+  String get parasiteStateDeferred => 'Ditunda';
+
+  @override
+  String parasiteRotationWarning(String group, int count) {
+    return '$group ×$count (pertimbangkan rotasi MoA)';
+  }
+
+  @override
+  String parasiteRotationOk(String group, int count) {
+    return '$group ×$count';
+  }
+
+  @override
+  String parasiteNextDue(String date) {
+    return 'Jadwal berikutnya: $date';
+  }
+
+  @override
+  String get parasiteAcknowledge => 'Konfirmasi';
+
+  @override
+  String get parasiteQueuedOffline =>
+      'Disimpan offline untuk dikirim saat online.';
+
+  @override
+  String get parasiteTriggerInterval => 'Interval';
+
+  @override
+  String get parasiteTriggerFollowUp => 'Tindak lanjut vet';
+
+  @override
+  String get parasiteTriggerPaddockMove => 'Pascapindah padang';
+
+  @override
+  String get parasiteTriggerSeasonal => 'Jendela musiman';
+
+  @override
+  String parasitePaddockDetail(String label) {
+    return 'Padang: $label';
+  }
+
+  @override
+  String parasiteSeasonDetail(String label) {
+    return 'Musim: $label';
+  }
 }

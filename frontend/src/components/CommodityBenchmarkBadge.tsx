@@ -13,7 +13,9 @@ export function CommodityBenchmarkBadge({ benchmark, locale }: {
   locale: Locale
 }) {
   if (!benchmark || benchmark.priceIdr == null) return <span className="muted tabular-nums">—</span>
-  const region = benchmark.isNationalFallback ? t(locale, 'price.national') : benchmark.regionLabel
+  const region = benchmark.isNationalFallback
+    ? t(locale, benchmark.priceTier === 'retail_hnt' ? 'price.nationalHnt' : 'price.national')
+    : benchmark.regionLabel
   return (
     <span className="inline-flex flex-wrap items-center gap-2 tabular-nums">
       <strong>

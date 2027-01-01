@@ -168,7 +168,7 @@ public class LivestockService {
             UUID id = insertEvent(farmId, group.id(), LEDGER_TYPE.getOrDefault(r.eventType(), r.eventType()),
                     r.heads(), r.animalId(), null, r.reason(), r.eventDate(), user);
             herds.checkBalance(group.id());
-            if ("death".equals(r.eventType())) {
+            if ("death".equals(r.eventType()) || "cull".equals(r.eventType())) {
                 losses.onRecorded(farmId, LossType.CATTLE_DEATH, id, group.id(), r.eventDate(),
                         BigDecimal.valueOf(r.heads()), null, user);
             }

@@ -15,6 +15,7 @@ const farm: Farm = {
   longitude: null,
   elevationM: null,
   utmSrid: null,
+  provinceCode: null,
 }
 
 const options: SetupOptions = { blocks: [], soils: [{ versionId: 's1', code: 'LOAM', name: 'Loam' }], crops: [] }

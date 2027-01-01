@@ -140,6 +140,31 @@ class CostingBatchDbTest {
         return Math.round(1_000_000d / share.doubleValue());
     }
 
+    @Test
+    void herdRunSavesItsInputRefs() {
+        UUID herd = herd();
+
+        costing.runForSubject(FARM, "herd", herd, null, null, null, null, "it-herd-" + herd, USER);
+
+        assertEquals(1, refs("animal_group", herd));
+    }
+
+    @Test
+    void lotRunSavesItsInputRefs() {
+        UUID batch = batch("closed", LocalDate.of(2019, 1, 10), LocalDate.of(2019, 3, 1));
+        lot(batch, new BigDecimal("300"), false);
+        UUID lot = jdbc.queryForObject("select id from trace_lots where source_batch_id = ?", UUID.class, batch);
+
+        costing.runForSubject(FARM, "lot", lot, null, null, null, null, "it-lot-" + lot, USER);
+
+        assertEquals(1, refs("cold_chain_lot", lot));
+    }
+
+    private int refs(String type, UUID id) {
+        return jdbc.queryForObject("select count(*) from run_input_refs where ref_type = ? and ref_id = ?",
+                Integer.class, type, id);
+    }
+
     private CostingBatchAnalysisDto analyze(String type, UUID subject) {
         return costing.analyze(FARM, type, subject, FROM, TO, null, null);
     }

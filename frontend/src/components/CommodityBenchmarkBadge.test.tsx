@@ -30,8 +30,42 @@ describe('CommodityBenchmarkBadge', () => {
       <CommodityBenchmarkBadge benchmark={{ ...price, isStale: true, isNationalFallback: true, sourceAgency: 'pihps_bi' }} locale="en" />,
     )
     expect(html).toContain('Older than 7 days')
-    expect(html).toContain('National price')
+    expect(html).toContain('National (HNT)')
     expect(html).toContain('PIHPS BI')
+
+    const idHtml = renderToStaticMarkup(
+      <CommodityBenchmarkBadge benchmark={{ ...price, isNationalFallback: true, priceTier: 'retail_hnt' }} locale="id" />,
+    )
+    expect(idHtml).toContain('Nasional (HNT)')
+
+    const wholesaleFallback = renderToStaticMarkup(
+      <CommodityBenchmarkBadge benchmark={{ ...price, isNationalFallback: true, priceTier: 'wholesale' }} locale="en" />,
+    )
+    expect(wholesaleFallback).toContain('National price')
+  })
+
+  it('prompts to set farm province when unset', () => {
+    const card = renderToStaticMarkup(
+      <ReferencePriceView
+        data={{ asOf: '2026-12-31', farmProvinceCode: null, benchmarks: [{ ...price, isNationalFallback: true }], syncHealth: [] }}
+        commodityCode="EGG"
+        fixed
+        locale="en"
+      />,
+    )
+    expect(card).toContain('National (HNT)')
+    expect(card).toContain('Set farm province in Setup to compare local prices.')
+
+    const idCard = renderToStaticMarkup(
+      <ReferencePriceView
+        data={{ asOf: '2026-12-31', farmProvinceCode: null, benchmarks: [{ ...price, isNationalFallback: true }], syncHealth: [] }}
+        commodityCode="EGG"
+        fixed
+        locale="id"
+      />,
+    )
+    expect(idCard).toContain('Nasional (HNT)')
+    expect(idCard).toContain('Atur provinsi kebun di Pengaturan untuk membandingkan harga lokal.')
   })
 
   it('shows a dash, never zero, when there is no price', () => {

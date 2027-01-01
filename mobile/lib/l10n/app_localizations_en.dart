@@ -6385,4 +6385,75 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get countSendUseFirst =>
       'Send your saved stock use first, then count.';
+
+  @override
+  String get alertParasiteControlDue => 'Antiparasitic review due';
+
+  @override
+  String get parasiteHeading => 'Parasite Control Cues';
+
+  @override
+  String get parasiteAdvisory =>
+      'Advisory schedule cues only. No automatic treatments or diagnoses.';
+
+  @override
+  String get parasiteStateOverdue => 'Overdue';
+
+  @override
+  String get parasiteStateDueSoon => 'Due soon';
+
+  @override
+  String get parasiteStateFollowUpDue => 'Follow-up due';
+
+  @override
+  String get parasiteStateOnTrack => 'On track';
+
+  @override
+  String get parasiteStateUnscheduled => 'Unscheduled';
+
+  @override
+  String get parasiteStateDeferred => 'Deferred';
+
+  @override
+  String parasiteRotationWarning(String group, int count) {
+    return '$group ×$count (consider rotating MoA)';
+  }
+
+  @override
+  String parasiteRotationOk(String group, int count) {
+    return '$group ×$count';
+  }
+
+  @override
+  String parasiteNextDue(String date) {
+    return 'Next due: $date';
+  }
+
+  @override
+  String get parasiteAcknowledge => 'Acknowledge';
+
+  @override
+  String get parasiteQueuedOffline => 'Saved offline to send when online.';
+
+  @override
+  String get parasiteTriggerInterval => 'Interval';
+
+  @override
+  String get parasiteTriggerFollowUp => 'Vet follow-up';
+
+  @override
+  String get parasiteTriggerPaddockMove => 'Post-paddock move';
+
+  @override
+  String get parasiteTriggerSeasonal => 'Seasonal window';
+
+  @override
+  String parasitePaddockDetail(String label) {
+    return 'Paddock: $label';
+  }
+
+  @override
+  String parasiteSeasonDetail(String label) {
+    return 'Season: $label';
+  }
 }

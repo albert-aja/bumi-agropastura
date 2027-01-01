@@ -49,13 +49,18 @@ public class HerdCycleFacts implements CycleFactsSource {
             throw new ConflictException("the flock is not closed; there is no result yet");
         }
 
-        // an adjustment that points at a death takes that death back
+        // heads lost on a trip left as a transfer out; an adjustment that points at a death takes that death back
         Heads heads = jdbc.queryForObject("select"
                         + " coalesce(sum(e.head) filter (where e.event_type in ('birth', 'purchase', 'transfer_in')),"
                         + " 0) as incoming,"
                         + " coalesce(sum(e.head) filter (where e.event_type = 'mortality'), 0)"
+                        + " + coalesce(sum(case when e.event_type = 'transfer_out' and e.trip_id is not null then"
+                        + " case when e.animal_id is null then (select h.lost from lvs_trip_heads h"
+                        + " where h.trip_id = e.trip_id and h.group_id = e.group_id)"
+                        + " else (select count(*) from lvs_trip_animals a where a.trip_id = e.trip_id"
+                        + " and a.animal_id = e.animal_id and a.outcome = 'died') end end), 0)"
                         + " - coalesce(sum(e.head) filter (where e.event_type = 'adjustment'"
-                        + " and r.event_type = 'mortality'), 0) as dead,"
+                        + " and r.event_type in ('mortality', 'transfer_out')), 0) as dead,"
                         + " coalesce(sum(e.head) filter (where e.event_type = 'sale' or e.product = 'live_animal'),"
                         + " 0) as sold"
                         + " from livestock_events e left join livestock_events r on r.id = e.reference_id"

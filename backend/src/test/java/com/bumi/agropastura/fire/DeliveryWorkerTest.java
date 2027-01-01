@@ -5,7 +5,11 @@ import com.bumi.agropastura.notify.PushClient.PushResult;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -131,6 +135,72 @@ class DeliveryWorkerTest extends FireTestBase {
         assertEquals("sent", get(good).get("status"));
         assertEquals("pending", get(bad).get("status"));
         assertEquals("IllegalStateException", get(bad).get("last_error"));
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void slowBatchRenewsLeaseAndPreventsReclaim() {
+        UUID testOrg = UUID.randomUUID();
+        UUID testFarm = UUID.randomUUID();
+        UUID testOwner = UUID.randomUUID();
+        UUID deliveryId = UUID.randomUUID();
+        String token = "slow-" + UUID.randomUUID();
+        Instant initial = clock.now;
+        try {
+            jdbc.update("insert into organizations (id, name) values (?, 'lease-test-org')", testOrg);
+            jdbc.update("insert into farms (id, organization_id, code, name, timezone) values (?, ?, ?, 'lease-test-farm', 'UTC')",
+                    testFarm, testOrg, "lease-" + testFarm.toString().substring(0, 8));
+            jdbc.update("insert into auth.users(id) values (?)", testOwner);
+            jdbc.update("insert into push_tokens (token, user_id, platform, locale) values (?, ?, 'android', 'en')",
+                    token, testOwner);
+            jdbc.update("insert into notification_deliveries (id, event_id, farm_id, user_id, channel, address, title,"
+                            + " body, route, next_attempt_at, expires_at) values (?,?,?,?,'push',?,'t','b','/fire',?,?)",
+                    deliveryId, UUID.randomUUID(), testFarm, testOwner, token,
+                    initial.atOffset(ZoneOffset.UTC), initial.plusSeconds(3600).atOffset(ZoneOffset.UTC));
+
+            var shortLeaseWorker = new DeliveryWorker(jdbc, push,
+                    new DataSourceTransactionManager(jdbc.getDataSource()),
+                    clock, true, Duration.ofMillis(400), Duration.ofMillis(80));
+            int[] secondClaim = {-1};
+            push.during = () -> {
+                try {
+                    Thread.sleep(200);
+                    clock.now = initial.plusMillis(220);
+                    Thread.sleep(220);
+                    if (secondClaim[0] < 0) {
+                        // Past the initial 400 ms lease; heartbeat must have renewed next_attempt_at ahead.
+                        secondClaim[0] = shortLeaseWorker.sendOnce();
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            };
+            assertEquals(1, shortLeaseWorker.sendOnce());
+            assertEquals(0, secondClaim[0], "heartbeat must keep lease ahead so second worker cannot reclaim");
+            assertEquals("sent", get(deliveryId).get("status"));
+            assertTrue(push.sent.contains(token));
+        } finally {
+            jdbc.update("delete from notification_deliveries where id = ?", deliveryId);
+            jdbc.update("delete from push_tokens where token = ?", token);
+            jdbc.update("delete from spatial_layers where farm_id = ?", testFarm);
+            jdbc.update("delete from farms where id = ?", testFarm);
+            jdbc.update("delete from organizations where id = ?", testOrg);
+            jdbc.update("delete from auth.users where id = ?", testOwner);
+        }
+    }
+
+    @Test
+    void staleWorkerDoesNotOverwriteReclaimedLease() {
+        UUID id = row("reclaimed");
+        push.during = () -> {
+            // Simulate another worker having already reclaimed and moved next_attempt_at forward.
+            jdbc.update("update notification_deliveries set next_attempt_at = next_attempt_at + interval '10 minutes',"
+                    + " attempts = 3 where id = ?", id);
+        };
+        assertEquals(1, worker.sendOnce());
+        // Row was no longer owned by this worker, so status stays pending with attempts = 3.
+        assertEquals("pending", get(id).get("status"));
+        assertEquals(3, get(id).get("attempts"));
     }
 
     @Test

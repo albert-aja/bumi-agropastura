@@ -152,6 +152,27 @@ class HerdCloseApiTest {
     }
 
     @Test
+    void headsLostOnATripCountAsDeaths() throws Exception {
+        UUID group = group(100, day(-30));
+        UUID trip = UUID.randomUUID();
+        jdbc.update("insert into lvs_trips (id, organization_id, farm_id, code, purpose, route, species, status,"
+                        + " left_on, closed_on, created_by) values (?, ?, ?, 'TR-7', 'there_and_back', 'within_regency',"
+                        + " 'cattle', 'closed', ?, ?, ?)",
+                trip, org, farm, day(-10), day(-8), supervisor);
+        jdbc.update("insert into lvs_trip_heads (trip_id, farm_id, group_id, heads, arrived, lost, lost_reason)"
+                + " values (?, ?, ?, 100, 95, 5, 'died on the road')", trip, farm, group);
+        jdbc.update("insert into livestock_events (id, farm_id, group_id, event_type, head, trip_id, observed_at,"
+                        + " recorded_by) values (gen_random_uuid(), ?, ?, 'transfer_out', 100, ?, ?, ?)",
+                farm, group, trip, Timestamp.from(day(-10).atTime(12, 0).atZone(ledger.zone(farm)).toInstant()),
+                supervisor);
+
+        close(supervisor, group, day(-1), null, null).andExpect(status().isOk());
+        outbox.dispatchOnce(1000);
+
+        scorecards(group).andExpect(jsonPath("$[0].metrics[?(@.key=='survival_pct')].actual").value(95.0));
+    }
+
+    @Test
     void typedWeightWins() throws Exception {
         UUID group = sold(950, "2.5");
 

@@ -1,7 +1,12 @@
 package com.bumi.agropastura.inventory;
 
+import com.bumi.agropastura.engine.modules.flora.NutrientUnitConverter;
+import com.bumi.agropastura.inventory.MrpForecastDtos.EligibleNutrientItemDto;
 import com.bumi.agropastura.inventory.MrpForecastDtos.MrpDemandLineDto;
 import com.bumi.agropastura.inventory.MrpForecastDtos.MrpForecastDto;
+import com.bumi.agropastura.inventory.MrpForecastDtos.NutrientItemMappingDto;
+import com.bumi.agropastura.inventory.MrpForecastDtos.NutrientItemMappingRequest;
+import com.bumi.agropastura.inventory.MrpForecastDtos.NutrientItemMappingsResponseDto;
 import com.bumi.agropastura.livestock.MotherCareReader;
 import com.bumi.agropastura.livestock.RationStageReader;
 import com.bumi.agropastura.livestock.vaccine.VaccinationDtos.DueListDto;
@@ -13,12 +18,16 @@ import com.bumi.agropastura.service.ModuleConfigService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
@@ -59,6 +68,11 @@ public class MrpForecastService {
 
     record NutrientGap(String blockLabel, String season, LocalDate startsOn, LocalDate endsOn,
                        String pkUnit, BigDecimal remN, BigDecimal remP, BigDecimal remK) {
+    }
+
+    record NutrientItemMapping(String nutrientCode, UUID invItemId, String itemCode, String itemName,
+                               String uomCode, BigDecimal nutrientPct, String pkUnit,
+                               BigDecimal sackWeightKg, Instant updatedAt) {
     }
 
     record FeedPlanRow(UUID groupId, String groupName, UUID itemId, String itemName,
@@ -105,7 +119,8 @@ public class MrpForecastService {
         List<MrpDemandLineDto> lines = new ArrayList<>();
 
         if (cropEnabled) {
-            lines.addAll(projectFertilizer(loadNutrientGaps(farmId, asOf, horizonEnd), asOf));
+            Map<String, NutrientItemMapping> mappings = loadNutrientItemMappingsMap(orgId);
+            lines.addAll(projectFertilizer(loadNutrientGaps(farmId, asOf, horizonEnd), asOf, mappings, stock, exposeCost));
         }
         if (livestockEnabled) {
             lines.addAll(projectLivestockFeed(
@@ -178,12 +193,97 @@ public class MrpForecastService {
         };
     }
 
-    // ------------------------------------------------------------------ Stream 1: Fertilizer
+    // ------------------------------------------------------------------ Stream 1: Fertilizer & Nutrient Mappings
+
+    @Transactional(readOnly = true)
+    public NutrientItemMappingsResponseDto listNutrientItemMappings(UUID orgId) {
+        List<NutrientItemMappingDto> mappings = loadNutrientItemMappingsMap(orgId).values().stream()
+                .map(m -> new NutrientItemMappingDto(
+                        m.nutrientCode(), m.invItemId(), m.itemCode(), m.itemName(), m.uomCode(),
+                        m.nutrientPct(), m.pkUnit(), m.sackWeightKg(), m.updatedAt()))
+                .toList();
+        return new NutrientItemMappingsResponseDto(mappings, loadEligibleNutrientItems(orgId));
+    }
+
+    @Transactional
+    public NutrientItemMappingsResponseDto upsertNutrientItemMapping(
+            UUID orgId, UUID userId, String rawNutrientCode, NutrientItemMappingRequest req) {
+        String code = normalizeNutrientCode(rawNutrientCode);
+        if (req.sackWeightKg() != null && req.sackWeightKg().signum() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "sackWeightKg must be greater than 0");
+        }
+        String pctCol = switch (code) {
+            case "N" -> "n_pct";
+            case "P" -> "p_pct";
+            case "K" -> "k_pct";
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "nutrientCode must be N, P, or K");
+        };
+        List<BigDecimal> pcts = jdbc.query(
+                "select " + pctCol + " from inv_items where id = ? and organization_id = ?",
+                (rs, i) -> rs.getBigDecimal(1),
+                req.invItemId(), orgId);
+        if (pcts.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "invItemId not found in this organization");
+        }
+        BigDecimal pct = pcts.get(0);
+        if (pct == null || pct.signum() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Selected item has no positive recorded " + code + " percentage");
+        }
+        jdbc.update("""
+                insert into org_nutrient_item_mappings (organization_id, nutrient_code, inv_item_id, sack_weight_kg, updated_by, updated_at)
+                values (?, ?, ?, ?, ?, now())
+                on conflict (organization_id, nutrient_code) do update
+                    set inv_item_id = excluded.inv_item_id,
+                        sack_weight_kg = excluded.sack_weight_kg,
+                        updated_by = excluded.updated_by,
+                        updated_at = now()
+                """,
+                orgId, code, req.invItemId(), req.sackWeightKg(), userId);
+        return listNutrientItemMappings(orgId);
+    }
+
+    @Transactional
+    public NutrientItemMappingsResponseDto deleteNutrientItemMapping(UUID orgId, String rawNutrientCode) {
+        String code = normalizeNutrientCode(rawNutrientCode);
+        jdbc.update("delete from org_nutrient_item_mappings where organization_id = ? and nutrient_code = ?",
+                orgId, code);
+        return listNutrientItemMappings(orgId);
+    }
+
+    static String normalizeNutrientCode(String raw) {
+        if (raw == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "nutrientCode must be N, P, or K");
+        }
+        String code = raw.trim().toUpperCase(Locale.ROOT);
+        if (!code.equals("N") && !code.equals("P") && !code.equals("K")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "nutrientCode must be N, P, or K");
+        }
+        return code;
+    }
+
+    private static String normalizeBasis(String pkUnit) {
+        if (pkUnit == null || pkUnit.isBlank()) return NutrientUnitConverter.ELEMENT;
+        String b = pkUnit.trim().toLowerCase(Locale.ROOT);
+        return NutrientUnitConverter.OXIDE.equals(b) ? NutrientUnitConverter.OXIDE : NutrientUnitConverter.ELEMENT;
+    }
 
     static List<MrpDemandLineDto> projectFertilizer(List<NutrientGap> gaps, LocalDate asOf) {
+        return projectFertilizer(gaps, asOf, Map.of(), Map.of(), false);
+    }
+
+    static List<MrpDemandLineDto> projectFertilizer(
+            List<NutrientGap> gaps,
+            LocalDate asOf,
+            Map<String, NutrientItemMapping> mappings,
+            Map<UUID, StockSnapshot> stock,
+            boolean exposeCost) {
         BigDecimal totalN = BigDecimal.ZERO;
         BigDecimal totalP = BigDecimal.ZERO;
         BigDecimal totalK = BigDecimal.ZERO;
+        BigDecimal elemP = BigDecimal.ZERO;
+        BigDecimal elemK = BigDecimal.ZERO;
         LocalDate earliestN = null, earliestP = null, earliestK = null;
         Set<String> srcN = new LinkedHashSet<>(), srcP = new LinkedHashSet<>(), srcK = new LinkedHashSet<>();
         boolean oxideP = false, oxideK = false;
@@ -191,6 +291,7 @@ public class MrpForecastService {
         for (NutrientGap g : gaps) {
             LocalDate need = g.startsOn().isBefore(asOf) ? asOf : g.startsOn();
             String label = g.blockLabel() + " (" + g.season() + ")";
+            String basis = normalizeBasis(g.pkUnit());
             if (g.remN() != null && g.remN().signum() > 0) {
                 totalN = totalN.add(g.remN());
                 earliestN = minDate(earliestN, need);
@@ -198,34 +299,122 @@ public class MrpForecastService {
             }
             if (g.remP() != null && g.remP().signum() > 0) {
                 totalP = totalP.add(g.remP());
+                elemP = elemP.add(BigDecimal.valueOf(NutrientUnitConverter.elementalP(g.remP().doubleValue(), basis)));
                 earliestP = minDate(earliestP, need);
                 srcP.add(label);
-                if ("oxide".equalsIgnoreCase(g.pkUnit())) oxideP = true;
+                if (NutrientUnitConverter.OXIDE.equals(basis)) oxideP = true;
             }
             if (g.remK() != null && g.remK().signum() > 0) {
                 totalK = totalK.add(g.remK());
+                elemK = elemK.add(BigDecimal.valueOf(NutrientUnitConverter.elementalK(g.remK().doubleValue(), basis)));
                 earliestK = minDate(earliestK, need);
                 srcK.add(label);
-                if ("oxide".equalsIgnoreCase(g.pkUnit())) oxideK = true;
+                if (NutrientUnitConverter.OXIDE.equals(basis)) oxideK = true;
             }
         }
 
+        Map<String, NutrientItemMapping> safeMappings = mappings == null ? Map.of() : mappings;
+        Map<UUID, StockSnapshot> safeStock = stock == null ? Map.of() : stock;
         List<MrpDemandLineDto> out = new ArrayList<>();
+
         if (totalN.signum() > 0) {
-            out.add(unlinkedLine(CAT_FERTILIZER, "Nitrogen (N) — unlinked nutrient plan", "kg N",
-                    scaleQty(totalN), earliestN, false, new ArrayList<>(srcN)));
+            NutrientItemMapping m = safeMappings.get("N");
+            if (m != null) {
+                out.add(mappedNutrientLine("N", totalN, earliestN, new ArrayList<>(srcN), m, safeStock, exposeCost));
+            } else {
+                out.add(unlinkedFertilizerLine("N", "Nitrogen (N) — unlinked nutrient plan", "kg N",
+                        scaleQty(totalN), earliestN, new ArrayList<>(srcN)));
+            }
         }
         if (totalP.signum() > 0) {
-            String unitP = oxideP ? "kg P2O5" : "kg P";
-            out.add(unlinkedLine(CAT_FERTILIZER, "Phosphorus (P) — unlinked nutrient plan", unitP,
-                    scaleQty(totalP), earliestP, false, new ArrayList<>(srcP)));
+            NutrientItemMapping m = safeMappings.get("P");
+            if (m != null) {
+                out.add(mappedNutrientLine("P", elemP, earliestP, new ArrayList<>(srcP), m, safeStock, exposeCost));
+            } else {
+                String unitP = oxideP ? "kg P2O5" : "kg P";
+                out.add(unlinkedFertilizerLine("P", "Phosphorus (P) — unlinked nutrient plan", unitP,
+                        scaleQty(totalP), earliestP, new ArrayList<>(srcP)));
+            }
         }
         if (totalK.signum() > 0) {
-            String unitK = oxideK ? "kg K2O" : "kg K";
-            out.add(unlinkedLine(CAT_FERTILIZER, "Potassium (K) — unlinked nutrient plan", unitK,
-                    scaleQty(totalK), earliestK, false, new ArrayList<>(srcK)));
+            NutrientItemMapping m = safeMappings.get("K");
+            if (m != null) {
+                out.add(mappedNutrientLine("K", elemK, earliestK, new ArrayList<>(srcK), m, safeStock, exposeCost));
+            } else {
+                String unitK = oxideK ? "kg K2O" : "kg K";
+                out.add(unlinkedFertilizerLine("K", "Potassium (K) — unlinked nutrient plan", unitK,
+                        scaleQty(totalK), earliestK, new ArrayList<>(srcK)));
+            }
         }
         return out;
+    }
+
+    private static MrpDemandLineDto unlinkedFertilizerLine(
+            String nutrientCode, String name, String unit, BigDecimal demand,
+            LocalDate earliestNeed, List<String> sources) {
+        return new MrpDemandLineDto(CAT_FERTILIZER, null, name, unit, demand, null, BigDecimal.ZERO,
+                null, null, earliestNeed, null, STATUS_UNLINKED, false, sources,
+                nutrientCode, null, null, null, null);
+    }
+
+    private static MrpDemandLineDto mappedNutrientLine(
+            String nutrientCode,
+            BigDecimal elementalDeficitKg,
+            LocalDate earliestNeed,
+            List<String> sources,
+            NutrientItemMapping mapping,
+            Map<UUID, StockSnapshot> stock,
+            boolean exposeCost) {
+        StockSnapshot s = stock.get(mapping.invItemId());
+        String unit = s != null && s.uomCode() != null && !s.uomCode().isBlank() ? s.uomCode() : mapping.uomCode();
+        String itemName = mapping.itemName() + " (" + nutrientCode + ")";
+        BigDecimal held = s != null ? scaleQty(s.heldQty()) : BigDecimal.ZERO;
+        BigDecimal sackWeight = mapping.sackWeightKg() != null && mapping.sackWeightKg().signum() > 0
+                ? mapping.sackWeightKg() : null;
+
+        // Convert mapped item's percentage to elemental basis using NutrientUnitConverter.
+        Double elementalPct = null;
+        if (mapping.nutrientPct() != null && mapping.nutrientPct().signum() > 0) {
+            String itemBasis = normalizeBasis(mapping.pkUnit());
+            elementalPct = switch (nutrientCode) {
+                case "P" -> NutrientUnitConverter.elementalP(mapping.nutrientPct().doubleValue(), itemBasis);
+                case "K" -> NutrientUnitConverter.elementalK(mapping.nutrientPct().doubleValue(), itemBasis);
+                default -> mapping.nutrientPct().doubleValue();
+            };
+        }
+
+        // Zero-vs-missing integrity: missing or zero % keeps projected kg & sacks null (never 0 or Infinity).
+        if (elementalPct == null || !(elementalPct > 0)) {
+            return new MrpDemandLineDto(
+                    CAT_FERTILIZER, mapping.invItemId(), itemName, unit,
+                    null, s != null ? scaleQty(s.availableQty()) : null, held,
+                    null, null, earliestNeed, null, STATUS_INSUFFICIENT, false, sources,
+                    nutrientCode, sackWeight, null, null, null);
+        }
+
+        BigDecimal fraction = BigDecimal.valueOf(elementalPct)
+                .divide(BigDecimal.valueOf(100), 10, RoundingMode.HALF_UP);
+        BigDecimal requiredKg = scaleQty(elementalDeficitKg.divide(fraction, 6, RoundingMode.HALF_UP));
+        BigDecimal availKg = s != null ? scaleQty(s.availableQty()) : BigDecimal.ZERO;
+        BigDecimal shortfallKg = scaleQty(requiredKg.subtract(availKg).max(BigDecimal.ZERO));
+
+        BigDecimal projectedSacks = sackWeight != null
+                ? requiredKg.divide(sackWeight, 0, RoundingMode.CEILING) : null;
+        BigDecimal availableSacks = sackWeight != null
+                ? availKg.divide(sackWeight, 2, RoundingMode.DOWN) : null;
+        BigDecimal shortfallSacks = sackWeight != null
+                ? (shortfallKg.signum() > 0 ? shortfallKg.divide(sackWeight, 0, RoundingMode.CEILING) : BigDecimal.ZERO)
+                : null;
+
+        BigDecimal estCost = exposeCost && s != null && s.latestUnitCost() != null && shortfallKg.signum() > 0
+                ? scaleMoney(shortfallKg.multiply(s.latestUnitCost())) : null;
+        String status = shortfallKg.signum() > 0 ? STATUS_SHORTFALL : STATUS_OK;
+
+        return new MrpDemandLineDto(
+                CAT_FERTILIZER, mapping.invItemId(), itemName, unit,
+                requiredKg, availKg, held,
+                shortfallKg, null, earliestNeed, estCost, status, false, sources,
+                nutrientCode, sackWeight, projectedSacks, availableSacks, shortfallSacks);
     }
 
     // ------------------------------------------------------------------ Stream 2a: Livestock Feed
@@ -539,6 +728,58 @@ public class MrpForecastService {
     private LocalDate farmToday(UUID farmId) {
         String tz = jdbc.queryForObject("select timezone from farms where id = ?", String.class, farmId);
         return LocalDate.now(tz == null || tz.isBlank() ? ZoneId.of("UTC") : ZoneId.of(tz));
+    }
+
+    private Map<String, NutrientItemMapping> loadNutrientItemMappingsMap(UUID orgId) {
+        String sql = """
+                select m.nutrient_code, m.inv_item_id, i.code, i.name, i.uom_code,
+                       case m.nutrient_code
+                           when 'N' then i.n_pct
+                           when 'P' then i.p_pct
+                           when 'K' then i.k_pct
+                       end as nutrient_pct,
+                       i.pk_unit, m.sack_weight_kg, m.updated_at
+                  from org_nutrient_item_mappings m
+                  join inv_items i on i.id = m.inv_item_id
+                 where m.organization_id = ?
+                 order by case m.nutrient_code when 'N' then 1 when 'P' then 2 else 3 end
+                """;
+        Map<String, NutrientItemMapping> map = new LinkedHashMap<>();
+        jdbc.query(sql, rs -> {
+            String code = rs.getString("nutrient_code");
+            Timestamp ts = rs.getTimestamp("updated_at");
+            map.put(code, new NutrientItemMapping(
+                    code,
+                    rs.getObject("inv_item_id", UUID.class),
+                    rs.getString("code"),
+                    rs.getString("name"),
+                    rs.getString("uom_code"),
+                    rs.getBigDecimal("nutrient_pct"),
+                    rs.getString("pk_unit"),
+                    rs.getBigDecimal("sack_weight_kg"),
+                    ts != null ? ts.toInstant() : null));
+        }, orgId);
+        return map;
+    }
+
+    private List<EligibleNutrientItemDto> loadEligibleNutrientItems(UUID orgId) {
+        String sql = """
+                select id, code, name, uom_code, n_pct, p_pct, k_pct, pk_unit
+                  from inv_items
+                 where organization_id = ?
+                   and (coalesce(n_pct, 0) > 0 or coalesce(p_pct, 0) > 0 or coalesce(k_pct, 0) > 0)
+                 order by lower(name), lower(code)
+                """;
+        return jdbc.query(sql, (rs, i) -> new EligibleNutrientItemDto(
+                rs.getObject("id", UUID.class),
+                rs.getString("code"),
+                rs.getString("name"),
+                rs.getString("uom_code"),
+                rs.getBigDecimal("n_pct"),
+                rs.getBigDecimal("p_pct"),
+                rs.getBigDecimal("k_pct"),
+                rs.getString("pk_unit")),
+                orgId);
     }
 
     private Map<UUID, StockSnapshot> loadStockSnapshots(UUID farmId, UUID orgId, LocalDate asOf) {
