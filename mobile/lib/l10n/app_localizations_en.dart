@@ -6630,4 +6630,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get crewSwitchTitle => 'Switch crew member';
+
+  @override
+  String get photoErrAccessDenied =>
+      'No longer allowed to upload to this record.';
+
+  @override
+  String get photoErrFileMissing => 'Photo file is no longer on this phone.';
 }

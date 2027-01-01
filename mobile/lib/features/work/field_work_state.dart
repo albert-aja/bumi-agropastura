@@ -42,6 +42,7 @@ class FieldWorkState {
     this.careCases = const [],
     this.careCues = const [],
     this.careCuesAt,
+    this.careCuesFetchedAt,
     this.recentSprayHours,
     this.sprayInfo = SprayInfo.shown,
     this.pendingPlans,
@@ -77,6 +78,9 @@ class FieldWorkState {
 
   /// When the server computed [careCues].
   final DateTime? careCuesAt;
+
+  /// Local device time when [careCues] were fetched from the server.
+  final DateTime? careCuesFetchedAt;
 
   /// How long a spray with no recorded re-entry time counts as recent; null when not set.
   final int? recentSprayHours;

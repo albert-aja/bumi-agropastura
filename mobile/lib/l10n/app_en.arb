@@ -2386,5 +2386,7 @@
   "earTagLookup": "Ear tag / RFID lookup",
   "earTagHint": "Enter ear tag or RFID UID",
   "earTagEmpty": "No matching animal or group found.",
-  "crewSwitchTitle": "Switch crew member"
+  "crewSwitchTitle": "Switch crew member",
+  "photoErrAccessDenied": "No longer allowed to upload to this record.",
+  "photoErrFileMissing": "Photo file is no longer on this phone."
 }

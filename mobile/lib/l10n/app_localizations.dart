@@ -11893,6 +11893,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Switch crew member'**
   String get crewSwitchTitle;
+
+  /// No description provided for @photoErrAccessDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'No longer allowed to upload to this record.'**
+  String get photoErrAccessDenied;
+
+  /// No description provided for @photoErrFileMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo file is no longer on this phone.'**
+  String get photoErrFileMissing;
 }
 
 class _AppLocalizationsDelegate

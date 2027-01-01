@@ -152,6 +152,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState>
         ),
       ),
       careCuesAt: care.asOf,
+      careCuesFetchedAt: care.fetchedAt,
       recentSprayHours: care.recentSprayHours,
       sprayInfo: care.spray,
       pendingPlans: pendingPlans,

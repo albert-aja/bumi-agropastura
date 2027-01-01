@@ -6658,4 +6658,11 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get crewSwitchTitle => 'Ganti anggota kru';
+
+  @override
+  String get photoErrAccessDenied =>
+      'Tidak lagi memiliki akses untuk mengunggah ke catatan ini.';
+
+  @override
+  String get photoErrFileMissing => 'File foto sudah tidak ada di ponsel ini.';
 }

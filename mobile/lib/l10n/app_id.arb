@@ -2226,5 +2226,7 @@
   "earTagLookup": "Cari tag telinga / RFID",
   "earTagHint": "Masukkan tag telinga atau UID RFID",
   "earTagEmpty": "Ternak atau kelompok yang cocok tidak ditemukan.",
-  "crewSwitchTitle": "Ganti anggota kru"
+  "crewSwitchTitle": "Ganti anggota kru",
+  "photoErrAccessDenied": "Tidak lagi memiliki akses untuk mengunggah ke catatan ini.",
+  "photoErrFileMissing": "File foto sudah tidak ada di ponsel ini."
 }
