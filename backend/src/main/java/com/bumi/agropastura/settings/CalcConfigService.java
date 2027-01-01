@@ -29,7 +29,9 @@ public class CalcConfigService {
             "company.machine_risk",
             "fire.dry_day",
             "livestock.calendar",
-            "livestock.vaccine_drafts"
+            "livestock.vaccine_drafts",
+            "care.cues",
+            "fauna.ration"
     );
 
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
@@ -45,7 +47,7 @@ public class CalcConfigService {
             List<CalcConfigSummaryDto> rows = jdbc.query(
                     "select module, version, revision, supersedes_id, effective_from, is_placeholder, organization_id, config::text, notes, created_at"
                             + " from calc_config_versions"
-                            + " where module = ? and effective_from <= ?"
+                            + " where module = ? and effective_from <= ? and module_version = coalesce(?, module_version)"
                             + "   and (organization_id is null or organization_id = ?)"
                             + " order by effective_from desc, organization_id nulls last, revision desc, created_at desc, id desc"
                             + " limit 1",
@@ -60,7 +62,8 @@ public class CalcConfigService {
                             parseJson(rs.getString("config")),
                             rs.getString("notes"),
                             toOffsetDateTime(rs.getObject("created_at"))),
-                    module, today, orgId);
+                    // fauna.ration keeps one row per module version: only the @3 settings are edited here
+                    module, today, "fauna.ration".equals(module) ? 3 : null, orgId);
             if (!rows.isEmpty()) out.add(rows.get(0));
         }
         return out;
@@ -75,6 +78,8 @@ public class CalcConfigService {
         if (req.config() == null || req.config().isEmpty()) {
             throw new IllegalArgumentException("config must not be empty");
         }
+        if ("fauna.ration".equals(moduleKey)) requireRationStageConfig(req.config());
+        if ("care.cues".equals(moduleKey)) requireCareCueConfig(req.config());
         Integer maxVersion = jdbc.queryForObject(
                 "select coalesce(max(version), 0) from calc_config_versions"
                         + " where module = ? and organization_id = ?",
@@ -100,7 +105,7 @@ public class CalcConfigService {
 
         return jdbc.queryForObject(
                 "insert into calc_config_versions (module, version, revision, supersedes_id, module_version, effective_from, config, notes, organization_id)"
-                        + " values (?, ?, ?, ?, 1, ?, ?::jsonb, ?, ?)"
+                        + " values (?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?)"
                         + " returning module, version, revision, supersedes_id, effective_from, is_placeholder, organization_id, config::text, notes, created_at",
                 (rs, i) -> new CalcConfigSummaryDto(
                         rs.getString("module"),
@@ -113,7 +118,54 @@ public class CalcConfigService {
                         parseJson(rs.getString("config")),
                         rs.getString("notes"),
                         toOffsetDateTime(rs.getObject("created_at"))),
-                moduleKey, nextVersion, nextRevision, supersedesId, req.effectiveFrom(), json, notes, orgId);
+                moduleKey, nextVersion, nextRevision, supersedesId, "fauna.ration".equals(moduleKey) ? 3 : 1,
+                req.effectiveFrom(), json, notes, orgId);
+    }
+
+    /**
+     * A value of the wrong type reads as unset, which would silently hide cues, so it is refused here.
+     * {@code recent_spray_hours} is required: without it a spray with no re-entry time warns nobody.
+     */
+    private static void requireCareCueConfig(Map<String, Object> config) {
+        if (config.get("recent_spray_hours") == null) {
+            throw new IllegalArgumentException("recent_spray_hours is required");
+        }
+        for (String key : List.of("recent_spray_hours", "horizon_days", "arrival_watch_days",
+                "post_weaning_watch_days", "harvest_lookback_hours", "late_pregnancy_days", "heat_check_soon_days")) {
+            requireWholeNumber(key, config.get(key));
+        }
+        for (String key : List.of("fasting_days_before", "grading_every_days", "harvest_target_hours")) {
+            requireObject(key, config.get(key)).forEach((k, v) -> requireWholeNumber(key + "." + k, v));
+        }
+        requireObject("flock", config.get("flock")).forEach((species, stages) ->
+                requireObject("flock." + species, stages)
+                        .forEach((k, v) -> requireWholeNumber("flock." + species + "." + k, v)));
+    }
+
+    /** Empty, or a whole number above zero. */
+    private static void requireWholeNumber(String key, Object value) {
+        if (value != null && !(value instanceof Number n && n.doubleValue() >= 1
+                && n.doubleValue() == Math.floor(n.doubleValue()))) {
+            throw new IllegalArgumentException(key + " must be empty or a whole number above 0");
+        }
+    }
+
+    private static Map<?, ?> requireObject(String key, Object value) {
+        if (value == null) return Map.of();
+        if (value instanceof Map<?, ?> map) return map;
+        throw new IllegalArgumentException(key + " must be an object");
+    }
+
+    private static void requireRationStageConfig(Map<String, Object> config) {
+        for (String key : List.of("dmi_deficit_warn_pct", "cp_deficit_warn_pct", "energy_deficit_warn_pct")) {
+            if (!(config.get(key) instanceof Number)) throw new IllegalArgumentException(key + " must be a number");
+        }
+        for (String key : List.of("late_pregnancy_factor", "lactation_factor")) {
+            Object v = config.get(key);
+            if (v != null && !(v instanceof Number n && n.doubleValue() >= 1.0 && n.doubleValue() <= 2.0)) {
+                throw new IllegalArgumentException(key + " must be empty or between 1.0 and 2.0");
+            }
+        }
     }
 
     public OrgSettingsDto getSettings(UUID userId, UUID orgId) {

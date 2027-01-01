@@ -11,6 +11,7 @@ import type {
   PassportCurvePoint,
 } from '../types/api'
 import { TraceButton } from './TraceDrawer'
+import MotherBadges from './livestock/MotherBadges'
 import { Badge, Button, Card, MilestoneList, Notice, SlideOverDrawer } from './ui'
 
 function CurveSparkline({ points }: { points: PassportCurvePoint[] }) {
@@ -83,6 +84,12 @@ export function AssetPassportBody({
           </Badge>
         )}
       </div>
+
+      {passport.motherState && (
+        <div className="flex flex-wrap items-center gap-2">
+          <MotherBadges state={passport.motherState} locale={locale} />
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-2 text-xs muted">
         <span>{formatEnumLabel(passport.status, locale)}</span>
@@ -267,6 +274,23 @@ export function AssetPassportBody({
                 <span className="muted">{formatEnumLabel(n.relation, locale)}</span> ·{' '}
                 <strong>{n.code ?? n.name ?? '—'}</strong>
                 {n.code && n.name && <span className="muted"> · {n.name}</span>}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {passport.newborns && passport.newborns.length > 0 && (
+        <Card>
+          <h4 className="mt-0 mb-2">{t(locale, 'passport.newbornsTitle')}</h4>
+          <ul className="m-0 p-0 list-none flex flex-col gap-2">
+            {passport.newborns.map((newborn) => (
+              <li key={newborn.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span className="tabular-nums">
+                  <strong>{newborn.tag}</strong>{' '}
+                  · {t(locale, 'passport.newbornAge', { days: newborn.ageDays, date: fmtDate(newborn.bornOn, locale) })}
+                </span>
+                <PassportButton farmId={passport.farmId} assetType="animal" assetId={newborn.id} locale={locale} />
               </li>
             ))}
           </ul>

@@ -62,13 +62,21 @@ public class FieldOpsController {
         return new Caller(user, org, guard.effectiveRole(user, farmId).orElse(Role.FIELD_OPERATOR));
     }
 
-    /** A photo of a loss record needs what the record itself needs; every other photo belongs to field work. */
+    /** Photos follow their record: a loss needs what the loss needs, a delivery needs the storeroom, the rest is field work. */
     private Caller photoCaller(Authentication auth, UUID farmId, String subjectType) {
-        Optional<LossType> loss = LossType.ofPhotoSubject(subjectType);
-        if (loss.isEmpty()) return caller(auth, farmId, Role.FIELD_OPERATOR);
         UUID user = FarmAccessGuard.userId(auth);
-        lossAccess.require(user, farmId, loss.get(), Role.FIELD_OPERATOR);
-        return member(user, farmId);
+        Optional<LossType> loss = LossType.ofPhotoSubject(subjectType);
+        if (loss.isPresent()) {
+            lossAccess.require(user, farmId, loss.get(), Role.FIELD_OPERATOR);
+            return member(user, farmId);
+        }
+        if ("goods_receipt".equals(subjectType)) {
+            guard.requireScope(user, farmId, Role.FIELD_OPERATOR, "inventory");
+            Caller c = member(user, farmId);
+            modules.requireEnabled(c.organizationId(), "inventory");
+            return c;
+        }
+        return caller(auth, farmId, Role.FIELD_OPERATOR);
     }
 
     private void requireZone(Caller c, UUID farmId, UUID zoneId) {

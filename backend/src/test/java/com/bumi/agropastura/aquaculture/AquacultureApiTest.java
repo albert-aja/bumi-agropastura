@@ -102,7 +102,8 @@ class AquacultureApiTest {
 
     String version(String code) {
         return jdbc.queryForObject("select v.id::text from aqua_profile_versions v join aqua_profiles p"
-                + " on p.id = v.aqua_profile_id where p.code = ? and p.organization_id is null", String.class, code);
+                + " on p.id = v.aqua_profile_id where p.code = ? and p.organization_id is null"
+                + " order by v.version_no desc limit 1", String.class, code);
     }
 
     ResultActions cohort(String unit, String code, String extra) throws Exception {
@@ -166,6 +167,31 @@ class AquacultureApiTest {
     }
 
     // ------------------------------------------------------------------ cohorts
+
+    ResultActions plannedHarvest(String user, String cohort, String value) throws Exception {
+        return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .patch(BASE + "/cohorts/" + cohort + "/planned-harvest").with(jwt().jwt(j -> j.subject(user)))
+                .contentType(MediaType.APPLICATION_JSON).content(json("{'plannedHarvestOn':" + value + "}")));
+    }
+
+    @Test
+    void plannedHarvestBeforeStart_is400() throws Exception {
+        plannedHarvest(SUPERVISOR, active("CATFISH"), "'" + START.minusDays(1) + "'").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void fieldOperator_is403() throws Exception {
+        plannedHarvest(OPERATOR, active("CATFISH"), "'" + TODAY + "'").andExpect(status().isForbidden());
+    }
+
+    @Test
+    void null_clearsTheDate() throws Exception {
+        String cohort = active("CATFISH");
+        plannedHarvest(SUPERVISOR, cohort, "'" + TODAY + "'").andExpect(status().isOk())
+                .andExpect(jsonPath("$.plannedHarvestOn").value(TODAY.toString()));
+        plannedHarvest(SUPERVISOR, cohort, "null").andExpect(status().isOk())
+                .andExpect(jsonPath("$.plannedHarvestOn").doesNotExist());
+    }
 
     @Test
     void monocultureRefusesASecondCohort() throws Exception {

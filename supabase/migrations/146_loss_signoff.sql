@@ -104,10 +104,10 @@ alter table cold_lot_movements add constraint cold_lot_movements_movement_type_c
 -- =====================================================================
 -- 4. photos on loss records
 -- =====================================================================
--- 'goods_receipt' belongs to procurement (132); it is listed here so that this later migration keeps it allowed.
+-- The values before the loss types belong to earlier migrations and stay allowed.
 alter table attachments drop constraint attachments_subject_type_check;
 alter table attachments add constraint attachments_subject_type_check check (subject_type in (
-    'work_order', 'field_report', 'fire_stop', 'mill_ticket', 'trip_paper', 'goods_receipt',
+    'work_order', 'field_report', 'fire_stop', 'mill_ticket', 'trip_paper', 'contractor_progress', 'goods_receipt',
     'livestock_event', 'aqua_event', 'harvest_write_off', 'cold_movement'));
 
 drop policy attachments_sel on attachments;

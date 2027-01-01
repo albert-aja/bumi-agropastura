@@ -187,6 +187,9 @@ export function SettingsView({
                 onChange={(e) => setJsonText(e.target.value)}
               />
             </label>
+            {editingModule === 'fauna.ration' && (
+              <Notice tone="warn">{t(locale, 'settings.rationStageHint')}</Notice>
+            )}
             {jsonError && <Notice tone="error">{jsonError}</Notice>}
             <div className="flex flex-wrap gap-2">
               <Button type="submit" variant="primary" disabled={busy}>

@@ -115,6 +115,49 @@ class LivestockApiTest {
         read(FARM_API + "/animal-groups").andExpect(jsonPath("$[?(@.id == '" + group + "')].headCount").value(heads));
     }
 
+    ResultActions placement(String user, String group, LocalDate on) throws Exception {
+        return mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .patch(BASE + "/groups/" + group + "/placement").with(jwt().jwt(j -> j.subject(user)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(("{'placedOn':'" + on + "','placedAgeDays':3}").replace('\'', '"')));
+    }
+
+    @Test
+    void storedPlacementAge_isReadBack() throws Exception {
+        String flock = group("poultry", 50);
+        placement(SUPERVISOR, flock, TODAY).andExpect(status().isOk());
+
+        read(FARM_API + "/animal-groups")
+                .andExpect(jsonPath("$[?(@.id == '" + flock + "')].placedAgeDays").value(3));
+    }
+
+    @Test
+    void clearingThePlacementDate_alsoClearsThePlacementAge() throws Exception {
+        String flock = group("poultry", 50);
+        placement(SUPERVISOR, flock, TODAY).andExpect(status().isOk());
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .patch(FARM_API + "/animal-groups/" + flock + "/dates").with(jwt().jwt(j -> j.subject(SUPERVISOR)))
+                .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isOk());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .patch(FARM_API + "/animal-groups/" + flock + "/dates").with(jwt().jwt(j -> j.subject(SUPERVISOR)))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"placedOn\":\"" + TODAY + "\"}"))
+                .andExpect(status().isOk());
+
+        read(FARM_API + "/animal-groups")
+                .andExpect(jsonPath("$[?(@.id == '" + flock + "')].placedAgeDays").value(0));
+    }
+
+    @Test
+    void futurePlacement_is400() throws Exception {
+        placement(SUPERVISOR, group("poultry", 50), TODAY.plusDays(2)).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void fieldOperator_is403() throws Exception {
+        placement(OPERATOR, group("poultry", 50), TODAY).andExpect(status().isForbidden());
+    }
+
     @Test
     void livestockReadsRequireLivestockScope() throws Exception {
         jdbc.update("update farm_memberships set scopes = array['crop'] where farm_id = ?::uuid"
@@ -212,7 +255,9 @@ class LivestockApiTest {
         String dam = animal(a, "female");
         idOf(send(SUPERVISOR, BASE + "/matings", "{'damId':'" + dam + "','bredOn':'" + TODAY.minusDays(283)
                 + "','method':'ai'}"));
-        read(BASE + "/matings").andExpect(jsonPath("$[0].expectedDueOn").value(TODAY.toString()));
+        // by dam: the dev seed has matings of its own on this farm
+        read(BASE + "/matings")
+                .andExpect(jsonPath("$[?(@.damId == '" + dam + "')].expectedDueOn").value(TODAY.toString()));
 
         String calf = "C-" + suffix();
         idOf(send(OPERATOR, BASE + "/births", "{'damId':'" + dam + "','bornOn':'" + TODAY
@@ -221,6 +266,43 @@ class LivestockApiTest {
         expectHeads(a, 2);
         read(BASE + "/animals?groupId=" + a)
                 .andExpect(jsonPath("$[?(@.tag == '" + calf + "')].damId").value(dam));
+    }
+
+    private String mating(String dam, LocalDate bredOn) throws Exception {
+        return idOf(send(SUPERVISOR, BASE + "/matings", "{'damId':'" + dam + "','bredOn':'" + bredOn
+                + "','method':'ai'}"));
+    }
+
+    private static String check(String mating, LocalDate on) {
+        return "{'matingId':'" + mating + "','checkedOn':'" + on + "','result':'pregnant','method':'palpation'}";
+    }
+
+    @Test
+    void pregnancyCheckDatesAndRolesAreEnforced() throws Exception {
+        String dam = animal(group("cattle", 1), "female");
+        String mating = mating(dam, TODAY.minusDays(40));
+        String url = BASE + "/pregnancy-checks";
+
+        send(SUPERVISOR, url, check(mating, TODAY.minusDays(41))).andExpect(status().isBadRequest());
+        send(SUPERVISOR, url, check(mating, TODAY.plusDays(2))).andExpect(status().isBadRequest());
+        send(SUPERVISOR, url, check(UUID.randomUUID().toString(), TODAY)).andExpect(status().isForbidden());
+        send(OPERATOR, url, check(mating, TODAY)).andExpect(status().isForbidden());
+        send(SUPERVISOR, url, check(mating, TODAY)).andExpect(status().isCreated());
+    }
+
+    @Test
+    void retriedPregnancyCheckStoresOneRow() throws Exception {
+        String dam = animal(group("cattle", 1), "female");
+        String mating = mating(dam, TODAY.minusDays(40));
+        String key = UUID.randomUUID().toString();
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(post(BASE + "/pregnancy-checks").with(jwt().jwt(j -> j.subject(SUPERVISOR)))
+                            .header("Idempotency-Key", key).contentType(MediaType.APPLICATION_JSON)
+                            .content(check(mating, TODAY).replace('\'', '"')))
+                    .andExpect(status().isCreated());
+        }
+        assertEquals(1, jdbc.queryForObject(
+                "select count(*) from lvs_pregnancy_checks where mating_id = ?::uuid", Integer.class, mating));
     }
 
     @Test

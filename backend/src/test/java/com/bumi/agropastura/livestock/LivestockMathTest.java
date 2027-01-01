@@ -39,6 +39,31 @@ class LivestockMathTest {
         assertThat(events.get(0).date()).isEqualTo(DAY.plusDays(290));
     }
 
+    @Test
+    void notPregnantCheckRemovesTheDueDate() {
+        var events = LivestockMath.breedingCalendar(List.of(checked("not_pregnant")), DAY);
+        assertThat(events).extracting(e -> e.kind()).containsExactly("heat_check");
+    }
+
+    @Test
+    void pregnantCheckRemovesTheHeatCheck() {
+        var events = LivestockMath.breedingCalendar(List.of(checked("pregnant")), DAY);
+        assertThat(events).extracting(e -> e.kind()).containsExactly("due");
+    }
+
+    @Test
+    void uncheckedAndUnsureMatingsKeepBothDates() {
+        for (String result : new String[]{null, "unsure"}) {
+            var events = LivestockMath.breedingCalendar(List.of(checked(result)), DAY);
+            assertThat(events).extracting(e -> e.kind()).containsExactly("heat_check", "due");
+        }
+    }
+
+    static LivestockMath.MatingFact checked(String result) {
+        return new LivestockMath.MatingFact(UUID.randomUUID(), UUID.randomUUID(), "C-1", "cattle", DAY,
+                DAY.plusDays(283), false, 21, result);
+    }
+
     static LivestockMath.MatingFact fact(UUID dam, String tag, String species, LocalDate bredOn, boolean delivered) {
         return new LivestockMath.MatingFact(UUID.randomUUID(), dam, tag, species, bredOn,
                 LivestockMath.expectedDue(species, bredOn), delivered);

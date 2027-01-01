@@ -49,26 +49,31 @@ public class PlantationService {
 
     /** Resolves org override first, then global OIL_PALM age_band_rules; falls back to DEFAULT if null. */
     public AgeBandRules resolveOilPalmAgeBands(UUID farmId) {
+        return resolveAgeBands(farmId, "OIL_PALM").orElse(AgeBandRules.DEFAULT);
+    }
+
+    /** The age_band_rules of a crop, org override first; empty when the crop has none or they cannot be read. */
+    public Optional<AgeBandRules> resolveAgeBands(UUID farmId, String cropCode) {
         List<String> rows = jdbc.queryForList(
                 "select v.age_band_rules::text"
                         + " from farms f"
-                        + " join crop_profiles p on p.code = 'OIL_PALM'"
+                        + " join crop_profiles p on p.code = ?"
                         + "  and (p.organization_id = f.organization_id or p.organization_id is null)"
                         + " join crop_profile_versions v on v.crop_profile_id = p.id"
                         + " where f.id = ? and v.age_band_rules is not null"
                         + " order by (p.organization_id is null), v.version desc"
                         + " limit 1",
-                String.class, farmId);
-        if (rows.isEmpty() || rows.get(0) == null) return AgeBandRules.DEFAULT;
+                String.class, cropCode, farmId);
+        if (rows.isEmpty() || rows.get(0) == null) return Optional.empty();
         try {
             var node = JSON.readTree(rows.get(0));
-            return new AgeBandRules(
+            return Optional.of(new AgeBandRules(
                     node.get("immature_max_years").asInt(),
                     node.get("young_mature_max_years").asInt(),
                     node.get("prime_max_years").asInt(),
-                    node.get("old_max_years").asInt());
+                    node.get("old_max_years").asInt()));
         } catch (Exception e) {
-            return AgeBandRules.DEFAULT;
+            return Optional.empty();
         }
     }
 

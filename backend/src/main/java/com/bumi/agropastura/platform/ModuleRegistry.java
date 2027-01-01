@@ -112,6 +112,12 @@ public class ModuleRegistry {
             return new ModuleDescriptor("fauna.ration", 2, "herd", List.of("fauna.thi"), Set.of());
         }
 
+        /** @2 with pregnancy and lactation feed factors; FaunaRationService picks it when a factor is set. */
+        @Bean
+        ModuleDescriptor faunaRationV3() {
+            return new ModuleDescriptor("fauna.ration", 3, "herd", List.of("fauna.thi"), Set.of());
+        }
+
         /** Per zone, nightly: leaching requirement and soil salinity; re-run by soil tests and line attributes. */
         @Bean
         ModuleDescriptor floraSalinityV1() {

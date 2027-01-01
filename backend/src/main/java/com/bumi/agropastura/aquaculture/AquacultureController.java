@@ -33,6 +33,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import com.bumi.agropastura.aquaculture.AquacultureDtos.PlannedHarvestRequest;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -146,6 +147,14 @@ public class AquacultureController {
                                       @Valid @RequestBody CohortStatusRequest req) {
         require(auth, farmId, Role.SUPERVISOR);
         return service.changeStatus(farmId, cohortId, req);
+    }
+
+    @PatchMapping("/cohorts/{cohortId}/planned-harvest")
+    public AquaCohortDto setPlannedHarvest(Authentication auth, @PathVariable UUID farmId,
+                                           @PathVariable UUID cohortId,
+                                           @Valid @RequestBody PlannedHarvestRequest req) {
+        require(auth, farmId, Role.SUPERVISOR);
+        return service.setPlannedHarvest(farmId, cohortId, req);
     }
 
     @GetMapping("/water-units/{unitId}/water-quality")

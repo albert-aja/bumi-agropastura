@@ -96,7 +96,7 @@ public final class FieldOpsDtos {
     }
 
     public record AttachmentInitRequest(@NotNull UUID clientId,
-                                        @NotBlank @Pattern(regexp = "work_order|field_report|fire_stop|mill_ticket|trip_paper"
+                                        @NotBlank @Pattern(regexp = "work_order|field_report|fire_stop|mill_ticket|trip_paper|goods_receipt|contractor_progress"
                                                 + "|livestock_event|aqua_event|harvest_write_off|cold_movement") String subjectType,
                                         @NotNull UUID subjectId, @NotBlank @Size(max = 200) String fileName,
                                         @NotBlank @Pattern(regexp = "image/jpeg|image/png") String contentType,

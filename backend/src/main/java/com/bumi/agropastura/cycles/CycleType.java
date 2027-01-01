@@ -1,0 +1,39 @@
+package com.bumi.agropastura.cycles;
+
+/** The three kinds of production cycle. */
+public enum CycleType {
+    AQUA_COHORT("aqua_cohort", "aquaculture", "aquaculture"),
+    BATCH("batch", "crop", "crop_plantation"),
+    HERD("herd", "livestock", "livestock");
+
+    private final String dbValue;
+    private final String scope;
+    private final String moduleKey;
+
+    CycleType(String dbValue, String scope, String moduleKey) {
+        this.dbValue = dbValue;
+        this.scope = scope;
+        this.moduleKey = moduleKey;
+    }
+
+    public String dbValue() {
+        return dbValue;
+    }
+
+    /** Farm domain scope a user needs. */
+    public String scope() {
+        return scope;
+    }
+
+    /** Organization module that must be switched on. */
+    public String moduleKey() {
+        return moduleKey;
+    }
+
+    static CycleType fromDb(String value) {
+        for (CycleType type : values()) {
+            if (type.dbValue.equals(value)) return type;
+        }
+        throw new IllegalArgumentException("unknown cycle type: " + value);
+    }
+}

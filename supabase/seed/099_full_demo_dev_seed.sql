@@ -88,6 +88,14 @@ begin
     end if;
 end $$;
 
+-- placement of the demo layer flock, for the flock age reminders
+update animal_groups set placed_on = current_date - 10
+where id = '00000000-0000-0000-0012-000000000102' and placed_on is null;
+
+-- planned harvest of the demo cohort, for the fasting reminder
+update aqua_cohorts set planned_harvest_on = current_date + 1
+where id = '99000000-0000-0000-0000-000000000411' and planned_harvest_on is null;
+
 insert into water_quality_readings (id, farm_id, water_unit_id, reading_at, temp_c, do_mg_l, ph, salinity_psu, nh3_mg_l, source, quality, revision, is_current, recorded_by) values
     ('99000000-0000-0000-0000-000000000421', 'c0000000-0000-0000-0000-000000000001', '99000000-0000-0000-0000-000000000401', timestamptz '2026-03-04T07:00:00Z', 27.8, 5.4, 7.2, null, null, 'manual', 'measured', 1, true, 'b0000000-0000-0000-0000-000000000004')
 on conflict do nothing;
@@ -595,6 +603,157 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------
+-- Backup-power readiness demo data (migration 134): 2 generators, diesel
+-- fuel stock, specs, critical-asset links (leaving CR-2 & P-2 unlinked),
+-- and 2 load-transfer drills on Farm ALPHA.
+-- ---------------------------------------------------------------------
+do $$
+declare
+    v_org    uuid := 'a0000000-0000-0000-0000-000000000001';
+    v_farm   uuid := 'c0000000-0000-0000-0000-000000000001';
+    v_user   uuid := 'b0000000-0000-0000-0000-000000000003';
+    v_gen1   uuid := '99000000-0000-0000-0000-00000000b101';
+    v_gen2   uuid := '99000000-0000-0000-0000-00000000b102';
+    v_item   uuid := '99000000-0000-0000-0000-00000000b111';
+    v_wh     uuid := '99000000-0000-0000-0000-00000000b112';
+    v_bin    uuid := '99000000-0000-0000-0000-00000000b113';
+    v_lot    uuid := '99000000-0000-0000-0000-00000000b114';
+    v_ledger uuid := '99000000-0000-0000-0000-00000000b115';
+    v_tank   uuid;
+    v_cr1    uuid;
+    v_p1     uuid;
+    v_wu1    uuid;
+    v_cr1_c  text;
+    v_cr1_n  text;
+    v_p1_c   text;
+    v_p1_n   text;
+    v_wu1_c  text;
+    v_wu1_n  text;
+    v_assets jsonb := '[]'::jsonb;
+begin
+    if not exists (select 1 from farms where id = v_farm) then
+        return;
+    end if;
+
+    insert into equipment (id, farm_id, code, name, category, location, initial_hours) values
+        (v_gen1, v_farm, 'GEN-01', 'Main Standby Genset 60 kVA', 'generator', 'Power house', 410),
+        (v_gen2, v_farm, 'GEN-02', 'Pond Aeration Genset 25 kVA', 'generator', 'Aquaculture block', 185)
+    on conflict (id) do nothing;
+
+    insert into inv_items (id, organization_id, code, name, category, uom_code, created_by)
+    values (v_item, v_org, 'FUEL-SOLAR', 'Diesel Fuel (Solar) (DEV)', 'fuel', 'L', v_user)
+    on conflict do nothing;
+
+    -- Fall back to existing FUEL-SOLAR id if code already existed
+    select id into v_item from inv_items where organization_id = v_org and code = 'FUEL-SOLAR' limit 1;
+
+    insert into inv_warehouses (id, organization_id, farm_id, code, name, created_by)
+    values (v_wh, v_org, v_farm, 'FUEL-DEMO', 'Demo Fuel Store', v_user)
+    on conflict do nothing;
+
+    select id into v_wh from inv_warehouses where farm_id = v_farm and code = 'FUEL-DEMO' limit 1;
+
+    insert into inv_bins (id, warehouse_id, farm_id, code, created_by)
+    values (v_bin, v_wh, v_farm, 'DRUM-1', v_user)
+    on conflict do nothing;
+
+    select id into v_bin from inv_bins where warehouse_id = v_wh and code = 'DRUM-1' limit 1;
+
+    insert into inv_lots (id, organization_id, farm_id, item_id, lot_code, expires_on, created_by)
+    values (v_lot, v_org, v_farm, v_item, 'SOLAR-DEMO-1', date '2028-12-31', v_user)
+    on conflict do nothing;
+
+    select id into v_lot from inv_lots where farm_id = v_farm and item_id = v_item and lot_code = 'SOLAR-DEMO-1' limit 1;
+
+    insert into inv_ledger (id, farm_id, item_id, lot_id, bin_id, movement_type, quantity, reference_type, unit_cost_idr, total_cost_idr, recorded_by)
+    values (v_ledger, v_farm, v_item, v_lot, v_bin, 'receipt', 480, 'manual', 13500, 6480000, v_user)
+    on conflict (id) do nothing;
+
+    select id into v_tank from tanks where farm_id = v_farm and code = 'FT-1' and contents = 'fuel' limit 1;
+
+    if not exists (select 1 from generator_spec_versions where id = '99000000-0000-0000-0000-00000000b121') then
+        insert into generator_spec_versions (
+            id, farm_id, generator_equipment_id, effective_from, rated_kva, rated_kw,
+            fuel_consumption_l_per_hr, day_tank_capacity_l, fuel_item_id, fuel_tank_id,
+            target_runtime_hours, drill_interval_days, notes, created_by
+        ) values (
+            '99000000-0000-0000-0000-00000000b121', v_farm, v_gen1, date '2026-01-01', 60, 48,
+            12.5, 120, v_item, v_tank,
+            24, 30, 'DEV DEMO main standby genset spec', v_user
+        );
+    end if;
+
+    if not exists (select 1 from generator_spec_versions where id = '99000000-0000-0000-0000-00000000b122') then
+        insert into generator_spec_versions (
+            id, farm_id, generator_equipment_id, effective_from, rated_kva, rated_kw,
+            fuel_consumption_l_per_hr, day_tank_capacity_l, fuel_item_id, fuel_tank_id,
+            target_runtime_hours, drill_interval_days, notes, created_by
+        ) values (
+            '99000000-0000-0000-0000-00000000b122', v_farm, v_gen2, date '2026-01-01', 25, 20,
+            5.5, 60, v_item, null,
+            24, 30, 'DEV DEMO pond aeration genset spec', v_user
+        );
+    end if;
+
+    -- Link CR-1 and P-1 to GEN-01; leave CR-2 and P-2 unlinked on purpose
+    select id, code, name into v_cr1, v_cr1_c, v_cr1_n from cold_rooms where farm_id = v_farm and code = 'CR-1' limit 1;
+    if v_cr1 is not null then
+        insert into generator_asset_links (
+            id, farm_id, generator_equipment_id, asset_type, asset_id, backup_role,
+            estimated_load_kw, transfer_priority, notes, linked_by
+        ) values (
+            '99000000-0000-0000-0000-00000000b131', v_farm, v_gen1, 'cold_room', v_cr1, 'primary',
+            14.5, 1, 'DEV DEMO primary cold room backup', v_user
+        ) on conflict do nothing;
+        v_assets := v_assets || jsonb_build_array(jsonb_build_object(
+            'assetType', 'cold_room', 'assetId', v_cr1, 'code', v_cr1_c, 'name', v_cr1_n
+        ));
+    end if;
+
+    select id, code, name into v_p1, v_p1_c, v_p1_n from pumps where farm_id = v_farm and code = 'P-1' limit 1;
+    if v_p1 is not null then
+        insert into generator_asset_links (
+            id, farm_id, generator_equipment_id, asset_type, asset_id, backup_role,
+            estimated_load_kw, transfer_priority, notes, linked_by
+        ) values (
+            '99000000-0000-0000-0000-00000000b132', v_farm, v_gen1, 'pump', v_p1, 'primary',
+            11.0, 2, 'DEV DEMO primary irrigation pump backup', v_user
+        ) on conflict do nothing;
+        v_assets := v_assets || jsonb_build_array(jsonb_build_object(
+            'assetType', 'pump', 'assetId', v_p1, 'code', v_p1_c, 'name', v_p1_n
+        ));
+    end if;
+
+    select id, code, name into v_wu1, v_wu1_c, v_wu1_n from water_units where farm_id = v_farm and is_active = true order by code limit 1;
+    if v_wu1 is not null then
+        insert into generator_asset_links (
+            id, farm_id, generator_equipment_id, asset_type, asset_id, backup_role,
+            estimated_load_kw, transfer_priority, notes, linked_by
+        ) values (
+            '99000000-0000-0000-0000-00000000b133', v_farm, v_gen2, 'water_unit', v_wu1, 'primary',
+            8.0, 1, 'DEV DEMO pond aeration backup', v_user
+        ) on conflict do nothing;
+    end if;
+
+    insert into generator_transfer_drills (
+        id, farm_id, generator_equipment_id, drill_at, outcome, transfer_time_sec,
+        duration_min, load_tested_kw, fuel_level_before_l, fuel_level_after_l,
+        tested_assets, issues_found, notes, recorded_by
+    ) values
+        (
+            '99000000-0000-0000-0000-00000000b141', v_farm, v_gen1, now() - interval '10 days', 'pass', 42,
+            30, 25.5, 110, 103.5,
+            v_assets, null, 'DEV DEMO clean monthly load-transfer test', v_user
+        ),
+        (
+            '99000000-0000-0000-0000-00000000b142', v_farm, v_gen2, now() - interval '35 days', 'pass_with_issues', 95,
+            20, null, null, null,
+            '[]'::jsonb, 'DEV DEMO starter battery voltage dip on cold crank', 'DEV DEMO schedule battery check', v_user
+        )
+    on conflict (id) do nothing;
+end $$;
+
+-- ---------------------------------------------------------------------
 -- Milestone date estimates (migration 132): demo poultry layer flock
 -- and recent aquaculture sampling event
 -- ---------------------------------------------------------------------
@@ -643,7 +802,7 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------
--- Loss sign-off (migration 136): cattle rule on, one death waiting and
+-- Loss sign-off (migration 146): cattle rule on, one death waiting and
 -- one approved. A herd of its own keeps the other demo head counts.
 -- ---------------------------------------------------------------------
 do $$
@@ -692,4 +851,353 @@ begin
     select v_review, v_farm, 'approved', 'DEV DEMO: no camera at the pen', false, v_super
      where exists (select 1 from loss_reviews where id = v_review)
     on conflict (review_id) do nothing;
+end $$;
+
+-- ---------------------------------------------------------------------
+-- Resistance rotation warning (migration 133): demo veterinary item with MoA group
+-- ---------------------------------------------------------------------
+do $$
+declare
+    v_org uuid := 'a0000000-0000-0000-0000-000000000001';
+    v_user uuid := 'b0000000-0000-0000-0000-000000000003';
+begin
+    if exists (select 1 from organizations where id = v_org) then
+        insert into inv_items (organization_id, code, name, category, uom_code, mode_of_action_group, created_by)
+        values (v_org, 'VET-IVM-DEMO', 'Ivermectin 1%', 'veterinary', 'mL', 'Macrocyclic Lactone (ML)', v_user)
+        on conflict do nothing;
+    end if;
+end $$;
+
+-- Contractor (borongan) jobs, progress logs, sign-off & linked expense
+-- (migration 135; record-only, no payments or banking transactions)
+-- ---------------------------------------------------------------------
+-- The canal job below is measured in metres, a unit the migrations do not define.
+insert into uom_definitions (code, name, dimension, base_uom_code, to_base_factor) values
+    ('m', 'Metre', 'length', 'mm', 1000)
+on conflict do nothing;
+
+insert into contractor_jobs (
+    id, farm_id, job_code, contractor_worker_id,
+    contractor_code, contractor_name, contractor_company,
+    work_type, title, description, target_type,
+    planned_quantity, uom_code, agreed_amount_idr, currency,
+    start_date, due_date, status, created_by
+) values (
+    '99000000-0000-0000-0000-000000000951',
+    'c0000000-0000-0000-0000-000000000001',
+    'BOR-2026-001',
+    '99000000-0000-0000-0000-000000000112',
+    'W-002', 'Dedi Kurniawan', 'CV Tani Mandiri',
+    'clearing',
+    'Clearing perimeter firebreak',
+    'DEV SEED: outsourced brush clearing along the estate perimeter before dry season.',
+    'farm',
+    2.500, 'ha', 3500000.00, 'IDR',
+    date '2026-03-01', date '2026-03-10', 'open',
+    'b0000000-0000-0000-0000-000000000002'
+), (
+    '99000000-0000-0000-0000-000000000952',
+    'c0000000-0000-0000-0000-000000000001',
+    'BOR-2026-002',
+    '99000000-0000-0000-0000-000000000112',
+    'W-002', 'Dedi Kurniawan', 'CV Tani Mandiri',
+    'dredging',
+    'Drainage canal dredging',
+    'DEV SEED: awaiting field photos and supervisor sign-off; agreed amount intentionally NULL.',
+    'farm',
+    null, null, null, 'IDR',
+    date '2026-03-08', date '2026-03-20', 'in_progress',
+    'b0000000-0000-0000-0000-000000000003'
+) on conflict (id) do nothing;
+
+insert into contractor_job_progress (
+    id, farm_id, job_id, progress_date, progress_pct, completed_quantity, note, recorded_by
+) values (
+    '99000000-0000-0000-0000-000000000961',
+    'c0000000-0000-0000-0000-000000000001',
+    '99000000-0000-0000-0000-000000000951',
+    date '2026-03-04', 50.00, 1.250,
+    'DEV SEED: east half cleared and stacked.',
+    'b0000000-0000-0000-0000-000000000003'
+), (
+    '99000000-0000-0000-0000-000000000962',
+    'c0000000-0000-0000-0000-000000000001',
+    '99000000-0000-0000-0000-000000000951',
+    date '2026-03-07', 100.00, 2.500,
+    'DEV SEED: full perimeter firebreak cleared.',
+    'b0000000-0000-0000-0000-000000000003'
+), (
+    '99000000-0000-0000-0000-000000000963',
+    'c0000000-0000-0000-0000-000000000001',
+    '99000000-0000-0000-0000-000000000952',
+    date '2026-03-11', 60.00, 72.000,
+    'DEV SEED: silt cleared from main outlet; awaiting photos.',
+    'b0000000-0000-0000-0000-000000000003'
+) on conflict (id) do nothing;
+
+insert into contractor_job_signoffs (
+    id, farm_id, job_id, decision, note, no_photo_reason, photo_count, self_signed, decided_by
+) values (
+    '99000000-0000-0000-0000-000000000971',
+    'c0000000-0000-0000-0000-000000000001',
+    '99000000-0000-0000-0000-000000000951',
+    'approved',
+    'DEV SEED: perimeter clearing checked on site and accepted.',
+    'DEV SEED: verified on site before photo upload',
+    0, false,
+    'b0000000-0000-0000-0000-000000000002'
+) on conflict (id) do nothing;
+
+update contractor_jobs
+   set status = 'signed_off'
+ where id = '99000000-0000-0000-0000-000000000951'
+   and status = 'open';
+
+insert into farm_expenses (
+    id, farm_id, expense_date, category, target_type,
+    description, vendor_name, amount_idr, currency,
+    receipt_ref, note, recorded_by, contractor_job_id
+) values (
+    '99000000-0000-0000-0000-000000000981',
+    'c0000000-0000-0000-0000-000000000001',
+    date '2026-03-08', 'labour', 'farm',
+    'BOR-2026-001: Clearing perimeter firebreak', 'CV Tani Mandiri', 3500000.00, 'IDR',
+    'KW-BOR-001', 'DEV SEED: linked expense recorded after supervisor sign-off.',
+    'b0000000-0000-0000-0000-000000000002',
+    '99000000-0000-0000-0000-000000000951'
+) on conflict (id) do nothing;
+
+-- Procurement (136-138): one supplier, a part-delivered order, two purchase requests and two stock counts.
+do $$
+declare
+    v_org  uuid := 'a0000000-0000-0000-0000-000000000001';
+    v_farm uuid := 'c0000000-0000-0000-0000-000000000001';
+    v_user uuid := 'b0000000-0000-0000-0000-000000000003';
+    v_item uuid := '99000000-0000-0000-0000-000000009a01';
+    v_lot  uuid := '99000000-0000-0000-0000-000000009a21';
+    v_bin  uuid := '99000000-0000-0000-0000-000000009a12';
+    v_supplier uuid := '99000000-0000-0000-0000-00000000b001';
+    v_order    uuid := '99000000-0000-0000-0000-00000000b011';
+    v_line     uuid := '99000000-0000-0000-0000-00000000b012';
+    v_receipt  uuid := '99000000-0000-0000-0000-00000000b021';
+    v_waiting  uuid := '99000000-0000-0000-0000-00000000b022';
+    v_request  uuid := '99000000-0000-0000-0000-00000000b031';
+    v_approved uuid := '99000000-0000-0000-0000-00000000b032';
+    v_posted   uuid := '99000000-0000-0000-0000-00000000b041';
+    v_open     uuid := '99000000-0000-0000-0000-00000000b042';
+    v_count_line uuid := '99000000-0000-0000-0000-00000000b051';
+    v_code text;
+    v_uom  text;
+    v_lot_code text;
+    v_book numeric;
+    v_ledger uuid := '99000000-0000-0000-0000-00000000b061';
+begin
+    if not exists (select 1 from inv_lots where id = v_lot)
+       or exists (select 1 from com_counterparties where id = v_supplier) then
+        return;
+    end if;
+    select code, uom_code into v_code, v_uom from inv_items where id = v_item;
+    select lot_code into v_lot_code from inv_lots where id = v_lot;
+
+    insert into com_counterparties (id, organization_id, farm_id, code, name, party_kind, notes, created_by)
+    values (v_supplier, v_org, v_farm, 'SUP-DEMO', 'DEV DEMO Feed Supplier', 'supplier', 'DEV DEMO', v_user);
+    insert into com_orders (id, organization_id, farm_id, order_code, direction, counterparty_id, order_date,
+                            expected_date, status, created_by)
+    values (v_order, v_org, v_farm, 'PO-DEMO-1', 'purchase', v_supplier, current_date - 7, current_date + 3,
+            'partial', v_user);
+    insert into com_order_lines (id, organization_id, farm_id, order_id, line_no, product_code, quantity, uom_code,
+                                 unit_price_idr, line_total_idr, inv_item_id)
+    values (v_line, v_org, v_farm, v_order, 1, v_code, 500, v_uom, 900, 450000, v_item);
+
+    insert into prc_goods_receipts (id, organization_id, farm_id, order_id, delivered_on, delivery_note_no, status,
+                                    recorded_by, decided_by, decided_at, no_photo_reason)
+    values (v_receipt, v_org, v_farm, v_order, current_date - 4, 'SJ-DEMO-1', 'confirmed', v_user, v_user, now(),
+            'DEV DEMO');
+    insert into prc_goods_receipt_lines (organization_id, farm_id, receipt_id, order_line_id, accepted_qty,
+                                         lot_code, bin_id)
+    values (v_org, v_farm, v_receipt, v_line, 200, v_lot_code, v_bin);
+    insert into inv_ledger (farm_id, item_id, lot_id, bin_id, movement_type, quantity, reference_type, reference_id,
+                            unit_cost_idr, total_cost_idr, recorded_by)
+    values (v_farm, v_item, v_lot, v_bin, 'receipt', 200, 'goods_receipt', v_receipt, 900, 180000, v_user);
+    insert into prc_goods_receipts (id, organization_id, farm_id, order_id, delivered_on, delivery_note_no,
+                                    recorded_by)
+    values (v_waiting, v_org, v_farm, v_order, current_date - 1, 'SJ-DEMO-2', v_user);
+    insert into prc_goods_receipt_lines (organization_id, farm_id, receipt_id, order_line_id, accepted_qty,
+                                         rejected_qty, reject_reason, lot_code, bin_id)
+    values (v_org, v_farm, v_waiting, v_line, 100, 10, 'damaged', v_lot_code, v_bin);
+
+    insert into prc_purchase_requests (id, organization_id, farm_id, note, created_by)
+    values (v_request, v_org, v_farm, 'DEV DEMO waiting for approval', v_user),
+           (v_approved, v_org, v_farm, 'DEV DEMO ready to order', v_user);
+    insert into prc_purchase_request_lines (organization_id, farm_id, request_id, inv_item_id, quantity, needed_by)
+    values (v_org, v_farm, v_request, v_item, 100, current_date + 14),
+           (v_org, v_farm, v_approved, v_item, 250, current_date + 21);
+    update prc_purchase_requests set status = 'submitted' where id = v_request;
+    update prc_purchase_requests set status = 'approved', decided_by = v_user, decided_at = now()
+     where id = v_approved;
+
+    select coalesce(sum(quantity), 0) into v_book from inv_ledger
+     where farm_id = v_farm and bin_id = v_bin and lot_id = v_lot;
+    insert into inv_stock_counts (id, organization_id, farm_id, bin_id, counted_at, notes, recorded_by)
+    values (v_posted, v_org, v_farm, v_bin, now(), 'DEV DEMO posted count', v_user);
+    insert into inv_stock_count_lines (id, organization_id, farm_id, count_id, item_id, lot_id, counted_qty)
+    values (v_count_line, v_org, v_farm, v_posted, v_item, v_lot, greatest(v_book - 5, 0));
+    insert into inv_ledger (id, farm_id, item_id, lot_id, bin_id, movement_type, quantity, reference_type,
+                            reference_id, reason, recorded_by)
+    values (v_ledger, v_farm, v_item, v_lot, v_bin, 'adjustment', greatest(v_book - 5, 0) - v_book, 'stock_count',
+            v_posted, 'DEV DEMO count', v_user);
+    insert into inv_stock_count_postings (organization_id, farm_id, line_id, applied, book_qty, correction_qty,
+                                          reason, ledger_id)
+    values (v_org, v_farm, v_count_line, true, v_book, greatest(v_book - 5, 0) - v_book, 'DEV DEMO count', v_ledger);
+    update inv_stock_counts set status = 'posted', decided_by = v_user, decided_at = now() where id = v_posted;
+
+    insert into inv_stock_counts (id, organization_id, farm_id, bin_id, counted_at, notes, recorded_by)
+    values (v_open, v_org, v_farm, v_bin, now(), 'DEV DEMO waiting count', v_user);
+    insert into inv_stock_count_lines (organization_id, farm_id, count_id, item_id, lot_id, counted_qty)
+    values (v_org, v_farm, v_open, v_item, v_lot, greatest(v_book - 12, 0));
+end $$;
+
+-- ---------------------------------------------------------------------
+-- Sick animal care plans (119): one active case on an animal, one
+-- recovering case on a flock. Instructions are demo text, not advice.
+-- ---------------------------------------------------------------------
+insert into lvs_animals (id, organization_id, farm_id, group_id, tag, sex, created_by) values
+    ('99000000-0000-0000-0000-000000000a01', 'a0000000-0000-0000-0000-000000000001',
+     'c0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0012-000000000101', 'COW-CARE-01', 'female',
+     'b0000000-0000-0000-0000-000000000003')
+on conflict do nothing;
+
+insert into lvs_care_cases (id, organization_id, farm_id, animal_id, group_id, condition_name, severity,
+                            care_instructions, isolation_required, opened_on, opened_by) values
+    ('99000000-0000-0000-0000-000000000a11', 'a0000000-0000-0000-0000-000000000001',
+     'c0000000-0000-0000-0000-000000000001', '99000000-0000-0000-0000-000000000a01', null,
+     'Sore hind leg (demo)', 'moderate',
+     'Keep on dry bedding. Offer water and feed within reach. Tell the supervisor if the cow stops eating.',
+     true, current_date - 2, 'b0000000-0000-0000-0000-000000000003'),
+    ('99000000-0000-0000-0000-000000000a12', 'a0000000-0000-0000-0000-000000000001',
+     'c0000000-0000-0000-0000-000000000001', null, '00000000-0000-0000-0012-000000000102',
+     'Low appetite in the flock (demo)', 'mild',
+     'Check drinkers twice a day and count birds that do not come to feed.',
+     false, current_date - 6, 'b0000000-0000-0000-0000-000000000003')
+on conflict do nothing;
+
+insert into lvs_care_case_events (id, care_case_id, farm_id, status, note, recorded_by, recorded_at) values
+    ('99000000-0000-0000-0000-000000000a21', '99000000-0000-0000-0000-000000000a11',
+     'c0000000-0000-0000-0000-000000000001', 'active', 'Case opened.',
+     'b0000000-0000-0000-0000-000000000003', now() - interval '2 days'),
+    ('99000000-0000-0000-0000-000000000a22', '99000000-0000-0000-0000-000000000a12',
+     'c0000000-0000-0000-0000-000000000001', 'active', 'Case opened.',
+     'b0000000-0000-0000-0000-000000000003', now() - interval '6 days'),
+    ('99000000-0000-0000-0000-000000000a23', '99000000-0000-0000-0000-000000000a12',
+     'c0000000-0000-0000-0000-000000000001', 'recovering', 'Eating again.',
+     'b0000000-0000-0000-0000-000000000003', now() - interval '1 day')
+on conflict do nothing;
+
+-- Care cues: a demo organization corn profile with a critical stage (not assigned to a batch) and a demo goat
+-- profile with a weaning age (not assigned to a herd). PLACEHOLDER values for dev only; no expert has confirmed them.
+insert into crop_profiles (id, code, name, category, organization_id) values
+    ('99000000-0000-0000-0000-000000000b01', 'CORN_DEMO_STAGES', 'Demo corn', 'annual_row',
+     'a0000000-0000-0000-0000-000000000001')
+on conflict do nothing;
+
+insert into crop_profile_versions (id, crop_profile_id, version, params, notes) values
+    ('99000000-0000-0000-0000-000000000b02', '99000000-0000-0000-0000-000000000b01', 1,
+     '{"stages":{"seedling":{"kc":0.40,"irrigation_cutoff":false},"growing":{"kc":1.15,"irrigation_cutoff":false},"silking":{"kc":1.20,"irrigation_cutoff":false},"harvest_ready":{"kc":0.60,"irrigation_cutoff":true}},"lifecycle":["seedling","growing","silking","harvest_ready"],"critical_stages":{"silking":"silking"}}',
+     'PLACEHOLDER pending agronomist review')
+on conflict do nothing;
+
+insert into species_profiles (id, organization_id, code, name, category, species_key, purpose)
+select '99000000-0000-0000-0000-000000000b03', 'a0000000-0000-0000-0000-000000000001', 'GOAT_DEMO_WEANING',
+       'Demo goat', category, species_key, purpose
+  from species_profiles where organization_id is null and code = 'GOAT'
+on conflict do nothing;
+
+insert into species_profile_versions (id, species_profile_id, version, params, notes, tracking_mode, tracking_unit,
+                                      uses_feed, feed_mode, harvest_mode, output_types, allowed_event_types,
+                                      enabled_calc_modules, gestation_days, oestrous_cycle_days, weaning_age_days)
+select '99000000-0000-0000-0000-000000000b04', '99000000-0000-0000-0000-000000000b03', 1, v.params,
+       'PLACEHOLDER pending veterinary/husbandry review', v.tracking_mode, v.tracking_unit, v.uses_feed, v.feed_mode,
+       v.harvest_mode, v.output_types, v.allowed_event_types, v.enabled_calc_modules, v.gestation_days,
+       v.oestrous_cycle_days, 90
+  from species_profile_versions v join species_profiles p on p.id = v.species_profile_id
+ where p.organization_id is null and p.code = 'GOAT'
+ order by v.version desc limit 1
+on conflict do nothing;
+
+-- Mother care (143): one dam checked pregnant, one mated and not yet checked, and demo trait values on the demo
+-- goat profile. PLACEHOLDER values for dev only; no expert has confirmed them.
+insert into lvs_animals (id, organization_id, farm_id, group_id, tag, sex, created_by) values
+    ('99000000-0000-0000-0000-000000000c01', 'a0000000-0000-0000-0000-000000000001',
+     'c0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0012-000000000101', 'COW-MOTHER-01', 'female',
+     'b0000000-0000-0000-0000-000000000003'),
+    ('99000000-0000-0000-0000-000000000c02', 'a0000000-0000-0000-0000-000000000001',
+     'c0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0012-000000000101', 'COW-MOTHER-02', 'female',
+     'b0000000-0000-0000-0000-000000000003')
+on conflict do nothing;
+
+insert into lvs_matings (id, farm_id, dam_id, bred_on, method, expected_due_on, recorded_by) values
+    ('99000000-0000-0000-0000-000000000c11', 'c0000000-0000-0000-0000-000000000001',
+     '99000000-0000-0000-0000-000000000c01', current_date - 270, 'ai', current_date + 13,
+     'b0000000-0000-0000-0000-000000000003'),
+    ('99000000-0000-0000-0000-000000000c12', 'c0000000-0000-0000-0000-000000000001',
+     '99000000-0000-0000-0000-000000000c02', current_date - 19, 'natural', current_date + 264,
+     'b0000000-0000-0000-0000-000000000003')
+on conflict do nothing;
+
+insert into lvs_pregnancy_checks (id, farm_id, mating_id, checked_on, result, method, note, recorded_by) values
+    ('99000000-0000-0000-0000-000000000c21', 'c0000000-0000-0000-0000-000000000001',
+     '99000000-0000-0000-0000-000000000c11', current_date - 200, 'pregnant', 'palpation', 'Demo check',
+     'b0000000-0000-0000-0000-000000000003')
+on conflict do nothing;
+
+insert into species_profile_versions (id, species_profile_id, version, params, notes, tracking_mode, tracking_unit,
+                                      uses_feed, feed_mode, harvest_mode, output_types, allowed_event_types,
+                                      enabled_calc_modules, gestation_days, oestrous_cycle_days, weaning_age_days,
+                                      dry_off_days_before_due, lactation_days, rebreed_after_days)
+select '99000000-0000-0000-0000-000000000c31', v.species_profile_id, 2, v.params, v.notes, v.tracking_mode,
+       v.tracking_unit, v.uses_feed, v.feed_mode, v.harvest_mode, v.output_types, v.allowed_event_types,
+       v.enabled_calc_modules, v.gestation_days, v.oestrous_cycle_days, v.weaning_age_days, 60, 240, 60
+  from species_profile_versions v
+ where v.id = '99000000-0000-0000-0000-000000000b04'
+on conflict do nothing;
+
+-- ---------------------------------------------------------------------
+-- Cycle scorecards: targets for the running demo pond, and one harvested pond with its saved card
+-- ---------------------------------------------------------------------
+do $$
+declare
+    v_farm   uuid := 'c0000000-0000-0000-0000-000000000001';
+    v_user   uuid := 'b0000000-0000-0000-0000-000000000001';
+    v_done   uuid := '99000000-0000-0000-0000-000000000412';
+    v_prof   uuid;
+    v_profile uuid;
+begin
+    select id, aqua_profile_id into v_prof, v_profile from aqua_profile_versions order by created_at asc limit 1;
+    if v_prof is null then
+        return;
+    end if;
+
+    insert into aqua_cohorts (id, farm_id, water_unit_id, aqua_profile_version_id, code, status, culture_mode,
+                              sub_slot_key, start_date, end_date, initial_count, initial_biomass_kg, created_by)
+    values (v_done, v_farm, '99000000-0000-0000-0000-000000000402', v_prof, 'AQ-DEMO-00', 'harvested',
+            'monoculture', 'default', date '2025-10-01', date '2025-12-30', 5000, 50, v_user)
+    on conflict do nothing;
+
+    insert into cycle_targets (id, farm_id, subject_type, subject_id, target_end_on, target_yield_kg,
+                               target_survival_pct, target_fcr, target_unit_cost_idr, set_by)
+    values ('99000000-0000-0000-0000-000000000901', v_farm, 'aqua_cohort', v_done, date '2025-12-25', 600,
+            85, 1.2, 18000, v_user),
+           ('99000000-0000-0000-0000-000000000902', v_farm, 'aqua_cohort',
+            '99000000-0000-0000-0000-000000000411', date '2026-04-30', 900, 88, 1.15, null, v_user)
+    on conflict (id) do nothing;
+
+    insert into cycle_scorecards (id, farm_id, subject_type, subject_id, subject_label, profile_kind, profile_id,
+                                  profile_version_id, revision, started_on, ended_on, metrics)
+    values ('99000000-0000-0000-0000-000000000911', v_farm, 'aqua_cohort', v_done, 'AQ-DEMO-00', 'aqua',
+            v_profile, v_prof, 1, date '2025-10-01', date '2025-12-30',
+            '[{"key":"duration_days","planned":86,"actual":91,"diff":5,"verdict":null,"missing":[]},
+              {"key":"yield_kg","planned":600,"actual":640,"diff":40,"verdict":"better","missing":[]},
+              {"key":"survival_pct","planned":85,"actual":82,"diff":-3,"verdict":"worse","missing":[]},
+              {"key":"fcr","planned":1.2,"actual":1.31,"diff":0.11,"verdict":"worse","missing":[]}]'::jsonb)
+    on conflict do nothing;
 end $$;

@@ -44,6 +44,7 @@ public class HerdEventService {
     private final FeedingService feeding;
     private final FarmMapper farms;
     private final LossReviewService losses;
+    private final com.bumi.agropastura.cropprotection.ResistanceRotationService rotation;
 
     public List<PenDto> pens(UUID farmId) {
         return jdbc.query("select * from livestock_pens where farm_id = ? order by code",
@@ -101,7 +102,26 @@ public class HerdEventService {
         return id;
     }
 
+    /** Sets or clears when a herd was placed and how old it was then. */
+    @Transactional
+    public GroupDto setPlacement(UUID farmId, UUID groupId, GroupPlacementRequest r) {
+        requireGroup(farmId, groupId);
+        if (r.placedOn() != null && r.placedOn().isAfter(today(farmId))) {
+            throw new IllegalArgumentException("placedOn is in the future");
+        }
+        jdbc.update("update animal_groups set placed_on = ?, placed_age_days = ? where id = ?",
+                r.placedOn() == null ? null : java.sql.Date.valueOf(r.placedOn()),
+                r.placedOn() == null || r.placedAgeDays() == null ? 0 : r.placedAgeDays(), groupId);
+        return groups(farmId).stream().filter(g -> g.id().equals(groupId)).findFirst().orElseThrow();
+    }
+
+    private java.time.LocalDate today(UUID farmId) {
+        String zone = jdbc.queryForObject("select timezone from farms where id = ?", String.class, farmId);
+        return java.time.LocalDate.now(clock.withZone(java.time.ZoneId.of(zone)));
+    }
+
     public List<GroupDto> groups(UUID farmId) {
+        java.time.LocalDate today = today(farmId);
         return jdbc.query("select g.*, cp.name as partner_name, " + HEAD_COUNT + " as head_count,"
                         + " exists (select 1 from quarantine_holds q where q.group_id = g.id"
                         + "   and q.released_at is null) as quarantined,"
@@ -115,24 +135,29 @@ public class HerdEventService {
                     Timestamp until = rs.getTimestamp("withdrawal_until");
                     java.sql.Date placedSql = rs.getDate("placed_on");
                     java.sql.Date hatchSql = rs.getDate("hatch_set_on");
+                    java.time.LocalDate placedOn = placedSql == null ? null : placedSql.toLocalDate();
+                    Integer ageDays = placedOn == null ? null : Math.toIntExact(rs.getInt("placed_age_days")
+                            + java.time.temporal.ChronoUnit.DAYS.between(placedOn, today));
                     return new GroupDto(rs.getObject("id", UUID.class), rs.getString("code"), rs.getString("name"),
                             rs.getString("species"), rs.getObject("pen_id", UUID.class), rs.getLong("head_count"),
                             rs.getBoolean("quarantined"),
                             until == null ? null : until.toInstant().atOffset(ZoneOffset.UTC),
                             rs.getString("ownership_mode"), rs.getObject("partner_id", UUID.class),
-                            rs.getString("partner_name"),
-                            placedSql == null ? null : placedSql.toLocalDate(),
-                            hatchSql == null ? null : hatchSql.toLocalDate());
+                            rs.getString("partner_name"), placedOn,
+                            hatchSql == null ? null : hatchSql.toLocalDate(), ageDays,
+                            placedOn == null ? null : rs.getInt("placed_age_days"));
                 }, farmId);
     }
 
     @Transactional
     public void updateGroupDates(UUID farmId, UUID groupId, GroupDatesRequest r) {
         requireGroup(farmId, groupId);
-        jdbc.update("update animal_groups set placed_on = ?, hatch_set_on = ? where id = ? and farm_id = ?",
+        // without a placement date there is no placement age either
+        jdbc.update("update animal_groups set placed_on = ?, hatch_set_on = ?,"
+                        + " placed_age_days = case when ? then 0 else placed_age_days end where id = ? and farm_id = ?",
                 r.placedOn() == null ? null : java.sql.Date.valueOf(r.placedOn()),
                 r.hatchSetOn() == null ? null : java.sql.Date.valueOf(r.hatchSetOn()),
-                groupId, farmId);
+                r.placedOn() == null, groupId, farmId);
     }
 
     /** The newest 500 events of one herd, oldest first. */
@@ -231,15 +256,28 @@ public class HerdEventService {
                 Integer.class, r.invLedgerId(), farmId) == 0) {
             throw new AccessDeniedException("access denied");
         }
+        if (r.itemId() != null && jdbc.queryForObject(
+                "select count(*) from inv_items i join farms f on f.organization_id = i.organization_id"
+                        + " where i.id = ? and f.id = ?",
+                Integer.class, r.itemId(), farmId) == 0) {
+            throw new AccessDeniedException("access denied");
+        }
         jdbc.update("insert into livestock_events (id, farm_id, group_id, event_type, head, quantity, uom, item,"
                         + " product, from_pen_id, to_pen_id, withdrawal_days, note, observed_at, recorded_by,"
-                        + " animal_id, inv_lot_id, inv_ledger_id)"
-                        + " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        + " animal_id, item_id, inv_lot_id, inv_ledger_id)"
+                        + " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 r.id(), farmId, groupId, r.type(), r.head(), r.quantity(), r.uom(), r.item(), r.product(),
                 toPen == null ? null : pen, toPen, r.withdrawalDays(), r.note(), at, user, r.animalId(),
-                r.invLotId(), r.invLedgerId());
+                r.itemId(), r.invLotId(), r.invLedgerId());
         events.publish(farmId, DomainEventPublisher.LIVESTOCK_EVENT_RECORDED, "livestock_event", r.id(),
                 Map.of("groupId", groupId, "type", r.type()));
+        if ("treatment".equals(r.type())) {
+            var farm = farms.selectById(farmId);
+            java.time.ZoneId tz = (farm != null && farm.getTimezone() != null && !farm.getTimezone().isBlank())
+                    ? java.time.ZoneId.of(farm.getTimezone())
+                    : java.time.ZoneId.of("Asia/Jakarta");
+            rotation.evaluateAndAlertForHerdTreatment(farmId, groupId, java.time.LocalDate.ofInstant(at.toInstant(), tz));
+        }
         if (r.withdrawalDays() != null && r.withdrawalDays() > 0) audit.onTreatment(farmId, r.id());
         else if (r.type().equals("output")) {
             lots.onLivestockOutput(farmId, r.id(), groupId, r.product(), r.quantity(), r.head(), r.uom(), at, user);

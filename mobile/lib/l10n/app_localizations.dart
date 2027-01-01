@@ -3843,6 +3843,12 @@ abstract class AppLocalizations {
   /// **'Produce left during withdrawal'**
   String get alertRetroactiveWithdrawal;
 
+  /// No description provided for @alertResistanceRotationWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode-of-action rotation warning'**
+  String get alertResistanceRotationWarning;
+
   /// No description provided for @alertFaunaHeatMild.
   ///
   /// In en, this message translates to:
@@ -8421,6 +8427,72 @@ abstract class AppLocalizations {
   /// **'Recent Lifecycle Events'**
   String get passportEventsTitle;
 
+  /// No description provided for @motherPregnant.
+  ///
+  /// In en, this message translates to:
+  /// **'Pregnant'**
+  String get motherPregnant;
+
+  /// No description provided for @motherLactating.
+  ///
+  /// In en, this message translates to:
+  /// **'Lactating'**
+  String get motherLactating;
+
+  /// No description provided for @motherDry.
+  ///
+  /// In en, this message translates to:
+  /// **'Dry'**
+  String get motherDry;
+
+  /// No description provided for @motherMatedUnchecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Mated, not checked'**
+  String get motherMatedUnchecked;
+
+  /// No description provided for @passportNewbornsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Newborns'**
+  String get passportNewbornsTitle;
+
+  /// No description provided for @passportNewbornAge.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days old, born {date}'**
+  String passportNewbornAge(String days, String date);
+
+  /// No description provided for @careCueHeatCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag}: heat check due {date}. Watch for signs of heat.'**
+  String careCueHeatCheck(String tag, String date);
+
+  /// No description provided for @careCueBirthDue.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag}: birth expected {date}. Check on the dam often.'**
+  String careCueBirthDue(String tag, String date);
+
+  /// No description provided for @careCueDryOff.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag}: dry-off due {date}.'**
+  String careCueDryOff(String tag, String date);
+
+  /// No description provided for @careCueWeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag}: weaning due {date}.'**
+  String careCueWeaning(String tag, String date);
+
+  /// No description provided for @careCueRebreed.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag}: can be bred again from {date}. Check with your supervisor.'**
+  String careCueRebreed(String tag, String date);
+
   /// No description provided for @passportOfflineNotice.
   ///
   /// In en, this message translates to:
@@ -10364,6 +10436,246 @@ abstract class AppLocalizations {
   /// **'Keep workers out until {when}'**
   String opsReiWarningBody(String when);
 
+  /// No description provided for @careCueTodayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Care reminders'**
+  String get careCueTodayTitle;
+
+  /// No description provided for @careCueShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get careCueShowAll;
+
+  /// No description provided for @careCueAsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'As of {time}'**
+  String careCueAsOf(String time);
+
+  /// No description provided for @careCuePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet confirmed by an expert'**
+  String get careCuePlaceholder;
+
+  /// No description provided for @harvestAgeOldest.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest harvest not yet loaded: {age}'**
+  String harvestAgeOldest(String age);
+
+  /// No description provided for @harvestAgeHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour} other{{count} hours}}'**
+  String harvestAgeHours(int count);
+
+  /// No description provided for @harvestAgeDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String harvestAgeDays(int count);
+
+  /// No description provided for @harvestAgeTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target: within {hours} hours'**
+  String harvestAgeTarget(int hours);
+
+  /// No description provided for @harvestAgeOverTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Past the {hours}-hour target'**
+  String harvestAgeOverTarget(int hours);
+
+  /// No description provided for @careCueReentry.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not enter until {time}. {product} was sprayed.'**
+  String careCueReentry(String time, String product);
+
+  /// No description provided for @careCueRecentSpray.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently sprayed, re-entry time not recorded. Ask your supervisor.'**
+  String get careCueRecentSpray;
+
+  /// No description provided for @careCueStaleNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Spray information last updated {time}. Check with your supervisor before entering.'**
+  String careCueStaleNotice(String time);
+
+  /// No description provided for @careCueSprayUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Spray information unavailable. Ask your supervisor.'**
+  String get careCueSprayUnavailable;
+
+  /// No description provided for @careCueSprayHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Spray information is not visible to you. Ask your supervisor.'**
+  String get careCueSprayHidden;
+
+  /// No description provided for @careCueHeads.
+  ///
+  /// In en, this message translates to:
+  /// **'Heads travelling: {heads}.'**
+  String careCueHeads(String heads);
+
+  /// No description provided for @careCuePondWater.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the pond water before feeding: {reasons}. Reading taken {time}.'**
+  String careCuePondWater(String reasons, String time);
+
+  /// No description provided for @careCueHoldFeedTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold feed, keep water available. Transport planned {date}.'**
+  String careCueHoldFeedTransport(String date);
+
+  /// No description provided for @careCueHoldFeedSlaughter.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold feed, keep water available. Slaughter planned {date}.'**
+  String careCueHoldFeedSlaughter(String date);
+
+  /// No description provided for @careCueHoldFeedHarvest.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold feed before harvest. Harvest planned {date}.'**
+  String careCueHoldFeedHarvest(String date);
+
+  /// No description provided for @careCueOnlyAnimals.
+  ///
+  /// In en, this message translates to:
+  /// **'Only these animals: {tags}.'**
+  String careCueOnlyAnimals(String tags);
+
+  /// No description provided for @careCueGradeSizes.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {days} since stocking: check fish sizes and grade them.'**
+  String careCueGradeSizes(String days);
+
+  /// No description provided for @careCueFeedTray.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the feed tray. Molting or low appetite can leave feed uneaten.'**
+  String get careCueFeedTray;
+
+  /// No description provided for @careCueBrooding.
+  ///
+  /// In en, this message translates to:
+  /// **'Brooding period: check chick warmth, drinking water and behaviour.'**
+  String get careCueBrooding;
+
+  /// No description provided for @careCueFeedStage.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {days}: check whether this flock is due to change to grower feed.'**
+  String careCueFeedStage(String days);
+
+  /// No description provided for @careCueLateHeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Late growth, from day {days}: watch for heat stress and keep water available.'**
+  String careCueLateHeat(String days);
+
+  /// No description provided for @careCueReasonDoLow.
+  ///
+  /// In en, this message translates to:
+  /// **'low dissolved oxygen'**
+  String get careCueReasonDoLow;
+
+  /// No description provided for @careCueReasonTemp.
+  ///
+  /// In en, this message translates to:
+  /// **'water temperature out of range'**
+  String get careCueReasonTemp;
+
+  /// No description provided for @careCueReasonPh.
+  ///
+  /// In en, this message translates to:
+  /// **'pH out of range'**
+  String get careCueReasonPh;
+
+  /// No description provided for @careCueReasonSalinity.
+  ///
+  /// In en, this message translates to:
+  /// **'salinity out of range'**
+  String get careCueReasonSalinity;
+
+  /// No description provided for @careCueNewerReading.
+  ///
+  /// In en, this message translates to:
+  /// **'A newer reading is waiting to be sent'**
+  String get careCueNewerReading;
+
+  /// No description provided for @careCueRecordWater.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a water reading'**
+  String get careCueRecordWater;
+
+  /// No description provided for @careCueNewArrival.
+  ///
+  /// In en, this message translates to:
+  /// **'{heads} head arrived on {date}. Check eating, drinking and behaviour every day, and tell your supervisor about anything unusual.'**
+  String careCueNewArrival(String heads, String date);
+
+  /// No description provided for @careCuePostWeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'{tag} reached weaning age on {date}. Raise concentrate feed slowly and watch water intake.'**
+  String careCuePostWeaning(String tag, String date);
+
+  /// No description provided for @careCuePostWeaningHerd.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} young animals are just past weaning age. Raise concentrate feed slowly and watch water intake.'**
+  String careCuePostWeaningHerd(String count);
+
+  /// No description provided for @careCuePalmImmature.
+  ///
+  /// In en, this message translates to:
+  /// **'Young oil palm, {age} years: castration (kastrasi), circle weeding and cover crop care.'**
+  String careCuePalmImmature(String age);
+
+  /// No description provided for @careCuePalmMature.
+  ///
+  /// In en, this message translates to:
+  /// **'Mature oil palm, {age} years: pruning, keep circles and paths clear, pick up loose fruit.'**
+  String careCuePalmMature(String age);
+
+  /// No description provided for @careCueTreeImmature.
+  ///
+  /// In en, this message translates to:
+  /// **'Young trees, {age} years: keep the circle around each tree weeded and look after the cover crop.'**
+  String careCueTreeImmature(String age);
+
+  /// No description provided for @careCueTreeMature.
+  ///
+  /// In en, this message translates to:
+  /// **'Mature trees, {age} years: prune and keep the access paths clear.'**
+  String careCueTreeMature(String age);
+
+  /// No description provided for @careCueStageNow.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, transplanting{{crop} is being transplanted.} silking{{crop} is silking.} flowering{{crop} is flowering.} fruit_set{{crop} is setting fruit.} other{{crop} is at a critical stage.}} Check with your supervisor before spraying.'**
+  String careCueStageNow(String crop, String kind);
+
+  /// No description provided for @careCueStageExpected.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, transplanting{{crop}: transplanting expected {date}.} silking{{crop}: silking expected {date}.} flowering{{crop}: flowering expected {date}.} fruit_set{{crop}: fruit set expected {date}.} other{{crop}: critical stage expected {date}.}} Check with your supervisor before spraying.'**
+  String careCueStageExpected(String crop, String kind, String date);
+
   /// No description provided for @passportMilestonesTitle.
   ///
   /// In en, this message translates to:
@@ -10537,6 +10849,606 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Beyond 2-year projection window'**
   String get milestoneMissingHorizonExceeded;
+
+  /// No description provided for @backupPowerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup power'**
+  String get backupPowerTitle;
+
+  /// No description provided for @backupPowerAdvisory.
+  ///
+  /// In en, this message translates to:
+  /// **'Record-only readiness view. This app never switches breakers, starts generators, or controls pumps.'**
+  String get backupPowerAdvisory;
+
+  /// No description provided for @backupPowerEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No generators cached yet. Add a generator in Equipment and sync.'**
+  String get backupPowerEmpty;
+
+  /// No description provided for @backupPowerUnlinkedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlinked critical assets'**
+  String get backupPowerUnlinkedTitle;
+
+  /// No description provided for @backupPowerUnlinkedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} unlinked critical assets'**
+  String backupPowerUnlinkedCount(int count);
+
+  /// No description provided for @backupPowerStatusReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get backupPowerStatusReady;
+
+  /// No description provided for @backupPowerStatusWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning'**
+  String get backupPowerStatusWarning;
+
+  /// No description provided for @backupPowerStatusCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical'**
+  String get backupPowerStatusCritical;
+
+  /// No description provided for @backupPowerStatusRetired.
+  ///
+  /// In en, this message translates to:
+  /// **'Retired'**
+  String get backupPowerStatusRetired;
+
+  /// No description provided for @backupPowerEqOperational.
+  ///
+  /// In en, this message translates to:
+  /// **'Operational'**
+  String get backupPowerEqOperational;
+
+  /// No description provided for @backupPowerEqUnderRepair.
+  ///
+  /// In en, this message translates to:
+  /// **'Under repair'**
+  String get backupPowerEqUnderRepair;
+
+  /// No description provided for @backupPowerEqRetired.
+  ///
+  /// In en, this message translates to:
+  /// **'Retired'**
+  String get backupPowerEqRetired;
+
+  /// No description provided for @backupPowerFuelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel'**
+  String get backupPowerFuelLabel;
+
+  /// No description provided for @backupPowerRuntimeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Est. runtime'**
+  String get backupPowerRuntimeLabel;
+
+  /// No description provided for @backupPowerSharedRuntimeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared pool runtime'**
+  String get backupPowerSharedRuntimeLabel;
+
+  /// No description provided for @backupPowerSharedIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared pool runtime incomplete (missing peer burn rate)'**
+  String get backupPowerSharedIncomplete;
+
+  /// No description provided for @backupPowerLinkedAssets.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked assets ({count})'**
+  String backupPowerLinkedAssets(int count);
+
+  /// No description provided for @backupPowerNoLinkedAssets.
+  ///
+  /// In en, this message translates to:
+  /// **'No assets linked yet.'**
+  String get backupPowerNoLinkedAssets;
+
+  /// No description provided for @backupPowerLastDrill.
+  ///
+  /// In en, this message translates to:
+  /// **'Last drill'**
+  String get backupPowerLastDrill;
+
+  /// No description provided for @backupPowerNeverDrilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Never drilled'**
+  String get backupPowerNeverDrilled;
+
+  /// No description provided for @backupPowerDrillOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Drill OK'**
+  String get backupPowerDrillOk;
+
+  /// No description provided for @backupPowerDrillDueSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Due soon'**
+  String get backupPowerDrillDueSoon;
+
+  /// No description provided for @backupPowerDrillOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get backupPowerDrillOverdue;
+
+  /// No description provided for @backupPowerDrillIssues.
+  ///
+  /// In en, this message translates to:
+  /// **'Issues found'**
+  String get backupPowerDrillIssues;
+
+  /// No description provided for @backupPowerDrillFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get backupPowerDrillFailed;
+
+  /// No description provided for @backupPowerOutcomePass.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass'**
+  String get backupPowerOutcomePass;
+
+  /// No description provided for @backupPowerOutcomeIssues.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass with issues'**
+  String get backupPowerOutcomeIssues;
+
+  /// No description provided for @backupPowerOutcomeFail.
+  ///
+  /// In en, this message translates to:
+  /// **'Fail'**
+  String get backupPowerOutcomeFail;
+
+  /// No description provided for @backupPowerLogDrill.
+  ///
+  /// In en, this message translates to:
+  /// **'Log load-transfer drill'**
+  String get backupPowerLogDrill;
+
+  /// No description provided for @backupPowerDrillQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Load-transfer drill queued for sync.'**
+  String get backupPowerDrillQueued;
+
+  /// No description provided for @backupPowerPendingDrill.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending sync'**
+  String get backupPowerPendingDrill;
+
+  /// No description provided for @backupPowerTransferSec.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer time (seconds)'**
+  String get backupPowerTransferSec;
+
+  /// No description provided for @backupPowerDurationMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration (minutes)'**
+  String get backupPowerDurationMin;
+
+  /// No description provided for @backupPowerLoadKw.
+  ///
+  /// In en, this message translates to:
+  /// **'Load tested (kW)'**
+  String get backupPowerLoadKw;
+
+  /// No description provided for @backupPowerFuelBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel before (L)'**
+  String get backupPowerFuelBefore;
+
+  /// No description provided for @backupPowerFuelAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel after (L)'**
+  String get backupPowerFuelAfter;
+
+  /// No description provided for @backupPowerTestedAssets.
+  ///
+  /// In en, this message translates to:
+  /// **'Assets verified'**
+  String get backupPowerTestedAssets;
+
+  /// No description provided for @backupPowerIssuesFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Issues found'**
+  String get backupPowerIssuesFound;
+
+  /// No description provided for @backupPowerIssuesRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe issues when outcome is not Pass.'**
+  String get backupPowerIssuesRequired;
+
+  /// No description provided for @backupPowerFuelOrderError.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel after cannot exceed fuel before.'**
+  String get backupPowerFuelOrderError;
+
+  /// No description provided for @backupPowerNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get backupPowerNotes;
+
+  /// No description provided for @backupPowerSaveDrill.
+  ///
+  /// In en, this message translates to:
+  /// **'Save drill'**
+  String get backupPowerSaveDrill;
+
+  /// No description provided for @backupPowerAssetColdRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Cold room'**
+  String get backupPowerAssetColdRoom;
+
+  /// No description provided for @backupPowerAssetWaterUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Water unit'**
+  String get backupPowerAssetWaterUnit;
+
+  /// No description provided for @backupPowerAssetPump.
+  ///
+  /// In en, this message translates to:
+  /// **'Pump'**
+  String get backupPowerAssetPump;
+
+  /// No description provided for @backupPowerHoursValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String backupPowerHoursValue(String hours);
+
+  /// No description provided for @backupPowerLitresValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{litres} L'**
+  String backupPowerLitresValue(String litres);
+
+  /// No description provided for @backupPowerOverload.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected load exceeds rated kW capacity.'**
+  String get backupPowerOverload;
+
+  /// No description provided for @contractorJobsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contractor jobs'**
+  String get contractorJobsTitle;
+
+  /// No description provided for @contractorJobsDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Record-only progress and sign-off log with no payments or banking transactions.'**
+  String get contractorJobsDisclaimer;
+
+  /// No description provided for @contractorJobsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No contractor jobs cached yet.'**
+  String get contractorJobsEmpty;
+
+  /// No description provided for @contractorWorkClearing.
+  ///
+  /// In en, this message translates to:
+  /// **'Clearing'**
+  String get contractorWorkClearing;
+
+  /// No description provided for @contractorWorkPruning.
+  ///
+  /// In en, this message translates to:
+  /// **'Pruning'**
+  String get contractorWorkPruning;
+
+  /// No description provided for @contractorWorkWeeding.
+  ///
+  /// In en, this message translates to:
+  /// **'Weeding'**
+  String get contractorWorkWeeding;
+
+  /// No description provided for @contractorWorkDredging.
+  ///
+  /// In en, this message translates to:
+  /// **'Dredging'**
+  String get contractorWorkDredging;
+
+  /// No description provided for @contractorWorkOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get contractorWorkOther;
+
+  /// No description provided for @contractorStatusOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get contractorStatusOpen;
+
+  /// No description provided for @contractorStatusInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get contractorStatusInProgress;
+
+  /// No description provided for @contractorStatusSignedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed off'**
+  String get contractorStatusSignedOff;
+
+  /// No description provided for @contractorStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get contractorStatusCancelled;
+
+  /// No description provided for @contractorPhotoCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} photo(s)'**
+  String contractorPhotoCount(int count);
+
+  /// No description provided for @contractorProgressPctLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress (%)'**
+  String get contractorProgressPctLabel;
+
+  /// No description provided for @contractorCompletedQtyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed qty (optional)'**
+  String get contractorCompletedQtyLabel;
+
+  /// No description provided for @contractorProgressNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress notes'**
+  String get contractorProgressNoteLabel;
+
+  /// No description provided for @contractorAddPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get contractorAddPhoto;
+
+  /// No description provided for @contractorSaveProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Save progress offline'**
+  String get contractorSaveProgress;
+
+  /// No description provided for @contractorProgressInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter progress between 0 and 100 and a note.'**
+  String get contractorProgressInvalid;
+
+  /// No description provided for @contractorSignOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Supervisor sign-off (online)'**
+  String get contractorSignOffTitle;
+
+  /// No description provided for @contractorApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get contractorApprove;
+
+  /// No description provided for @contractorReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Rework'**
+  String get contractorReject;
+
+  /// No description provided for @contractorNoPhotoReasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason without photo'**
+  String get contractorNoPhotoReasonLabel;
+
+  /// No description provided for @contractorSignOffNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-off note'**
+  String get contractorSignOffNoteLabel;
+
+  /// No description provided for @contractorSubmitSignOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit decision'**
+  String get contractorSubmitSignOff;
+
+  /// No description provided for @contractorSignOffInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a note and, if approving without photos, a reason.'**
+  String get contractorSignOffInvalid;
+
+  /// No description provided for @contractorProgressRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Contractor progress'**
+  String get contractorProgressRecord;
+
+  /// No description provided for @receiptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive delivery'**
+  String get receiptTitle;
+
+  /// No description provided for @receiptOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase order'**
+  String get receiptOrder;
+
+  /// No description provided for @receiptDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery date'**
+  String get receiptDate;
+
+  /// No description provided for @receiptNoteNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery note number'**
+  String get receiptNoteNo;
+
+  /// No description provided for @receiptOutstanding.
+  ///
+  /// In en, this message translates to:
+  /// **'{qty} still to come'**
+  String receiptOutstanding(String qty);
+
+  /// No description provided for @receiptAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted quantity'**
+  String get receiptAccepted;
+
+  /// No description provided for @receiptRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected quantity'**
+  String get receiptRejected;
+
+  /// No description provided for @receiptReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason for rejection'**
+  String get receiptReason;
+
+  /// No description provided for @receiptReasonDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged'**
+  String get receiptReasonDamaged;
+
+  /// No description provided for @receiptReasonExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get receiptReasonExpired;
+
+  /// No description provided for @receiptReasonWrongItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong item'**
+  String get receiptReasonWrongItem;
+
+  /// No description provided for @receiptReasonPoorQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Poor quality'**
+  String get receiptReasonPoorQuality;
+
+  /// No description provided for @receiptReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get receiptReasonOther;
+
+  /// No description provided for @receiptLot.
+  ///
+  /// In en, this message translates to:
+  /// **'Lot code'**
+  String get receiptLot;
+
+  /// No description provided for @receiptExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiry date'**
+  String get receiptExpires;
+
+  /// No description provided for @receiptBin.
+  ///
+  /// In en, this message translates to:
+  /// **'Bin'**
+  String get receiptBin;
+
+  /// No description provided for @receiptAddLot.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another lot'**
+  String get receiptAddLot;
+
+  /// No description provided for @receiptNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get receiptNotes;
+
+  /// No description provided for @receiptAddPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get receiptAddPhoto;
+
+  /// No description provided for @receiptNoPhotoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No photo yet. You can still save, but the reviewer must give a reason.'**
+  String get receiptNoPhotoHint;
+
+  /// No description provided for @countTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Count stock'**
+  String get countTitle;
+
+  /// No description provided for @countCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted quantity'**
+  String get countCounted;
+
+  /// No description provided for @countAddFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a lot that is not listed'**
+  String get countAddFound;
+
+  /// No description provided for @countNotCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not counted yet:'**
+  String get countNotCounted;
+
+  /// No description provided for @countSendUseFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Send your saved stock use first, then count.'**
+  String get countSendUseFirst;
 }
 
 class _AppLocalizationsDelegate

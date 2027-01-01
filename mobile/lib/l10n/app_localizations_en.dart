@@ -2093,6 +2093,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alertRetroactiveWithdrawal => 'Produce left during withdrawal';
 
   @override
+  String get alertResistanceRotationWarning =>
+      'Mode-of-action rotation warning';
+
+  @override
   String get alertFaunaHeatMild => 'Mild heat stress risk';
 
   @override
@@ -4648,6 +4652,51 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passportEventsTitle => 'Recent Lifecycle Events';
 
   @override
+  String get motherPregnant => 'Pregnant';
+
+  @override
+  String get motherLactating => 'Lactating';
+
+  @override
+  String get motherDry => 'Dry';
+
+  @override
+  String get motherMatedUnchecked => 'Mated, not checked';
+
+  @override
+  String get passportNewbornsTitle => 'Newborns';
+
+  @override
+  String passportNewbornAge(String days, String date) {
+    return '$days days old, born $date';
+  }
+
+  @override
+  String careCueHeatCheck(String tag, String date) {
+    return '$tag: heat check due $date. Watch for signs of heat.';
+  }
+
+  @override
+  String careCueBirthDue(String tag, String date) {
+    return '$tag: birth expected $date. Check on the dam often.';
+  }
+
+  @override
+  String careCueDryOff(String tag, String date) {
+    return '$tag: dry-off due $date.';
+  }
+
+  @override
+  String careCueWeaning(String tag, String date) {
+    return '$tag: weaning due $date.';
+  }
+
+  @override
+  String careCueRebreed(String tag, String date) {
+    return '$tag: can be bred again from $date. Check with your supervisor.';
+  }
+
+  @override
   String get passportOfflineNotice =>
       'Offline mode: showing cached local details only.';
 
@@ -5719,6 +5768,209 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get careCueTodayTitle => 'Care reminders';
+
+  @override
+  String get careCueShowAll => 'Show all';
+
+  @override
+  String careCueAsOf(String time) {
+    return 'As of $time';
+  }
+
+  @override
+  String get careCuePlaceholder => 'Not yet confirmed by an expert';
+
+  @override
+  String harvestAgeOldest(String age) {
+    return 'Oldest harvest not yet loaded: $age';
+  }
+
+  @override
+  String harvestAgeHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String harvestAgeDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String harvestAgeTarget(int hours) {
+    return 'Target: within $hours hours';
+  }
+
+  @override
+  String harvestAgeOverTarget(int hours) {
+    return 'Past the $hours-hour target';
+  }
+
+  @override
+  String careCueReentry(String time, String product) {
+    return 'Do not enter until $time. $product was sprayed.';
+  }
+
+  @override
+  String get careCueRecentSpray =>
+      'Recently sprayed, re-entry time not recorded. Ask your supervisor.';
+
+  @override
+  String careCueStaleNotice(String time) {
+    return 'Spray information last updated $time. Check with your supervisor before entering.';
+  }
+
+  @override
+  String get careCueSprayUnavailable =>
+      'Spray information unavailable. Ask your supervisor.';
+
+  @override
+  String get careCueSprayHidden =>
+      'Spray information is not visible to you. Ask your supervisor.';
+
+  @override
+  String careCueHeads(String heads) {
+    return 'Heads travelling: $heads.';
+  }
+
+  @override
+  String careCuePondWater(String reasons, String time) {
+    return 'Check the pond water before feeding: $reasons. Reading taken $time.';
+  }
+
+  @override
+  String careCueHoldFeedTransport(String date) {
+    return 'Hold feed, keep water available. Transport planned $date.';
+  }
+
+  @override
+  String careCueHoldFeedSlaughter(String date) {
+    return 'Hold feed, keep water available. Slaughter planned $date.';
+  }
+
+  @override
+  String careCueHoldFeedHarvest(String date) {
+    return 'Hold feed before harvest. Harvest planned $date.';
+  }
+
+  @override
+  String careCueOnlyAnimals(String tags) {
+    return 'Only these animals: $tags.';
+  }
+
+  @override
+  String careCueGradeSizes(String days) {
+    return 'Day $days since stocking: check fish sizes and grade them.';
+  }
+
+  @override
+  String get careCueFeedTray =>
+      'Check the feed tray. Molting or low appetite can leave feed uneaten.';
+
+  @override
+  String get careCueBrooding =>
+      'Brooding period: check chick warmth, drinking water and behaviour.';
+
+  @override
+  String careCueFeedStage(String days) {
+    return 'Day $days: check whether this flock is due to change to grower feed.';
+  }
+
+  @override
+  String careCueLateHeat(String days) {
+    return 'Late growth, from day $days: watch for heat stress and keep water available.';
+  }
+
+  @override
+  String get careCueReasonDoLow => 'low dissolved oxygen';
+
+  @override
+  String get careCueReasonTemp => 'water temperature out of range';
+
+  @override
+  String get careCueReasonPh => 'pH out of range';
+
+  @override
+  String get careCueReasonSalinity => 'salinity out of range';
+
+  @override
+  String get careCueNewerReading => 'A newer reading is waiting to be sent';
+
+  @override
+  String get careCueRecordWater => 'Record a water reading';
+
+  @override
+  String careCueNewArrival(String heads, String date) {
+    return '$heads head arrived on $date. Check eating, drinking and behaviour every day, and tell your supervisor about anything unusual.';
+  }
+
+  @override
+  String careCuePostWeaning(String tag, String date) {
+    return '$tag reached weaning age on $date. Raise concentrate feed slowly and watch water intake.';
+  }
+
+  @override
+  String careCuePostWeaningHerd(String count) {
+    return '$count young animals are just past weaning age. Raise concentrate feed slowly and watch water intake.';
+  }
+
+  @override
+  String careCuePalmImmature(String age) {
+    return 'Young oil palm, $age years: castration (kastrasi), circle weeding and cover crop care.';
+  }
+
+  @override
+  String careCuePalmMature(String age) {
+    return 'Mature oil palm, $age years: pruning, keep circles and paths clear, pick up loose fruit.';
+  }
+
+  @override
+  String careCueTreeImmature(String age) {
+    return 'Young trees, $age years: keep the circle around each tree weeded and look after the cover crop.';
+  }
+
+  @override
+  String careCueTreeMature(String age) {
+    return 'Mature trees, $age years: prune and keep the access paths clear.';
+  }
+
+  @override
+  String careCueStageNow(String crop, String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'transplanting': '$crop is being transplanted.',
+      'silking': '$crop is silking.',
+      'flowering': '$crop is flowering.',
+      'fruit_set': '$crop is setting fruit.',
+      'other': '$crop is at a critical stage.',
+    });
+    return '$_temp0 Check with your supervisor before spraying.';
+  }
+
+  @override
+  String careCueStageExpected(String crop, String kind, String date) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'transplanting': '$crop: transplanting expected $date.',
+      'silking': '$crop: silking expected $date.',
+      'flowering': '$crop: flowering expected $date.',
+      'fruit_set': '$crop: fruit set expected $date.',
+      'other': '$crop: critical stage expected $date.',
+    });
+    return '$_temp0 Check with your supervisor before spraying.';
+  }
+
+  @override
   String get passportMilestonesTitle => 'Harvest & Milestone Estimates';
 
   @override
@@ -5811,4 +6063,326 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get milestoneMissingHorizonExceeded =>
       'Beyond 2-year projection window';
+
+  @override
+  String get backupPowerTitle => 'Backup power';
+
+  @override
+  String get backupPowerAdvisory =>
+      'Record-only readiness view. This app never switches breakers, starts generators, or controls pumps.';
+
+  @override
+  String get backupPowerEmpty =>
+      'No generators cached yet. Add a generator in Equipment and sync.';
+
+  @override
+  String get backupPowerUnlinkedTitle => 'Unlinked critical assets';
+
+  @override
+  String backupPowerUnlinkedCount(int count) {
+    return '$count unlinked critical assets';
+  }
+
+  @override
+  String get backupPowerStatusReady => 'Ready';
+
+  @override
+  String get backupPowerStatusWarning => 'Warning';
+
+  @override
+  String get backupPowerStatusCritical => 'Critical';
+
+  @override
+  String get backupPowerStatusRetired => 'Retired';
+
+  @override
+  String get backupPowerEqOperational => 'Operational';
+
+  @override
+  String get backupPowerEqUnderRepair => 'Under repair';
+
+  @override
+  String get backupPowerEqRetired => 'Retired';
+
+  @override
+  String get backupPowerFuelLabel => 'Fuel';
+
+  @override
+  String get backupPowerRuntimeLabel => 'Est. runtime';
+
+  @override
+  String get backupPowerSharedRuntimeLabel => 'Shared pool runtime';
+
+  @override
+  String get backupPowerSharedIncomplete =>
+      'Shared pool runtime incomplete (missing peer burn rate)';
+
+  @override
+  String backupPowerLinkedAssets(int count) {
+    return 'Linked assets ($count)';
+  }
+
+  @override
+  String get backupPowerNoLinkedAssets => 'No assets linked yet.';
+
+  @override
+  String get backupPowerLastDrill => 'Last drill';
+
+  @override
+  String get backupPowerNeverDrilled => 'Never drilled';
+
+  @override
+  String get backupPowerDrillOk => 'Drill OK';
+
+  @override
+  String get backupPowerDrillDueSoon => 'Due soon';
+
+  @override
+  String get backupPowerDrillOverdue => 'Overdue';
+
+  @override
+  String get backupPowerDrillIssues => 'Issues found';
+
+  @override
+  String get backupPowerDrillFailed => 'Failed';
+
+  @override
+  String get backupPowerOutcomePass => 'Pass';
+
+  @override
+  String get backupPowerOutcomeIssues => 'Pass with issues';
+
+  @override
+  String get backupPowerOutcomeFail => 'Fail';
+
+  @override
+  String get backupPowerLogDrill => 'Log load-transfer drill';
+
+  @override
+  String get backupPowerDrillQueued => 'Load-transfer drill queued for sync.';
+
+  @override
+  String get backupPowerPendingDrill => 'Pending sync';
+
+  @override
+  String get backupPowerTransferSec => 'Transfer time (seconds)';
+
+  @override
+  String get backupPowerDurationMin => 'Duration (minutes)';
+
+  @override
+  String get backupPowerLoadKw => 'Load tested (kW)';
+
+  @override
+  String get backupPowerFuelBefore => 'Fuel before (L)';
+
+  @override
+  String get backupPowerFuelAfter => 'Fuel after (L)';
+
+  @override
+  String get backupPowerTestedAssets => 'Assets verified';
+
+  @override
+  String get backupPowerIssuesFound => 'Issues found';
+
+  @override
+  String get backupPowerIssuesRequired =>
+      'Describe issues when outcome is not Pass.';
+
+  @override
+  String get backupPowerFuelOrderError =>
+      'Fuel after cannot exceed fuel before.';
+
+  @override
+  String get backupPowerNotes => 'Notes';
+
+  @override
+  String get backupPowerSaveDrill => 'Save drill';
+
+  @override
+  String get backupPowerAssetColdRoom => 'Cold room';
+
+  @override
+  String get backupPowerAssetWaterUnit => 'Water unit';
+
+  @override
+  String get backupPowerAssetPump => 'Pump';
+
+  @override
+  String backupPowerHoursValue(String hours) {
+    return '$hours h';
+  }
+
+  @override
+  String backupPowerLitresValue(String litres) {
+    return '$litres L';
+  }
+
+  @override
+  String get backupPowerOverload => 'Connected load exceeds rated kW capacity.';
+
+  @override
+  String get contractorJobsTitle => 'Contractor jobs';
+
+  @override
+  String get contractorJobsDisclaimer =>
+      'Record-only progress and sign-off log with no payments or banking transactions.';
+
+  @override
+  String get contractorJobsEmpty => 'No contractor jobs cached yet.';
+
+  @override
+  String get contractorWorkClearing => 'Clearing';
+
+  @override
+  String get contractorWorkPruning => 'Pruning';
+
+  @override
+  String get contractorWorkWeeding => 'Weeding';
+
+  @override
+  String get contractorWorkDredging => 'Dredging';
+
+  @override
+  String get contractorWorkOther => 'Other';
+
+  @override
+  String get contractorStatusOpen => 'Open';
+
+  @override
+  String get contractorStatusInProgress => 'In progress';
+
+  @override
+  String get contractorStatusSignedOff => 'Signed off';
+
+  @override
+  String get contractorStatusCancelled => 'Cancelled';
+
+  @override
+  String contractorPhotoCount(int count) {
+    return '$count photo(s)';
+  }
+
+  @override
+  String get contractorProgressPctLabel => 'Progress (%)';
+
+  @override
+  String get contractorCompletedQtyLabel => 'Completed qty (optional)';
+
+  @override
+  String get contractorProgressNoteLabel => 'Progress notes';
+
+  @override
+  String get contractorAddPhoto => 'Add photo';
+
+  @override
+  String get contractorSaveProgress => 'Save progress offline';
+
+  @override
+  String get contractorProgressInvalid =>
+      'Enter progress between 0 and 100 and a note.';
+
+  @override
+  String get contractorSignOffTitle => 'Supervisor sign-off (online)';
+
+  @override
+  String get contractorApprove => 'Approve';
+
+  @override
+  String get contractorReject => 'Rework';
+
+  @override
+  String get contractorNoPhotoReasonLabel => 'Reason without photo';
+
+  @override
+  String get contractorSignOffNoteLabel => 'Sign-off note';
+
+  @override
+  String get contractorSubmitSignOff => 'Submit decision';
+
+  @override
+  String get contractorSignOffInvalid =>
+      'Add a note and, if approving without photos, a reason.';
+
+  @override
+  String get contractorProgressRecord => 'Contractor progress';
+
+  @override
+  String get receiptTitle => 'Receive delivery';
+
+  @override
+  String get receiptOrder => 'Purchase order';
+
+  @override
+  String get receiptDate => 'Delivery date';
+
+  @override
+  String get receiptNoteNo => 'Delivery note number';
+
+  @override
+  String receiptOutstanding(String qty) {
+    return '$qty still to come';
+  }
+
+  @override
+  String get receiptAccepted => 'Accepted quantity';
+
+  @override
+  String get receiptRejected => 'Rejected quantity';
+
+  @override
+  String get receiptReason => 'Reason for rejection';
+
+  @override
+  String get receiptReasonDamaged => 'Damaged';
+
+  @override
+  String get receiptReasonExpired => 'Expired';
+
+  @override
+  String get receiptReasonWrongItem => 'Wrong item';
+
+  @override
+  String get receiptReasonPoorQuality => 'Poor quality';
+
+  @override
+  String get receiptReasonOther => 'Other';
+
+  @override
+  String get receiptLot => 'Lot code';
+
+  @override
+  String get receiptExpires => 'Expiry date';
+
+  @override
+  String get receiptBin => 'Bin';
+
+  @override
+  String get receiptAddLot => 'Add another lot';
+
+  @override
+  String get receiptNotes => 'Notes';
+
+  @override
+  String get receiptAddPhoto => 'Add photo';
+
+  @override
+  String get receiptNoPhotoHint =>
+      'No photo yet. You can still save, but the reviewer must give a reason.';
+
+  @override
+  String get countTitle => 'Count stock';
+
+  @override
+  String get countCounted => 'Counted quantity';
+
+  @override
+  String get countAddFound => 'Add a lot that is not listed';
+
+  @override
+  String get countNotCounted => 'Not counted yet:';
+
+  @override
+  String get countSendUseFirst =>
+      'Send your saved stock use first, then count.';
 }

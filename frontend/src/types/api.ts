@@ -199,6 +199,8 @@ export interface Treatment {
   reentryAllowedAt: string | null
   reiActive: boolean
   productVersionId?: string | null
+  modeOfActionGroup?: string | null
+  rotationWarning?: RotationWarning | null
 }
 
 export interface TreatmentList {
@@ -1565,6 +1567,7 @@ export interface InvItem {
   cropProtectionVersionId?: string | null
   defaultPhiDays?: number | null
   defaultReiHours?: number | null
+  modeOfActionGroup?: string | null
 }
 export interface InvStock { itemId: string; code: string; name: string; uomCode: string; onHand: number; expired: number; reserved: number; available: number; reorderThreshold: number | null; lowStock: boolean }
 export interface InvLot {
@@ -1851,8 +1854,10 @@ export interface AnimalGroup {
   ownershipMode?: OwnershipMode
   partnerId?: string | null
   partnerName?: string | null
-  placedOn?: string | null
+  placedOn: string | null
   hatchSetOn?: string | null
+  ageDays: number | null
+  placedAgeDays: number | null
 }
 
 export interface LivestockAnimal {
@@ -1865,6 +1870,26 @@ export interface LivestockAnimal {
   damId: string | null
   sireId: string | null
   status: 'active' | 'sold' | 'dead' | 'culled'
+  motherState?: MotherState | null
+}
+
+/** Mother-care state of a female animal; matedUnchecked is an open mating with no conclusive pregnancy check. */
+export interface MotherState {
+  pregnant: boolean
+  lactating: boolean
+  dry: boolean
+  matedUnchecked: boolean
+  dueOn: string | null
+  dryOffOn: string | null
+  weanOn: string | null
+  nextBreedingOn: string | null
+}
+
+export interface Newborn {
+  id: string
+  tag: string
+  bornOn: string
+  ageDays: number
 }
 
 export type VaccineDisease = 'PMK' | 'LSD'
@@ -2212,6 +2237,194 @@ export interface EquipmentCostSummary {
   knownPartsCostIdr: number
   knownTotalCostIdr: number
   units: EquipmentUnitCost[]
+}
+
+export type BackupAssetType = 'cold_room' | 'water_unit' | 'pump'
+export type BackupRole = 'primary' | 'secondary'
+export type DrillOutcome = 'pass' | 'pass_with_issues' | 'fail'
+export type FuelSource = 'inventory' | 'fuel_tank' | 'none'
+export type FuelStatus = 'ok' | 'below_target' | 'empty' | 'incomplete'
+export type DrillStatus = 'ok' | 'due_soon' | 'overdue' | 'issues_last' | 'failed_last' | 'never_drilled'
+export type ReadinessStatus = 'ready' | 'warning' | 'critical' | 'retired'
+
+export interface GeneratorSpec {
+  id: string
+  effectiveFrom: string
+  ratedKva: number | null
+  ratedKw: number | null
+  fuelConsumptionLPerHr: number | null
+  dayTankCapacityL: number | null
+  fuelItemId: string | null
+  fuelItemCode: string | null
+  fuelItemName: string | null
+  fuelItemUomCode: string | null
+  fuelTankId: string | null
+  fuelTankCode: string | null
+  fuelTankName: string | null
+  targetRuntimeHours: number | null
+  drillIntervalDays: number | null
+  notes: string | null
+  createdAt: string
+}
+
+export interface GeneratorSpecRequest {
+  effectiveFrom: string
+  ratedKva?: number | null
+  ratedKw?: number | null
+  fuelConsumptionLPerHr?: number | null
+  dayTankCapacityL?: number | null
+  fuelItemId?: string | null
+  fuelTankId?: string | null
+  targetRuntimeHours?: number | null
+  drillIntervalDays?: number | null
+  notes?: string | null
+}
+
+export interface GeneratorAssetLink {
+  id: string
+  generatorEquipmentId: string
+  assetType: BackupAssetType
+  assetId: string
+  assetCode: string | null
+  assetName: string | null
+  assetSubtype: string | null
+  backupRole: BackupRole
+  estimatedLoadKw: number | null
+  referenceLoadKw: number | null
+  effectiveLoadKw: number | null
+  transferPriority: number | null
+  notes: string | null
+  linkedAt: string
+}
+
+export interface GeneratorAssetLinkRequest {
+  generatorEquipmentId: string
+  assetType: BackupAssetType
+  assetId: string
+  backupRole?: BackupRole
+  estimatedLoadKw?: number | null
+  transferPriority?: number | null
+  notes?: string | null
+}
+
+export interface TestedAssetRef {
+  assetType: BackupAssetType
+  assetId: string
+  code: string | null
+  name: string | null
+}
+
+export interface TransferDrill {
+  id: string
+  generatorEquipmentId: string
+  generatorCode: string
+  generatorName: string
+  drillAt: string
+  outcome: DrillOutcome
+  transferTimeSec: number | null
+  durationMin: number | null
+  loadTestedKw: number | null
+  fuelLevelBeforeL: number | null
+  fuelLevelAfterL: number | null
+  testedAssets: TestedAssetRef[]
+  issuesFound: string | null
+  notes: string | null
+  recordedBy: string
+  createdAt: string
+}
+
+export interface TransferDrillRequest {
+  id?: string | null
+  generatorEquipmentId: string
+  drillAt: string
+  outcome: DrillOutcome
+  transferTimeSec?: number | null
+  durationMin?: number | null
+  loadTestedKw?: number | null
+  fuelLevelBeforeL?: number | null
+  fuelLevelAfterL?: number | null
+  testedAssets?: TestedAssetRef[]
+  issuesFound?: string | null
+  notes?: string | null
+}
+
+export interface FuelItemOption {
+  id: string
+  code: string
+  name: string
+  uomCode: string
+  volumeConvertible: boolean
+  availableQuantity: number
+  availableLitres: number | null
+}
+
+export interface FuelTankOption {
+  id: string
+  code: string
+  name: string
+  capacityL: number | null
+  latestLevelPct: number | null
+  estimatedLitres: number | null
+  latestReadingAt: string | null
+}
+
+export interface CriticalAssetOption {
+  assetType: BackupAssetType
+  assetId: string
+  code: string
+  name: string
+  subtype: string
+  criticalPriority: boolean
+  referenceLoadKw: number | null
+  linked: boolean
+}
+
+export interface GeneratorReadiness {
+  equipmentId: string
+  code: string
+  name: string
+  location: string | null
+  equipmentStatus: 'operational' | 'under_repair' | 'retired'
+  engineHours: number | null
+  currentSpec: GeneratorSpec | null
+  fuelSource: FuelSource
+  fuelSourceIssue: 'non_volume_uom' | 'no_tank_reading' | 'missing_tank_capacity' | null
+  inventoryFuelAvailableL: number | null
+  tankFuelEstimatedL: number | null
+  tankReadingAt: string | null
+  effectiveFuelL: number | null
+  standaloneRuntimeHours: number | null
+  sharedPoolRuntimeHours: number | null
+  sharedFuelGeneratorCount: number
+  sharedPoolIncomplete: boolean
+  fuelStatus: FuelStatus
+  linkedAssets: GeneratorAssetLink[]
+  knownConnectedLoadKw: number
+  totalConnectedLoadKw: number | null
+  loadSumIncomplete: boolean
+  loadUtilizationPct: number | null
+  overloadWarning: boolean
+  lastDrill: TransferDrill | null
+  daysSinceLastDrill: number | null
+  daysUntilDrillDue: number | null
+  drillStatus: DrillStatus
+  readinessStatus: ReadinessStatus
+}
+
+export interface BackupPowerOverview {
+  asOfDate: string
+  generatorCount: number
+  readyCount: number
+  warningCount: number
+  criticalCount: number
+  retiredCount: number
+  unlinkedCriticalAssetCount: number
+  unlinkedTotalAssetCount: number
+  generators: GeneratorReadiness[]
+  linkableAssets: CriticalAssetOption[]
+  fuelItems: FuelItemOption[]
+  fuelTanks: FuelTankOption[]
+  recentDrills: TransferDrill[]
 }
 
 export interface InternalTransfer {
@@ -3911,6 +4124,92 @@ export interface AllocationPolicy {
   currency: string
 }
 
+export type AttachmentSubjectType =
+  | 'work_order'
+  | 'field_report'
+  | 'fire_stop'
+  | 'mill_ticket'
+  | 'trip_paper'
+  | 'contractor_progress'
+  | LossPhotoSubject
+
+export interface AttachmentInitResult {
+  id: string
+  receivedBytes: number
+  byteSize: number
+  status: string
+  chunkSize: number
+}
+
+export type ContractorWorkType = 'clearing' | 'pruning' | 'weeding' | 'dredging' | 'other'
+export type ContractorTargetType = 'farm' | 'block' | 'zone' | 'water_unit'
+export type ContractorJobStatus = 'open' | 'in_progress' | 'signed_off' | 'cancelled'
+export type ContractorSignOffDecision = 'approved' | 'rejected'
+
+export interface ContractorJobSignOff {
+  id: string
+  jobId: string
+  decision: ContractorSignOffDecision
+  note: string
+  noPhotoReason: string | null
+  photoCount: number
+  selfSigned: boolean
+  decidedBy: string
+  decidedAt: string
+}
+
+export interface ContractorJobProgress {
+  id: string
+  jobId: string
+  progressDate: string
+  progressPct: number
+  completedQuantity: number | null
+  note: string
+  recordedBy: string
+  createdAt: string
+  attachments: AttachmentRef[]
+}
+
+export interface ContractorJob {
+  id: string
+  jobCode: string
+  contractorWorkerId: string
+  contractorCode: string
+  contractorName: string
+  contractorCompany: string | null
+  workType: ContractorWorkType
+  title: string
+  description: string | null
+  targetType: ContractorTargetType
+  blockId: string | null
+  zoneId: string | null
+  waterUnitId: string | null
+  targetLabel: string
+  plannedQuantity: number | null
+  uomCode: string | null
+  agreedAmountIdr: number | null
+  currency: string
+  startDate: string
+  dueDate: string | null
+  status: ContractorJobStatus
+  workOrderId: string | null
+  latestProgressPct: number | null
+  latestCompletedQuantity: number | null
+  progressCount: number
+  photoCount: number
+  latestSignOff: ContractorJobSignOff | null
+  expenseId: string | null
+  expenseAmountIdr: number | null
+  expenseReceiptRef: string | null
+  createdAt: string
+}
+
+export interface ContractorJobDetail {
+  job: ContractorJob
+  progress: ContractorJobProgress[]
+  signOffs: ContractorJobSignOff[]
+}
+
 export interface FarmExpense {
   id: string
   farmId: string
@@ -3930,6 +4229,8 @@ export interface FarmExpense {
   note: string | null
   correctsId: string | null
   voided: boolean
+  contractorJobId: string | null
+  contractorJobCode: string | null
 }
 
 export interface FarmIncome {
@@ -4763,6 +5064,7 @@ export interface AquaCohort {
   stockingDensity: number | null
   maxStockingDensity: number | null
   stockingUnit: string | null
+  plannedHarvestOn: string | null
 }
 
 export interface WaterReading {
@@ -5530,6 +5832,23 @@ export interface HarvestAdvisories {
   harvestRoundOverdueDays: number
 }
 
+export interface RotationWarning {
+  modeOfActionGroup: string
+  consecutiveCount: number
+  scopeType: string
+  scopeId: string
+  scopeLabel: string
+}
+
+export interface RotationCheck {
+  modeOfActionGroup: string | null
+  consecutiveCount: number
+  warned: boolean
+  scopeType: string
+  scopeId: string
+  scopeLabel: string
+}
+
 export interface CropProtectionProduct {
   productId: string
   versionId: string
@@ -5550,6 +5869,7 @@ export interface CropProtectionProduct {
   isPlaceholder: boolean
   notes: string | null
   createdAt: string
+  modeOfActionGroup?: string | null
 }
 
 export interface CreateCropProtectionProductRequest {
@@ -5562,6 +5882,7 @@ export interface CreateCropProtectionProductRequest {
   defaultReiHours?: number | null
   cropPhiOverrides?: Record<string, number>
   notes?: string | null
+  modeOfActionGroup?: string | null
 }
 
 export type FeedNutrientSource = 'manual' | 'lab_assay' | 'supplier_coa' | 'reference'
@@ -5873,6 +6194,8 @@ export interface AssetPassport {
   costRollup: PassportCostRollup | null
   linkedLots: PassportLot[]
   activeCareCases?: PassportCareCaseSummary[]
+  motherState?: MotherState | null
+  newborns?: Newborn[]
   milestones?: MilestoneEstimate[]
 }
 
@@ -5927,10 +6250,185 @@ export interface LossReview {
   selfSigned: boolean
 }
 
-export interface AttachmentUpload {
+export interface CareCue {
   id: string
-  receivedBytes: number
-  byteSize: number
-  status: string
-  chunkSize: number
+  code: string
+  subjectType: 'zone' | 'block' | 'herd' | 'animal' | 'water_unit' | 'aqua_cohort'
+  subjectId: string
+  subjectLabel: string
+  showFrom: string
+  showUntil: string
+  params: Record<string, unknown>
+  placeholder: boolean
+}
+
+export interface CareCueList {
+  generatedAt: string
+  cues: CareCue[]
+  recentSprayHours: number | null
+  /** Rule families the server could not compute; their missing cues mean nothing. */
+  failedFamilies: string[]
+  sprayVisible: boolean
+}
+
+export interface StockOrderLine {
+  id: string
+  itemId: string
+  itemName: string
+  uomCode: string
+  orderedQty: number
+  acceptedQty: number
+  outstandingQty: number
+  unitPriceIdr: number | null
+}
+
+export interface StockOrder {
+  id: string
+  orderCode: string
+  supplierId: string
+  supplierName: string
+  orderDate: string
+  expectedDate: string | null
+  status: 'draft' | 'confirmed' | 'partial' | 'fulfilled' | 'cancelled'
+  closedShortReason: string | null
+  notes: string | null
+  lines: StockOrderLine[]
+}
+
+export interface GoodsReceiptLine {
+  orderLineId: string
+  itemId: string
+  itemName: string
+  uomCode: string
+  orderedQty: number
+  previouslyAcceptedQty: number
+  acceptedQty: number
+  rejectedQty: number
+  rejectReason: string | null
+  lotCode: string | null
+  expiresOn: string | null
+  binId: string | null
+}
+
+export interface GoodsReceipt {
+  id: string
+  orderId: string
+  orderCode: string
+  supplierName: string
+  deliveredOn: string
+  deliveryNoteNo: string | null
+  notes: string | null
+  status: 'submitted' | 'confirmed' | 'rejected'
+  recordedBy: string
+  decidedBy: string | null
+  decidedAt: string | null
+  decisionNote: string | null
+  noPhotoReason: string | null
+  lines: GoodsReceiptLine[]
+  flags: string[]
+  photoCount: number
+  photoIds: string[]
+  samePerson: boolean
+}
+
+export interface Supplier {
+  id: string
+  farmId: string
+  code: string
+  name: string
+  partyKind: string
+  taxId: string | null
+  contactName: string | null
+  phone: string | null
+  email: string | null
+  address: string | null
+  paymentTermsDays: number | null
+  active: boolean
+  notes: string | null
+  createdAt: string
+}
+
+export interface PurchaseSuggestion {
+  itemId: string
+  itemName: string
+  uomCode: string
+  suggestedQty: number
+  lowStockGap: number | null
+  forecastGap: number | null
+  incomingQty: number
+  neededBy: string | null
+  orderBy: string | null
+  reasons: string[]
+  placeholder: boolean
+}
+
+export interface PurchaseSuggestions {
+  suggestions: PurchaseSuggestion[]
+  unlinkedForecastLines: number
+}
+
+export interface PurchaseRequestLine {
+  id: string
+  itemId: string
+  itemName: string
+  uomCode: string
+  quantity: number
+  neededBy: string | null
+  source: string
+  orderCode: string | null
+}
+
+export interface PurchaseRequest {
+  id: string
+  status: 'draft' | 'submitted' | 'approved' | 'rejected' | 'cancelled'
+  note: string | null
+  createdBy: string
+  createdAt: string
+  decidedBy: string | null
+  decidedAt: string | null
+  decisionNote: string | null
+  samePerson: boolean
+  lines: PurchaseRequestLine[]
+}
+
+export interface StockCountLine {
+  id: string | null
+  itemId: string
+  itemName: string
+  uomCode: string
+  lotId: string | null
+  lotCode: string
+  countedQty: number | null
+  bookAtCount: number | null
+  bookNow: number | null
+  correctionQty: number | null
+  unitCostIdr: number | null
+  flags: string[]
+}
+
+export interface StockCount {
+  id: string
+  binId: string
+  binCode: string
+  countedAt: string
+  notes: string | null
+  status: 'submitted' | 'posted' | 'rejected'
+  recordedBy: string
+  decidedBy: string | null
+  decisionNote: string | null
+  samePerson: boolean
+  lines: StockCountLine[]
+}
+
+export interface Scorecard {
+  supplierId: string
+  supplierName: string
+  finishedOrders: number
+  medianLeadDays: number | null
+  onTimePct: number | null
+  onTimeSample: number
+  fillPct: number | null
+  rejectedLinePct: number | null
+  overdueOpenOrders: number
+  enoughData: boolean
 }

@@ -17,7 +17,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Migration 136: loss rules, reviews and decisions against the migrated database. */
+/** Migration 146: loss rules, reviews and decisions against the migrated database. */
 @SpringBootTest(properties = {
         "bumi.security.jwt-secret=test-secret-test-secret-test-secret-123456",
         "bumi.gis.terrain-worker-enabled=false",

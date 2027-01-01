@@ -207,10 +207,12 @@ class MrpForecastServiceTest {
         ModuleConfigService modules = mock(ModuleConfigService.class);
         VaccinationService vaccinations = mock(VaccinationService.class);
         MilestoneEstimatorService milestones = mock(MilestoneEstimatorService.class);
+        MrpForecastService service = new MrpForecastService(jdbc, modules, vaccinations,
+                mock(com.bumi.agropastura.livestock.RationStageReader.class), milestones);
+
         UUID farmId = UUID.randomUUID();
         UUID orgId = UUID.randomUUID();
         when(milestones.forFarmForecast(eq(farmId), eq(orgId), any(LocalDate.class), eq(90))).thenReturn(List.of());
-        MrpForecastService service = new MrpForecastService(jdbc, modules, vaccinations, milestones);
         when(jdbc.queryForObject(eq("select timezone from farms where id = ?"), eq(String.class), eq(farmId)))
                 .thenReturn("Asia/Jakarta");
         when(modules.isEnabled(orgId, "crop_plantation")).thenReturn(false);
@@ -246,7 +248,8 @@ class MrpForecastServiceTest {
         when(milestones.forFarmForecast(eq(farmId), eq(orgId), any(LocalDate.class), eq(90)))
                 .thenReturn(List.of(est));
 
-        MrpForecastService service = new MrpForecastService(jdbc, modules, vaccinations, milestones);
+        MrpForecastService service = new MrpForecastService(jdbc, modules, vaccinations,
+                mock(com.bumi.agropastura.livestock.RationStageReader.class), milestones);
         MrpForecastDto dto = service.forecast(farmId, orgId, 90, false);
         assertEquals(1, dto.milestones().size());
         assertEquals("oil_palm_next_round", dto.milestones().get(0).milestoneCode());

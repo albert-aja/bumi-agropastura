@@ -76,7 +76,7 @@ class VaccinationInvLinkUnitTest {
     @Test
     void linkMatingBirthValidatesFarmBirthEventAndSingleClose() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
-        LivestockService service = new LivestockService(jdbc, null, null, null, null, null, null, null, null, null, null);
+        LivestockService service = new LivestockService(jdbc, null, null, null, null, null, null, null, null, null, null, null);
         UUID farmId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         UUID matingId = UUID.randomUUID();

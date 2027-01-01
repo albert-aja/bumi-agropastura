@@ -65,7 +65,7 @@ export const FORMS: Record<Action, Field[]> = {
   reservations: [item, quantity, ...consumer, { key: 'neededBy', kind: 'date', optional: true }],
   transfers: [item, { key: 'lotId', kind: 'lot' }, { key: 'fromBinId', kind: 'bin' }, { key: 'toBinId', kind: 'bin' }, quantity],
   adjustments: [item, { key: 'lotId', kind: 'lot' }, { key: 'binId', kind: 'bin' }, quantity, { key: 'reason', kind: 'text' }],
-  items: [{ key: 'code', kind: 'text' }, { key: 'name', kind: 'text' }, { key: 'category', kind: 'category' }, { key: 'uomCode', kind: 'unit' }, { key: 'cropProtectionProductId', kind: 'cropProtectionProduct', optional: true }],
+  items: [{ key: 'code', kind: 'text' }, { key: 'name', kind: 'text' }, { key: 'category', kind: 'category' }, { key: 'uomCode', kind: 'unit' }, { key: 'cropProtectionProductId', kind: 'cropProtectionProduct', optional: true }, { key: 'modeOfActionGroup', kind: 'text', optional: true }],
   warehouses: [{ key: 'code', kind: 'text' }, { key: 'name', kind: 'text' }],
   bins: [{ key: 'warehouseId', kind: 'warehouse' }, { key: 'code', kind: 'text' }],
 }

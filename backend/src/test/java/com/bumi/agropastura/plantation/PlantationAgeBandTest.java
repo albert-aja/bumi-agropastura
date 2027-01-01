@@ -44,12 +44,20 @@ class PlantationAgeBandTest {
     @Test
     void resolveOilPalmAgeBands_parsesJsonbOrFallsBackToDefault() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
-        when(jdbc.queryForList(contains("crop_profile_versions"), eq(String.class), eq(FARM)))
+        when(jdbc.queryForList(contains("crop_profile_versions"), eq(String.class), eq("OIL_PALM"), eq(FARM)))
                 .thenReturn(List.of("{\"immature_max_years\":2,\"young_mature_max_years\":6,\"prime_max_years\":16,\"old_max_years\":22}"))
                 .thenReturn(List.of());
 
         PlantationService service = new PlantationService(jdbc);
         assertThat(service.resolveOilPalmAgeBands(FARM)).isEqualTo(new AgeBandRules(2, 6, 16, 22));
         assertThat(service.resolveOilPalmAgeBands(FARM)).isEqualTo(AgeBandRules.DEFAULT);
+    }
+
+    @Test
+    void resolveAgeBands_hasNoDefaultForAnotherCrop() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        when(jdbc.queryForList(anyString(), eq(String.class), eq("COCOA"), eq(FARM))).thenReturn(List.of());
+
+        assertThat(new PlantationService(jdbc).resolveAgeBands(FARM, "COCOA")).isEmpty();
     }
 }

@@ -109,6 +109,7 @@ public class InventoryService {
             "select i.id, i.code, i.name, i.category, i.uom_code, i.reorder_threshold,"
                     + " i.crop_protection_product_id,"
                     + " cp.code as cp_code, cp.name as cp_name, cp.active_ingredient as cp_active_ingredient,"
+                    + " coalesce(i.mode_of_action_group, cp.mode_of_action_group) as mode_of_action_group,"
                     + " cpv.id as cp_version_id, cpv.default_phi_days as cp_phi_days, cpv.default_rei_hours as cp_rei_hours"
                     + " from inv_items i"
                     + " left join crop_protection_products cp"
@@ -138,7 +139,8 @@ public class InventoryService {
                 rs.getString("cp_active_ingredient"),
                 rs.getObject("cp_version_id", UUID.class),
                 rs.getObject("cp_phi_days") == null ? null : rs.getInt("cp_phi_days"),
-                rs.getObject("cp_rei_hours") == null ? null : rs.getInt("cp_rei_hours"));
+                rs.getObject("cp_rei_hours") == null ? null : rs.getInt("cp_rei_hours"),
+                rs.getString("mode_of_action_group"));
     }
 
     @Transactional
@@ -149,10 +151,12 @@ public class InventoryService {
         requireAccessibleCropProtectionProduct(orgId, r.cropProtectionProductId());
         return jdbc.queryForObject(
                 "insert into inv_items (organization_id, code, name, category, uom_code, reorder_threshold,"
-                        + " crop_protection_product_id, created_by)"
-                        + " values (?,?,?,?,?,?,?,?) returning id",
+                        + " crop_protection_product_id, mode_of_action_group, created_by)"
+                        + " values (?,?,?,?,?,?,?,?,?) returning id",
                 UUID.class, orgId, r.code().trim(), r.name().trim(), r.category(), r.uomCode(),
-                r.reorderThreshold(), r.cropProtectionProductId(), user);
+                r.reorderThreshold(), r.cropProtectionProductId(),
+                com.bumi.agropastura.cropprotection.ResistanceRotationMath.normalizeGroup(r.modeOfActionGroup()),
+                user);
     }
 
     @Transactional
@@ -167,27 +171,25 @@ public class InventoryService {
         }
         boolean updateThreshold = r.clearReorderThreshold() || r.reorderThreshold() != null;
         boolean updateCp = r.clearCropProtectionProductId() || r.cropProtectionProductId() != null;
-        if (!updateThreshold && !updateCp) {
+        boolean updateMoa = r.clearModeOfActionGroup() || r.modeOfActionGroup() != null;
+        if (!updateThreshold && !updateCp && !updateMoa) {
             // Preserve legacy behavior: blank ItemUpdateRequest clears reorder_threshold
             updateThreshold = true;
         }
         BigDecimal threshold = r.clearReorderThreshold() ? null : r.reorderThreshold();
         UUID cpId = r.clearCropProtectionProductId() ? null : r.cropProtectionProductId();
-        int updated;
-        if (updateThreshold && updateCp) {
-            updated = jdbc.update(
-                    "update inv_items set reorder_threshold = ?, crop_protection_product_id = ?"
-                            + " where id = ? and organization_id = ?",
-                    threshold, cpId, itemId, orgId);
-        } else if (updateThreshold) {
-            updated = jdbc.update(
-                    "update inv_items set reorder_threshold = ? where id = ? and organization_id = ?",
-                    threshold, itemId, orgId);
-        } else {
-            updated = jdbc.update(
-                    "update inv_items set crop_protection_product_id = ? where id = ? and organization_id = ?",
-                    cpId, itemId, orgId);
-        }
+        String moa = r.clearModeOfActionGroup() ? null
+                : com.bumi.agropastura.cropprotection.ResistanceRotationMath.normalizeGroup(r.modeOfActionGroup());
+        List<String> sets = new java.util.ArrayList<>();
+        List<Object> params = new java.util.ArrayList<>();
+        if (updateThreshold) { sets.add("reorder_threshold = ?"); params.add(threshold); }
+        if (updateCp) { sets.add("crop_protection_product_id = ?"); params.add(cpId); }
+        if (updateMoa) { sets.add("mode_of_action_group = ?"); params.add(moa); }
+        params.add(itemId);
+        params.add(orgId);
+        int updated = jdbc.update(
+                "update inv_items set " + String.join(", ", sets) + " where id = ? and organization_id = ?",
+                params.toArray());
         if (updated == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "item not found");
         }
@@ -227,6 +229,13 @@ public class InventoryService {
 
     @Transactional
     public ReceiptLedgerResult receiveWithLedger(UUID farmId, UUID orgId, UUID user, ReceiptRequest r) {
+        return receiveWithLedger(farmId, orgId, user, r, null, null);
+    }
+
+    /** A receipt that records which document brought the stock in. */
+    @Transactional
+    public ReceiptLedgerResult receiveWithLedger(UUID farmId, UUID orgId, UUID user, ReceiptRequest r,
+                                                 String referenceType, UUID referenceId) {
         lockItem(orgId, r.itemId());
         if (!binInFarm(farmId, r.binId())) {
             throw new AccessDeniedException("access denied");
@@ -251,8 +260,8 @@ public class InventoryService {
         }
         BigDecimal unitCost = r.unitCostIdr() == null ? null : r.unitCostIdr().setScale(2, RoundingMode.HALF_UP);
         BigDecimal totalCost = unitCost == null ? null : r.quantity().multiply(unitCost).setScale(2, RoundingMode.HALF_UP);
-        UUID ledgerId = insertLedger(farmId, r.itemId(), lotId, r.binId(), "receipt", r.quantity(), null, null, null,
-                unitCost, totalCost, user);
+        UUID ledgerId = insertLedger(farmId, r.itemId(), lotId, r.binId(), "receipt", r.quantity(), referenceType,
+                referenceId, null, unitCost, totalCost, user);
         return new ReceiptLedgerResult(lotId, ledgerId);
     }
 
@@ -428,6 +437,13 @@ public class InventoryService {
 
     @Transactional
     public UUID adjust(UUID farmId, UUID orgId, UUID user, AdjustmentRequest r) {
+        return adjust(farmId, orgId, user, r, "manual", null);
+    }
+
+    /** An adjustment that keeps what caused it, such as a stock count. */
+    @Transactional
+    public UUID adjust(UUID farmId, UUID orgId, UUID user, AdjustmentRequest r, String referenceType,
+                       UUID referenceId) {
         lockItem(orgId, r.itemId());
         if (!binInFarm(farmId, r.binId())) {
             throw new AccessDeniedException("access denied");
@@ -442,7 +458,7 @@ public class InventoryService {
         BigDecimal unitCost = lotUnitCost(farmId, r.lotId());
         BigDecimal lineCost = unitCost == null ? null : r.quantity().abs().multiply(unitCost).setScale(2, RoundingMode.HALF_UP);
         return insertLedger(farmId, r.itemId(), r.lotId(), r.binId(), "adjustment", r.quantity(),
-                "manual", null, r.reason().trim(), unitCost, lineCost, user);
+                referenceType, referenceId, r.reason().trim(), unitCost, lineCost, user);
     }
 
     // ------------------------------------------------------------------ reservations
@@ -955,7 +971,7 @@ public class InventoryService {
                 rs.getString("status"));
     }
 
-    private BigDecimal lotUnitCost(UUID farmId, UUID lotId) {
+    BigDecimal lotUnitCost(UUID farmId, UUID lotId) {
         return jdbc.queryForObject(
                 "select case when count(*) > 0 and count(*) filter (where unit_cost_idr is null) = 0"
                         + " and coalesce(sum(quantity), 0) > 0"

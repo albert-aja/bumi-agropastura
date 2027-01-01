@@ -1,6 +1,7 @@
 package com.bumi.agropastura.aquaculture;
 
 import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaCohortDto;
+import com.bumi.agropastura.aquaculture.AquacultureDtos.PlannedHarvestRequest;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaCohortRequest;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaHealthVisitDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.AquaHealthVisitRequest;
@@ -203,6 +204,18 @@ public class AquacultureService {
         return cohortById(farmId, cohortId);
     }
 
+    @Transactional
+    public AquaCohortDto setPlannedHarvest(UUID farmId, UUID cohortId, PlannedHarvestRequest r) {
+        Cohort c = lockCohort(farmId, cohortId);
+        LocalDate on = r.plannedHarvestOn();
+        if (on != null && on.isBefore(c.start())) {
+            throw new IllegalArgumentException("plannedHarvestOn is before the start date");
+        }
+        jdbc.update("update aqua_cohorts set planned_harvest_on = ? where id = ?",
+                on == null ? null : Date.valueOf(on), cohortId);
+        return cohortById(farmId, cohortId);
+    }
+
     private static AquaCohortDto cohort(ResultSet rs, LocalDate today) throws SQLException {
         Long count = (Long) rs.getObject("initial_count");
         BigDecimal biomass = rs.getBigDecimal("initial_biomass_kg");
@@ -224,7 +237,7 @@ public class AquacultureService {
                 rs.getString("commodity_group"), rs.getBoolean("uses_feed"), rs.getString("status"),
                 rs.getString("culture_mode"), rs.getString("sub_slot_key"), date(rs, "start_date"),
                 date(rs, "end_date"), count, biomass, uuid(rs, "origin_lot_id"), withdrawal,
-                withdrawal != null && today.isBefore(withdrawal), densityStatus, density, limit, unit);
+                withdrawal != null && today.isBefore(withdrawal), densityStatus, density, limit, unit, date(rs, "planned_harvest_on"));
     }
 
     private static BigDecimal per(BigDecimal amount, BigDecimal size) {

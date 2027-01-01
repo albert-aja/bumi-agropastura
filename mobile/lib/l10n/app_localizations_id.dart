@@ -2109,6 +2109,10 @@ class AppLocalizationsId extends AppLocalizations {
       'Hasil ternak keluar saat masa henti obat';
 
   @override
+  String get alertResistanceRotationWarning =>
+      'Peringatan rotasi mekanisme kerja';
+
+  @override
   String get alertFaunaHeatMild => 'Risiko cekaman panas ringan';
 
   @override
@@ -4677,6 +4681,51 @@ class AppLocalizationsId extends AppLocalizations {
   String get passportEventsTitle => 'Riwayat Peristiwa Terkini';
 
   @override
+  String get motherPregnant => 'Bunting';
+
+  @override
+  String get motherLactating => 'Menyusui';
+
+  @override
+  String get motherDry => 'Kering kandang';
+
+  @override
+  String get motherMatedUnchecked => 'Sudah dikawinkan, belum diperiksa';
+
+  @override
+  String get passportNewbornsTitle => 'Anak baru lahir';
+
+  @override
+  String passportNewbornAge(String days, String date) {
+    return 'Umur $days hari, lahir $date';
+  }
+
+  @override
+  String careCueHeatCheck(String tag, String date) {
+    return '$tag: periksa birahi pada $date. Amati tanda-tanda birahi.';
+  }
+
+  @override
+  String careCueBirthDue(String tag, String date) {
+    return '$tag: perkiraan lahir $date. Sering periksa induknya.';
+  }
+
+  @override
+  String careCueDryOff(String tag, String date) {
+    return '$tag: jadwal kering kandang $date.';
+  }
+
+  @override
+  String careCueWeaning(String tag, String date) {
+    return '$tag: jadwal sapih $date.';
+  }
+
+  @override
+  String careCueRebreed(String tag, String date) {
+    return '$tag: bisa dikawinkan lagi mulai $date. Tanyakan pengawas Anda.';
+  }
+
+  @override
   String get passportOfflineNotice =>
       'Mode luring: hanya menampilkan data lokal tersimpan.';
 
@@ -5753,6 +5802,198 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get careCueTodayTitle => 'Pengingat perawatan';
+
+  @override
+  String get careCueShowAll => 'Tampilkan semua';
+
+  @override
+  String careCueAsOf(String time) {
+    return 'Per $time';
+  }
+
+  @override
+  String get careCuePlaceholder => 'Belum dikonfirmasi oleh ahli';
+
+  @override
+  String harvestAgeOldest(String age) {
+    return 'Panen tertua yang belum dimuat: $age';
+  }
+
+  @override
+  String harvestAgeHours(int count) {
+    return '$count jam';
+  }
+
+  @override
+  String harvestAgeDays(int count) {
+    return '$count hari';
+  }
+
+  @override
+  String harvestAgeTarget(int hours) {
+    return 'Target: dalam $hours jam';
+  }
+
+  @override
+  String harvestAgeOverTarget(int hours) {
+    return 'Melewati target $hours jam';
+  }
+
+  @override
+  String careCueReentry(String time, String product) {
+    return 'Jangan masuk sampai $time. $product telah disemprotkan.';
+  }
+
+  @override
+  String get careCueRecentSpray =>
+      'Baru disemprot, waktu boleh masuk kembali tidak dicatat. Tanyakan pengawas Anda.';
+
+  @override
+  String careCueStaleNotice(String time) {
+    return 'Informasi penyemprotan terakhir diperbarui $time. Tanyakan pengawas Anda sebelum masuk.';
+  }
+
+  @override
+  String get careCueSprayUnavailable =>
+      'Informasi penyemprotan tidak tersedia. Tanyakan pengawas Anda.';
+
+  @override
+  String get careCueSprayHidden =>
+      'Informasi penyemprotan tidak ditampilkan untuk Anda. Tanyakan pengawas Anda.';
+
+  @override
+  String careCueHeads(String heads) {
+    return 'Jumlah ekor diangkut: $heads.';
+  }
+
+  @override
+  String careCuePondWater(String reasons, String time) {
+    return 'Periksa air kolam sebelum memberi pakan: $reasons. Pembacaan diambil $time.';
+  }
+
+  @override
+  String careCueHoldFeedTransport(String date) {
+    return 'Tahan pakan, air minum tetap tersedia. Pengangkutan direncanakan $date.';
+  }
+
+  @override
+  String careCueHoldFeedSlaughter(String date) {
+    return 'Tahan pakan, air minum tetap tersedia. Pemotongan direncanakan $date.';
+  }
+
+  @override
+  String careCueHoldFeedHarvest(String date) {
+    return 'Tahan pakan sebelum panen. Panen direncanakan $date.';
+  }
+
+  @override
+  String careCueOnlyAnimals(String tags) {
+    return 'Hanya hewan ini: $tags.';
+  }
+
+  @override
+  String careCueGradeSizes(String days) {
+    return 'Hari ke-$days sejak tebar: periksa ukuran ikan dan lakukan sortir.';
+  }
+
+  @override
+  String get careCueFeedTray =>
+      'Periksa anco. Saat ganti kulit atau nafsu makan turun, pakan bisa tersisa.';
+
+  @override
+  String get careCueBrooding =>
+      'Masa brooding: periksa kehangatan, air minum, dan perilaku anak ayam.';
+
+  @override
+  String careCueFeedStage(String days) {
+    return 'Hari ke-$days: periksa apakah kawanan ini sudah waktunya ganti ke pakan grower.';
+  }
+
+  @override
+  String careCueLateHeat(String days) {
+    return 'Pertumbuhan akhir, mulai hari ke-$days: waspadai stres panas dan pastikan air minum tersedia.';
+  }
+
+  @override
+  String get careCueReasonDoLow => 'oksigen terlarut rendah';
+
+  @override
+  String get careCueReasonTemp => 'suhu air di luar batas';
+
+  @override
+  String get careCueReasonPh => 'pH di luar batas';
+
+  @override
+  String get careCueReasonSalinity => 'salinitas di luar batas';
+
+  @override
+  String get careCueNewerReading =>
+      'Pembacaan yang lebih baru menunggu dikirim';
+
+  @override
+  String get careCueRecordWater => 'Catat pembacaan air';
+
+  @override
+  String careCueNewArrival(String heads, String date) {
+    return '$heads ekor tiba pada $date. Periksa makan, minum, dan perilaku setiap hari, dan laporkan hal yang tidak biasa kepada pengawas.';
+  }
+
+  @override
+  String careCuePostWeaning(String tag, String date) {
+    return '$tag mencapai umur sapih pada $date. Naikkan pakan konsentrat secara bertahap dan pantau minumnya.';
+  }
+
+  @override
+  String careCuePostWeaningHerd(String count) {
+    return '$count anak ternak baru melewati umur sapih. Naikkan pakan konsentrat secara bertahap dan pantau minumnya.';
+  }
+
+  @override
+  String careCuePalmImmature(String age) {
+    return 'Sawit TBM, umur $age tahun: kastrasi, bersihkan piringan, dan rawat tanaman penutup tanah.';
+  }
+
+  @override
+  String careCuePalmMature(String age) {
+    return 'Sawit TM, umur $age tahun: pruning, bersihkan piringan dan pasar pikul, kutip brondolan.';
+  }
+
+  @override
+  String careCueTreeImmature(String age) {
+    return 'Tanaman belum menghasilkan, umur $age tahun: bersihkan piringan dan rawat tanaman penutup tanah.';
+  }
+
+  @override
+  String careCueTreeMature(String age) {
+    return 'Tanaman menghasilkan, umur $age tahun: pangkas dan jaga jalan kerja tetap bersih.';
+  }
+
+  @override
+  String careCueStageNow(String crop, String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'transplanting': '$crop sedang pindah tanam.',
+      'silking': '$crop sedang keluar rambut tongkol.',
+      'flowering': '$crop sedang berbunga.',
+      'fruit_set': '$crop sedang pembentukan buah.',
+      'other': '$crop sedang dalam fase kritis.',
+    });
+    return '$_temp0 Tanyakan pengawas sebelum menyemprot.';
+  }
+
+  @override
+  String careCueStageExpected(String crop, String kind, String date) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'transplanting': '$crop: pindah tanam diperkirakan $date.',
+      'silking': '$crop: keluar rambut tongkol diperkirakan $date.',
+      'flowering': '$crop: pembungaan diperkirakan $date.',
+      'fruit_set': '$crop: pembentukan buah diperkirakan $date.',
+      'other': '$crop: fase kritis diperkirakan $date.',
+    });
+    return '$_temp0 Tanyakan pengawas sebelum menyemprot.';
+  }
+
+  @override
   String get passportMilestonesTitle => 'Perkiraan Panen & Tonggak';
 
   @override
@@ -5847,4 +6088,328 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get milestoneMissingHorizonExceeded =>
       'Melebihi jendela proyeksi 2 tahun';
+
+  @override
+  String get backupPowerTitle => 'Daya cadangan';
+
+  @override
+  String get backupPowerAdvisory =>
+      'Tampilan kesiapan saja. Aplikasi ini tidak pernah memindahkan sakelar, menyalakan genset, atau mengontrol pompa.';
+
+  @override
+  String get backupPowerEmpty =>
+      'Belum ada genset tersimpan. Tambahkan genset di Peralatan lalu sinkronkan.';
+
+  @override
+  String get backupPowerUnlinkedTitle => 'Aset kritis belum tertaut';
+
+  @override
+  String backupPowerUnlinkedCount(int count) {
+    return '$count aset kritis belum tertaut';
+  }
+
+  @override
+  String get backupPowerStatusReady => 'Siap';
+
+  @override
+  String get backupPowerStatusWarning => 'Peringatan';
+
+  @override
+  String get backupPowerStatusCritical => 'Kritis';
+
+  @override
+  String get backupPowerStatusRetired => 'Pensiun';
+
+  @override
+  String get backupPowerEqOperational => 'Beroperasi';
+
+  @override
+  String get backupPowerEqUnderRepair => 'Dalam perbaikan';
+
+  @override
+  String get backupPowerEqRetired => 'Pensiun';
+
+  @override
+  String get backupPowerFuelLabel => 'BBM';
+
+  @override
+  String get backupPowerRuntimeLabel => 'Est. durasi';
+
+  @override
+  String get backupPowerSharedRuntimeLabel => 'Durasi bersama';
+
+  @override
+  String get backupPowerSharedIncomplete =>
+      'Durasi bersama belum lengkap (konsumsi genset lain kosong)';
+
+  @override
+  String backupPowerLinkedAssets(int count) {
+    return 'Aset tertaut ($count)';
+  }
+
+  @override
+  String get backupPowerNoLinkedAssets => 'Belum ada aset tertaut.';
+
+  @override
+  String get backupPowerLastDrill => 'Latihan terakhir';
+
+  @override
+  String get backupPowerNeverDrilled => 'Belum pernah latihan';
+
+  @override
+  String get backupPowerDrillOk => 'Sesuai jadwal';
+
+  @override
+  String get backupPowerDrillDueSoon => 'Segera jatuh tempo';
+
+  @override
+  String get backupPowerDrillOverdue => 'Terlambat';
+
+  @override
+  String get backupPowerDrillIssues => 'Ada kendala';
+
+  @override
+  String get backupPowerDrillFailed => 'Gagal';
+
+  @override
+  String get backupPowerOutcomePass => 'Lulus';
+
+  @override
+  String get backupPowerOutcomeIssues => 'Lulus dengan kendala';
+
+  @override
+  String get backupPowerOutcomeFail => 'Gagal';
+
+  @override
+  String get backupPowerLogDrill => 'Catat latihan transfer beban';
+
+  @override
+  String get backupPowerDrillQueued =>
+      'Latihan transfer beban masuk antrean sinkronisasi.';
+
+  @override
+  String get backupPowerPendingDrill => 'Menunggu sinkron';
+
+  @override
+  String get backupPowerTransferSec => 'Waktu transfer (detik)';
+
+  @override
+  String get backupPowerDurationMin => 'Durasi (menit)';
+
+  @override
+  String get backupPowerLoadKw => 'Beban diuji (kW)';
+
+  @override
+  String get backupPowerFuelBefore => 'BBM sebelum (L)';
+
+  @override
+  String get backupPowerFuelAfter => 'BBM sesudah (L)';
+
+  @override
+  String get backupPowerTestedAssets => 'Aset diverifikasi';
+
+  @override
+  String get backupPowerIssuesFound => 'Kendala yang ditemukan';
+
+  @override
+  String get backupPowerIssuesRequired =>
+      'Jelaskan kendala jika hasil bukan Lulus.';
+
+  @override
+  String get backupPowerFuelOrderError =>
+      'BBM sesudah tidak boleh melebihi BBM sebelum.';
+
+  @override
+  String get backupPowerNotes => 'Catatan';
+
+  @override
+  String get backupPowerSaveDrill => 'Simpan latihan';
+
+  @override
+  String get backupPowerAssetColdRoom => 'Ruang dingin';
+
+  @override
+  String get backupPowerAssetWaterUnit => 'Kolam / tangki';
+
+  @override
+  String get backupPowerAssetPump => 'Pompa';
+
+  @override
+  String backupPowerHoursValue(String hours) {
+    return '$hours j';
+  }
+
+  @override
+  String backupPowerLitresValue(String litres) {
+    return '$litres L';
+  }
+
+  @override
+  String get backupPowerOverload =>
+      'Beban terhubung melebihi kapasitas kW terukur.';
+
+  @override
+  String get contractorJobsTitle => 'Pekerjaan borongan';
+
+  @override
+  String get contractorJobsDisclaimer =>
+      'Catatan progres dan persetujuan saja tanpa pembayaran atau perbankan.';
+
+  @override
+  String get contractorJobsEmpty => 'Belum ada pekerjaan borongan tersimpan.';
+
+  @override
+  String get contractorWorkClearing => 'Buka lahan';
+
+  @override
+  String get contractorWorkPruning => 'Pemangkasan';
+
+  @override
+  String get contractorWorkWeeding => 'Penyiangan';
+
+  @override
+  String get contractorWorkDredging => 'Pengerukan';
+
+  @override
+  String get contractorWorkOther => 'Lainnya';
+
+  @override
+  String get contractorStatusOpen => 'Terbuka';
+
+  @override
+  String get contractorStatusInProgress => 'Berjalan';
+
+  @override
+  String get contractorStatusSignedOff => 'Disetujui';
+
+  @override
+  String get contractorStatusCancelled => 'Dibatalkan';
+
+  @override
+  String contractorPhotoCount(int count) {
+    return '$count foto';
+  }
+
+  @override
+  String get contractorProgressPctLabel => 'Progres (%)';
+
+  @override
+  String get contractorCompletedQtyLabel => 'Kuantitas selesai (opsional)';
+
+  @override
+  String get contractorProgressNoteLabel => 'Catatan progres';
+
+  @override
+  String get contractorAddPhoto => 'Tambah foto';
+
+  @override
+  String get contractorSaveProgress => 'Simpan progres offline';
+
+  @override
+  String get contractorProgressInvalid =>
+      'Isi progres 0 sampai 100 dan catatan.';
+
+  @override
+  String get contractorSignOffTitle => 'Persetujuan pengawas (online)';
+
+  @override
+  String get contractorApprove => 'Setujui';
+
+  @override
+  String get contractorReject => 'Perbaikan';
+
+  @override
+  String get contractorNoPhotoReasonLabel => 'Alasan tanpa foto';
+
+  @override
+  String get contractorSignOffNoteLabel => 'Catatan persetujuan';
+
+  @override
+  String get contractorSubmitSignOff => 'Kirim keputusan';
+
+  @override
+  String get contractorSignOffInvalid =>
+      'Isi catatan dan alasan bila menyetujui tanpa foto.';
+
+  @override
+  String get contractorProgressRecord => 'Progres borongan';
+
+  @override
+  String get receiptTitle => 'Terima barang';
+
+  @override
+  String get receiptOrder => 'Pesanan pembelian';
+
+  @override
+  String get receiptDate => 'Tanggal terima';
+
+  @override
+  String get receiptNoteNo => 'Nomor surat jalan';
+
+  @override
+  String receiptOutstanding(String qty) {
+    return '$qty belum diterima';
+  }
+
+  @override
+  String get receiptAccepted => 'Jumlah diterima baik';
+
+  @override
+  String get receiptRejected => 'Jumlah ditolak';
+
+  @override
+  String get receiptReason => 'Alasan penolakan';
+
+  @override
+  String get receiptReasonDamaged => 'Rusak';
+
+  @override
+  String get receiptReasonExpired => 'Kedaluwarsa';
+
+  @override
+  String get receiptReasonWrongItem => 'Barang salah';
+
+  @override
+  String get receiptReasonPoorQuality => 'Mutu buruk';
+
+  @override
+  String get receiptReasonOther => 'Lainnya';
+
+  @override
+  String get receiptLot => 'Kode lot';
+
+  @override
+  String get receiptExpires => 'Tanggal kedaluwarsa';
+
+  @override
+  String get receiptBin => 'Rak';
+
+  @override
+  String get receiptAddLot => 'Tambah lot lain';
+
+  @override
+  String get receiptNotes => 'Catatan';
+
+  @override
+  String get receiptAddPhoto => 'Tambah foto';
+
+  @override
+  String get receiptNoPhotoHint =>
+      'Belum ada foto. Anda tetap bisa menyimpan, tetapi pemeriksa harus memberi alasan.';
+
+  @override
+  String get countTitle => 'Hitung stok';
+
+  @override
+  String get countCounted => 'Jumlah dihitung';
+
+  @override
+  String get countAddFound => 'Tambah lot yang tidak terdaftar';
+
+  @override
+  String get countNotCounted => 'Belum dihitung:';
+
+  @override
+  String get countSendUseFirst =>
+      'Kirim dulu catatan pemakaian stok yang tersimpan, lalu hitung.';
 }

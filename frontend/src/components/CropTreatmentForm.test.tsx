@@ -173,4 +173,124 @@ describe('CropTreatmentForm', () => {
       uomCode: '',
     })
   })
+
+  it('warns about a critical stage without blocking the save', () => {
+    const html = renderToString(
+      <CropTreatmentFormView
+        locale="en"
+        zones={[ZONE]}
+        zoneId="z-1"
+        search=""
+        catalog={[]}
+        catalogErr=""
+        selectedVersionId=""
+        selectedProduct={null}
+        stageCues={[{
+          id: 'c-1',
+          code: 'CRITICAL_STAGE',
+          subjectType: 'zone',
+          subjectId: 'z-1',
+          subjectLabel: 'North Chili Plot',
+          showFrom: '2026-01-01T00:00:00Z',
+          showUntil: '2100-01-01T00:00:00Z',
+          params: { cropName: 'Corn', kind: 'silking', expectedOn: null },
+          placeholder: true,
+        }]}
+        productName="Custom Spray"
+        appliedAt="2026-06-01T08:00"
+        phiDays="7"
+        reiHours=""
+        notes=""
+        busy={false}
+        err=""
+        done={false}
+        canSubmit={true}
+        onZoneChange={noop}
+        onSearchChange={noop}
+        onProductSelect={noop}
+        onProductNameChange={noop}
+        onAppliedAtChange={noop}
+        onPhiDaysChange={noop}
+        onReiHoursChange={noop}
+        onNotesChange={noop}
+        onSubmit={noop}
+      />,
+    )
+    expect(html).toContain('Corn is silking. Check with your supervisor before spraying.')
+    expect(html).not.toContain('disabled=""')
+  })
+
+  it('displays mode-of-action group and advisory rotation warning banners in EN and ID', () => {
+    const withMoa: CropProtectionProduct = { ...PRODUCT_PLACEHOLDER, modeOfActionGroup: 'FRAC M03' }
+    const warnProps = {
+      zones: [ZONE],
+      zoneId: 'z-1',
+      search: '',
+      catalog: [withMoa],
+      catalogErr: '',
+      selectedVersionId: 'v-1',
+      selectedProduct: withMoa,
+      rotationCheck: {
+        modeOfActionGroup: 'FRAC M03',
+        consecutiveCount: 3,
+        warned: true,
+        scopeType: 'block',
+        scopeId: 'b-1',
+        scopeLabel: 'B-01 · North',
+      },
+      lastSaved: {
+        id: 't-1',
+        zoneId: 'z-1',
+        productName: 'Mancozeb 80 WP',
+        appliedAt: '2026-06-01T08:00:00Z',
+        appliedDate: '2026-06-01',
+        phiDays: 7,
+        phiUntilDate: '2026-06-08',
+        notes: null,
+        invLotId: null,
+        invLotCode: null,
+        invLedgerId: null,
+        quantityUsed: null,
+        uomCode: null,
+        ppeChecklist: null,
+        reiHours: null,
+        reentryAllowedAt: null,
+        reiActive: false,
+        modeOfActionGroup: 'FRAC M03',
+        rotationWarning: {
+          modeOfActionGroup: 'FRAC M03',
+          consecutiveCount: 3,
+          scopeType: 'block',
+          scopeId: 'b-1',
+          scopeLabel: 'B-01 · North',
+        },
+      },
+      productName: 'Mancozeb 80 WP',
+      appliedAt: '2026-06-01T08:00',
+      phiDays: '7',
+      reiHours: '24',
+      notes: '',
+      busy: false,
+      err: '',
+      done: true,
+      canSubmit: true,
+      onZoneChange: noop,
+      onSearchChange: noop,
+      onProductSelect: noop,
+      onProductNameChange: noop,
+      onAppliedAtChange: noop,
+      onPhiDaysChange: noop,
+      onReiHoursChange: noop,
+      onNotesChange: noop,
+      onSubmit: noop,
+    }
+    const enHtml = renderToString(<CropTreatmentFormView locale="en" {...warnProps} />)
+    expect(enHtml).toContain('[FRAC M03]')
+    expect(enHtml).toContain('will be used 3 times in a row on B-01 · North')
+    expect(enHtml).toContain('has now been used 3 times in a row on B-01 · North')
+
+    const idHtml = renderToString(<CropTreatmentFormView locale="id" {...warnProps} />)
+    expect(idHtml).toContain('akan dipakai 3 kali berturut-turut pada B-01 · North')
+    expect(idHtml).toContain('telah dipakai 3 kali berturut-turut pada B-01 · North')
+  })
 })

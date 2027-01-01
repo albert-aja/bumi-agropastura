@@ -73,7 +73,8 @@ public class FaunaRationV2Module extends TelemetryModule {
     @Override
     public List<FormulaStep> steps() {
         List<FormulaStep> steps = new ArrayList<>(base.steps());
-        steps.add(step("nutrient_balance", this::nutrients));
+        // null only under @3, for a herd whose feed has no nutrient spec
+        if (in != null) steps.add(step("nutrient_balance", this::nutrients));
         return steps;
     }
 
@@ -107,8 +108,8 @@ public class FaunaRationV2Module extends TelemetryModule {
         };
         // kg of each item: planned (heads x plan x heat) and logged
         Map<String, Double> planned = new LinkedHashMap<>();
-        ration.items().forEach(i -> planned.merge(i.itemId(), ration.headCount() * i.kgPerHeadDay() * heat,
-                Double::sum));
+        ration.items().forEach(i -> planned.merge(i.itemId(), ration.headCount() * i.kgPerHeadDay() * heat
+                * today.stageFactor(), Double::sum));
         Map<String, Double> actual = null;
         if (today.actualKg() != null) {
             actual = new LinkedHashMap<>();

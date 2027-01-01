@@ -21,6 +21,8 @@ import '../../widgets/ui/bumi_card.dart';
 import '../../widgets/ui/bumi_quick_action_button.dart';
 import '../../widgets/ui/bumi_status_badge.dart';
 import '../alerts/alert_summary_card.dart';
+import '../care/care_cue.dart';
+import '../care/care_cue_banner.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../fire/fire_card.dart';
 import '../fire/fire_screen.dart';
@@ -346,6 +348,11 @@ class HomeScreen extends ConsumerWidget {
               ),
               if (herds.isNotEmpty && work.careCases.isNotEmpty)
                 NeedsCareTodaySection(careCases: work.careCases),
+              CareTodaySection(
+                cues: activeCues(work.careCues, DateTime.now()),
+                asOf: work.careCuesAt,
+                spray: work.sprayInfo,
+              ),
               if (waterZones.isNotEmpty)
                 WaterAdviceSection(zones: waterZones, advice: work.waterAdvice),
               if (waterZones.isNotEmpty || herds.isNotEmpty)

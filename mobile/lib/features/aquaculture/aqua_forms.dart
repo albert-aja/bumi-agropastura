@@ -13,6 +13,9 @@ import '../field_coach/why_flag_expander.dart';
 import '../work/field_work_controller.dart';
 import '../work/form_draft.dart';
 import '../work/loss_photo.dart';
+import '../../core/db/local_database.dart';
+import '../care/care_cue.dart';
+import '../care/care_cue_banner.dart';
 import 'aqua_models.dart';
 
 String aquaEventLabel(AppLocalizations l10n, String type) => switch (type) {
@@ -28,7 +31,10 @@ String aquaEventLabel(AppLocalizations l10n, String type) => switch (type) {
     };
 
 class AquaWaterForm extends ConsumerStatefulWidget {
-  const AquaWaterForm({super.key, required this.units});
+  const AquaWaterForm({super.key, required this.units, this.initialUnitId});
+
+  /// The pond picked when the form opens; a restored draft keeps its own.
+  final String? initialUnitId;
 
   final List<WaterUnit> units;
 
@@ -49,7 +55,9 @@ class _AquaWaterFormState extends ConsumerState<AquaWaterForm>
   @override
   void initState() {
     super.initState();
-    _unitId = widget.units.firstOrNull?.id;
+    _unitId = widget.units.any((u) => u.id == widget.initialUnitId)
+        ? widget.initialUnitId
+        : widget.units.firstOrNull?.id;
   }
 
   @override
@@ -340,6 +348,28 @@ class _AquaEventFormState extends ConsumerState<AquaEventForm>
   AquaCohort? get _selectedCohort =>
       widget.cohorts.where((c) => c.id == _cohortId).firstOrNull;
 
+  /// Whether a reading of this pond taken after the one behind [cues] has not reached the server yet.
+  bool _newerReadingWaiting(List<SyncRecord> records, String unitId, List<CareCue> cues) => records.any((r) {
+    if (r.recordType != 'aqua_reading' || r.payload['group'] != unitId) return false;
+    if (r.syncStatus == 'synced' || r.syncStatus == 'conflict') return false;
+    final body = r.payload['body'];
+    final at = body is Map ? DateTime.tryParse('${body['readingAt']}') : null;
+    return at != null && cues.every((c) => at.isAfter(c.showFrom));
+  });
+
+  void _recordWater(String unitId) {
+    final l10n = AppLocalizations.of(context)!;
+    final units = ref.read(fieldWorkProvider).waterUnits.map(WaterUnit.fromJson).toList();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: Text(l10n.aquaTabWater)),
+          body: AquaWaterForm(units: units, initialUnitId: unitId),
+        ),
+      ),
+    );
+  }
+
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context)!;
     final cohort = _selectedCohort;
@@ -419,8 +449,18 @@ class _AquaEventFormState extends ConsumerState<AquaEventForm>
         ? _eventType!
         : allowedTypes.first;
     final harvestBlocked = isEventTypeDisabled(cohort, selectedType);
-    final feedItems = ref
-        .watch(fieldWorkProvider)
+    final work = ref.watch(fieldWorkProvider);
+    final pondCues = selectedType == 'feeding'
+        ? [
+            // The pond's water check, and the cues of the selected cohort only.
+            // Matched on each cue's own subject: not every cohort cue names its pond.
+            for (final c in activeCues(work.careCues, DateTime.now()))
+              if ((c.code == pondWaterCheck && c.subjectId == cohort.waterUnitId) ||
+                  (c.subjectId == cohort.id && c.code != gradeSizes))
+                c,
+          ]
+        : const <CareCue>[];
+    final feedItems = work
         .feedItems
         .where((i) => i['uomCode'] == 'kg' && i['id'] is String)
         .toList();
@@ -428,6 +468,26 @@ class _AquaEventFormState extends ConsumerState<AquaEventForm>
     return ListView(
       padding: const EdgeInsets.all(AppSpace.screen),
       children: [
+        if (pondCues.isNotEmpty) ...[
+          CareCueBanner(
+            cues: pondCues,
+            asOf: work.careCuesAt,
+            footer: [
+              if (pondCues.any((c) => c.code == pondWaterCheck)) ...[
+                if (_newerReadingWaiting(
+                    work.records, cohort.waterUnitId, [for (final c in pondCues) if (c.code == pondWaterCheck) c]))
+                  Text(l10n.careCueNewerReading),
+                TextButton.icon(
+                  style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                  icon: const Icon(Icons.water_drop_outlined),
+                  label: Text(l10n.careCueRecordWater),
+                  onPressed: () => _recordWater(cohort.waterUnitId),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: AppSpace.gap),
+        ],
         if (draftRestored) DraftBanner(onClear: clearDraft),
         Wrap(
           spacing: 8,

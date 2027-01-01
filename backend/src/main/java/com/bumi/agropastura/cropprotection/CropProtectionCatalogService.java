@@ -75,6 +75,7 @@ public class CropProtectionCatalogService {
                            p.name,
                            p.active_ingredient,
                            p.category,
+                           p.mode_of_action_group,
                            p.organization_id as product_org_id,
                            v.id as version_id,
                            v.organization_id as version_org_id,
@@ -106,7 +107,8 @@ public class CropProtectionCatalogService {
                 """;
         List<Object> params = new ArrayList<>(List.of(orgId, orgId, Date.valueOf(effectiveAsOf), orgId));
         if (needle != null) {
-            sql += " and (lower(code) like ? or lower(name) like ? or lower(active_ingredient) like ?)";
+            sql += " and (lower(code) like ? or lower(name) like ? or lower(active_ingredient) like ? or lower(coalesce(mode_of_action_group, '')) like ?)";
+            params.add(needle);
             params.add(needle);
             params.add(needle);
             params.add(needle);
@@ -119,6 +121,7 @@ public class CropProtectionCatalogService {
                 rs.getString("name"),
                 rs.getString("active_ingredient"),
                 rs.getString("category"),
+                rs.getString("mode_of_action_group"),
                 rs.getObject("product_org_id", UUID.class),
                 rs.getObject("version_org_id", UUID.class),
                 rs.getInt("version_no"),
@@ -158,7 +161,8 @@ public class CropProtectionCatalogService {
                     r.versionNo(), r.effectiveFrom(),
                     r.defaultPhiDays(), r.defaultReiHours(),
                     resolved.phiDays(), resolved.reiHours(), resolved.matchedCropOverride(),
-                    r.cropPhiOverrides(), resolved.isPlaceholder(), r.notes(), r.createdAt()
+                    r.cropPhiOverrides(), resolved.isPlaceholder(), r.notes(), r.createdAt(),
+                    r.modeOfActionGroup()
             ));
         }
         result.sort(Comparator.comparing(CropProtectionProductDto::name, String.CASE_INSENSITIVE_ORDER));
@@ -179,9 +183,15 @@ public class CropProtectionCatalogService {
         List<UUID> orgProductIds = jdbc.queryForList(
                 "select id from crop_protection_products where organization_id = ? and upper(code) = ?",
                 UUID.class, orgId, code);
+        String moa = ResistanceRotationMath.normalizeGroup(r.modeOfActionGroup());
         UUID productId;
         if (!orgProductIds.isEmpty()) {
             productId = orgProductIds.get(0);
+            if (moa != null) {
+                jdbc.update(
+                        "update crop_protection_products set mode_of_action_group = ? where id = ? and organization_id = ?",
+                        moa, productId, orgId);
+            }
         } else {
             // Check if a global template exists with the same code: if so, attach org-scoped override version to it
             List<UUID> globalProductIds = jdbc.queryForList(
@@ -191,9 +201,9 @@ public class CropProtectionCatalogService {
                 productId = globalProductIds.get(0);
             } else {
                 productId = jdbc.queryForObject(
-                        "insert into crop_protection_products (organization_id, code, name, active_ingredient, category, is_active)"
-                                + " values (?,?,?,?,?,true) returning id",
-                        UUID.class, orgId, code, r.name().trim(), r.activeIngredient().trim(), r.category());
+                        "insert into crop_protection_products (organization_id, code, name, active_ingredient, category, mode_of_action_group, is_active)"
+                                + " values (?,?,?,?,?,?,true) returning id",
+                        UUID.class, orgId, code, r.name().trim(), r.activeIngredient().trim(), r.category(), moa);
             }
         }
 
@@ -215,7 +225,7 @@ public class CropProtectionCatalogService {
                 userId);
 
         Map<String, Object> row = jdbc.queryForMap(
-                "select p.code, p.name, p.active_ingredient, p.category, v.is_placeholder, v.notes, v.created_at"
+                "select p.code, p.name, p.active_ingredient, p.category, p.mode_of_action_group, v.is_placeholder, v.notes, v.created_at"
                         + " from crop_protection_products p"
                         + " join crop_protection_product_versions v on v.product_id = p.id"
                         + " where v.id = ?",
@@ -235,7 +245,8 @@ public class CropProtectionCatalogService {
                 r.defaultPhiDays(), r.defaultReiHours(),
                 r.defaultPhiDays(), r.defaultReiHours(), false,
                 overrides, isPlaceholder, (String) row.get("notes"),
-                toOffsetDateTime(row.get("created_at")));
+                toOffsetDateTime(row.get("created_at")),
+                (String) row.get("mode_of_action_group"));
     }
 
     public record ProductVersionResolution(
@@ -398,6 +409,7 @@ public class CropProtectionCatalogService {
             String name,
             String activeIngredient,
             String category,
+            String modeOfActionGroup,
             UUID productOrgId,
             UUID versionOrgId,
             int versionNo,

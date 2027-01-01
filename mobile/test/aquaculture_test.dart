@@ -4,6 +4,14 @@ import 'package:bumi_mobile/core/widgets/tri_state_number_field.dart';
 import 'package:bumi_mobile/features/aquaculture/aqua_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:bumi_mobile/features/aquaculture/aqua_forms.dart';
+import 'package:bumi_mobile/features/care/care_cue.dart';
+import 'package:bumi_mobile/features/care/care_cue_banner.dart';
+import 'package:bumi_mobile/features/work/field_work_controller.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'support/app_harness.dart';
+import 'support/fake_session.dart';
 
 void main() {
   setUpAll(() {
@@ -209,6 +217,139 @@ void main() {
         itemId: 'item-1',
       );
       expect(mortality.containsKey('itemId'), isFalse);
+    });
+  });
+
+  group('pond water check on the feeding form', () {
+    AquaCohort cohort(String id, String unit) => AquaCohort.fromJson({
+      'id': id,
+      'code': id,
+      'waterUnitId': unit,
+      'waterUnitCode': unit,
+      'profileCode': 'CATFISH',
+      'commodityGroup': 'finfish_fresh_brackish',
+      'status': 'active',
+    });
+
+    final now = DateTime.now().toUtc();
+    final readingAt = now.subtract(const Duration(hours: 2));
+    final cue = CareCue(
+      id: 'c',
+      code: 'POND_WATER_CHECK',
+      subjectType: 'water_unit',
+      subjectId: 'u1',
+      subjectLabel: 'P1',
+      showFrom: readingAt,
+      showUntil: readingAt.add(const Duration(hours: 24)),
+      params: {
+        'reasons': ['DO_LOW'],
+        'readingAt': readingAt.toIso8601String(),
+      },
+    );
+
+    Future<void> pump(
+      WidgetTester tester, {
+      List<SyncRecord> records = const [],
+      List<CareCue>? cues,
+      bool feeding = true,
+    }) async {
+      await tester.pumpWidget(wrapRoutes(
+        [
+          GoRoute(
+            path: '/home',
+            builder: (_, _) => Scaffold(body: AquaEventForm(cohorts: [cohort('c1', 'u1'), cohort('c2', 'u2')])),
+          ),
+        ],
+        state: session(),
+        work: FieldWorkState(careCues: cues ?? [cue], records: records),
+      ));
+      await tester.pumpAndSettle();
+      if (!feeding) return;
+      final type = find.byType(DropdownButtonFormField<String>).at(1);
+      await tester.ensureVisible(type);
+      await tester.tap(type);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Feeding').last);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is above the cohort selector and follows the cohort; saving stays enabled', (tester) async {
+      await pump(tester);
+
+      expect(find.textContaining('Check the pond water'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byType(CareCueBanner)).dy,
+        lessThan(tester.getTopLeft(find.byType(DropdownButtonFormField<String>).first).dy),
+      );
+      expect(find.text('A newer reading is waiting to be sent'), findsNothing);
+      expect(tester.widgetList<ButtonStyleButton>(find.byType(FilledButton)).every((b) => b.enabled), isTrue);
+
+      await tester.ensureVisible(find.byType(DropdownButtonFormField<String>).first);
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('c2 ·').last);
+      await tester.pumpAndSettle();
+      expect(find.byType(CareCueBanner), findsNothing);
+    });
+
+    testWidgets('says when a newer reading waits to be sent', (tester) async {
+      await pump(tester, records: [
+        SyncRecord(
+          localId: 'r',
+          tenantId: 'o',
+          farmId: 'f',
+          recordType: 'aqua_reading',
+          payload: {
+            'group': 'u1',
+            'body': {'readingAt': now.toIso8601String()},
+          },
+          createdAt: now,
+          updatedAt: now,
+          syncStatus: 'pending',
+          idempotencyKey: 'k',
+        ),
+      ]);
+
+      expect(find.text('A newer reading is waiting to be sent'), findsOneWidget);
+    });
+
+    testWidgets('holds feed before harvest without mentioning drinking water', (tester) async {
+      final hold = CareCue(
+        id: 'h',
+        code: 'HOLD_FEED',
+        subjectType: 'aqua_cohort',
+        subjectId: 'c1',
+        subjectLabel: 'c1',
+        showFrom: now.subtract(const Duration(hours: 1)),
+        showUntil: now.add(const Duration(hours: 24)),
+        params: const {'reason': 'harvest', 'plannedOn': '2027-01-10', 'waterUnitId': 'u1'},
+      );
+      await pump(tester, cues: [hold]);
+
+      expect(find.textContaining('Hold feed before harvest'), findsOneWidget);
+      expect(find.textContaining('water available'), findsNothing);
+      expect(find.text('Record a water reading'), findsNothing);
+    });
+
+    testWidgets('shows the feed-tray check of the selected cohort', (tester) async {
+      final tray = CareCue(
+        id: 't',
+        code: 'CHECK_FEED_TRAY',
+        subjectType: 'aqua_cohort',
+        subjectId: 'c1',
+        subjectLabel: 'c1',
+        showFrom: now.subtract(const Duration(hours: 1)),
+        showUntil: now.add(const Duration(hours: 24)),
+      );
+      await pump(tester, cues: [tray]);
+
+      expect(find.textContaining('Check the feed tray'), findsOneWidget);
+    });
+
+    testWidgets('is absent for another event type', (tester) async {
+      await pump(tester, feeding: false);
+
+      expect(find.byType(CareCueBanner), findsNothing);
     });
   });
 }

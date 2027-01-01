@@ -20,6 +20,7 @@ import { loadOverview } from './lib/overview'
 import { useHtmlLang } from './lib/htmlLang'
 import { waterStaleFrom } from './lib/staleness'
 import ActionQueue, { buildQueue, type QueueItem } from './components/ActionQueue'
+import CareCueList from './components/care/CareCueList'
 const AlertsPanel = lazy(() => import('./components/AlertsPanel'))
 const DevicesPanel = lazy(() => import('./components/DevicesPanel'))
 const DailyInputForm = lazy(() => import('./components/DailyInputForm'))
@@ -548,6 +549,7 @@ function Workspace({ email, startLocale, onLocaleChosen }: { email: string; star
             onOpenZone={openZone} onSetLocation={openLocation} onOpenAlerts={() => setView('Alerts')}
             alertsUnknown={shownFarms.some((f) => hiddenAlertFarms.includes(f.id))}
             modulesByFarm={modulesByFarm} scopesByFarm={scopesByFarm} />
+          <CareCueList farms={shownFarms} locale={locale} />
           <section className="page"><IncompleteQueue farms={shownFarms} zones={shownZones} locale={locale} onOpenZone={openZone}
             onNavigate={(next, farmId) => { chooseFarm(farmId); setView(next) }} /></section>
         </>
