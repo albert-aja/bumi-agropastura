@@ -2146,5 +2146,21 @@
     }
   },
   "parasiteAcknowledge": "Konfirmasi",
-  "parasiteQueuedOffline": "Disimpan offline untuk dikirim saat online."
+  "parasiteQueuedOffline": "Disimpan offline untuk dikirim saat online.",
+  "parasiteTriggerInterval": "Interval",
+  "parasiteTriggerFollowUp": "Tindak lanjut vet",
+  "parasiteTriggerPaddockMove": "Pascapindah padang",
+  "parasiteTriggerSeasonal": "Jendela musiman",
+  "parasitePaddockDetail": "Padang: {label}",
+  "@parasitePaddockDetail": {
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+  "parasiteSeasonDetail": "Musim: {label}",
+  "@parasiteSeasonDetail": {
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  }
 }

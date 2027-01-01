@@ -6462,4 +6462,26 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get parasiteQueuedOffline =>
       'Disimpan offline untuk dikirim saat online.';
+
+  @override
+  String get parasiteTriggerInterval => 'Interval';
+
+  @override
+  String get parasiteTriggerFollowUp => 'Tindak lanjut vet';
+
+  @override
+  String get parasiteTriggerPaddockMove => 'Pascapindah padang';
+
+  @override
+  String get parasiteTriggerSeasonal => 'Jendela musiman';
+
+  @override
+  String parasitePaddockDetail(String label) {
+    return 'Padang: $label';
+  }
+
+  @override
+  String parasiteSeasonDetail(String label) {
+    return 'Musim: $label';
+  }
 }

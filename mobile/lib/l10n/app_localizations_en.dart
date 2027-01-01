@@ -6434,4 +6434,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get parasiteQueuedOffline => 'Saved offline to send when online.';
+
+  @override
+  String get parasiteTriggerInterval => 'Interval';
+
+  @override
+  String get parasiteTriggerFollowUp => 'Vet follow-up';
+
+  @override
+  String get parasiteTriggerPaddockMove => 'Post-paddock move';
+
+  @override
+  String get parasiteTriggerSeasonal => 'Seasonal window';
+
+  @override
+  String parasitePaddockDetail(String label) {
+    return 'Paddock: $label';
+  }
+
+  @override
+  String parasiteSeasonDetail(String label) {
+    return 'Season: $label';
+  }
 }

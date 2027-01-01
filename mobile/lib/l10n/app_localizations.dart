@@ -11533,6 +11533,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved offline to send when online.'**
   String get parasiteQueuedOffline;
+
+  /// No description provided for @parasiteTriggerInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Interval'**
+  String get parasiteTriggerInterval;
+
+  /// No description provided for @parasiteTriggerFollowUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Vet follow-up'**
+  String get parasiteTriggerFollowUp;
+
+  /// No description provided for @parasiteTriggerPaddockMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Post-paddock move'**
+  String get parasiteTriggerPaddockMove;
+
+  /// No description provided for @parasiteTriggerSeasonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Seasonal window'**
+  String get parasiteTriggerSeasonal;
+
+  /// No description provided for @parasitePaddockDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Paddock: {label}'**
+  String parasitePaddockDetail(String label);
+
+  /// No description provided for @parasiteSeasonDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Season: {label}'**
+  String parasiteSeasonDetail(String label);
 }
 
 class _AppLocalizationsDelegate

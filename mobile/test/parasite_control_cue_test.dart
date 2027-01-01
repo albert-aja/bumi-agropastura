@@ -13,9 +13,9 @@ void main() {
       tenantId: 'org-1',
       farmId: 'farm-1',
       groupId: 'herd-1',
-      cueKey: 'farm-1:PARASITE_CONTROL_DUE:herd-1',
+      cueKey: 'farm-1:PARASITE_CONTROL_DUE:herd-1:move:m1',
       action: 'acknowledge',
-      reason: 'Reviewed herd',
+      reason: 'Reviewed after paddock move',
       now: DateTime.utc(2027, 1, 1),
     );
     expect(record.userId, 'user-1');
@@ -25,14 +25,17 @@ void main() {
     expect(record.syncStatus, 'pending');
   });
 
-  testWidgets('ParasiteControlCard renders dash for unscheduled and MoA warning',
+  testWidgets('ParasiteControlCard renders V2 paddock-move badge, details, dash, and MoA warning',
       (tester) async {
     const cue = ParasiteCueRow(
       cueKey: 'k1',
-      cueType: 'INTERVAL',
+      cueType: 'PADDOCK_MOVE',
+      triggerSource: 'PADDOCK_MOVE',
       state: 'UNSCHEDULED',
       groupId: 'g1',
       groupCode: 'HERD-B',
+      paddockLabel: 'BLK-P1 · North Pasture',
+      seasonLabel: 'Wet season',
       rotationHint: ParasiteRotationHint(
         lastModeOfActionGroup: 'ML',
         consecutiveCount: 3,
@@ -52,6 +55,9 @@ void main() {
     );
 
     expect(find.text('HERD-B'), findsOneWidget);
+    expect(find.text('Post-paddock move'), findsOneWidget);
+    expect(find.text('Paddock: BLK-P1 · North Pasture'), findsOneWidget);
+    expect(find.text('Season: Wet season'), findsOneWidget);
     expect(find.text('Unscheduled'), findsOneWidget);
     expect(find.text('Next due: —'), findsOneWidget);
     expect(find.text('ML ×3 (consider rotating MoA)'), findsOneWidget);

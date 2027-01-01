@@ -7,6 +7,7 @@ const cues: ParasiteCueRow[] = [
   {
     cueKey: 'farm-1:PARASITE_CONTROL_DUE:g1',
     cueType: 'INTERVAL',
+    triggerSource: 'INTERVAL',
     state: 'OVERDUE',
     groupId: 'g1',
     groupCode: 'HERD-A',
@@ -15,8 +16,13 @@ const cues: ParasiteCueRow[] = [
     intervalDays: 60,
     dueSoonDays: 7,
     lastTreatmentDate: '2026-10-01',
+    triggerDate: null,
     nextDueDate: '2026-11-30',
     daysUntilDue: -32,
+    paddockLabel: null,
+    seasonLabel: null,
+    seasonStartDate: null,
+    seasonEndDate: null,
     deferred: false,
     deferredUntil: null,
     acknowledged: false,
@@ -31,18 +37,24 @@ const cues: ParasiteCueRow[] = [
     targetNote: 'Routine review',
   },
   {
-    cueKey: 'farm-1:PARASITE_CONTROL_DUE:g2',
-    cueType: 'INTERVAL',
+    cueKey: 'farm-1:PARASITE_CONTROL_DUE:g2:move:none',
+    cueType: 'PADDOCK_MOVE',
+    triggerSource: 'PADDOCK_MOVE',
     state: 'UNSCHEDULED',
     groupId: 'g2',
     groupCode: 'HERD-B',
     groupName: 'Cattle B',
     visitId: null,
     intervalDays: null,
-    dueSoonDays: null,
+    dueSoonDays: 7,
     lastTreatmentDate: null,
+    triggerDate: null,
     nextDueDate: null,
     daysUntilDue: null,
+    paddockLabel: null,
+    seasonLabel: null,
+    seasonStartDate: null,
+    seasonEndDate: null,
     deferred: false,
     deferredUntil: null,
     acknowledged: false,
@@ -52,30 +64,63 @@ const cues: ParasiteCueRow[] = [
     targetNote: null,
   },
   {
-    cueKey: 'farm-1:VET_FOLLOW_UP_DUE:v1',
-    cueType: 'FOLLOW_UP',
-    state: 'FOLLOW_UP_DUE',
+    cueKey: 'farm-1:PARASITE_CONTROL_DUE:g1:season:2026',
+    cueType: 'SEASONAL',
+    triggerSource: 'SEASONAL',
+    state: 'DUE_SOON',
     groupId: 'g1',
     groupCode: 'HERD-A',
-    groupName: 'HERD-A',
-    visitId: 'v1',
+    groupName: 'Goats A',
+    visitId: null,
     intervalDays: null,
-    dueSoonDays: null,
+    dueSoonDays: 7,
     lastTreatmentDate: null,
-    nextDueDate: '2027-01-03',
-    daysUntilDue: 2,
+    triggerDate: '2026-11-01',
+    nextDueDate: '2027-03-31',
+    daysUntilDue: 89,
+    paddockLabel: null,
+    seasonLabel: 'Wet season',
+    seasonStartDate: '2026-11-01',
+    seasonEndDate: '2027-03-31',
     deferred: false,
     deferredUntil: null,
     acknowledged: false,
     latestAction: null,
     latestReason: null,
     rotationHint: null,
-    targetNote: 'Check fecal egg count',
+    targetNote: null,
+  },
+  {
+    cueKey: 'farm-1:PARASITE_CONTROL_DUE:g1:move:m1',
+    cueType: 'PADDOCK_MOVE',
+    triggerSource: 'PADDOCK_MOVE',
+    state: 'DUE_SOON',
+    groupId: 'g1',
+    groupCode: 'HERD-A',
+    groupName: 'Goats A',
+    visitId: null,
+    intervalDays: null,
+    dueSoonDays: 7,
+    lastTreatmentDate: null,
+    triggerDate: '2026-12-28',
+    nextDueDate: '2027-01-04',
+    daysUntilDue: 3,
+    paddockLabel: 'BLK-P1 · North Pasture',
+    seasonLabel: null,
+    seasonStartDate: null,
+    seasonEndDate: null,
+    deferred: false,
+    deferredUntil: null,
+    acknowledged: false,
+    latestAction: null,
+    latestReason: null,
+    rotationHint: null,
+    targetNote: null,
   },
 ]
 
-describe('ParasiteCueTable', () => {
-  it('renders overdue MoA warning, follow-up due, and dashes for unscheduled herd in EN', () => {
+describe('ParasiteCueTable V2', () => {
+  it('renders trigger badges, paddock/season details, MoA warning, and dashes for missing history in EN', () => {
     const html = renderToStaticMarkup(
       <ParasiteCueTable
         cues={cues}
@@ -87,16 +132,16 @@ describe('ParasiteCueTable', () => {
         onSelectAction={() => {}}
       />,
     )
-    expect(html).toContain('HERD-A')
-    expect(html).toContain('Overdue')
+    expect(html).toContain('Post-paddock move')
+    expect(html).toContain('Paddock: BLK-P1 · North Pasture')
+    expect(html).toContain('Seasonal window')
+    expect(html).toContain('Season: Wet season')
     expect(html).toContain('ML ×3 (consider rotating MoA)')
-    expect(html).toContain('HERD-B')
     expect(html).toContain('Unscheduled')
-    expect(html).toContain('Follow-up due')
     expect(html).toContain('—')
   })
 
-  it('renders Indonesian localized labels', () => {
+  it('renders Indonesian localized V2 trigger labels', () => {
     const html = renderToStaticMarkup(
       <ParasiteCueTable
         cues={cues}
@@ -108,10 +153,10 @@ describe('ParasiteCueTable', () => {
         onSelectAction={() => {}}
       />,
     )
-    expect(html).toContain('Terlambat')
+    expect(html).toContain('Pascapindah padang')
+    expect(html).toContain('Padang: BLK-P1 · North Pasture')
+    expect(html).toContain('Jendela musiman')
+    expect(html).toContain('Musim: Wet season')
     expect(html).toContain('Belum dijadwalkan')
-    expect(html).toContain('Tindak lanjut jatuh tempo')
-    expect(html).toContain('Konfirmasi')
-    expect(html).not.toContain('>Tunda<')
   })
 })

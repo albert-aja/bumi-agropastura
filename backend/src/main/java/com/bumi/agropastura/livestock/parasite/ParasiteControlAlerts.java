@@ -29,8 +29,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Deduplicated alert lifecycle for interval-based parasite control cues.
- * Vet follow-up dues continue to alert via {@code VetFollowUpAlerts} ({@code VET_FOLLOW_UP_DUE})
+ * Deduplicated alert lifecycle for interval, post-paddock-move, and seasonal parasite control cues.
+ * Vet follow-up dues continue to alert solely via {@code VetFollowUpAlerts} ({@code VET_FOLLOW_UP_DUE})
  * so there is never a duplicate alert for the same visit.
  */
 @Slf4j
@@ -99,7 +99,7 @@ public class ParasiteControlAlerts {
         if (moduleOn) {
             CueListDto list = service.evaluate(farmId);
             for (CueRowDto cue : list.cues()) {
-                if (!ParasiteControlMath.TYPE_INTERVAL.equals(cue.cueType())) continue;
+                if (ParasiteControlMath.TYPE_FOLLOW_UP.equals(cue.cueType())) continue;
                 if (!ParasiteControlMath.STATE_OVERDUE.equals(cue.state())
                         && !ParasiteControlMath.STATE_DUE_SOON.equals(cue.state())) {
                     continue;
@@ -126,20 +126,31 @@ public class ParasiteControlAlerts {
     }
 
     private static AlertDraft draft(CueRowDto cue) {
-        String label = cue.groupName() != null ? cue.groupName() : (cue.groupCode() != null ? cue.groupCode() : cue.groupId().toString());
+        String label = cue.groupName() != null ? cue.groupName()
+                : (cue.groupCode() != null ? cue.groupCode() : cue.groupId().toString());
         boolean overdue = ParasiteControlMath.STATE_OVERDUE.equals(cue.state());
+        String prefix = switch (cue.cueType()) {
+            case ParasiteControlMath.TYPE_PADDOCK_MOVE -> "Post-paddock-move antiparasitic review";
+            case ParasiteControlMath.TYPE_SEASONAL -> "Seasonal antiparasitic review";
+            default -> "Antiparasitic review";
+        };
         String message = overdue
-                ? "Antiparasitic review overdue for herd " + label + " (due " + cue.nextDueDate() + ")."
+                ? prefix + " overdue for herd " + label + " (due " + cue.nextDueDate() + ")."
                 : (cue.nextDueDate() == null
-                        ? "Antiparasitic review due soon for herd " + label + " (no prior treatment recorded)."
-                        : "Antiparasitic review due soon for herd " + label + " (due " + cue.nextDueDate() + ").");
+                        ? prefix + " due soon for herd " + label + " (no prior treatment recorded)."
+                        : prefix + " due soon for herd " + label + " (due " + cue.nextDueDate() + ").");
         Map<String, Object> details = new HashMap<>();
         details.put("groupId", cue.groupId().toString());
         details.put("groupName", label);
+        details.put("cueType", cue.cueType());
+        details.put("triggerSource", cue.triggerSource());
         details.put("state", cue.state());
         if (cue.nextDueDate() != null) details.put("nextDueDate", cue.nextDueDate().toString());
         if (cue.daysUntilDue() != null) details.put("daysUntilDue", cue.daysUntilDue());
         if (cue.intervalDays() != null) details.put("intervalDays", cue.intervalDays());
+        if (cue.triggerDate() != null) details.put("triggerDate", cue.triggerDate().toString());
+        if (cue.paddockLabel() != null) details.put("paddockLabel", cue.paddockLabel());
+        if (cue.seasonLabel() != null) details.put("seasonLabel", cue.seasonLabel());
         if (cue.rotationHint() != null && cue.rotationHint().lastModeOfActionGroup() != null) {
             details.put("lastModeOfActionGroup", cue.rotationHint().lastModeOfActionGroup());
             details.put("consecutiveMoaCount", cue.rotationHint().consecutiveCount());
