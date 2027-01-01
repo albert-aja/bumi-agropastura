@@ -7,7 +7,7 @@
 | Part | Scope | Key Sections |
 |---|---|---|
 | [**1. System Overview, Architecture, Formulas & Schema**](#s-1) | Product purpose, invariants, stack, module/scope matrix, biological catalog, verified math, and migrations | [Roles](#s-1-1) · [Invariants](#s-1-2) · [Architecture](#s-1-3) · [Modules & Scopes](#s-1-4) · [Biological Catalog](#s-1-5) · [Formula Reference](#s-1-6) · [Migrations & Seeds](#s-1-7) |
-| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.67`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
+| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.68`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
 | [**3. Open Risks & Known Gaps**](#s-3) | Current scientific sign-offs, operational readiness items, server/UI gaps, open defects, and unverified hardware | [Agronomic Sign-Offs](#s-3-1) · [Operational Readiness](#s-3-2) · [Server/UI Gaps](#s-3-3) · [Known Open Issues](#s-3-4) · [Live Hardware & Services](#s-3-5) |
 | [**4. Todo List & Future Ideas**](#s-4) | Strictly unfinished engineering work, pre-pilot checklists, and unscheduled product ideas (`💡`) | [Pre-Pilot & Sign-Off](#s-4-1) · [Active Engineering Backlog](#s-4-2) · [Future Ideas (`💡`)](#s-4-3) |
 
@@ -638,6 +638,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `145` | `145_cycle_scorecards.sql` | Append-only per-cycle targets (`cycle_targets`) and saved scorecards (`cycle_scorecards`) for ponds, crop batches and flocks (manager-only direct read), and `animal_groups.closed_on` / `sold_weight_kg`. |
 | `146` | `146_loss_signoff.sql` | Loss rules per organization (`loss_rules`), append-only `loss_reviews` and `loss_decisions`, voided pond corrections (`aqua_cohort_events.voided`), the `SPOILAGE_OUT` cold-lot movement, four photo subject types for loss records, and the way back for a tagged animal whose death was rejected ([§2.65](#s-2-65)). |
 | `147` | `147_commodity_reference_prices.sql` | Government reference prices: append-only `commodity_reference_prices`, the run log `commodity_feed_sync_runs`, the view `current_commodity_reference_prices` (all global and read-only for API callers), and `farms.province_code` ([§2.67](#s-2-67)). |
+| `148` | `148_parasite_control.sql` | Livestock Parasite Control V1: append-only `lvs_parasite_schedules` and `lvs_parasite_cue_events` with `forbid_mutation()` triggers and `vet` + `livestock` RLS policies ([§2.68](#s-2-68)). |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -673,7 +674,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 
 ## 2. Features
 
-Every capability below reflects the live state of `main`, grouped into 10 functional domains (`§2.1`–`§2.67`). Each section begins with a plain-English summary followed by a single expandable technical reference covering database objects, invariants, API routes, and client surfaces.
+Every capability below reflects the live state of `main`, grouped into 10 functional domains (`§2.1`–`§2.68`). Each section begins with a plain-English summary followed by a single expandable technical reference covering database objects, invariants, API routes, and client surfaces.
 
 | Domain | Sections | Focus |
 |---|---|---|
@@ -681,7 +682,7 @@ Every capability below reflects the live state of `main`, grouped into 10 functi
 | [**2. Core Calculation Platform & Alerts**](#domain-2) | [§2.5](#s-2-5)–[§2.8](#s-2-8), [§2.49](#s-2-49) | Pure engine, Trace v2, config resolution, job queue, late-data cascades, alerts, playbooks, shift handover |
 | [**3. Telemetry, Weather, IoT & Geospatial**](#domain-3) | [§2.9](#s-2-9)–[§2.16](#s-2-16) | 19 device types, ingest, sensor trust, MQTT bridge, simulator, weather, PostGIS map, terrain, satellite, Fire Watch, GPS |
 | [**4. Land, Water & Crops**](#domain-4) | [§2.17](#s-2-17)–[§2.22](#s-2-22) | Water balance `@1`/`@2`, irrigation planner, hydraulics, salinity, agronomy (`GDD`/`VPD`/risk/yield), NPK, PHI, oil palm, hydroponics |
-| [**5. Livestock & Animal Health**](#domain-5) | [§2.23](#s-2-23)–[§2.26](#s-2-26), [§2.47](#s-2-47) | Herds, breeding, weights, dated species profiles, THI/stocking/ration, feeding stock, vet/PHI, vaccination, movement trips, Qurban, feed nutrients and feed mill |
+| [**5. Livestock & Animal Health**](#domain-5) | [§2.23](#s-2-23)–[§2.26](#s-2-26), [§2.47](#s-2-47), [§2.68](#s-2-68) | Herds, breeding, weights, dated species profiles, THI/stocking/ration, feeding stock, vet/PHI, vaccination, parasite control cues, movement trips, Qurban, feed nutrients and feed mill |
 | [**6. Aquaculture**](#domain-6) | [§2.27](#s-2-27)–[§2.29](#s-2-29), [§2.66](#s-2-66) | Water units, polyculture cohorts, profile limits, probes, Emerson `NH3-N`, alerts, feed from stock, `aqua.growth@1`, harvest grades, FCR |
 | [**7. Post-Production, Cold Chain & Commerce**](#domain-7) | [§2.30](#s-2-30)–[§2.33](#s-2-33) | Trace lots, lot holds, bulk storage, grading, processing mass balance, CoA/recall, `meat.carcass@1`, `cold.*@1`, B2B commerce & CSV export |
 | [**8. Operations, Inventory, Equipment, Circular & Finance**](#domain-8) | [§2.34](#s-2-34)–[§2.38](#s-2-38), [§2.63](#s-2-63), [§2.64](#s-2-64), [§2.65](#s-2-65), [§2.67](#s-2-67) | Work orders, photos, QR/NFC labels, equipment, crews/piecework, FEFO inventory, manure/biogas, fertilizer/compost, budgets & `costing.batch@1`, biological care cues, sign-off of costly losses |
@@ -1293,6 +1294,21 @@ Supervisors record the dry matter and nutrient content of each feed item, and he
   - A mixing run draws the chosen ingredient lots, creates one output feed lot, and is idempotent by `Idempotency-Key`. There is no least-cost optimisation.
 - **API routes:** `GET` / `POST /api/v1/farms/{farmId}/inventory/feed-nutrients`; `POST /api/v1/farms/{farmId}/livestock/feed-mill/mix` and `GET .../feed-mill/runs` (supervisor and above).
 - **Web surfaces:** Feed nutrient and feed-mill panels in **Livestock**, plus dry-matter, protein and energy badges on herd cards. There is no mobile screen for these.
+
+</details>
+
+<a id="s-2-68"></a>
+
+#### §2.68 Livestock Parasite Control V1 (Advisory Care Cues)
+
+Livestock managers and veterinarians can set repeatable interval-based antiparasitic review schedules per herd. The system compares the last recorded treatment date in the farm's timezone against the herd's interval to show advisory `OVERDUE`, `DUE_SOON`, `ON_TRACK`, `DEFERRED`, or `UNSCHEDULED` cues alongside open veterinary follow-up cues (`FOLLOW_UP_DUE`) and mode-of-action (`MoA`) rotation hints (`RESISTANCE_ROTATION_WARNING`). Unscheduled herds and herds with no prior treatment never show `0` or epoch-overdue dates — missing dates render as `—`. Every action is advisory only and never triggers automatic treatments or veterinary diagnoses.
+
+<details><summary>Technical detail</summary>
+
+- **Data (`148`):** `lvs_parasite_schedules` (append-only versioned interval rules per herd: `enabled`, nullable `interval_days` in `[7, 365]`, `due_soon_days` in `[1, 60]`, optional `target_note`) and `lvs_parasite_cue_events` (append-only `acknowledge` / `defer` audit log with required `reason` and `defer_until` when deferred). Both tables carry `forbid_mutation()` triggers preventing updates and deletes, plus RLS policies granting access to `field_operator+` (`manager+` for schedules) or active `vet` specialists with `livestock` scope (`expires_at <= now()` fails closed).
+- **Evaluation & Alerts (`livestock/parasite/`):** `ParasiteControlMath` computes pure farm-timezone due dates from `livestock_events` (`event_type = 'treatment'`). `ParasiteControlService` joins latest schedule versions, latest treatments, latest cue audit events, open `VetFollowUpService` follow-ups (14-day horizon), and `ResistanceRotationService.previewForHerd(...)` MoA rotation hints. `ParasiteControlAlerts` emits deduplicated `PARASITE_CONTROL_DUE` alerts (`CRITICAL` for `OVERDUE`, `WARNING` for `DUE_SOON`) via `AlertPlanApplier` and resolves them automatically when treated, deferred, disabled, or when the `livestock` module is off. Veterinary follow-up alerts continue to fire solely through `VetFollowUpAlerts` (`VET_FOLLOW_UP_DUE`) to avoid duplicates.
+- **API routes (`/api/v1/farms/{farmId}/livestock/parasite-control`):** `GET /cues`, `GET /schedules`, `POST /schedules` (`manager+` or `vet`, `Idempotency-Key`), `GET /events` (optional `groupId`), `POST /cues/acknowledge` (`field_operator+` or `vet`, `Idempotency-Key`), and `POST /cues/defer` (`supervisor+` or `vet`, `Idempotency-Key`). All routes enforce `FarmAccessGuard.requireRoleOrSpecialist(..., Role.VET, "livestock")` and the `livestock` module switch.
+- **Web & Mobile UI:** `ParasiteControlPanel` and `ParasiteCueTable` are mounted as the **Parasite control** tab inside **Livestock** with full EN/ID localization and `alertCode.PARASITE_CONTROL_DUE`. Mobile provides `ParasiteControlCard` and `buildParasiteCueActionRecord(...)` for `user_id`-bound offline queueing using `SyncRecord` with `idempotencyKey = actionId`, plus EN/ID ARB strings and `enum_formatter.dart` support.
 
 </details>
 
@@ -2239,6 +2255,7 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 
 #### Commercial, Compliance, Mobile Ergonomics & Ecosystem Ideas
 - [ ] 💡 **More government price sources** `M`: adapters for Bapanas, KKP fish prices (catfish, tilapia, vannamei) and provincial Disbun oil palm TBS/FFB age-band tables on the board in [§2.67](#s-2-67).
+- [ ] 💡 **Parasite Control V2 triggers** `M`: optional seasonal rainfall/humidity and post-paddock-move grazing-rotation triggers layered onto [§2.68](#s-2-68) once V1 schedule rules are validated with field vets.
 - [ ] 💡 **Nutrient plan to stock item mapping** `S`: let managers choose a preferred fertilizer item for each nutrient so the 90-day forecast shows kilograms and sacks. `inv_items` already stores N, P, and K percentages (`111`, lines 43–50), but `MrpForecastService.java:190-200` leaves these lines `unlinked`.
 - [ ] 💡 **Trace-to-passport link and setup presets** `S`: passports already open `TraceDrawer`, and alert playbooks already pre-fill work orders with checklist hints. Still missing: a link from `TraceDrawer` back to the passport, and setup templates (*Oil Palm + Cattle*, *Aquaculture*, *Horticulture*) that suggest module switches (`SetupWizard.tsx` has no module step).
 - [ ] 💡 **EUDR plot and land-legality export** `M`: for each dispatched lot, bundle origin-block GeoJSON with six-decimal WGS84 coordinates, a polygon validity check for plots over 4 ha, and land-title type (`HGU`, `SHM`, `SKT`, `STDB`). Topology checks (`GeoMath.java:81`) and GeoJSON export (`GisController.java:237`) can be reused; land-title fields do not exist. The certification packs below stay separate.

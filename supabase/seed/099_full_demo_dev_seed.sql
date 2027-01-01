@@ -1220,3 +1220,29 @@ select code, tier, province, label, price, unit, current_date - age, agency, var
         ('BANDENG', 'retail_hnt', '12', 'Sumatera Utara', 34000, 'kg', 1, 'kemendag_sp2kp', '24')
        ) as p(code, tier, province, label, price, unit, age, agency, variant)
 on conflict do nothing;
+
+-- ---------------------------------------------------------------------
+-- Livestock Parasite Control V1 (148). Dev demo schedule and audit event.
+-- ---------------------------------------------------------------------
+do $$
+declare
+    v_farm  uuid := 'c0000000-0000-0000-0000-000000000001';
+    v_user  uuid := 'b0000000-0000-0000-0000-000000000001';
+    v_group uuid;
+begin
+    select id into v_group from animal_groups where farm_id = v_farm order by created_at asc limit 1;
+    if v_group is null then
+        return;
+    end if;
+
+    insert into lvs_parasite_schedules (id, farm_id, group_id, enabled, interval_days, due_soon_days, target_note, created_by)
+    values ('99000000-0000-0000-0000-000000000951', v_farm, v_group, true, 60, 7,
+            'Routine advisory antiparasitic review interval (dev seed)', v_user)
+    on conflict (id) do nothing;
+
+    insert into lvs_parasite_cue_events (id, farm_id, group_id, cue_key, action, defer_until, reason, acted_by)
+    values ('99000000-0000-0000-0000-000000000952', v_farm, v_group,
+            v_farm::text || ':PARASITE_CONTROL_DUE:' || v_group::text,
+            'acknowledge', null, 'Reviewed during morning herd walk (dev seed)', v_user)
+    on conflict (id) do nothing;
+end $$;

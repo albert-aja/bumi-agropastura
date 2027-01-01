@@ -6517,3 +6517,71 @@ export interface CycleScorecard {
   automatic: boolean
   createdAt: string
 }
+
+export type ParasiteCueState =
+  | 'OVERDUE'
+  | 'DUE_SOON'
+  | 'FOLLOW_UP_DUE'
+  | 'ON_TRACK'
+  | 'UNSCHEDULED'
+  | 'DEFERRED'
+
+export interface ParasiteRotationHint {
+  lastModeOfActionGroup: string | null
+  consecutiveCount: number
+  warning: boolean
+  alertCode: string | null
+}
+
+export interface ParasiteCueRow {
+  cueKey: string
+  cueType: 'INTERVAL' | 'FOLLOW_UP'
+  state: ParasiteCueState
+  groupId: string
+  groupCode: string | null
+  groupName: string | null
+  visitId: string | null
+  intervalDays: number | null
+  dueSoonDays: number | null
+  lastTreatmentDate: string | null
+  nextDueDate: string | null
+  daysUntilDue: number | null
+  deferred: boolean
+  deferredUntil: string | null
+  acknowledged: boolean
+  latestAction: string | null
+  latestReason: string | null
+  rotationHint: ParasiteRotationHint | null
+  targetNote: string | null
+}
+
+export interface ParasiteCueList {
+  asOf: string
+  timezone: string
+  cues: ParasiteCueRow[]
+}
+
+export interface ParasiteSchedule {
+  id: string
+  groupId: string
+  groupCode: string | null
+  groupName: string | null
+  enabled: boolean
+  intervalDays: number | null
+  dueSoonDays: number
+  targetNote: string | null
+  createdBy: string
+  createdAt: string
+}
+
+export interface ParasiteCueEvent {
+  id: string
+  groupId: string
+  cueKey: string
+  action: 'acknowledge' | 'defer'
+  deferUntil: string | null
+  reason: string
+  actedBy: string
+  createdAt: string
+}
+

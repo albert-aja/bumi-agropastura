@@ -2115,5 +2115,36 @@
   "countCounted": "Jumlah dihitung",
   "countAddFound": "Tambah lot yang tidak terdaftar",
   "countNotCounted": "Belum dihitung:",
-  "countSendUseFirst": "Kirim dulu catatan pemakaian stok yang tersimpan, lalu hitung."
+  "countSendUseFirst": "Kirim dulu catatan pemakaian stok yang tersimpan, lalu hitung.",
+  "alertParasiteControlDue": "Jadwal tinjauan antiparasit",
+  "parasiteHeading": "Pengingat Kontrol Parasit",
+  "parasiteAdvisory": "Pengingat jadwal bersifat saran saja. Tidak ada pengobatan otomatis atau diagnosis.",
+  "parasiteStateOverdue": "Terlambat",
+  "parasiteStateDueSoon": "Segera jatuh tempo",
+  "parasiteStateFollowUpDue": "Tindak lanjut jatuh tempo",
+  "parasiteStateOnTrack": "Sesuai jadwal",
+  "parasiteStateUnscheduled": "Belum dijadwalkan",
+  "parasiteStateDeferred": "Ditunda",
+  "parasiteRotationWarning": "{group} ×{count} (pertimbangkan rotasi MoA)",
+  "@parasiteRotationWarning": {
+    "placeholders": {
+      "group": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
+  "parasiteRotationOk": "{group} ×{count}",
+  "@parasiteRotationOk": {
+    "placeholders": {
+      "group": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
+  "parasiteNextDue": "Jadwal berikutnya: {date}",
+  "@parasiteNextDue": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "parasiteAcknowledge": "Konfirmasi",
+  "parasiteQueuedOffline": "Disimpan offline untuk dikirim saat online."
 }
