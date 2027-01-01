@@ -690,7 +690,7 @@ Every capability below reflects the live state of `main`, grouped into 10 functi
 | [**6. Aquaculture**](#domain-6) | [§2.27](#s-2-27)–[§2.29](#s-2-29), [§2.66](#s-2-66) | Water units, polyculture cohorts, profile limits, probes, Emerson `NH3-N`, alerts, feed from stock, `aqua.growth@1`, harvest grades, FCR |
 | [**7. Post-Production, Cold Chain & Commerce**](#domain-7) | [§2.30](#s-2-30)–[§2.33](#s-2-33) | Trace lots, lot holds, bulk storage, grading, processing mass balance, CoA/recall, `meat.carcass@1`, `cold.*@1`, B2B commerce & CSV export |
 | [**8. Operations, Inventory, Equipment, Circular & Finance**](#domain-8) | [§2.34](#s-2-34)–[§2.38](#s-2-38), [§2.63](#s-2-63), [§2.64](#s-2-64), [§2.65](#s-2-65), [§2.67](#s-2-67) | Work orders, photos, QR/NFC labels, equipment, crews/piecework, FEFO inventory, manure/biogas, fertilizer/compost, budgets & `costing.batch@1`, biological care cues, sign-off of costly losses |
-| [**9. Web App Guide**](#domain-9) | [§2.39](#s-2-39)–[§2.40](#s-2-40) | Complete 35-view `menuRegistry.ts` reference across 6 groups, design tokens, EN/ID localization, lazy loading, Error Boundary |
+| [**9. Web App Guide**](#domain-9) | [§2.39](#s-2-39)–[§2.40](#s-2-40) | Complete 37-view `menuRegistry.ts` reference across 6 groups, design tokens, EN/ID localization, lazy loading, Error Boundary |
 | [**10. Mobile App Guide**](#domain-10) | [§2.41](#s-2-41)–[§2.43](#s-2-43) | 34 screens & 30 offline mutation types, alert detail & supervisor tools, Shift PIN + biometrics, user-isolated sync queue, offline Field Coach & 60-second drills |
 
 ---
@@ -1755,7 +1755,7 @@ A single declarative registry (`frontend/src/lib/menuRegistry.ts`) governs sideb
 <details><summary>Technical detail</summary>
 
 - **Client-side gating contract:** `MENU_REGISTRY` mirrors backend `FarmAccessGuard` + `org_module_configs` for clean UX (while backend Java guards and PostgreSQL RLS remain authoritative). `COMPANY_SCOPES` = `crop | livestock | inventory | equipment | field_ops | commerce`; `LOT_SCOPES` = `crop | livestock | post_production | commerce`.
-- **Complete 35-view registry (`frontend/src/lib/menuRegistry.ts`):**
+- **Complete 37-view registry (`frontend/src/lib/menuRegistry.ts`):**
 
 | Nav Group | View ID | Menu Label (EN) | Min Role | Required Scopes (`all` or any listed) | Required Module Switch | Single-Farm Required | Primary Purpose |
 |---|---|---|---|---|---|---|---|
@@ -1763,6 +1763,7 @@ A single declarative registry (`frontend/src/lib/menuRegistry.ts`) governs sideb
 | `today` | `Alerts` | Alerts | `field_operator` | — | — | No | Paginated anomaly & compliance alerts, transition history, bilingual playbooks |
 | `today` | `Losses` | Loss sign-off | `supervisor` | `livestock`, `aquaculture`, `crop`, `inventory`, `sensors` | — | Yes | Costly losses waiting for sign-off, their photos, and past decisions |
 | `today` | `Morning` | Morning round | `field_operator` | `water` | — | Yes | Missing daily readings, pending irrigation approvals, overdue tasks, shift handovers |
+| `today` | `Calendar` | Calendar | `field_operator` | — | — | Yes | Month view of work orders, irrigation plans, and vaccinations due |
 | `land_water` | `Zones` | Zones | `field_operator` | `water` | — | No | Zone water-balance snapshots, daily input form, salinity/line diagnostics, `TraceDrawer` |
 | `land_water` | `Compare` | Compare farms | `field_operator` | `water` | — | Yes | Cross-farm normalized KPIs (alerts/100 ha, water stress %, sensor staleness) |
 | `land_water` | `Irrigation` | Irrigation | `field_operator` | `water` | — | Yes | Auto-suggested & manual irrigation plans, approval/reject-replace, events, pump/power capacity |
