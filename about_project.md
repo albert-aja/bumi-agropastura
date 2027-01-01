@@ -641,6 +641,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `148` | `148_parasite_control.sql` | Livestock Parasite Control V1: append-only `lvs_parasite_schedules` and `lvs_parasite_cue_events` with `forbid_mutation()` triggers and `vet` + `livestock` RLS policies ([§2.68](#s-2-68)). |
 | `149` | `149_parasite_control_v2.sql` | Livestock Parasite Control V2: adds optional post-paddock-move and seasonal window trigger columns to `lvs_parasite_schedules`, index `ix_lvs_grazing_farm_group_entered`, and read-only `lvs_grazing_spec_sel` policy for active `vet` specialists with `livestock` scope ([§2.68](#s-2-68)). |
 | `150` | `150_org_nutrient_item_mappings.sql` | Org-scoped `org_nutrient_item_mappings` table mapping each nutrient (`N`, `P`, `K`) to a preferred `inv_items` row with optional `sack_weight_kg`, read-only RLS for `field_operator+`, writes via `bumi_api`, ending with `call public.apply_api_policies();` ([§2.54](#s-2-54)). |
+| `151` | `151_run_ref_animal_group.sql` | Adds `animal_group` to the allowed `run_input_refs.ref_type` values, so a herd `costing.batch@1` run can be saved. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
