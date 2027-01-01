@@ -6382,3 +6382,53 @@ export interface Scorecard {
   overdueOpenOrders: number
   enoughData: boolean
 }
+
+export type CycleType = 'aqua_cohort' | 'batch' | 'herd'
+
+/** Null means no target. The cost target is left out for users without finance access. */
+export interface CycleTargets {
+  endOn: string | null
+  yieldKg: number | null
+  survivalPct: number | null
+  fcr: number | null
+  unitCostIdr?: number | null
+}
+
+export interface CycleTargetsState {
+  current: CycleTargets
+  suggested: CycleTargets
+  locked: boolean
+}
+
+export interface CycleMetric {
+  key: 'duration_days' | 'yield_kg' | 'survival_pct' | 'fcr' | 'unit_cost_idr'
+  planned: number | null
+  actual: number | null
+  diff: number | null
+  verdict: 'better' | 'worse' | 'on_target' | null
+  missing: string[]
+}
+
+export interface CycleAlert {
+  code: string
+  severity: string
+  occurrences: number
+  firstSeen: string
+  lastSeen: string
+}
+
+export interface CycleScorecard {
+  id: string
+  subjectType: CycleType
+  subjectId: string
+  label: string
+  revision: number
+  reason: string | null
+  startedOn: string
+  endedOn: string
+  metrics: CycleMetric[]
+  alerts: CycleAlert[]
+  notes: string[]
+  automatic: boolean
+  createdAt: string
+}

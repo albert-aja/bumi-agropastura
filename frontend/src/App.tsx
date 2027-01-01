@@ -632,7 +632,7 @@ function Workspace({ email, startLocale, onLocaleChosen }: { email: string; star
         active ? <LivestockPanel key={active.id} farm={active} locale={locale} healthBiosecurityEnabled={modulesByFarm[active.id]?.health_biosecurity === true} /> : <EmptyState>{t(locale, 'qurban.noFarm')}</EmptyState>
       ) : view === 'Aquaculture' ? (
         active && canAccessMenuItem('Aquaculture', accessCtx)
-          ? <AquaculturePanel key={active.id} farm={active} locale={locale} />
+          ? <AquaculturePanel key={active.id} farm={active} locale={locale} costEnabled={modulesByFarm[active.id]?.ag_business === true} />
           : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Bioconversion' ? (
         active && canAccessMenuItem('Bioconversion', accessCtx)

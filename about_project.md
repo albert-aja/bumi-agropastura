@@ -7,7 +7,7 @@
 | Part | Scope | Key Sections |
 |---|---|---|
 | [**1. System Overview, Architecture, Formulas & Schema**](#s-1) | Product purpose, invariants, stack, module/scope matrix, biological catalog, verified math, and migrations | [Roles](#s-1-1) · [Invariants](#s-1-2) · [Architecture](#s-1-3) · [Modules & Scopes](#s-1-4) · [Biological Catalog](#s-1-5) · [Formula Reference](#s-1-6) · [Migrations & Seeds](#s-1-7) |
-| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.64`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
+| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.65`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
 | [**3. Open Risks & Known Gaps**](#s-3) | Current scientific sign-offs, operational readiness items, server/UI gaps, open defects, and unverified hardware | [Agronomic Sign-Offs](#s-3-1) · [Operational Readiness](#s-3-2) · [Server/UI Gaps](#s-3-3) · [Known Open Issues](#s-3-4) · [Live Hardware & Services](#s-3-5) |
 | [**4. Todo List & Future Ideas**](#s-4) | Strictly unfinished engineering work, pre-pilot checklists, and unscheduled product ideas (`💡`) | [Pre-Pilot & Sign-Off](#s-4-1) · [Active Engineering Backlog](#s-4-2) · [Future Ideas (`💡`)](#s-4-3) |
 
@@ -671,7 +671,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 
 ## 2. Features
 
-Every capability below reflects the live state of `main`, grouped into 10 functional domains (`§2.1`–`§2.64`). Each section begins with a plain-English summary followed by a single expandable technical reference covering database objects, invariants, API routes, and client surfaces.
+Every capability below reflects the live state of `main`, grouped into 10 functional domains (`§2.1`–`§2.65`). Each section begins with a plain-English summary followed by a single expandable technical reference covering database objects, invariants, API routes, and client surfaces.
 
 | Domain | Sections | Focus |
 |---|---|---|
@@ -680,7 +680,7 @@ Every capability below reflects the live state of `main`, grouped into 10 functi
 | [**3. Telemetry, Weather, IoT & Geospatial**](#domain-3) | [§2.9](#s-2-9)–[§2.16](#s-2-16) | 19 device types, ingest, sensor trust, MQTT bridge, simulator, weather, PostGIS map, terrain, satellite, Fire Watch, GPS |
 | [**4. Land, Water & Crops**](#domain-4) | [§2.17](#s-2-17)–[§2.22](#s-2-22) | Water balance `@1`/`@2`, irrigation planner, hydraulics, salinity, agronomy (`GDD`/`VPD`/risk/yield), NPK, PHI, oil palm, hydroponics |
 | [**5. Livestock & Animal Health**](#domain-5) | [§2.23](#s-2-23)–[§2.26](#s-2-26), [§2.47](#s-2-47) | Herds, breeding, weights, dated species profiles, THI/stocking/ration, feeding stock, vet/PHI, vaccination, movement trips, Qurban, feed nutrients and feed mill |
-| [**6. Aquaculture**](#domain-6) | [§2.27](#s-2-27)–[§2.29](#s-2-29) | Water units, polyculture cohorts, profile limits, probes, Emerson `NH3-N`, alerts, feed from stock, `aqua.growth@1`, harvest grades, FCR |
+| [**6. Aquaculture**](#domain-6) | [§2.27](#s-2-27)–[§2.29](#s-2-29), [§2.65](#s-2-65) | Water units, polyculture cohorts, profile limits, probes, Emerson `NH3-N`, alerts, feed from stock, `aqua.growth@1`, harvest grades, FCR |
 | [**7. Post-Production, Cold Chain & Commerce**](#domain-7) | [§2.30](#s-2-30)–[§2.33](#s-2-33) | Trace lots, lot holds, bulk storage, grading, processing mass balance, CoA/recall, `meat.carcass@1`, `cold.*@1`, B2B commerce & CSV export |
 | [**8. Operations, Inventory, Equipment, Circular & Finance**](#domain-8) | [§2.34](#s-2-34)–[§2.38](#s-2-38), [§2.63](#s-2-63), [§2.64](#s-2-64) | Work orders, photos, QR/NFC labels, equipment, crews/piecework, FEFO inventory, manure/biogas, fertilizer/compost, budgets & `costing.batch@1`, biological care cues |
 | [**9. Web App Guide**](#domain-9) | [§2.39](#s-2-39)–[§2.40](#s-2-40) | Complete 32-view `menuRegistry.ts` reference across 6 groups, design tokens, EN/ID localization, lazy loading, Error Boundary |
@@ -1351,6 +1351,24 @@ Daily pond feedings draw FEFO warehouse feed lots (or track unsettled feed short
   - Survival is live count $\div$ stocked count; after the full harvest it is harvested count $\div$ stocked count.
 - **API routes:** Cohort feeding settlement, growth advice, harvest grading, and performance endpoints on `AquacultureController`.
 - **Web & mobile surfaces:** Feeding/shortfall settlement drawer (`AquaUnsettledFeedings.tsx`), growth advice card, harvest grade breakdown, and FCR summary in Web **Aquaculture**; mobile `AquaScreen` cohort summary and harvest forms.
+
+</details>
+
+---
+
+<a id="s-2-65"></a>
+
+### §2.65 Pond Cycle Targets & Scorecard
+
+A supervisor can type what a pond cycle should achieve. When the pond is harvested the app saves a permanent comparison of plan and result, so the next cycle can be planned better.
+
+<details><summary>Technical detail</summary>
+
+- **Targets:** planned last day, harvest weight, survival, FCR and cost per kg, each optional and appended to `cycle_targets` (`145`). The profile FCR is prefilled and counts only once saved. Targets lock when the cohort is harvested or cancelled. The cost target needs a manager and the `ag_business` module.
+- **Scorecard:** harvesting publishes `CYCLE_CLOSED` to the outbox in the same transaction, and `CycleClosedHandler` stores revision 1 in the append-only `cycle_scorecards`. A failure there never undoes the harvest. A supervisor can add a revision with a written reason, or create the first one for a pond harvested before this feature.
+- **Figures:** duration counts the first and last day; survival is harvested over stocked count; cost per kg runs `costing.batch@1` over the cycle dates. A missing input gives an empty value with a reason, never zero. The card lists up to five alert codes of the pond in that period, without costing alerts. Pond costs leave out labour and equipment, and the card says so.
+- **API:** `GET`/`PUT /api/v1/farms/{farmId}/cycles/{type}/{subjectId}/targets` and `GET`/`POST .../scorecards`. Any field operator reads; a supervisor writes; cost is removed from the answer without finance access.
+- **Web:** the targets form and the result card sit on the pond events tab, in English and Bahasa Indonesia.
 
 </details>
 
@@ -2162,7 +2180,7 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 - [ ] 💡 **Fire and pest buffer around the boundary** `S`: hotspot alerts already use a configurable 1–50 km radius (`049_fire_settings.sql:7`), but measure from one farm point (`HotspotSyncService.java:71,96`). Measure from the estate boundary instead, and warn when pest scouting alerts appear on a neighboring block of the same farm.
 - [ ] 💡 **Biosecurity gate & visitor log (`health_biosecurity`)** `M`: give the `health_biosecurity` switch an append-only gate check-in workflow (offline mobile + QR scan for feed trucks, buyers, and visitors logging vehicle plate, wheel-dip/disinfection check, and prior farm visited to reduce PMK/ASF/WSSV transmission risk; operational log only, non-diagnostic).
 - [ ] 💡 **Automatic cycle post-mortem scorecard** `M`: when a crop batch, livestock flock, or aquaculture cohort closes (`harvested`), generate an immutable comparison of planned vs realized duration, yield/survival, FCR, unit cost, and top alerts to inform next-cycle `*_profile_versions` tuning.
-  - In place: tables, and `GET`/`PUT /api/v1/farms/{farmId}/cycles/{type}/{subjectId}/targets` (`aqua_cohort`, `batch`, `herd`) to plan end date, yield, survival, FCR and unit cost per cycle. Any field operator reads, a supervisor writes, the cost target needs a manager with finance access, and a closed cycle is locked. Still missing: the screens, building the scorecard, and closing crop batches and flocks.
+  - Ponds are done ([§2.65](#s-2-65)). Still missing: closing crop batches and flocks, their results and screens, and the list of past cycles on the profile page.
 
 #### Worker Mastery & Offline Mobile Field Coach Extensions
 *(Core Mobile Field Coach, post-harvest SOPs/guides/drills, and opt-in supervisor badge sharing & Crew Readiness tab are live in [§2.43](#s-2-43).)*
