@@ -563,6 +563,7 @@ class ContractTest {
                                 || path.equals("/admin/bootstrap/setup-codes")
                                 || path.equals("/admin/bootstrap/organizations")
                                 || path.equals("/organizations/{organizationId}/farms")
+                                || path.equals("/organizations/{organizationId}/demo-farm")
                                 || path.equals("/organizations/{organizationId}/modules")
                                 || path.equals("/organizations/{organizationId}/team")
                                 || path.equals("/organizations/{organizationId}/team/invites")
