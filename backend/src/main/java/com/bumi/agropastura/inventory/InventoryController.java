@@ -242,4 +242,40 @@ public class InventoryController {
         Caller c = writer(auth, farmId, Role.SUPERVISOR);
         return mrpForecast.forecast(farmId, c.organizationId(), horizonDays, c.role().atLeast(Role.MANAGER));
     }
+
+    @GetMapping("/farms/{farmId}/inventory/nutrient-item-mappings")
+    public MrpForecastDtos.NutrientItemMappingsResponseDto nutrientItemMappings(
+            Authentication auth, @PathVariable UUID farmId) {
+        Caller c = reader(auth, farmId);
+        return mrpForecast.listNutrientItemMappings(c.organizationId());
+    }
+
+    @PutMapping("/farms/{farmId}/inventory/nutrient-item-mappings/{nutrientCode}")
+    public MrpForecastDtos.NutrientItemMappingsResponseDto upsertNutrientItemMapping(
+            Authentication auth, @PathVariable UUID farmId,
+            @PathVariable String nutrientCode,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key,
+            @Valid @RequestBody MrpForecastDtos.NutrientItemMappingRequest r) {
+        Caller c = writer(auth, farmId, Role.MANAGER);
+        guard.requireScope(c.user(), farmId, Role.MANAGER, "crop");
+        return idempotency.executeAtomic(farmId, c.user(),
+                "PUT /inventory/nutrient-item-mappings/" + nutrientCode.toUpperCase(java.util.Locale.ROOT),
+                key, r, 200,
+                () -> mrpForecast.upsertNutrientItemMapping(c.organizationId(), c.user(), nutrientCode, r),
+                MrpForecastDtos.NutrientItemMappingsResponseDto.class);
+    }
+
+    @DeleteMapping("/farms/{farmId}/inventory/nutrient-item-mappings/{nutrientCode}")
+    public MrpForecastDtos.NutrientItemMappingsResponseDto deleteNutrientItemMapping(
+            Authentication auth, @PathVariable UUID farmId,
+            @PathVariable String nutrientCode,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key) {
+        Caller c = writer(auth, farmId, Role.MANAGER);
+        guard.requireScope(c.user(), farmId, Role.MANAGER, "crop");
+        return idempotency.executeAtomic(farmId, c.user(),
+                "DELETE /inventory/nutrient-item-mappings/" + nutrientCode.toUpperCase(java.util.Locale.ROOT),
+                key, nutrientCode.toUpperCase(java.util.Locale.ROOT), 200,
+                () -> mrpForecast.deleteNutrientItemMapping(c.organizationId(), nutrientCode),
+                MrpForecastDtos.NutrientItemMappingsResponseDto.class);
+    }
 }

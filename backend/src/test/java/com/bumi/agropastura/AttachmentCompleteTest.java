@@ -54,26 +54,38 @@ class AttachmentCompleteTest {
     @TempDir Path dir;
 
     static class Remote implements AttachmentStorage {
-        boolean down = true;
+        boolean finalPutDown = true;
         String key;
+        final Map<String, byte[]> objects = new java.util.concurrent.ConcurrentHashMap<>();
 
         public String provider() { return "s3"; }
 
         public void put(String key, byte[] bytes, String contentType) {
-            if (down) throw new IllegalStateException("unreachable");
-            this.key = key;
+            if (!key.contains("/parts/") && finalPutDown) {
+                throw new IllegalStateException("unreachable");
+            }
+            objects.put(key, bytes.clone());
+            if (!key.contains("/parts/")) {
+                this.key = key;
+            }
         }
 
         public void put(String key, Path staged, String contentType) {
-            if (down) throw new IllegalStateException("unreachable");
-            this.key = key;
+            throw new AssertionError("remote upload must not stage on local disk");
         }
 
-        public Optional<InputStream> open(String key) { return Optional.empty(); }
+        public Optional<InputStream> open(String key) {
+            byte[] data = objects.get(key);
+            return data == null ? Optional.empty() : Optional.of(new java.io.ByteArrayInputStream(data));
+        }
 
-        public boolean delete(String key) { return true; }
+        public boolean delete(String key) {
+            return objects.remove(key) != null;
+        }
 
-        public boolean exists(String key) { return false; }
+        public boolean exists(String key) {
+            return objects.containsKey(key);
+        }
     }
 
     @Test
@@ -86,18 +98,54 @@ class AttachmentCompleteTest {
                 "image/jpeg", file.length, IdempotencyService.sha256Hex(file)), OPERATOR).id();
         service.chunk(FARM, id, 0, file, OPERATOR);
 
+        String baseKey = FARM + "/" + id;
+        assertFalse(Files.exists(dir.resolve(id.toString())), "remote upload must not write local staged file");
+        assertTrue(remote.exists(baseKey + "/parts/0"));
+        assertTrue(remote.exists(baseKey + "/parts/manifest"));
+
         AttachmentStorageException refused = assertThrows(AttachmentStorageException.class,
                 () -> service.complete(FARM, id, OPERATOR));
         assertEquals(503, refused.status().value());
         assertEquals("STORAGE_UNAVAILABLE", refused.code());
         assertEquals("pending", jdbc.queryForObject("select status from attachments where id = ?", String.class, id));
-        assertTrue(Files.exists(dir.resolve(id.toString())));
+        assertTrue(remote.exists(baseKey + "/parts/0"), "staged part must stay for retry");
 
-        remote.down = false;
+        remote.finalPutDown = false;
         assertEquals("complete", service.complete(FARM, id, OPERATOR).status());
-        assertEquals(FARM + "/" + id, remote.key);
-        assertEquals("s3 " + FARM + "/" + id, jdbc.queryForObject(
+        assertEquals(baseKey, remote.key);
+        assertEquals("s3 " + baseKey, jdbc.queryForObject(
                 "select storage_provider || ' ' || storage_key from attachments where id = ?", String.class, id));
         assertFalse(Files.exists(dir.resolve(id.toString())));
+        assertFalse(remote.exists(baseKey + "/parts/0"), "staged part must be cleaned after complete");
+        assertFalse(remote.exists(baseKey + "/parts/manifest"), "staging manifest must be cleaned after complete");
+        assertTrue(remote.exists(baseKey));
+    }
+
+    @Test
+    void cleanupPendingReapsStaleRemotePartsAndManifestIdempotently() {
+        Remote remote = new Remote();
+        AttachmentService service = new AttachmentService(jdbc, new AttachmentStores(remote, Map.of("s3", remote)),
+                dir.toString());
+        byte[] file = TestPhotos.jpeg();
+        int split = file.length / 2;
+        byte[] part1 = java.util.Arrays.copyOfRange(file, 0, split);
+        byte[] part2 = java.util.Arrays.copyOfRange(file, split, file.length);
+        UUID id = service.init(FARM, new AttachmentInitRequest(UUID.randomUUID(), "work_order", ORDER, "stale.jpg",
+                "image/jpeg", file.length, IdempotencyService.sha256Hex(file)), OPERATOR).id();
+        service.chunk(FARM, id, 0, part1, OPERATOR);
+        service.chunk(FARM, id, split, part2, OPERATOR);
+
+        String baseKey = FARM + "/" + id;
+        assertTrue(remote.exists(baseKey + "/parts/0"));
+        assertTrue(remote.exists(baseKey + "/parts/" + split));
+        assertTrue(remote.exists(baseKey + "/parts/manifest"));
+
+        jdbc.update("update attachments set created_at = now() - interval '10 days' where id = ?", id);
+        int removed = service.cleanupPending(7);
+        assertTrue(removed >= 1);
+        assertFalse(remote.exists(baseKey + "/parts/0"));
+        assertFalse(remote.exists(baseKey + "/parts/" + split));
+        assertFalse(remote.exists(baseKey + "/parts/manifest"));
+        assertEquals(0, service.cleanupPending(7));
     }
 }

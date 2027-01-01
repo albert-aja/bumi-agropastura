@@ -19,6 +19,7 @@ export interface Farm {
   longitude: number | null
   elevationM: number | null
   utmSrid: number | null
+  provinceCode: string | null
 }
 
 export interface FarmBenchmarkRow {
@@ -1667,6 +1668,36 @@ export interface MrpDemandLine {
   status: 'ok' | 'shortfall' | 'unlinked' | 'insufficient_data'
   isPlaceholder: boolean
   sources: string[]
+  nutrientCode?: string | null
+  sackWeightKg?: number | null
+  projectedSacks?: number | null
+  availableSacks?: number | null
+  shortfallSacks?: number | null
+}
+export interface NutrientItemMapping {
+  nutrientCode: string
+  invItemId: string
+  itemCode: string
+  itemName: string
+  uomCode: string
+  nutrientPct: number | null
+  pkUnit: string | null
+  sackWeightKg: number | null
+  updatedAt: string | null
+}
+export interface EligibleNutrientItem {
+  id: string
+  code: string
+  name: string
+  uomCode: string
+  nPct: number | null
+  pPct: number | null
+  kPct: number | null
+  pkUnit: string | null
+}
+export interface NutrientItemMappingsResponse {
+  mappings: NutrientItemMapping[]
+  eligibleItems: EligibleNutrientItem[]
 }
 export interface MrpForecast {
   horizonDays: number
@@ -2679,6 +2710,7 @@ export interface BootstrapFarm {
   latitude: number | null
   longitude: number | null
   utmSrid: number | null
+  provinceCode: string | null
 }
 
 export interface OrganizationInfo {
@@ -6248,6 +6280,12 @@ export interface LossReview {
   status: LossStatus
   decision: LossDecision | null
   selfSigned: boolean
+  /** death, cull or trip for a cattle loss; null for the other types */
+  eventKind: 'death' | 'cull' | 'trip' | null
+  /** heads added by manual adjustment since a pending cattle loss */
+  manualHeadsAdded: number
+  /** the removed animal's tag or RFID is on another active animal */
+  tagInUse: boolean
 }
 
 export interface CareCue {
@@ -6507,6 +6545,87 @@ export interface CycleScorecard {
   alerts: CycleAlert[]
   notes: string[]
   automatic: boolean
+  createdAt: string
+}
+
+export type ParasiteCueState =
+  | 'OVERDUE'
+  | 'DUE_SOON'
+  | 'FOLLOW_UP_DUE'
+  | 'ON_TRACK'
+  | 'UNSCHEDULED'
+  | 'DEFERRED'
+
+export interface ParasiteRotationHint {
+  lastModeOfActionGroup: string | null
+  consecutiveCount: number
+  warning: boolean
+  alertCode: string | null
+}
+
+export interface ParasiteCueRow {
+  cueKey: string
+  cueType: 'INTERVAL' | 'FOLLOW_UP' | 'PADDOCK_MOVE' | 'SEASONAL'
+  triggerSource: 'INTERVAL' | 'FOLLOW_UP' | 'PADDOCK_MOVE' | 'SEASONAL'
+  state: ParasiteCueState
+  groupId: string
+  groupCode: string | null
+  groupName: string | null
+  visitId: string | null
+  intervalDays: number | null
+  dueSoonDays: number | null
+  lastTreatmentDate: string | null
+  triggerDate: string | null
+  nextDueDate: string | null
+  daysUntilDue: number | null
+  paddockLabel: string | null
+  seasonLabel: string | null
+  seasonStartDate: string | null
+  seasonEndDate: string | null
+  deferred: boolean
+  deferredUntil: string | null
+  acknowledged: boolean
+  latestAction: string | null
+  latestReason: string | null
+  rotationHint: ParasiteRotationHint | null
+  targetNote: string | null
+}
+
+export interface ParasiteCueList {
+  asOf: string
+  timezone: string
+  cues: ParasiteCueRow[]
+}
+
+export interface ParasiteSchedule {
+  id: string
+  groupId: string
+  groupCode: string | null
+  groupName: string | null
+  enabled: boolean
+  intervalDays: number | null
+  dueSoonDays: number
+  targetNote: string | null
+  paddockMoveEnabled: boolean
+  paddockMoveOffsetDays: number | null
+  seasonEnabled: boolean
+  seasonStartMonth: number | null
+  seasonStartDay: number | null
+  seasonEndMonth: number | null
+  seasonEndDay: number | null
+  seasonLabel: string | null
+  createdBy: string
+  createdAt: string
+}
+
+export interface ParasiteCueEvent {
+  id: string
+  groupId: string
+  cueKey: string
+  action: 'acknowledge' | 'defer'
+  deferUntil: string | null
+  reason: string
+  actedBy: string
   createdAt: string
 }
 

@@ -1,8 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { toCsv } from '../lib/csv'
-import type { MrpForecast } from '../types/api'
-import { buildMrpCsvRows, MrpForecastView } from './MrpForecastPanel'
+import type { MrpForecast, NutrientItemMappingsResponse } from '../types/api'
+import { buildMrpCsvRows, MrpForecastView, NutrientMappingSection } from './MrpForecastPanel'
 
 const SAMPLE_FORECAST: MrpForecast = {
   horizonDays: 90,
@@ -201,5 +201,113 @@ describe('MrpForecastPanel', () => {
     expect(html).toContain('Upcoming Harvest &amp; Milestone Dates')
     expect(html).toContain('Next oil palm round')
     expect(html).toContain('B-01')
+  })
+
+  it('renders mapped fertilizer kg/sacks, em-dash for unmapped/null sack weight, and manager+ mapping gating', () => {
+    const mappedForecast: MrpForecast = {
+      ...SAMPLE_FORECAST,
+      lines: [
+        {
+          category: 'fertilizer',
+          itemId: 'urea-1',
+          itemName: 'Urea 46% (N)',
+          unit: 'kg',
+          projectedDemandQty: 100,
+          availableStockQty: 20,
+          heldStockQty: 0,
+          shortfallQty: 80,
+          daysOfSupply: null,
+          earliestNeedDate: '2027-01-05',
+          estimatedShortfallCost: 240000,
+          status: 'shortfall',
+          isPlaceholder: false,
+          sources: ['Block A'],
+          nutrientCode: 'N',
+          sackWeightKg: 50,
+          projectedSacks: 2,
+          availableSacks: 0.4,
+          shortfallSacks: 2,
+        },
+        {
+          category: 'fertilizer',
+          itemId: 'sp36-1',
+          itemName: 'SP-36 (P)',
+          unit: 'kg',
+          projectedDemandQty: 120,
+          availableStockQty: 0,
+          heldStockQty: 0,
+          shortfallQty: 120,
+          daysOfSupply: null,
+          earliestNeedDate: '2027-01-05',
+          estimatedShortfallCost: null,
+          status: 'shortfall',
+          isPlaceholder: false,
+          sources: ['Block A'],
+          nutrientCode: 'P',
+          sackWeightKg: null,
+          projectedSacks: null,
+          availableSacks: null,
+          shortfallSacks: null,
+        },
+      ],
+    }
+
+    const html = renderToStaticMarkup(
+      <MrpForecastView
+        data={mappedForecast}
+        horizon={90}
+        category="fertilizer"
+        shortfallsOnly={false}
+        loading={false}
+        err=""
+        canViewCost={true}
+        locale="en"
+        onHorizon={() => {}}
+        onCategory={() => {}}
+        onShortfallsOnly={() => {}}
+      />
+    )
+    expect(html).toContain('Urea 46% (N)')
+    expect(html).toContain('2 sacks')
+    expect(html).toContain('SP-36 (P)')
+    expect(html).toContain('—')
+
+    const rows = buildMrpCsvRows(mappedForecast.lines, 'en', true)
+    expect(rows[0].Sacks).toBe(2)
+    expect(rows[0].shortfall_sacks).toBe(2)
+    expect(rows[1].Sacks).toBeNull()
+
+    const mappingData: NutrientItemMappingsResponse = {
+      mappings: [
+        {
+          nutrientCode: 'N',
+          invItemId: 'urea-1',
+          itemCode: 'UREA',
+          itemName: 'Urea 46%',
+          uomCode: 'kg',
+          nutrientPct: 46,
+          pkUnit: 'element',
+          sackWeightKg: 50,
+          updatedAt: null,
+        },
+      ],
+      eligibleItems: [
+        { id: 'urea-1', code: 'UREA', name: 'Urea 46%', uomCode: 'kg', nPct: 46, pPct: null, kPct: null, pkUnit: 'element' },
+      ],
+    }
+
+    const mgrHtml = renderToStaticMarkup(
+      <NutrientMappingSection data={mappingData} canEdit={true} locale="en" onSave={() => {}} onClear={() => {}} />
+    )
+    expect(mgrHtml).toContain('<select')
+    expect(mgrHtml).toContain('Save')
+    expect(mgrHtml).toContain('Clear')
+
+    const supHtml = renderToStaticMarkup(
+      <NutrientMappingSection data={mappingData} canEdit={false} locale="en" onSave={() => {}} onClear={() => {}} />
+    )
+    expect(supHtml).not.toContain('<select')
+    expect(supHtml).toContain('Read-only')
+    expect(supHtml).toContain('Urea 46% (UREA)')
   })
 })

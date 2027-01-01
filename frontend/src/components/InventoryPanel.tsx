@@ -366,7 +366,7 @@ export default function InventoryPanel({ farms, zones, locale, selectedItemId }:
           <Button className="mb-2" onClick={() => { setPurchasingView('requests'); setInventoryView('purchasing') }}>
             {t(locale, 'prc.toRequests')}
           </Button>
-          <MrpForecastPanel farmId={id} canViewCost={canViewCosts} locale={locale} refreshKey={movementRefreshKey} />
+          <MrpForecastPanel farmId={id} canViewCost={canViewCosts} canEditMappings={canViewCosts} locale={locale} refreshKey={movementRefreshKey} />
         </>
       )}
       {activeView === 'counts' && canViewMrp && (

@@ -33,7 +33,7 @@ describe('nutrient screens', () => {
         expect(h, key).not.toMatch(/nutrient\.|opt\./)
       }
       const farm = { id: 'f', name: 'Farm', role: 'manager' as const, organizationId: 'o', code: 'F', timezone: 'UTC',
-        latitude: null, longitude: null, elevationM: null, utmSrid: null }
+        latitude: null, longitude: null, elevationM: null, utmSrid: null, provinceCode: null }
       expect(renderToString(<NutrientPanel farm={farm} blocks={[]} locale={locale} reload={0} />)).not.toMatch(/nutrient\./)
     }
   })

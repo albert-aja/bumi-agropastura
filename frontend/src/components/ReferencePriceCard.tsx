@@ -37,6 +37,9 @@ export function ReferencePriceView({ data, commodityCode, fixed, failed, onCommo
           ? <CommodityBenchmarkBadge benchmark={null} locale={locale} />
           : rows.map((b) => <CommodityBenchmarkBadge key={b.priceTier} benchmark={b} locale={locale} />)}
       </div>
+      {data && !data.farmProvinceCode && (
+        <p className="muted text-sm mt-2">{t(locale, 'price.setProvincePrompt')}</p>
+      )}
       {failed && <p className="muted text-sm mt-2">{t(locale, 'price.loadError')}</p>}
       {problems.map((h) => (
         <p key={h.sourceAgency} className="muted text-sm mt-2">

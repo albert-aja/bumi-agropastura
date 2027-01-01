@@ -1,7 +1,10 @@
 server:
   port: 8080
+  shutdown: ${BUMI_SERVER_SHUTDOWN:graceful}
 
 spring:
+  lifecycle:
+    timeout-per-shutdown-phase: ${BUMI_SHUTDOWN_TIMEOUT:30s}
   config:
     # Reads backend/.env at every startup when present (run from backend/). Real environment variables still win.
     import: optional:file:./.env[.properties]
@@ -43,7 +46,10 @@ spring:
       # plans, biogas output, vaccination, vet follow-ups, paddock alarms, attachment cleanup, telemetry retention) so heavy catch-up or raster
       # runs never starve calc jobs or schedulers. ApplicationConfigTest counts the methods.
       pool:
-        size: 23
+        size: 24
+      shutdown:
+        await-termination: ${BUMI_SCHEDULER_AWAIT_TERMINATION:true}
+        await-termination-period: ${BUMI_SCHEDULER_AWAIT_PERIOD:30s}
 
 logging:
   pattern:

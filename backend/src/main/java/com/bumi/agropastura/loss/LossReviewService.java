@@ -37,6 +37,25 @@ public class LossReviewService {
                 + " and ld.decision = 'rejected')";
     }
 
+    /** On a transfer_out entry: the heads of it that died, or went missing when they carry no tag. */
+    private static final String TRIP_LOST = "case when e.animal_id is null then coalesce((select h.lost from"
+            + " lvs_trip_heads h where h.trip_id = e.trip_id and h.group_id = e.group_id), 0)"
+            + " else (select count(*) from lvs_trip_animals a where a.trip_id = e.trip_id"
+            + " and a.animal_id = e.animal_id and a.outcome = 'died') end";
+
+    /** A death or missing head reported at arrival, recorded against the sending farm's transfer_out entry. */
+    record TripLoss(UUID farmId, UUID recordId, UUID groupId, LocalDate day, BigDecimal heads, UUID recordedBy) {}
+
+    List<TripLoss> tripLosses(UUID tripId) {
+        return jdbc.query("select * from (select e.farm_id, e.id, e.group_id, t.closed_on, t.closed_by, "
+                        + TRIP_LOST + " as heads from livestock_events e join lvs_trips t on t.id = e.trip_id"
+                        + " where t.id = ? and e.event_type = 'transfer_out' and t.closed_on is not null) x"
+                        + " where x.heads > 0 order by x.group_id, x.id",
+                (rs, i) -> new TripLoss(rs.getObject("farm_id", UUID.class), rs.getObject("id", UUID.class),
+                        rs.getObject("group_id", UUID.class), rs.getDate("closed_on").toLocalDate(),
+                        rs.getBigDecimal("heads"), rs.getObject("closed_by", UUID.class)), tripId);
+    }
+
     /**
      * Held to the end of the transaction, so that two entries written at the same time, or an entry and a decision,
      * see each other in the day's total. Take it after the row lock of the herd, cohort or lot.
@@ -87,11 +106,15 @@ public class LossReviewService {
     /** The day's other entries that still stand: not rejected, corrected away or reversed. */
     private List<Entry> otherEntries(UUID farmId, LossType type, UUID recordId, UUID subjectId, LocalDate day) {
         String source = switch (type) {
-            // deaths during a transport trip have their own review
-            case CATTLE_DEATH -> "select e.id, e.head as quantity, null::numeric as kg, e.recorded_by"
-                    + " from livestock_events e where e.farm_id = ? and e.group_id = ?"
-                    + " and e.event_type = 'mortality' and e.trip_id is null"
-                    + " and livestock_day(e.farm_id, e.observed_at) = ?";
+            // deaths and culls count on the day of the entry, trip deaths on the day the trip arrived
+            case CATTLE_DEATH -> "select e.id, case when e.event_type = 'transfer_out' then " + TRIP_LOST
+                    + " else e.head end as quantity, null::numeric as kg, e.recorded_by"
+                    + " from livestock_events e cross join (select ?::date as day) d"
+                    + " where e.farm_id = ? and e.group_id = ?"
+                    + " and ((e.event_type in ('mortality', 'cull') and e.trip_id is null"
+                    + "     and livestock_day(e.farm_id, e.observed_at) = d.day)"
+                    + "   or (e.event_type = 'transfer_out' and exists (select 1 from lvs_trips t"
+                    + "     where t.id = e.trip_id and t.closed_on = d.day) and " + TRIP_LOST + " > 0))";
             case POND_MORTALITY -> "select e.id, e.count_qty as quantity, e.weight_kg as kg, e.recorded_by"
                     + " from aqua_cohort_events e where e.farm_id = ? and e.cohort_id = ?"
                     + " and e.event_type = 'mortality' and not e.voided"
@@ -107,9 +130,12 @@ public class LossReviewService {
                     + "   and n.movement_type = 'REVERSAL' and n.quantity_kg = -e.quantity_kg)"
                     + " and livestock_day(e.farm_id, e.moved_at) = ?";
         };
+        Object[] args = type == LossType.CATTLE_DEATH
+                ? new Object[] {Date.valueOf(day), farmId, subjectId, recordId}
+                : new Object[] {farmId, subjectId, Date.valueOf(day), recordId};
         return jdbc.query(source + " and e.id <> ? and not " + rejected(type, "e"),
                 (rs, i) -> new Entry(rs.getObject("id", UUID.class), rs.getBigDecimal("quantity"),
                         rs.getBigDecimal("kg"), rs.getObject("recorded_by", UUID.class)),
-                farmId, subjectId, Date.valueOf(day), recordId);
+                args);
     }
 }

@@ -9,6 +9,7 @@ import com.bumi.agropastura.livestock.trip.TripDtos.*;
 import com.bumi.agropastura.livestock.vaccine.VaccinationService;
 import com.bumi.agropastura.livestock.vaccine.VaccinationService.LastShot;
 import com.bumi.agropastura.service.AttachmentService;
+import com.bumi.agropastura.events.DomainEventPublisher;
 import com.bumi.agropastura.service.ConflictException;
 import com.bumi.agropastura.service.IdempotencyService;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -38,6 +39,7 @@ public class TripService {
 
     private final JdbcTemplate jdbc;
     private final HerdLedger ledger;
+    private final DomainEventPublisher events;
     private final TripChecks checks;
     private final VaccinationService vaccinations;
     private final AttachmentService attachments;
@@ -492,6 +494,7 @@ public class TripService {
 
             jdbc.update("update lvs_trips set status = 'closed', closed_on = ?, closed_by = ? where id = ?",
                     r.on(), user, tripId);
+            events.publish(receivingFarmId, DomainEventPublisher.TRIP_ARRIVED, "livestock_trip", tripId, Map.of());
             return toDto((UUID) row.get("farm_id"), jdbc.queryForMap("select * from lvs_trips where id = ?", tripId),
                     r.on(), false, false);
         }, TripDto.class);

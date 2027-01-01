@@ -169,6 +169,11 @@ HumanizedEnum _describe(AppLocalizations l10n, String code, String upper) {
       icon: Icons.sync_problem_outlined,
       tone: Tone.warning,
     ),
+    'PARASITE_CONTROL_DUE' => (
+      label: l10n.alertParasiteControlDue,
+      icon: Icons.medication_outlined,
+      tone: Tone.warning,
+    ),
     'FAUNA_HEAT_MILD' => (
       label: l10n.alertFaunaHeatMild,
       icon: Icons.thermostat_outlined,

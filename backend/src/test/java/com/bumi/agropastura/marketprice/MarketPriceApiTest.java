@@ -25,8 +25,10 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
+import org.springframework.http.MediaType;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 /**
  * Not transactional, so API requests take their own connections and run under the RLS role when
@@ -175,6 +177,54 @@ class MarketPriceApiTest {
             assertEquals(stored, jdbc.queryForObject(count, Integer.class));
             assertEquals("0", lastRun("kemendag_sp2kp", "rows_inserted"));
         }
+    }
+
+    @Test
+    void farmSettingsUpdatesProvinceAndBenchmarkFallback() throws Exception {
+        price("TEST_PROV", "12", 15000, "2020-04-01", "test-prov");
+        price("TEST_PROV", "NATIONAL", 18000, "2020-04-01", "test-prov");
+
+        // Clear province -> falls back to national price
+        String clearedBody = mvc.perform(put("/api/v1/farms/" + FARM + "/settings")
+                        .with(jwt().jwt(j -> j.subject(USER)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"provinceCode\":null}"))
+                .andReturn().getResponse().getContentAsString();
+        assertTrue(json.readTree(clearedBody).path("provinceCode").isNull());
+
+        JsonNode nat = benchmarks("commodityCode=TEST_PROV&asOf=2020-04-02");
+        assertTrue(nat.path("farmProvinceCode").isNull());
+        assertEquals(18000, nat.path("benchmarks").get(0).path("priceIdr").asInt());
+        assertTrue(nat.path("benchmarks").get(0).path("isNationalFallback").asBoolean());
+
+        // Set province to 12 -> prefers provincial price
+        String setBody = mvc.perform(put("/api/v1/farms/" + FARM + "/settings")
+                        .with(jwt().jwt(j -> j.subject(USER)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"provinceCode\":\"12\"}"))
+                .andReturn().getResponse().getContentAsString();
+        assertEquals("12", json.readTree(setBody).path("provinceCode").asText());
+
+        JsonNode local = benchmarks("commodityCode=TEST_PROV&asOf=2020-04-02");
+        assertEquals("12", local.path("farmProvinceCode").asText());
+        assertEquals(15000, local.path("benchmarks").get(0).path("priceIdr").asInt());
+        assertFalse(local.path("benchmarks").get(0).path("isNationalFallback").asBoolean());
+
+        // Invalid province rejected with 400
+        int bad = mvc.perform(put("/api/v1/farms/" + FARM + "/settings")
+                        .with(jwt().jwt(j -> j.subject(USER)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"provinceCode\":\"99\"}"))
+                .andReturn().getResponse().getStatus();
+        assertEquals(400, bad);
+
+        // Unauthorized farm refused with 403
+        int denied = mvc.perform(put("/api/v1/farms/" + UUID.randomUUID() + "/settings")
+                        .with(jwt().jwt(j -> j.subject(USER)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"provinceCode\":\"12\"}"))
+                .andReturn().getResponse().getStatus();
+        assertEquals(403, denied);
     }
 
     private CommodityPriceSyncWorker worker(List<CommodityPriceFeedAdapter> adapters, Instant now) {

@@ -2276,6 +2276,53 @@
   "countAddFound": "Add a lot that is not listed",
   "countNotCounted": "Not counted yet:",
   "countSendUseFirst": "Send your saved stock use first, then count.",
+  "alertParasiteControlDue": "Antiparasitic review due",
+  "parasiteHeading": "Parasite Control Cues",
+  "parasiteAdvisory": "Advisory schedule cues only. No automatic treatments or diagnoses.",
+  "parasiteStateOverdue": "Overdue",
+  "parasiteStateDueSoon": "Due soon",
+  "parasiteStateFollowUpDue": "Follow-up due",
+  "parasiteStateOnTrack": "On track",
+  "parasiteStateUnscheduled": "Unscheduled",
+  "parasiteStateDeferred": "Deferred",
+  "parasiteRotationWarning": "{group} ×{count} (consider rotating MoA)",
+  "@parasiteRotationWarning": {
+    "placeholders": {
+      "group": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
+  "parasiteRotationOk": "{group} ×{count}",
+  "@parasiteRotationOk": {
+    "placeholders": {
+      "group": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
+  "parasiteNextDue": "Next due: {date}",
+  "@parasiteNextDue": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "parasiteAcknowledge": "Acknowledge",
+  "parasiteQueuedOffline": "Saved offline to send when online.",
+  "parasiteTriggerInterval": "Interval",
+  "parasiteTriggerFollowUp": "Vet follow-up",
+  "parasiteTriggerPaddockMove": "Post-paddock move",
+  "parasiteTriggerSeasonal": "Seasonal window",
+  "parasitePaddockDetail": "Paddock: {label}",
+  "@parasitePaddockDetail": {
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+  "parasiteSeasonDetail": "Season: {label}",
+  "@parasiteSeasonDetail": {
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
   "gateTitle": "Gate check-in",
   "gateAdvisory": "A record only. It does not control a gate and does not diagnose any disease.",
   "gateScanPass": "Scan pass or plate",

@@ -514,7 +514,8 @@ public class PassportService {
     private List<PassportEventDto> loadLivestockEvents(UUID farmId, UUID groupId, UUID animalId) {
         if (groupId == null && animalId == null) return List.of();
         // neither a rejected death nor the adjustment that cancels it belongs to the animal's history
-        String standing = " and not " + LossReviewService.rejected(LossType.CATTLE_DEATH, "e")
+        String standing = " and (event_type = 'transfer_out' or not "
+                + LossReviewService.rejected(LossType.CATTLE_DEATH, "e") + ")"
                 + " and not exists (select 1 from loss_decisions x where x.reversal_id = e.id)";
         List<Map<String, Object>> rows;
         if (animalId != null) {

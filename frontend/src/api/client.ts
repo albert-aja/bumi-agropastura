@@ -14,7 +14,7 @@ import type {
 import type { BiogasRate, BiogasValuation, ManureSpread, BiogasSummary, Digester, GasLog, ManureLot, CropObservation, CropStageTimeline, FertAvailability, FertBatch, HarvestReport, IrrigationEvent, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, IrrigationPlanRejectRequest, IrrigationPlanReplaceRequest, NutrientCredit, ZoneAttribute, BlockBalance, BlockHold, FertPolicyOverview, NutrientEntry, PlanCoverage } from '../types/api'
 import type {
   CommodityBenchmarks,
-  InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, MrpForecast, TransferSummary, AuditEvidencePack, PestScoutingRecord, VetFollowUp, VetVisit, NurseryBatch, PlantationStand, PlantationSummary, ReplantingPlan, HarvestPlan, ProductionCurve, TargetWeightPlan, PaddockRest,
+  InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, MrpForecast, NutrientItemMappingsResponse, TransferSummary, AuditEvidencePack, PestScoutingRecord, VetFollowUp, VetVisit, NurseryBatch, PlantationStand, PlantationSummary, ReplantingPlan, HarvestPlan, ProductionCurve, TargetWeightPlan, PaddockRest,
   Alert,
   AuditLogPage,
   ComplianceConflictsResponse,
@@ -355,7 +355,12 @@ export const api = {
     request<LossReview[]>(`/farms/${farmId}/loss-reviews?${new URLSearchParams(status ? { status } : {})}`),
   referencePriceBenchmarks: (farmId: string, params: { commodityCode?: string; priceTier?: string; asOf?: string } = {}) =>
     request<CommodityBenchmarks>(`/farms/${farmId}/reference-prices/benchmarks?${new URLSearchParams(params)}`),
-  decideLoss: (farmId: string, id: string, body: { decision: string; note: string | null; noPhotoReason: string | null }, key: string) =>
+  updateFarmSettings: (farmId: string, body: { provinceCode: string | null }) =>
+    request<Farm>(`/farms/${farmId}/settings`, { method: 'PUT', body: JSON.stringify(body) }),
+  decideLoss: (farmId: string, id: string, body: {
+    decision: string; note: string | null; noPhotoReason: string | null
+    confirmManualAdjustment?: boolean | null; replacementTag?: string | null; replacementRfid?: string | null
+  }, key: string) =>
     post<LossReview>(`/farms/${farmId}/loss-reviews/${id}/decision`, body, { 'Idempotency-Key': key }),
   addColdLotMovement: (farmId: string, lotId: string, body: unknown, key: string) =>
     post<ColdLotMovement>(`/farms/${farmId}/cold-chain/lots/${lotId}/movements`, body, { 'Idempotency-Key': key }),
@@ -601,6 +606,34 @@ export const api = {
     request<InvCostSummary>(`/farms/${farmId}/inventory/cost-summary?from=${from}&to=${to}`),
   invMrpForecast: (farmId: string, horizonDays = 90) =>
     request<MrpForecast>(`/farms/${farmId}/inventory/mrp-forecast?horizonDays=${horizonDays}`),
+  invNutrientItemMappings: (farmId: string) =>
+    request<NutrientItemMappingsResponse>(`/farms/${farmId}/inventory/nutrient-item-mappings`),
+  invSetNutrientItemMapping: (
+    farmId: string,
+    nutrientCode: 'N' | 'P' | 'K',
+    body: { invItemId: string; sackWeightKg: number | null },
+    idempotencyKey?: string,
+  ) =>
+    request<NutrientItemMappingsResponse>(
+      `/farms/${farmId}/inventory/nutrient-item-mappings/${nutrientCode}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(body),
+        headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+      },
+    ),
+  invDeleteNutrientItemMapping: (
+    farmId: string,
+    nutrientCode: 'N' | 'P' | 'K',
+    idempotencyKey?: string,
+  ) =>
+    request<NutrientItemMappingsResponse>(
+      `/farms/${farmId}/inventory/nutrient-item-mappings/${nutrientCode}`,
+      {
+        method: 'DELETE',
+        headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+      },
+    ),
   aquaProfiles: (farmId: string) => request<AquaProfile[]>(`/farms/${farmId}/aquaculture/aqua-profiles`),
   aquaProfileVersions: (farmId: string, profileId: string) =>
     request<AquaProfile[]>(`/farms/${farmId}/aquaculture/aqua-profiles/${profileId}/versions`),
@@ -1885,5 +1918,64 @@ export const api = {
   assetPassport: (farmId: string, assetType: import('../types/api').PassportAssetType, assetId: string) =>
     request<import('../types/api').AssetPassport>(
       `/farms/${farmId}/passport/${assetType}/${assetId}`,
+    ),
+  parasiteControlCues: (farmId: string) =>
+    request<import('../types/api').ParasiteCueList>(
+      `/farms/${farmId}/livestock/parasite-control/cues`,
+    ),
+  parasiteControlSchedules: (farmId: string) =>
+    request<import('../types/api').ParasiteSchedule[]>(
+      `/farms/${farmId}/livestock/parasite-control/schedules`,
+    ),
+  saveParasiteSchedule: (
+    farmId: string,
+    body: {
+      id: string
+      groupId: string
+      enabled: boolean
+      intervalDays: number | null
+      dueSoonDays?: number
+      targetNote?: string | null
+      paddockMoveEnabled?: boolean
+      paddockMoveOffsetDays?: number | null
+      seasonEnabled?: boolean
+      seasonStartMonth?: number | null
+      seasonStartDay?: number | null
+      seasonEndMonth?: number | null
+      seasonEndDay?: number | null
+      seasonLabel?: string | null
+    },
+    idempotencyKey?: string,
+  ) =>
+    post<import('../types/api').ParasiteSchedule>(
+      `/farms/${farmId}/livestock/parasite-control/schedules`,
+      body,
+      idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    ),
+  parasiteControlEvents: (farmId: string, groupId?: string) => {
+    const q = groupId ? `?groupId=${encodeURIComponent(groupId)}` : ''
+    return request<import('../types/api').ParasiteCueEvent[]>(
+      `/farms/${farmId}/livestock/parasite-control/events${q}`,
+    )
+  },
+  acknowledgeParasiteCue: (
+    farmId: string,
+    body: { id: string; groupId: string; cueKey: string; reason: string },
+    idempotencyKey?: string,
+  ) =>
+    post<import('../types/api').ParasiteCueEvent>(
+      `/farms/${farmId}/livestock/parasite-control/cues/acknowledge`,
+      body,
+      idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    ),
+  deferParasiteCue: (
+    farmId: string,
+    body: { id: string; groupId: string; cueKey: string; deferUntil: string; reason: string },
+    idempotencyKey?: string,
+  ) =>
+    post<import('../types/api').ParasiteCueEvent>(
+      `/farms/${farmId}/livestock/parasite-control/cues/defer`,
+      body,
+      idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
     ),
 }

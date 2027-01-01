@@ -10,6 +10,12 @@ import com.bumi.agropastura.loss.LossDtos.LossType;
 import com.bumi.agropastura.service.AttachmentService;
 import com.bumi.agropastura.service.ConflictException;
 import com.bumi.agropastura.service.HerdEventService;
+import com.bumi.agropastura.coldchain.ColdLotBalance;
+import com.bumi.agropastura.engine.modules.cold.ColdStorageModule;
+import com.bumi.agropastura.engine.modules.cold.ColdUnitCostModule;
+import com.bumi.agropastura.engine.modules.costing.CostingBatchModule;
+import com.bumi.agropastura.livestock.HerdLedger;
+import com.bumi.agropastura.platform.ModuleRecalcService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
@@ -19,6 +25,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -46,7 +55,26 @@ public class LossDecisionService {
     private static final String REPLACED = "(r.loss_type = 'pond_mortality' and exists (select 1"
             + " from aqua_cohort_events n where n.corrects_event_id = r.record_id and not n.voided))";
 
-    private static final String SELECT = "select r.*, d.decision, d.note, d.no_photo_reason, d.self_signed,"
+    /** Heads added by hand to the herd since the loss was recorded: a rejection would add the loss a second time. */
+    private static final String MANUAL_ADDED = "coalesce((select sum(m.head) from livestock_events le"
+            + " join livestock_events m on m.group_id = le.group_id and m.event_type = 'adjustment' and m.head > 0"
+            + " and m.reference_id is null and m.trip_id is null and m.created_at >="
+            + " case when le.event_type = 'transfer_out' then r.created_at else le.created_at end"
+            + " where r.loss_type = 'cattle_death' and le.id = r.record_id), 0)";
+
+    /** Another active animal holds the tag or RFID of the animal this loss removed. */
+    private static final String TAG_IN_USE = "exists (select 1 from livestock_events le"
+            + " join lvs_animals a on a.id = le.animal_id and a.status <> 'active'"
+            + " join lvs_animals o on o.status = 'active' and o.id <> a.id"
+            + " and ((o.farm_id = a.farm_id and o.tag = a.tag)"
+            + "   or (o.organization_id = a.organization_id and o.rfid = a.rfid))"
+            + " where r.loss_type = 'cattle_death' and le.id = r.record_id)";
+
+    private static final String SELECT = "select r.*, (select case le.event_type when 'mortality' then 'death'"
+            + " when 'cull' then 'cull' else 'trip' end from livestock_events le"
+            + " where r.loss_type = 'cattle_death' and le.id = r.record_id) as event_kind,"
+            + " case when d.decision is null then " + MANUAL_ADDED + " else 0 end as manual_added,"
+            + " d.decision is null and " + TAG_IN_USE + " as tag_in_use, d.decision, d.note, d.no_photo_reason, d.self_signed,"
             + " d.reversal_id, d.decided_by, d.decided_at, rp.display_name as recorded_by_name,"
             + " dp.display_name as decided_by_name,"
             + " coalesce(g.code || ' - ' || g.name, c.code, z.code, t.lot_code) as subject_label"
@@ -65,8 +93,14 @@ public class LossDecisionService {
     private final HarvestJobs harvestJobs;
     private final AttachmentService attachments;
     private final DomainEventPublisher events;
+    private final HerdLedger ledger;
+    private final ModuleRecalcService recalc;
 
-    private record Review(UUID id, UUID farmId, LossType type, UUID recordId, UUID subjectId, UUID recordedBy) {}
+    private record Review(UUID id, UUID farmId, LossType type, UUID recordId, UUID subjectId, LocalDate day,
+                          BigDecimal quantity, UUID recordedBy) {}
+
+    /** The ledger entry of a cattle loss; {@code animalId} is null for untagged heads. */
+    private record Removal(String eventType, UUID animalId) {}
 
     /** {@code status} is pending, approved, rejected, or null for all. */
     public List<LossReviewDto> list(UUID farmId, List<LossType> types, String status) {
@@ -118,7 +152,8 @@ public class LossDecisionService {
             }
         }
 
-        UUID reversal = reject ? reverse(review, note, user) : null;
+        if (reject && review.type() == LossType.CATTLE_DEATH) requireCattleRejectable(review, r);
+        UUID reversal = reject ? reverse(review, r, note, user) : null;
         jdbc.update("insert into loss_decisions (review_id, farm_id, decision, note, no_photo_reason, self_signed,"
                         + " reversal_id, decided_by) values (?,?,?,?,?,?,?,?)",
                 reviewId, farmId, r.decision(), note, noPhotoReason, user.equals(review.recordedBy()), reversal, user);
@@ -128,10 +163,64 @@ public class LossDecisionService {
             herds.checkBalance(review.subjectId());
         }
         if (reject && review.type() == LossType.HARVEST_WRITEOFF) harvestJobs.block(farmId, review.subjectId());
+        if (reject) recalculate(review);
 
         Map<LossType, Map<UUID, List<AttachmentRefDto>>> photos =
                 Map.of(review.type(), attachments.refs(farmId, review.type().photoSubject()));
         return jdbc.queryForObject(SELECT + " where r.id = ?", (rs, i) -> dto(rs, photos), reviewId);
+    }
+
+    private void requireCattleRejectable(Review review, LossDecisionRequest r) {
+        long added = jdbc.queryForObject("select " + MANUAL_ADDED + " from loss_reviews r where r.id = ?",
+                Long.class, review.id());
+        if (added > 0 && !Boolean.TRUE.equals(r.confirmManualAdjustment())) {
+            throw new ConflictException("MANUAL_ADJUSTMENT_SINCE_LOSS: " + added + " head were added by manual"
+                    + " adjustment since this loss, so rejecting it may count them twice");
+        }
+        boolean taken = jdbc.queryForObject("select " + TAG_IN_USE + " from loss_reviews r where r.id = ?",
+                Boolean.class, review.id());
+        String tag = text(r.replacementTag()), rfid = text(r.replacementRfid());
+        if (!taken) {
+            if (tag != null || rfid != null) {
+                throw new IllegalArgumentException("a replacement tag is only for an animal whose tag or RFID is taken");
+            }
+            return;
+        }
+        if (tag == null) {
+            throw new ConflictException("ANIMAL_TAG_IN_USE: another active animal now uses this animal's tag or RFID;"
+                    + " give this animal a replacement tag");
+        }
+        if (!jdbc.queryForList("select 1 from lvs_animals o join farms f on f.organization_id = o.organization_id"
+                + " where f.id = ? and o.status = 'active' and ((o.farm_id = f.id and o.tag = ?) or o.rfid = ?)",
+                review.farmId(), tag, rfid).isEmpty()) {
+            throw new ConflictException("ANIMAL_TAG_IN_USE: the replacement tag or RFID is also in use");
+        }
+    }
+
+    /** Results already calculated from the day of the loss used it, so those days are queued again. */
+    private void recalculate(Review review) {
+        UUID farmId = review.farmId();
+        switch (review.type()) {
+            case CATTLE_DEATH -> costing(farmId, "herd", review.subjectId(), review.day());
+            case POND_MORTALITY -> costing(farmId, "aqua_cohort", review.subjectId(), review.day());
+            case COLD_SPOILAGE -> {
+                List<UUID> rooms = jdbc.queryForList("select distinct cold_room_id from cold_lot_movements"
+                        + " where lot_id = ? and cold_room_id is not null", UUID.class, review.subjectId());
+                for (UUID room : rooms) {
+                    for (String module : List.of(ColdStorageModule.KEY, ColdUnitCostModule.KEY)) {
+                        recalc.enqueueFrom(module, ColdStorageModule.SUBJECT, farmId, room, review.day());
+                    }
+                }
+                costing(farmId, "lot", jdbc.queryForObject("select trace_lot_id from cold_chain_lots where id = ?",
+                        UUID.class, review.subjectId()), review.day());
+            }
+            // costing reads harvested weight, not write-offs; the block is queued above
+            case HARVEST_WRITEOFF -> { }
+        }
+    }
+
+    private void costing(UUID farmId, String subjectType, UUID subjectId, LocalDate from) {
+        recalc.enqueueFrom(CostingBatchModule.KEY, subjectType, farmId, subjectId, from);
     }
 
     /** The same locks, in the same order, as the services that write the losses. */
@@ -149,14 +238,20 @@ public class LossDecisionService {
     }
 
     /** Appends the entry that cancels the loss and returns its id; null when nothing has to be appended. */
-    private UUID reverse(Review review, String note, UUID user) {
+    private UUID reverse(Review review, LossDecisionRequest r, String note, UUID user) {
         UUID id = UUID.randomUUID();
         switch (review.type()) {
             case CATTLE_DEATH -> {
-                jdbc.update("insert into livestock_events (id, farm_id, group_id, event_type, head, reference_id, note,"
-                                + " observed_at, recorded_by) select ?, farm_id, group_id, 'adjustment', head, id, ?,"
-                                + " observed_at, ? from livestock_events where id = ?",
-                        id, note, user, review.recordId());
+                Removal removal = removal(review);
+                UUID animal = replacement(review, removal, r, user);
+                // a trip death counts on the day the trip arrived, not the day the animals left
+                Timestamp at = "transfer_out".equals(removal.eventType())
+                        ? ledger.at(review.farmId(), review.day()) : null;
+                jdbc.update("insert into livestock_events (id, farm_id, group_id, event_type, head, animal_id,"
+                                + " reference_id, note, observed_at, recorded_by) select ?, farm_id, group_id,"
+                                + " 'adjustment', ?, ?, id, ?, coalesce(?, observed_at), ? from livestock_events"
+                                + " where id = ?",
+                        id, review.quantity().intValueExact(), animal, note, at, user, review.recordId());
                 events.publish(review.farmId(), DomainEventPublisher.LIVESTOCK_EVENT_RECORDED, "livestock_event", id,
                         Map.of("groupId", review.subjectId(), "type", "adjustment"));
             }
@@ -173,6 +268,8 @@ public class LossDecisionService {
                 BigDecimal missing = jdbc.queryForObject("select -sum(quantity_kg) from cold_lot_movements"
                         + " where lot_id = ? and (id = ? or (reverses_movement_id = ? and movement_type = 'REVERSAL'))",
                         BigDecimal.class, review.subjectId(), review.recordId(), review.recordId());
+                // an unlinked reversal may have given it back already
+                missing = missing.min(ColdLotBalance.removedKg(jdbc, review.subjectId()));
                 if (missing.signum() <= 0) return null;
                 jdbc.update("insert into cold_lot_movements (id, farm_id, lot_id, cold_room_id, movement_type,"
                                 + " moved_at, calc_date, quantity_kg, reverses_movement_id, recorded_by, reason)"
@@ -186,17 +283,31 @@ public class LossDecisionService {
         return id;
     }
 
+    private Removal removal(Review review) {
+        return jdbc.queryForObject("select event_type, animal_id from livestock_events where id = ?",
+                (rs, i) -> new Removal(rs.getString("event_type"), rs.getObject("animal_id", UUID.class)),
+                review.recordId());
+    }
+
+    /**
+     * A new animal record linked to the old one, for an animal that cannot simply be set active again: culled, lost on
+     * a trip, or dead with its tag or RFID taken. Null otherwise.
+     */
+    private UUID replacement(Review review, Removal removal, LossDecisionRequest r, UUID user) {
+        if (removal.animalId() == null) return null;
+        String tag = text(r.replacementTag()), rfid = text(r.replacementRfid());
+        if (removal.eventType().equals("mortality") && tag == null) return null;
+        return ledger.insertLinkedAnimal(removal.animalId(), review.farmId(), review.subjectId(), tag, tag != null,
+                rfid, Timestamp.from(Instant.now()), user);
+    }
+
     /** Only an animal that is still dead comes back; one that left for another reason stays gone. */
     private void reviveAnimal(Review review) {
         List<UUID> dead = jdbc.queryForList("select a.id from livestock_events e join lvs_animals a on a.id = e.animal_id"
-                + " where e.id = ? and a.status = 'dead'", UUID.class, review.recordId());
+                + " where e.id = ? and a.status = 'dead' and not exists (select 1 from lvs_animals n"
+                + " where n.previous_id = a.id)", UUID.class, review.recordId());
         if (dead.isEmpty()) return;
         UUID animal = dead.get(0);
-        if (!jdbc.queryForList("select 1 from lvs_animals a join lvs_animals o on o.status = 'active' and o.id <> a.id"
-                + " and ((o.farm_id = a.farm_id and o.tag = a.tag)"
-                + "   or (o.organization_id = a.organization_id and o.rfid = a.rfid)) where a.id = ?", animal).isEmpty()) {
-            throw new ConflictException("another active animal now uses this animal's tag or RFID");
-        }
         jdbc.update("update lvs_animals set status = 'active' where id = ?", animal);
     }
 
@@ -210,6 +321,7 @@ public class LossDecisionService {
         return jdbc.query("select * from loss_reviews where id = ? and farm_id = ?",
                         (rs, i) -> new Review(reviewId, farmId, LossType.fromDb(rs.getString("loss_type")),
                                 rs.getObject("record_id", UUID.class), rs.getObject("subject_id", UUID.class),
+                                rs.getDate("loss_day").toLocalDate(), rs.getBigDecimal("quantity"),
                                 rs.getObject("recorded_by", UUID.class)), reviewId, farmId)
                 .stream().findFirst().orElseThrow(() -> new AccessDeniedException("access denied"));
     }
@@ -232,6 +344,7 @@ public class LossDecisionService {
                         rs.getString("no_photo_reason"), rs.getObject("reversal_id", UUID.class),
                         rs.getObject("decided_by", UUID.class), rs.getString("decided_by_name"),
                         rs.getObject("decided_at", OffsetDateTime.class)),
-                rs.getBoolean("self_signed"));
+                rs.getBoolean("self_signed"), rs.getString("event_kind"), rs.getInt("manual_added"),
+                rs.getBoolean("tag_in_use"));
     }
 }

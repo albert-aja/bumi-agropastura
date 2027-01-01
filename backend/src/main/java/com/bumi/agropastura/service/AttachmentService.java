@@ -22,17 +22,20 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
 
 /**
  * Resumable photo upload: init, then chunks at the offset the server reports, then complete.
- * Chunks are staged on local disk under a server-generated id, then handed to the configured store.
- * The client file name is only a label.
+ * Local storage stages chunks on local disk; remote stores ({@code supabase}, {@code s3}) stage
+ * chunks under the object's remote {@code /parts} prefix so no in-flight part data is pinned to
+ * local server disk. The client file name is only a label.
  */
 @Slf4j
 @Service
@@ -65,9 +68,14 @@ public class AttachmentService {
         this.dailyMaxBytes = dailyMaxBytes;
     }
 
-    private record Row(UUID id, UUID uploadedBy, long byteSize, long received, String sha256, String status) {
+    private record Row(UUID id, UUID uploadedBy, long byteSize, long received, String sha256, String status,
+                       String provider, String key) {
         AttachmentDto dto() {
             return new AttachmentDto(id, received, byteSize, status, CHUNK_SIZE);
+        }
+
+        boolean isRemoteStaged() {
+            return provider != null && !provider.equals("local") && key != null && !key.isBlank();
         }
     }
 
@@ -139,11 +147,12 @@ public class AttachmentService {
         }
         // Idempotent retry for an already-created clientId must not be blocked by daily limits.
         List<Row> existing = jdbc.query(
-                "select id, uploaded_by, byte_size, received_bytes, sha256, status from attachments"
-                        + " where farm_id = ? and client_id = ?",
+                "select id, uploaded_by, byte_size, received_bytes, sha256, status, storage_provider, storage_key"
+                        + " from attachments where farm_id = ? and client_id = ?",
                 (rs, i) -> new Row(rs.getObject("id", UUID.class), rs.getObject("uploaded_by", UUID.class),
                         rs.getLong("byte_size"), rs.getLong("received_bytes"), rs.getString("sha256"),
-                        rs.getString("status")), farmId, r.clientId());
+                        rs.getString("status"), rs.getString("storage_provider"), rs.getString("storage_key")),
+                farmId, r.clientId());
         if (existing.isEmpty() && (dailyMaxCount > 0 || dailyMaxBytes > 0)) {
             Integer usedCount = jdbc.queryForObject(
                     "select count(*) from attachments where uploaded_by = ? and created_at >= now() - interval '24 hours'",
@@ -180,6 +189,24 @@ public class AttachmentService {
         if (bytes.length == 0 || bytes.length > CHUNK_SIZE || offset + bytes.length > row.byteSize) {
             throw new IllegalArgumentException("invalid chunk size");
         }
+        AttachmentStorage store = row.isRemoteStaged() ? stores.of(row.provider) : stores.active();
+        boolean remote = !store.provider().equals("local");
+        if (remote) {
+            String baseKey = row.isRemoteStaged() ? row.key : storageKey(farmId, id, store);
+            try {
+                List<PartEntry> parts = offset == 0 ? new ArrayList<>() : readManifest(store, baseKey);
+                parts.removeIf(p -> p.offset() >= offset);
+                store.put(partKey(baseKey, offset), bytes, "application/octet-stream");
+                parts.add(new PartEntry(offset, bytes.length));
+                store.put(manifestKey(baseKey), encodeManifest(parts), "text/plain");
+            } catch (RuntimeException e) {
+                log.warn("attachment {} chunk at offset {} not staged remotely: {}", id, offset, e.toString());
+                throw mapStorageFailure("photo storage is not reachable; try again", e);
+            }
+            jdbc.update("update attachments set received_bytes = ?, storage_provider = ?, storage_key = ? where id = ?",
+                    offset + bytes.length, store.provider(), baseKey, id);
+            return find("id = ?", id).dto();
+        }
         try {
             Files.createDirectories(root);
             try (RandomAccessFile file = new RandomAccessFile(path(id).toFile(), "rw")) {
@@ -200,6 +227,9 @@ public class AttachmentService {
         if (row.status.equals("complete")) return row.dto();
         if (row.received != row.byteSize) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "expected offset " + row.received);
+        }
+        if (row.isRemoteStaged()) {
+            return completeRemote(id, row, stores.of(row.provider), row.key);
         }
         String actual;
         try {
@@ -225,13 +255,7 @@ public class AttachmentService {
         }
         AttachmentStorage store = stores.active();
         boolean remote = !store.provider().equals("local");
-        String key;
-        if (store.provider().equals("supabase")) {
-            UUID orgId = jdbc.queryForObject("select organization_id from farms where id = ?", UUID.class, farmId);
-            key = AttachmentStorage.sanitizeKey(orgId + "/" + farmId + "/" + id);
-        } else {
-            key = AttachmentStorage.sanitizeKey(remote ? farmId + "/" + id : id.toString());
-        }
+        String key = storageKey(farmId, id, store);
         try {
             store.put(key, path(id), contentType);
         } catch (RuntimeException e) {
@@ -242,6 +266,46 @@ public class AttachmentService {
                 + " storage_key = ? where id = ?", store.provider(), key, id);
         if (remote) removeStaged(id);
         // incremental sync lists orders by updated_at, so a new photo has to move it
+        jdbc.update("update work_orders set updated_at = now() where id = (select subject_id from attachments"
+                + " where id = ? and subject_type = 'work_order')", id);
+        return find("id = ?", id).dto();
+    }
+
+    private AttachmentDto completeRemote(UUID id, Row row, AttachmentStorage store, String baseKey) {
+        byte[] assembled;
+        try {
+            assembled = assembleRemoteParts(store, baseKey, row.byteSize);
+        } catch (RuntimeException e) {
+            log.warn("attachment {} remote parts could not be read: {}", id, e.toString());
+            throw mapStorageFailure("photo storage is not reachable; try again", e);
+        }
+        String actual = assembled == null ? "" : IdempotencyService.sha256Hex(assembled);
+        if (!actual.equals(row.sha256)) {
+            Row now = find("id = ?", id);
+            if (now.status.equals("complete")) return now.dto();
+            jdbc.update("update attachments set received_bytes = 0 where id = ? and status = 'pending'", id);
+            cleanupRemoteParts(store, baseKey);
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "checksum mismatch; upload again");
+        }
+        String contentType = jdbc.queryForObject("select content_type from attachments where id = ?",
+                String.class, id);
+        try {
+            PhotoCheck.require(assembled, contentType);
+        } catch (NotAPhotoException e) {
+            jdbc.update("delete from attachments where id = ? and status = 'pending'", id);
+            cleanupRemoteParts(store, baseKey);
+            throw e;
+        }
+        try {
+            store.put(baseKey, assembled, contentType);
+        } catch (RuntimeException e) {
+            log.warn("attachment {} not stored: {}", id, e.toString());
+            throw mapStorageFailure("photo storage is not reachable; try again", e);
+        }
+        jdbc.update("update attachments set status = 'complete', completed_at = now(), storage_provider = ?,"
+                + " storage_key = ? where id = ?", store.provider(), baseKey, id);
+        cleanupRemoteParts(store, baseKey);
+        removeStaged(id);
         jdbc.update("update work_orders set updated_at = now() where id = (select subject_id from attachments"
                 + " where id = ? and subject_type = 'work_order')", id);
         return find("id = ?", id).dto();
@@ -340,7 +404,9 @@ public class AttachmentService {
                 removeStaged(item.id());
                 if (item.provider() != null && item.key() != null && !item.provider().equals("local")) {
                     try {
-                        stores.of(item.provider()).delete(item.key());
+                        AttachmentStorage store = stores.of(item.provider());
+                        cleanupRemoteParts(store, item.key());
+                        store.delete(item.key());
                     } catch (RuntimeException e) {
                         log.warn("remote pending attachment {} not removed: {}", item.id(), e.toString());
                     }
@@ -349,6 +415,92 @@ public class AttachmentService {
             }
         }
         return removed;
+    }
+
+    private record PartEntry(long offset, int length) {}
+
+    String storageKey(UUID farmId, UUID id, AttachmentStorage store) {
+        if (store.provider().equals("supabase")) {
+            UUID orgId = jdbc.queryForObject("select organization_id from farms where id = ?", UUID.class, farmId);
+            return AttachmentStorage.sanitizeKey(orgId + "/" + farmId + "/" + id);
+        }
+        boolean remote = !store.provider().equals("local");
+        return AttachmentStorage.sanitizeKey(remote ? farmId + "/" + id : id.toString());
+    }
+
+    static String manifestKey(String baseKey) {
+        return AttachmentStorage.sanitizeKey(baseKey + "/parts/manifest");
+    }
+
+    static String partKey(String baseKey, long offset) {
+        return AttachmentStorage.sanitizeKey(baseKey + "/parts/" + offset);
+    }
+
+    private List<PartEntry> readManifest(AttachmentStorage store, String baseKey) {
+        Optional<InputStream> in = store.open(manifestKey(baseKey));
+        if (in.isEmpty()) return new ArrayList<>();
+        try (InputStream stream = in.get()) {
+            String raw = new String(stream.readAllBytes(), StandardCharsets.UTF_8).trim();
+            if (raw.isEmpty()) return new ArrayList<>();
+            List<PartEntry> entries = new ArrayList<>();
+            for (String line : raw.split("\n")) {
+                String trimmed = line.trim();
+                if (trimmed.isEmpty()) continue;
+                String[] pair = trimmed.split(":");
+                if (pair.length == 2) {
+                    entries.add(new PartEntry(Long.parseLong(pair[0]), Integer.parseInt(pair[1])));
+                }
+            }
+            return entries;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static byte[] encodeManifest(List<PartEntry> parts) {
+        StringBuilder sb = new StringBuilder();
+        for (PartEntry part : parts) {
+            sb.append(part.offset()).append(':').append(part.length()).append('\n');
+        }
+        return sb.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    private byte[] assembleRemoteParts(AttachmentStorage store, String baseKey, long expectedBytes) {
+        List<PartEntry> parts = readManifest(store, baseKey);
+        if (parts.isEmpty()) return null;
+        parts.sort(java.util.Comparator.comparingLong(PartEntry::offset));
+        ByteArrayOutputStream out = new ByteArrayOutputStream((int) Math.min(expectedBytes, MAX_BYTES));
+        long cursor = 0;
+        for (PartEntry part : parts) {
+            if (part.offset() != cursor) return null;
+            Optional<InputStream> streamOpt = store.open(partKey(baseKey, part.offset()));
+            if (streamOpt.isEmpty()) return null;
+            try (InputStream in = streamOpt.get()) {
+                byte[] chunk = in.readAllBytes();
+                if (chunk.length != part.length() || out.size() + chunk.length > MAX_BYTES) return null;
+                out.write(chunk);
+                cursor += chunk.length;
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+        return cursor == expectedBytes ? out.toByteArray() : null;
+    }
+
+    private void cleanupRemoteParts(AttachmentStorage store, String baseKey) {
+        try {
+            List<PartEntry> parts = readManifest(store, baseKey);
+            for (PartEntry part : parts) {
+                try {
+                    store.delete(partKey(baseKey, part.offset()));
+                } catch (RuntimeException e) {
+                    log.warn("remote staged part {} not removed: {}", partKey(baseKey, part.offset()), e.toString());
+                }
+            }
+            store.delete(manifestKey(baseKey));
+        } catch (RuntimeException e) {
+            log.warn("remote staged parts for {} not removed: {}", baseKey, e.toString());
+        }
     }
 
     private void removeStaged(UUID id) {
@@ -370,11 +522,12 @@ public class AttachmentService {
     }
 
     private Row find(String where, Object... args) {
-        return jdbc.query("select id, uploaded_by, byte_size, received_bytes, sha256, status from attachments where "
-                                + where,
+        return jdbc.query("select id, uploaded_by, byte_size, received_bytes, sha256, status, storage_provider,"
+                                + " storage_key from attachments where " + where,
                         (rs, i) -> new Row(rs.getObject("id", UUID.class), rs.getObject("uploaded_by", UUID.class),
                                 rs.getLong("byte_size"), rs.getLong("received_bytes"), rs.getString("sha256"),
-                                rs.getString("status")), args)
+                                rs.getString("status"), rs.getString("storage_provider"), rs.getString("storage_key")),
+                        args)
                 .stream().findFirst()
                 .orElseThrow(() -> new AccessDeniedException("access denied"));
     }
