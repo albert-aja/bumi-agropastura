@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../gate/gate_pass.dart';
 import '../../core/format.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
@@ -171,7 +172,10 @@ class _ManureLotCard extends ConsumerWidget {
 }
 
 class ScanScreen extends ConsumerStatefulWidget {
-  const ScanScreen({super.key});
+  const ScanScreen({super.key, this.pick = false});
+
+  /// Return the scanned text to the caller instead of acting on it.
+  final bool pick;
 
   @override
   ConsumerState<ScanScreen> createState() => _ScanScreenState();
@@ -208,11 +212,25 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   Future<void> _found(String? raw) async {
     if (_handling) return;
     _handling = true;
+    if (widget.pick) {
+      if (raw == null) {
+        _handling = false;
+        return;
+      }
+      GoRouter.of(context).pop(raw);
+      return;
+    }
     final l10n = AppLocalizations.of(context)!;
     final router = GoRouter.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final target = ScanTarget.parse(raw);
     final farm = ref.read(sessionControllerProvider).activeFarm;
+    // A gate pass opens the check-in form; nothing is sent until the guard saves it.
+    if (target == null && canUseGate(farm) && GatePass.structured(raw) != null) {
+      router.pushReplacement('/gate', extra: raw);
+      _handling = false;
+      return;
+    }
     final result = target == null
         ? null
         : actionsFor(

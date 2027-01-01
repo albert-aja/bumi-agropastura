@@ -9417,6 +9417,180 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/health/gate-logs" : {
+      "get" : {
+        "tags" : [ "gate-log-controller" ],
+        "operationId" : "listGateLogs",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "category",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "vehiclePlate",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "onSite",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "offset",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseGateLogDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "gate-log-controller" ],
+        "operationId" : "checkInAtGate",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GateLogRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GateLogDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/health/gate-logs/{logId}/check-out" : {
+      "post" : {
+        "tags" : [ "gate-log-controller" ],
+        "operationId" : "checkOutAtGate",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "logId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GateCheckOutRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GateLogDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/health/care-cases" : {
       "get" : {
         "tags" : [ "health-controller" ],
@@ -11094,6 +11268,78 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/finance/shared-spaces" : {
+      "get" : {
+        "tags" : [ "finance-controller" ],
+        "operationId" : "sharedSpaceRules",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SharedSpaceRuleDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "finance-controller" ],
+        "operationId" : "createSharedSpaceRule",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SharedSpaceRuleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SharedSpaceRuleDto"
+                }
+              }
+            }
           }
         }
       }
@@ -23424,6 +23670,57 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/finance/shared-spaces/{ruleId}/split" : {
+      "get" : {
+        "tags" : [ "finance-controller" ],
+        "operationId" : "sharedSpaceSplit",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "ruleId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SharedSpaceSplitDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/finance/margin" : {
       "get" : {
         "tags" : [ "finance-controller" ],
@@ -34927,6 +35224,166 @@
           }
         }
       },
+      "GateLogRequest" : {
+        "required" : [ "visitorCategory" ],
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "gateCode" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "gateName" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "visitorCategory" : {
+            "pattern" : "feed_truck|buyer|contractor|vet|visitor|other",
+            "type" : "string"
+          },
+          "visitorName" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "organizationName" : {
+            "maxLength" : 160,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "vehiclePlate" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "wheelDipVerified" : {
+            "type" : "boolean"
+          },
+          "disinfectionMethod" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "priorFarmVisited" : {
+            "maxLength" : 160,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "riskFocus" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "qrPayloadRef" : {
+            "maxLength" : 1024,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "checkedInAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "sourceClient" : {
+            "pattern" : "web|mobile",
+            "type" : "string"
+          }
+        }
+      },
+      "GateLogDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "gateCode" : {
+            "type" : "string"
+          },
+          "gateName" : {
+            "type" : "string"
+          },
+          "visitorCategory" : {
+            "type" : "string"
+          },
+          "visitorName" : {
+            "type" : "string"
+          },
+          "organizationName" : {
+            "type" : "string"
+          },
+          "vehiclePlate" : {
+            "type" : "string"
+          },
+          "wheelDipVerified" : {
+            "type" : "boolean"
+          },
+          "disinfectionMethod" : {
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "priorFarmVisited" : {
+            "type" : "string"
+          },
+          "riskFocus" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "qrPayloadRef" : {
+            "type" : "string"
+          },
+          "checkedInAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "checkedOutAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "checkOutNotes" : {
+            "type" : "string"
+          },
+          "recordedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sourceClient" : {
+            "type" : "string"
+          }
+        }
+      },
+      "GateCheckOutRequest" : {
+        "type" : "object",
+        "properties" : {
+          "checkedOutAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "sourceClient" : {
+            "pattern" : "web|mobile",
+            "type" : "string"
+          }
+        }
+      },
       "CareCaseCreateRequest" : {
         "required" : [ "careInstructions", "conditionName", "severity" ],
         "type" : "object",
@@ -36581,6 +37038,167 @@
           "at" : {
             "type" : "string",
             "format" : "date-time"
+          }
+        }
+      },
+      "SharedSpaceLayerRequest" : {
+        "required" : [ "layerLabel", "subjectId", "subjectType" ],
+        "type" : "object",
+        "properties" : {
+          "layerLabel" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "subjectType" : {
+            "pattern" : "batch|herd|aqua_cohort",
+            "type" : "string"
+          },
+          "subjectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "weightPct" : {
+            "maximum" : 100,
+            "exclusiveMaximum" : false,
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          }
+        }
+      },
+      "SharedSpaceRuleRequest" : {
+        "required" : [ "allocationBasis", "layers", "name", "spaceRefId", "spaceRefType", "spaceType" ],
+        "type" : "object",
+        "properties" : {
+          "spaceType" : {
+            "pattern" : "silvopasture|mina_padi|polyculture_pond|other",
+            "type" : "string"
+          },
+          "spaceRefType" : {
+            "pattern" : "block|zone|water_unit|hierarchy_node",
+            "type" : "string"
+          },
+          "spaceRefId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "allocationBasis" : {
+            "pattern" : "area_share|biomass_share|head_share|weight_pct",
+            "type" : "string"
+          },
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "effectiveTo" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "notes" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "layers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SharedSpaceLayerRequest"
+            }
+          }
+        }
+      },
+      "SharedSpaceLayerDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "layerLabel" : {
+            "type" : "string"
+          },
+          "subjectType" : {
+            "type" : "string"
+          },
+          "subjectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "subjectLabel" : {
+            "type" : "string"
+          },
+          "weightPct" : {
+            "type" : "number"
+          },
+          "basisValue" : {
+            "type" : "number"
+          },
+          "basisUnit" : {
+            "type" : "string"
+          },
+          "sharePct" : {
+            "type" : "number"
+          },
+          "allocatedCostIdr" : {
+            "type" : "number"
+          },
+          "missingBasis" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "SharedSpaceRuleDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "spaceType" : {
+            "type" : "string"
+          },
+          "spaceRefType" : {
+            "type" : "string"
+          },
+          "spaceRefId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "allocationBasis" : {
+            "type" : "string"
+          },
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "effectiveTo" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "layers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SharedSpaceLayerDto"
+            }
           }
         }
       },
@@ -47945,6 +48563,32 @@
           }
         }
       },
+      "PageResponseGateLogDto" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GateLogDto"
+            }
+          },
+          "limit" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "offset" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "hasMore" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "AuditConflictItemDto" : {
         "type" : "object",
         "properties" : {
@@ -50132,6 +50776,70 @@
           }
         }
       },
+      "SharedSpaceSplitDto" : {
+        "type" : "object",
+        "properties" : {
+          "ruleId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "ruleName" : {
+            "type" : "string"
+          },
+          "spaceType" : {
+            "type" : "string"
+          },
+          "spaceRefType" : {
+            "type" : "string"
+          },
+          "spaceRefId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "allocationBasis" : {
+            "type" : "string"
+          },
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "poolCostIdr" : {
+            "type" : "number"
+          },
+          "allocatedTotalIdr" : {
+            "type" : "number"
+          },
+          "isEstimated" : {
+            "type" : "boolean"
+          },
+          "incomplete" : {
+            "type" : "boolean"
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "layers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SharedSpaceLayerDto"
+            }
+          },
+          "runId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
       "FinanceMarginSummaryDto" : {
         "type" : "object",
         "properties" : {
@@ -50352,6 +51060,18 @@
           },
           "placeholder" : {
             "type" : "boolean"
+          },
+          "allocationBasis" : {
+            "type" : "string"
+          },
+          "isEstimated" : {
+            "type" : "boolean"
+          },
+          "sharedSpaceSplits" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SharedSpaceSplitDto"
+            }
           }
         }
       },

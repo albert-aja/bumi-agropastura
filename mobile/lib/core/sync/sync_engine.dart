@@ -36,6 +36,7 @@ ConflictPolicy policyForRecordType(String recordType) => switch (recordType) {
   'field_drill_badges' ||
   'goods_receipt' ||
   'stock_count' ||
+  'gate_check_in' ||
   'backup_power_drill' => ConflictPolicy.appendOnly,
   'task_completion' || 'alert_action' => ConflictPolicy.serverFsm,
   'consumption_intent' || 'inventory_reservation' => ConflictPolicy.stockLedger,
@@ -51,6 +52,9 @@ const goodsReceiptType = 'goods_receipt';
 
 /// Queue type of a physical stock count.
 const stockCountType = 'stock_count';
+
+/// Queue type of an arrival at the farm gate.
+const gateCheckInType = 'gate_check_in';
 
 /// Queue types for Supervisor Field Tools & Material / Transfer requests.
 const workOrderCreateType = 'work_order_create';

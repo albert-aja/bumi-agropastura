@@ -7,7 +7,7 @@
 | Part | Scope | Key Sections |
 |---|---|---|
 | [**1. System Overview, Architecture, Formulas & Schema**](#s-1) | Product purpose, invariants, stack, module/scope matrix, biological catalog, verified math, and migrations | [Roles](#s-1-1) · [Invariants](#s-1-2) · [Architecture](#s-1-3) · [Modules & Scopes](#s-1-4) · [Biological Catalog](#s-1-5) · [Formula Reference](#s-1-6) · [Migrations & Seeds](#s-1-7) |
-| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.71`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
+| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.72`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
 | [**3. Open Risks & Known Gaps**](#s-3) | Current scientific sign-offs, operational readiness items, server/UI gaps, open defects, and unverified hardware | [Agronomic Sign-Offs](#s-3-1) · [Operational Readiness](#s-3-2) · [Server/UI Gaps](#s-3-3) · [Known Open Issues](#s-3-4) · [Live Hardware & Services](#s-3-5) |
 | [**4. Todo List & Future Ideas**](#s-4) | Strictly unfinished engineering work, pre-pilot checklists, and unscheduled product ideas (`💡`) | [Pre-Pilot & Sign-Off](#s-4-1) · [Active Engineering Backlog](#s-4-2) · [Future Ideas (`💡`)](#s-4-3) |
 
@@ -18,8 +18,8 @@
 
 | Backend & Engine | Web Application | Mobile Application | Data & IoT Catalog |
 |---|---|---|---|
-| **622** API endpoints across **72** REST controllers (+ **3** exception advice handlers) | **35** registered views across **6** navigation groups (`menuRegistry.ts`) | **39** feature screens & **32** offline-queued mutation types | **268** PostgreSQL + PostGIS tables (+ **23** views) |
-| **29** calculation module descriptors (**26** keys; `water_balance` `@1` & `@2`, `fauna.ration` `@1`–`@3`) | **5,542** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,883** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **143** SQL migration files (`001`–`054`, `056`–`128`, `131`–`146`; `055`, `129`, `130` unused) + **16** dev-only seed files |
+| **625** API endpoints across **73** REST controllers (+ **3** exception advice handlers) | **37** registered views across **6** navigation groups (`menuRegistry.ts`) | **40** feature screens & **33** offline-queued mutation types | **270** PostgreSQL + PostGIS tables (+ **23** views) |
+| **29** calculation module descriptors (**26** keys; `water_balance` `@1` & `@2`, `fauna.ration` `@1`–`@3`) | **5,890** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,948** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **151** SQL migration files (`001`–`054`, `056`–`128`, `131`–`154`; `055`, `129`, `130` unused) + **16** dev-only seed files |
 | **23** `@Scheduled` background workers | Light & dark design-token theme (`theme/colors.ts`), lazy-loaded views | Offline SQLCipher DB, Shift PIN + biometric unlock, offline Field Coach & 10-drill hub | **19** sensor & GPS tracker types; **93** seeded global crop, soil, medium, species, aqua, product, crop-protection & bioconversion profiles |
 
 ---
@@ -163,7 +163,7 @@ Access to domain capabilities requires **both** an enabled organization module s
 | `commerce_b2b` | **Opt-in (`false`)** | **Active gate** | `CommerceController` (counterparties, contracts, quotes, orders, weighbridge, invoices, CSV exports), `PartnershipController` (kemitraan: *inti–plasma* & *titip ternak / gaduhan* agreements, input advances, returns, management settlements), commercial fertilizer sales | `Commerce` |
 | `ag_business` | Enabled (`true`) | **Active gate** | `FinanceController` (budgets, expenses, margin, `costing.batch@1`), `CompanyAnalyticsController`, `RoleDashboardService` | `Finance`, `Company` |
 | `water_iot` | Enabled (`true`) | **Active gate** | `DeviceController`, `SensorController`, `PositionController`, `PlaceController` (`tanks`, `cold-rooms`, `pumps`) | `Sensors`, `Devices`, device-health polling & quick search |
-| `health_biosecurity` | Enabled (`true`) | **Active gate** | `HealthController` (`scouting`, `vet-visits`, `audit-pack`), `CoreOpsController` quarantine endpoints (`GET`/`POST .../quarantine`, `POST .../quarantine/release`) | Pest scouting tab (`Crops`), vet visits tab (`Livestock`) |
+| `health_biosecurity` | Enabled (`true`) | **Active gate** | `HealthController` (`scouting`, `vet-visits`, `audit-pack`), `GateLogController` (`gate-logs`, [§2.72](#s-2-72)), `CoreOpsController` quarantine endpoints (`GET`/`POST .../quarantine`, `POST .../quarantine/release`) | Pest scouting tab (`Crops`), vet visits tab (`Livestock`), `GateLog`, phone **Gate check-in** |
 
 **Farm Scope Tokens (`13` values in `ck_fm_scopes`):** `all`, `water`, `sensors`, `map`, `crop`, `livestock`, `aquaculture`, `field_ops`, `inventory`, `equipment`, `post_production`, `commerce`, `bioconversion`.
 
@@ -490,7 +490,7 @@ $$
 
 ### 1.7 Database Schema, Migrations & Seed Reference
 
-All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`143` SQL files numbered `001`–`054`, `056`–`128`, and `131`–`146`; `055`, `129`, and `130` are unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
+All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`151` SQL files numbered `001`–`054`, `056`–`128`, and `131`–`154`; `055`, `129`, and `130` are unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
 
 | Migration | File | What it adds or changes |
 |---|---|---|
@@ -642,6 +642,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `149` | `149_parasite_control_v2.sql` | Livestock Parasite Control V2: adds optional post-paddock-move and seasonal window trigger columns to `lvs_parasite_schedules`, index `ix_lvs_grazing_farm_group_entered`, and read-only `lvs_grazing_spec_sel` policy for active `vet` specialists with `livestock` scope ([§2.68](#s-2-68)). |
 | `150` | `150_org_nutrient_item_mappings.sql` | Org-scoped `org_nutrient_item_mappings` table mapping each nutrient (`N`, `P`, `K`) to a preferred `inv_items` row with optional `sack_weight_kg`, read-only RLS for `field_operator+`, writes via `bumi_api`, ending with `call public.apply_api_policies();` ([§2.54](#s-2-54)). |
 | `151` | `151_run_ref_animal_group.sql` | Adds `animal_group` to the allowed `run_input_refs.ref_type` values, so a herd `costing.batch@1` run can be saved. |
+| `154` | `154_biosecurity_gate_logs.sql` | Append-only farm gate and visitor log: `biosecurity_gate_logs` (check-in) and `biosecurity_gate_checkouts` (one departure per check-in), both blocking update and delete ([§2.72](#s-2-72)). |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -677,7 +678,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 
 ## 2. Features
 
-Every capability below reflects the live state of `main`, grouped into 10 functional domains (`§2.1`–`§2.71`). Each section begins with a plain-English summary followed by a single expandable technical reference covering database objects, invariants, API routes, and client surfaces.
+Every capability below reflects the live state of `main`, grouped into 10 functional domains (`§2.1`–`§2.72`). Each section begins with a plain-English summary followed by a single expandable technical reference covering database objects, invariants, API routes, and client surfaces.
 
 | Domain | Sections | Focus |
 |---|---|---|
@@ -1314,6 +1315,25 @@ Livestock managers and veterinarians can configure repeatable interval-based ant
 - **Web & Mobile UI:** `ParasiteControlPanel` and `ParasiteCueTable` are mounted as the **Parasite control** tab inside **Livestock** with EN/ID localization, trigger-source badges (`Interval`, `Post-paddock move`, `Seasonal window`, `Vet follow-up`), paddock/season context, and `alertCode.PARASITE_CONTROL_DUE`. Mobile provides `ParasiteControlCard` and `buildParasiteCueActionRecord(...)` for `user_id`-bound offline queueing using `SyncRecord` with `idempotencyKey = actionId`, plus EN/ID ARB strings and `enum_formatter.dart` support.
 
 </details>
+
+<a id="s-2-72"></a>
+
+### §2.72 Biosecurity Gate & Visitor Log
+
+Farm staff record who came through the gate, by which vehicle, whether the wheels were disinfected, and which farm they visited before. The phone can do this without a network and can fill the form from a scanned pass. It is a record only: it controls no barrier, takes no payment, and diagnoses no disease.
+
+<details>
+<summary>Technical detail</summary>
+
+- **Data (`154`):** `biosecurity_gate_logs` holds one row per arrival (gate code and name, visitor category `feed_truck`, `buyer`, `contractor`, `vet`, `visitor` or `other`, visitor name, company, vehicle plate, `wheel_dip_verified`, disinfection method, notes, prior farm visited, risk focus `PMK`/`ASF`/`WSSV`/`GENERAL`, scanned reference, arrival time, source `web` or `mobile`). A visitor name or a plate is required. A departure is a row in `biosecurity_gate_checkouts`, at most one per arrival. Both tables block update and delete with `forbid_mutation()`, so a wrong entry cannot be edited. Missing values stay `NULL`.
+- **API:** `GET /api/v1/farms/{farmId}/health/gate-logs` (filters `category`, `vehiclePlate` as a partial match, `from`/`to` in farm days, `onSite`, `limit`, `offset`), `POST .../gate-logs`, and `POST .../gate-logs/{logId}/check-out`. Both writes take an `Idempotency-Key`; a second departure returns `409`. All three need `field_operator` or above, one of the `crop`, `livestock`, `aquaculture` or `field_ops` scopes (or `all`), and the `health_biosecurity` switch; otherwise `403`.
+- **Web:** the **Gate log** view has the check-in form, the check-out button, filters, pages of 50, and a formula-safe CSV export of up to 5,000 filtered rows.
+- **Phone:** **Gate check-in** queues the arrival offline and keeps a per-farm draft. The wheel-dip switch is never set by a scan. There is no check-out or history on the phone.
+- **QR formats:** `bumi://gate/v1?farm=&gate=&pass=&plate=&org=&cat=&risk=`, the JSON envelope `{"v":1,"kind":"biosecurity_gate",...}` (`farmId`, `gateCode`, `vehiclePlate`, `organizationName`, `visitorCategory`, `riskFocus`), or a bare plate scanned from the gate screen. Payloads over 1,024 characters, links and control characters are refused. A pass naming another farm fills nothing. The main scanner opens the form for the first two formats; `bumi://v1/...` asset labels behave as before, and on the gate screen they can be kept as a reference or opened as a passport.
+
+</details>
+
+---
 
 <a id="domain-6"></a>
 
@@ -2239,6 +2259,7 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 
 ### 3.3 Built on Server, Missing UI or Prepared Only
 
+- **Gate passes are not verified:** a scanned gate pass only pre-fills the form. Its `pass` token is stored with the record and is not checked against any issuer, and there is no screen to create or print passes ([§2.72](#s-2-72)).
 - **Manual purchase requests:** the web creates requests from suggestions only. Requesting an item that was not suggested, and editing a draft, work on the server but have no screen.
 - **Organization digest email:** the only mail sender is `NoOpDigestMailSender`, so scheduled digests cannot be delivered (`OrgDigestService.java:136-157`).
 - **Push sources:** only fire alerts create phone notifications (`FireNotificationHandler.java:93`).
@@ -2324,7 +2345,6 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 - [ ] 💡 **Road, bridge, and drainage access log** `M`: append-only map incidents (`road_impassable`, `bridge_weight_limit`, `canal_blocked`, `fence_breach`) that warn the harvest round planner and truck loads when a block's route is blocked. No table holds access incidents today.
 - [ ] 💡 **Rain-delay tag** `S`: one-tap *Rain-delayed* mark on work orders and harvest rounds, stamped with that day's rainfall through the existing `RainGaugeLookup.java:47,58`. The work-order statuses in migration `010` have no delay reason. A missing rainfall value stays `—`.
 - [ ] 💡 **Fire and pest buffer around the boundary** `S`: hotspot alerts already use a configurable 1–50 km radius (`049_fire_settings.sql:7`), but measure from one farm point (`HotspotSyncService.java:71,96`). Measure from the estate boundary instead, and warn when pest scouting alerts appear on a neighboring block of the same farm.
-- [ ] 💡 **Biosecurity gate & visitor log (`health_biosecurity`)** `M`: give the `health_biosecurity` switch an append-only gate check-in workflow (offline mobile + QR scan for feed trucks, buyers, and visitors logging vehicle plate, wheel-dip/disinfection check, and prior farm visited to reduce PMK/ASF/WSSV transmission risk; operational log only, non-diagnostic).
 - [ ] 💡 **Automatic cycle post-mortem scorecard** `M`: when a crop batch, livestock flock, or aquaculture cohort closes (`harvested`), generate an immutable comparison of planned vs realized duration, yield/survival, FCR, unit cost, and top alerts to inform next-cycle `*_profile_versions` tuning.
   - Ponds are done ([§2.66](#s-2-66)). Still missing: closing crop batches and flocks, their results and screens, and the list of past cycles on the profile page.
 

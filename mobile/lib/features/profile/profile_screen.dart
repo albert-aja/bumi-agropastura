@@ -75,6 +75,7 @@ class ProfileScreen extends ConsumerWidget {
     'truck_load' || 'mill_ticket' => l10n.harvestMillTicket,
     fieldDrillSharingType => l10n.syncItemDrillSharing,
     fieldDrillBadgesType => l10n.syncItemDrillBadges,
+    gateCheckInType => l10n.syncItemGateCheckIn,
     _ => type,
   };
 

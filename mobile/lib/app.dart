@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode_provider.dart';
+import 'features/gate/gate_check_in_screen.dart';
 import 'features/alerts/alerts_screen.dart';
 import 'features/auth/login_screen.dart';
 import 'features/auth/offline_pin_screen.dart';
@@ -155,7 +156,14 @@ final _routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/sensors', builder: (_, _) => const SensorsScreen()),
       GoRoute(path: '/farms/compare', builder: (_, _) => const FarmCompareScreen()),
       GoRoute(path: '/sensors/devices', builder: (_, _) => const DeviceHealthScreen()),
-      GoRoute(path: '/scan', builder: (_, _) => const ScanScreen()),
+      GoRoute(
+        path: '/scan',
+        builder: (_, state) => ScanScreen(pick: state.uri.queryParameters['pick'] == '1'),
+      ),
+      GoRoute(
+        path: '/gate',
+        builder: (_, state) => GateCheckInScreen(scanned: state.extra as String?),
+      ),
       GoRoute(
         path: '/passport/:type/:id',
         builder: (_, state) => AssetPassportScreen(
