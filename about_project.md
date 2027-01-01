@@ -863,13 +863,13 @@ Calculation flags, limit breaches, compliance conflicts, and geofence alarms ope
 
 <details><summary>Technical detail</summary>
 
-- **Tables:** `anomaly_alerts` (nullable `zone_id` for farm-, pen-, unit-, lot-, or device-scoped alerts; `severity` in `info | warning | critical`; `status` in `open | acknowledged | in_progress | resolved`), `alert_transitions` (`forbid_mutation()`), `notifications`, `push_tokens` (`001`, `020`, `050`).
+- **Tables:** `anomaly_alerts` (nullable `zone_id` for farm-, pen-, unit-, lot-, or device-scoped alerts; `severity` in `INFO | WARNING | CRITICAL`; `status` in `OPEN | ACKNOWLEDGED | RESOLVED`), `alert_transitions` (`forbid_mutation()`), `notifications`, `push_tokens` (`001`, `020`, `050`).
 - **Rules & invariants:**
   - Identical active alert keys on the same subject deduplicate or escalate severity rather than spamming duplicate open alerts; recovery runs auto-resolve open condition alerts and append an `alert_transitions` row.
   - Alert titles, descriptions, and structured operator playbooks (*Likely causes*, *What to check in the field*, *Advisory next steps*) render dynamically in English and Bahasa Indonesia (`alertPlaybooks.ts`, `flag_explainers.dart`).
   - `DeliveryWorker` dispatches queued notifications via Firebase Cloud Messaging HTTP v1 when `BUMI_FCM_PROJECT` and `BUMI_FCM_CREDENTIALS` are configured.
-- **API routes:** `GET /api/v1/farms/{farmId}/alerts` (offset-paginated with severity/status filters), `GET .../alerts/{alertId}/transitions`, `POST .../alerts/{alertId}/{acknowledge,start,resolve}` (`ApiController`); `/api/v1/notifications/*` (`NotificationController`).
-- **Web & mobile surfaces:** Web **Alerts** view (`AlertsPanel.tsx`, `AlertHistory.tsx`, notification bell inbox) and mobile `AlertsScreen` with offline-queued acknowledge/resolve actions and *"Why did this flag?"* expanders.
+- **API routes:** `GET /api/v1/farms/{farmId}/alerts` (offset-paginated with severity/status filters), `GET .../alerts/{alertId}/transitions`, `POST .../alerts/{alertId}/{acknowledge,resolve}` (`ApiController`); `/api/v1/notifications/*` (`NotificationController`).
+- **Web & mobile surfaces:** Web **Alerts** view (`AlertsPanel.tsx`, `AlertHistory.tsx`, notification bell inbox) and mobile `AlertsScreen` with acknowledge/resolve actions that need a connection, and *"Why did this flag?"* expanders.
 
 </details>
 
@@ -1026,7 +1026,7 @@ Background geospatial workers derive per-zone elevation, slope, aspect, and Topo
   - All web header and view photography is bundled locally under `frontend/src/assets/` with zero runtime dependency on external stock image URLs.
 - **API routes:** Terrain, satellite, and digital-twin endpoints on `GisController`; `GET /api/v1/farms/benchmark` and `GET /api/v1/farms/benchmark/trends?granularity=weekly|seasonal&weeks=12` (`FarmBenchmarkController`).
 - **Phone comparison:** `FarmCompareScreen`, opened from Profile by a supervisor or above with more than one farm, shows one card per farm, ordered by name: open alerts, alerts per 100 ha, zones short of water, sensors not reporting and water data completeness. Missing figures show a dash. The last answer is kept for use without a connection.
-- **Web surfaces:** Zone Digital Twin drawer and terrain/satellite history panels inside **Map** (`TerrainIntelligencePanel.tsx`, `SatelliteIntelligencePanel.tsx`), and **Compare farms** (`Compare`) view under **Land & water** hosting `FarmBenchmarkPanel.tsx` with a **Weekly / Seasonal** trend toggle, Recharts trend chart, and RFC 4180 formula-injection-safe CSV export (`benchmarkCsv.ts`).
+- **Web surfaces:** Zone Digital Twin drawer and terrain/satellite history panels inside **Map** (`TerrainIntelligencePanel.tsx`, `SatelliteIntelligencePanel.tsx`), and **Zone comparison** (`Compare`) view under **Land & water** hosting `FarmBenchmarkPanel.tsx` with a **Weekly / Seasonal** trend toggle, Recharts trend chart, and RFC 4180 formula-injection-safe CSV export (`benchmarkCsv.ts`).
 
 </details>
 
@@ -1111,7 +1111,7 @@ Water-balance runs can automatically propose draft irrigation plans linked to th
 
 <details><summary>Technical detail</summary>
 
-- **Tables & modules:** `irrigation_plans` (`status` in `pending_approval | approved | rejected | cancelled`, `suggested_by_run_id`, `replaced_by_plan_id`, cancellation/rejection audit columns), `irrigation_events`, `irrigation_line_attribute_versions`, `power_supplies`, `power_supply_versions`, `pump_power_versions`, `soil_tests`; modules `hydraulics.line@1`, `hydraulics.capacity@1`, and `flora.salinity@1` (`001`, `022`, `023`, `024`, `027`, `033`, `088`).
+- **Tables & modules:** `irrigation_plans` (`status` in `suggested | pending_approval | planned | rejected | cancelled | superseded`, `source_snapshot_id`, `superseded_by_plan_id`, cancellation/rejection/replacement audit columns), `irrigation_events`, `irrigation_line_attribute_versions`, `power_supplies`, `power_supply_versions`, `pump_power_versions`, `soil_tests`; modules `hydraulics.line@1`, `hydraulics.capacity@1`, and `flora.salinity@1` (`001`, `022`, `023`, `024`, `027`, `033`, `088`).
 - **Rules & invariants:**
   - Field operators may propose plans (`pending_approval`) or log actual `irrigation_events`, while only `supervisor+` may approve, reject-and-replace (`088`), or cancel plans (`027` RLS + Java guard).
   - `hydraulics.line@1` compares metered vs expected line volume and pressure (`SUSPECT_CLOG_OR_LEAK`); `hydraulics.capacity@1` checks overlapping scheduled line flows and pump kW demand against manifold and power supply limits; `flora.salinity@1` computes leaching requirement $LR$ and flags `SALINITY_EXCESS` or `LEACHING_IMPOSSIBLE` ([§1.6.2](#s-1-6)).
@@ -1513,7 +1513,7 @@ Opt-in B2B commerce records counterparties, supply contracts, price quotes, mult
   - Lot dispatches refuse quarantined or PHI/withdrawal-held `trace_lots` and deduct available lot balance atomically.
   - Accounting CSV export batches track exported invoice/cost items in `com_export_batch_items` so re-downloading a batch is deterministic and already-exported rows are never exported twice by accident. Zero payment-gateway or bank-transfer integration exists by design.
 - **API routes:** 23 endpoints under `/api/v1/farms/{farmId}/commerce/*` (`CommerceController`).
-- **Web surfaces:** **Selling** (`Commerce`, `CommercePanel.tsx`) view under **Work & stock**.
+- **Web surfaces:** **Commerce** (`CommercePanel.tsx`) view under **Work & stock**.
 
 </details>
 
@@ -1537,7 +1537,7 @@ Supervisors assign checklist-backed work orders and customizable bilingual repor
   - `AttachmentService` verifies JPEG/PNG/WebP magic bytes (rejecting disguised executables or HTML), enforces SHA-256 content hashes and per-user 24-hour upload quotas (`300` files / `1 GiB` default), stores finalized objects through pluggable `AttachmentStorage` (`local` default, `supabase` private REST bucket keyed as `{organizationId}/{farmId}/{attachmentId}`, or `s3`), streams all downloads server-side without exposing public bucket URLs, and runs daily `AttachmentCleanup` at `03:30` to purge abandoned multi-day partial uploads across both local staging and remote stores.
   - Printable label sheets generate deterministic QR payloads (`bumi://v1/{zone|pen|equipment|lot|water_unit}/{uuid}`) recognized by the mobile camera scanner and NDEF NFC reader.
 - **API routes:** 14 endpoints under `/api/v1/farms/{farmId}/ops/*` and `/api/v1/farms/{farmId}/attachments/*` (`FieldOpsController`).
-- **Web & mobile surfaces:** Web **Work orders** (`Work`), **Field reports** (`Reports`), and **QR labels** (`Labels`); mobile `TasksScreen`, `WorkOrderScreen`, `ReportScreen`, `ReportListScreen`, `ReportDetailScreen`, `AttachmentUploader`, and `ScanScreen` (camera QR + NFC).
+- **Web & mobile surfaces:** Web **Work**, **Reports**, and **Labels**; mobile `TasksScreen`, `WorkOrderScreen`, `ReportScreen`, `ReportListScreen`, `ReportDetailScreen`, `AttachmentUploader`, and `ScanScreen` (camera QR + NFC).
 - **Past reports on the phone:** `ReportListScreen` shows waiting reports first, then the 50 newest sent ones. The list and every version of the report forms are saved for offline reading, with the load time, so an old report keeps the labels it was filled in with. A `403` removes the saved copy. A missing answer reads "Not answered", never `0` or "No".
 - **Photos on the phone:** every photo thumbnail opens a full-screen, zoomable viewer. A server photo is saved by `AttachmentCache` the first time it is opened, never by scrolling a list, and is removed at sign-out.
 
@@ -1557,7 +1557,7 @@ Farms track tractors, pumps, generators, vehicles, and facilities with hour-mete
   - Logging fuel consumption on an `equipment_log` atomically issues fuel from `inv_ledger` via FEFO and attaches valued machine cost to the target block, zone, batch, or work order.
   - Crew attendance and piecework logs capture operational labor hours and piece earnings for batch/block costing without executing payroll disbursements.
 - **API routes:** 7 endpoints under `/api/v1/farms/{farmId}/equipment/*` (`EquipmentController`) and 12 endpoints under `/api/v1/farms/{farmId}/crews/*` (`CrewController`).
-- **Web & mobile surfaces:** Crew, attendance, piecework, and equipment tabs inside Web **Work orders** (`Work`)—including inline manager editing of worker crew assignment, contractor company, pay basis, daily rate, and active status—and **Company** machine-risk summaries; mobile `EquipmentScreen` and `equipment_log` offline form.
+- **Web & mobile surfaces:** Crew, attendance, piecework, and equipment tabs inside Web **Work**—including inline manager editing of worker crew assignment, contractor company, pay basis, daily rate, and active status—and **Company** machine-risk summaries; mobile `EquipmentScreen` and `equipment_log` offline form.
 
 </details>
 
@@ -1638,7 +1638,7 @@ Operational finance and executive analytics combine seasonal farm budgets, direc
   - Asset Passport (`PassportService`) reads the camelCase `costing.batch` output keys (`unitCostPerKg`, `totalCost`, `breakevenPricePerKg`, with snake_case fallback for legacy rows) and exposes `costRollup` strictly to `manager+` roles with `ag_business` enabled.
   - Primary output unit cost ($c_{\text{unit}}$) and target-margin break-even price ($P_{\text{breakeven}}$) keep by-product income (such as manure or cull sales) on a separate reporting line, with `QUOTE_BELOW_BREAKEVEN` and `NEGATIVE_MARGIN` flags when a supplied quote or realized price falls short. `POST /api/v1/farms/{farmId}/commerce/quotes` returns a non-blocking `QUOTE_BELOW_BREAKEVEN` advisory warning when a sale quote's unit price falls below the linked lot's latest accepted break-even price and `ag_business` is enabled.
 - **API routes:** 13 endpoints under `/api/v1/farms/{farmId}/finance/*` (`FinanceController`), `RoleDashboardController` (3 routes), `ForecastController` (1 route), and `CompanyAnalyticsController` (4 routes).
-- **Web surfaces:** Role-adaptive cards on **Today** (`Dashboard`, `RoleDashboardSection.tsx`, 7-day risk forecast), **Budgets & margin** (`Finance`, including the **Batch costing** tab rendering `BatchCostingCard.tsx` with explicit missing-input notices and one-click `TraceDrawer` access), and **Company** (`CompanyAnalyticsPanel.tsx`).
+- **Web surfaces:** Role-adaptive cards on **Today** (`Dashboard`, `RoleDashboardSection.tsx`, 7-day risk forecast), **Finance** (including the **Batch costing** tab rendering `BatchCostingCard.tsx` with explicit missing-input notices and one-click `TraceDrawer` access), and **Company** (`CompanyAnalyticsPanel.tsx`).
 
 </details>
 
@@ -1791,7 +1791,7 @@ A single declarative registry (`frontend/src/lib/menuRegistry.ts`) governs sideb
 | `today` | `Morning` | Morning round | `field_operator` | `water` | — | Yes | Missing daily readings, pending irrigation approvals, overdue tasks, shift handovers |
 | `today` | `Calendar` | Calendar | `field_operator` | — | — | Yes | Month view of work orders, irrigation plans, and vaccinations due |
 | `land_water` | `Zones` | Zones | `field_operator` | `water` | — | No | Zone water-balance snapshots, daily input form, salinity/line diagnostics, `TraceDrawer` |
-| `land_water` | `Compare` | Compare farms | `field_operator` | `water` | — | Yes | Cross-farm normalized KPIs (alerts/100 ha, water stress %, sensor staleness) |
+| `land_water` | `Compare` | Zone comparison | `field_operator` | `water` | — | Yes | Cross-farm normalized KPIs (alerts/100 ha, water stress %, sensor staleness) |
 | `land_water` | `Irrigation` | Irrigation | `field_operator` | `water` | — | Yes | Auto-suggested & manual irrigation plans, approval/reject-replace, events, pump/power capacity |
 | `land_water` | `Map` | Map | `field_operator` | `map` | — | Yes | PostGIS MapLibre workspace, GeoJSON/KML/SHP/GPKG import-export, hydraulics, terrain, NDVI, GPS trails |
 | `land_water` | `Sensors` | Sensors | `field_operator` | `sensors` | — | No | Live/rolled-up telemetry charts, dew point, soil probe residual diagnostics |
@@ -1802,14 +1802,14 @@ A single declarative registry (`frontend/src/lib/menuRegistry.ts`) governs sideb
 | `crops` | `Fertilizer` | Fertilizer | `field_operator` | `inventory`, `crop` | `inventory` | Yes | Homemade compost batches, QA logs, `circular.compost@1` analysis, internal credits, SKU packing & sales |
 | `animals` | `Livestock` | Livestock | `field_operator` | `livestock` | `livestock` | Yes | Pens, herds, dated species profiles, THI/crowding, ration/feeding shortfalls, breeding, vaccination, trips, Qurban, manure/biogas, cold-chain carcass |
 | `animals` | `Aquaculture` | Aquaculture | `field_operator` | `aquaculture` | `aquaculture` | Yes | Ponds/cages, polyculture cohorts, profile limits, `TAN`/`NH3-N` water quality, feed shortfalls, `aqua.growth@1`, harvest grades & FCR |
-| `work_stock` | `Work` | Work orders | `field_operator` | `field_ops` | `field_ops` | Yes | Work orders, checklists, photos, equipment/service reminders, crews, attendance & piecework |
-| `work_stock` | `Reports` | Field reports | `field_operator` | `field_ops` | `field_ops` | Yes | Bilingual structured field report templates, submitted reports & photo attachments |
+| `work_stock` | `Work` | Work | `field_operator` | `field_ops` | `field_ops` | Yes | Work orders, checklists, photos, equipment/service reminders, crews, attendance & piecework |
+| `work_stock` | `Reports` | Reports | `field_operator` | `field_ops` | `field_ops` | Yes | Bilingual structured field report templates, submitted reports & photo attachments |
 | `work_stock` | `Inventory` | Inventory | `field_operator` | `inventory` | `inventory` | Yes | Warehouses, bins, items, FEFO stock ledger, reservations, lot holds & circular internal transfers |
 | `work_stock` | `Lots` | Production lots | `field_operator` | `LOT_SCOPES` | — | Yes | `trace_lots` registry, parent/child genealogy graph, quarantine/hold status |
-| `work_stock` | `Bioconversion` | Bioconversion | `field_operator` | `bioconversion` | `bioconversion_substrate` | Yes | Bioconversion and mushroom substrate batches, events, and outputs ([§2.48](#s-2-48)) |
-| `work_stock` | `PostProd` | Post-production | `field_operator` | `post_production` | `post_production` | Yes | Bulk silos/rooms, grading runs, processing mass balance, CoA records, recall tree & bulk handoffs |
-| `work_stock` | `Commerce` | Selling | `field_operator` | `commerce` | `commerce_b2b` | Yes | Buyers/suppliers, contracts, quotes, sales orders, weighbridge dispatches, invoices & accounting CSV batches |
-| `work_stock` | `Finance` | Budgets & margin | `manager` | `COMPANY_SCOPES` | `ag_business` | Yes | Seasonal budgets, expenses, allocation policies, enterprise margin & `costing.batch@1` break-even |
+| `work_stock` | `Bioconversion` | Bioconversion & Mushrooms | `field_operator` | `bioconversion` | `bioconversion_substrate` | Yes | Bioconversion and mushroom substrate batches, events, and outputs ([§2.48](#s-2-48)) |
+| `work_stock` | `PostProd` | Post-prod | `field_operator` | `post_production` | `post_production` | Yes | Bulk silos/rooms, grading runs, processing mass balance, CoA records, recall tree & bulk handoffs |
+| `work_stock` | `Commerce` | Commerce | `field_operator` | `commerce` | `commerce_b2b` | Yes | Buyers/suppliers, contracts, quotes, sales orders, weighbridge dispatches, invoices & accounting CSV batches |
+| `work_stock` | `Finance` | Finance | `manager` | `COMPANY_SCOPES` | `ag_business` | Yes | Seasonal budgets, expenses, allocation policies, enterprise margin & `costing.batch@1` break-even |
 | `company` | `Company` | Company | `manager` | `COMPANY_SCOPES` | `ag_business` | Yes | Multi-farm executive KPIs, cost breakdown, machine risk & interactive what-if margin simulator |
 | `company` | `Team` | Team | `owner` | — | — | No | Organization members, email invites, per-farm roles, 12-scope editor & soft revocation |
 | `company` | `Modules` | Modules | `owner` | — | — | No | Organization-level switches for all 11 domain modules |
@@ -1817,9 +1817,9 @@ A single declarative registry (`frontend/src/lib/menuRegistry.ts`) governs sideb
 | `company` | `Profiles` | Profiles | `manager` | — | — | No | Global template viewer and private organization profile cloning/versioning |
 | `company` | `AuditLog` | Audit log | `manager` | — | — | Yes | Chronological read-only farm audit feed across runs, approvals, holds, stock & admin changes |
 | `company` | `Compliance` | Compliance | `field_operator` | — | — | Yes | Active withdrawal, pre-harvest, and lot holds with CSV export ([§2.51](#s-2-51)) |
-| `company` | `Setup` | Setup | `field_operator` | — | — | Yes | Guided onboarding wizard for farms, blocks, zones, batches & water networks without SQL |
+| `company` | `Setup` | Field setup | `field_operator` | — | — | Yes | Guided onboarding wizard for farms, blocks, zones, batches & water networks without SQL |
 | `company` | `Devices` | Devices | `field_operator` | `sensors` | — | No | IoT device provisioning, key rotation, attachment history, staleness & battery health |
-| `company` | `Labels` | QR labels | `field_operator` | — | — | Yes | Printable QR asset sticker sheets (`bumi://v1/{type}/{id}`) for zones, pens, ponds, equipment & lots |
+| `company` | `Labels` | Labels | `field_operator` | — | — | Yes | Printable QR asset sticker sheets (`bumi://v1/{type}/{id}`) for zones, pens, ponds, equipment & lots |
 | `company` | `Help` | Field guide | `field_operator` | — | — | No | Bilingual non-diagnostic Care Encyclopedia covering crops, soils, livestock & aquaculture |
 
 </details>
@@ -1872,7 +1872,7 @@ Built for plantations, pens, and ponds without cellular coverage, the Flutter ap
 - **Sent today:** the sync sheet lists the signed-in user's server-accepted entries of the farm's current day with type, target, time, and a synced badge; photo uploads are not listed.
 - **Thirty offline-queued mutation types & conflict policies (`sync_engine.dart`, `sync_sheet.dart`, `aqua_forms.dart`):**
   - *Append-only (`ConflictPolicy.appendOnly`):* `field_reading`, `irrigation_event`, `irrigation_plan`, `crop_observation`, `crop_treatment`, `harvest_report`, `palm_harvest`, `truck_load`, `mill_ticket`, `livestock_event`, `equipment_log`, `field_report`, `fire_patrol`, `fire_stop`, `fire_finish`, `work_order_create`, `soil_test`, `irrigation_line_attribute`, `power_limit`, `power_load`, `internal_transfer`, plus aquaculture water readings and cohort events (`stocking`, `sampling`, `mortality`, `feeding`, `treatment`, `partial_harvest`, `full_harvest`, `cutting_harvest`, `drying_yield`).
-  - *Server state-machine (`ConflictPolicy.serverFsm`):* `work_order_start`, `work_order_checklist`, `work_order_complete`, `alert_action`.
+  - *Server state-machine (`ConflictPolicy.serverFsm`):* `work_order_start`, `work_order_checklist`, `work_order_complete`, and `alert_action` (the policy exists, but the phone queues no alert action; alerts are acknowledged and resolved online).
   - *Biosecurity / compliance gate (`ConflictPolicy.biosecurityGate`):* `animal_movement`, `harvest_release` (surfaces side-by-side conflict details if a retroactive PHI or withdrawal hold landed while offline).
   - *Stock ledger (`ConflictPolicy.stockLedger`):* `consumption_intent` and `inventory_reservation` send their persisted `Idempotency-Key` header and retry automatically with exponential backoff on transient network drops, timeouts, or `5xx` responses, while stopping immediately on genuine `409` conflicts or `400`/`403`/`404`/`422` server refusals without infinite retry loops.
 - **UI & localization:** Reusable primitives in `mobile/lib/widgets/ui/` using light/dark tokens from `app_colors.dart` (zero raw hex) and `1,360` matching EN/ID keys in `mobile/lib/l10n/app_{en,id}.arb`.
@@ -2196,7 +2196,7 @@ Farms can link cold rooms, aquaculture water units (including intensive biofloc 
   - `BackupPowerReadinessMath` computes standalone and shared-fuel-pool runtime hours, volume UOM conversion, fuel tank litre estimates from `telemetry_readings` (`channel = 'fuel_level_pct'`), connected-load utilization and overload flags, drill due status (`ok`, `due_soon`, `overdue`, `issues_last`, `failed_last`, `never_drilled`), and overall readiness (`ready`, `warning`, `critical`, `retired`). Missing inputs stay `NULL` (`—`) and set explicit `incomplete` flags.
   - `BackupPowerController` exposes 7 farm-scoped endpoints under `/api/v1/farms/{farmId}/backup-power/{overview,generators/{equipmentId}/spec-versions,links,links/{linkId}/unlink,drills}` gated by `field_ops` module + `equipment` scope (`field_operator` reads and logs drills; `supervisor+` manages specs, links, and unlinks). Zero actuator-like route words are used.
 - **Web & Mobile Surfaces:**
-  - Web adds the **Backup power** (`backupPower`) tab in **Work orders** (`FieldDataPages.tsx` → `BackupPowerPanel.tsx`) with summary KPI strip, per-generator readiness cards, spec version history, asset link/unlink dialogs, drill form, and unlinked critical assets gap list, fully localized in EN/ID.
+  - Web adds the **Backup power** (`backupPower`) tab in **Work** (`FieldDataPages.tsx` → `BackupPowerPanel.tsx`) with summary KPI strip, per-generator readiness cards, spec version history, asset link/unlink dialogs, drill form, and unlinked critical assets gap list, fully localized in EN/ID.
   - Mobile adds offline-capable `BackupPowerScreen` (`/backup-power`, reachable from `EquipmentScreen` and `FieldOpsLauncherScreen`) backed by cached `backup_power_overview` documents and an append-only `backup_power_drill` offline queue mutation (`ConflictPolicy.appendOnly`), fully localized in EN/ID ARB files.
 - **Contract Parity:** All 9 DTOs (`GeneratorSpec`, `GeneratorAssetLink`, `TestedAssetRef`, `TransferDrill`, `FuelItemOption`, `FuelTankOption`, `CriticalAssetOption`, `GeneratorReadiness`, `BackupPowerOverview`) are registered in `ContractTest.java` and mirrored in `frontend/src/types/api.ts`.
 - **Demo Seed (`099_full_demo_dev_seed.sql`):** Seeds `GEN-01` and `GEN-02`, `FUEL-SOLAR` diesel stock (`480 L`), specs, links to `CR-1`, `P-1`, and one `water_unit` (leaving `CR-2` and `P-2` unlinked), and 2 sample drills on Farm ALPHA.
@@ -2327,7 +2327,7 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 
 ### 3.2 Operational & Security Readiness
 
-- **Default API database role (`S4`):** Non-superuser role `bumi_api` and `apply_api_policies()` are defined in `082` and `087`, but `bumi.security.db-rls-role` (`BUMI_DB_RLS_ROLE`) still defaults to blank in `application.yml`. All web views load under `BUMI_DB_RLS_ROLE=bumi_api` for every role, and a user from another organization could not read or change farm data through the API. Before flipping the default on, fix organization-wide inserts (`D26`), replace the open policies ([§4.2](#s-4-2)), and complete a phone sync pass under the role. In a pass of the web forms, `D26` was the only failure caused by the role. `apply_api_policies()` grants the role only on tables with row-level security, which is every application table. The single table without a grant is PostGIS's own `spatial_ref_sys` coordinate catalog (created by `004_gis_foundation.sql:9`), which holds no farm data.
+- **Default API database role (`S4`):** Non-superuser role `bumi_api` and `apply_api_policies()` are defined in `082` and `087`, but `bumi.security.db-rls-role` (`BUMI_DB_RLS_ROLE`) still defaults to blank in `application.yml`. All web views load under `BUMI_DB_RLS_ROLE=bumi_api` for every role, and a user from another organization could not read or change farm data through the API. Migration `118` adds the insert policies for organization-wide rows. Before flipping the default on, repeat the pass of the web forms, replace the open policies ([§4.2](#s-4-2)), and complete a phone sync pass under the role. `apply_api_policies()` grants the role only on tables with row-level security, which is every application table. The single table without a grant is PostGIS's own `spatial_ref_sys` coordinate catalog (created by `004_gis_foundation.sql:9`), which holds no farm data.
 - **Repair migration `096` on existing databases:** Any persistent environment migrated through `089`–`095` must apply `096_restore_run_input_ref_types.sql` so `run_input_refs_ref_type_check` permits `'fertilizer_nutrient_credit'`, `'block_nutrient_entry'`, and `'species_profile_version'`.
 - **Mobile release signing & iOS build verification (`S8`):** Android release builds intentionally fail closed until a production keystore (`android/key.properties` or `BUMI_KEYSTORE_*`) is provisioned. iOS `isExcludedFromBackup` MethodChannel and `Podfile` SQLCipher hardening are implemented ([§2.50](#s-2-50)), but macOS `pod install && flutter build ios --no-codesign` and on-device backup-attribute verification remain open. The project pins Gradle 9.1.0, which Flutter 3.50 refuses without `--android-skip-build-dependency-validation` (it needs 9.3.1 or later).
 - **CI/CD, live backups, external alerting & third-party terms (`R8`):** Operational metrics (`OperationalMetrics` / `OperationalHealthIndicator`), `scripts/backup-restore-drill.sh` (including `--self-test` role stubs for `authenticated` and `bumi_api`), and `docs/ops/` runbooks are implemented ([§2.50](#s-2-50)). Remaining pre-launch prerequisites include provisioning external Prometheus/Alertmanager scraping against `/actuator/metrics`, executing a staging restore drill and scheduled production backups, automated CI pipelines, container deployment manifests, and commercial terms review for Open-Meteo and Esri satellite tiles. The drill counts source rows after the dump (`backup-restore-drill.sh:104-107,144-153`), so a database in use can report a false mismatch, and it does not check `bumi_api` grants.
