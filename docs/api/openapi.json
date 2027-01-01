@@ -12752,6 +12752,58 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/crop-batches/{batchId}/close" : {
+      "post" : {
+        "tags" : [ "cycle-controller" ],
+        "operationId" : "closeCrop",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "batchId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CloseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CloseResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/crews" : {
       "get" : {
         "tags" : [ "crew-controller" ],
@@ -37032,6 +37084,19 @@
             "type" : "string"
           },
           "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "CloseResult" : {
+        "type" : "object",
+        "properties" : {
+          "batchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lastDay" : {
             "type" : "string",
             "format" : "date"
           }

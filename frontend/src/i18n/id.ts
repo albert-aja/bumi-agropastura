@@ -3257,6 +3257,7 @@ export const id: Record<TranslationKey, string> = {
   'wizard.err.ZONE_NEEDS_AREA': 'Masukkan luas atau gambar batas poligon untuk zona.',
   'wizard.err.ZONE_OVERLAP': 'Batas ini tumpang tindih dengan zona lain di kebun.',
   'wizard.err.CROP_START_FUTURE': 'Tanggal mulai tanaman tidak boleh di masa depan.',
+  'wizard.err.CROP_START_OVERLAP': 'Tanaman zona yang sudah ditutup mencakup tanggal itu. Pilih tanggal mulai setelahnya.',
   'wizard.err.CROP_STAGE_UNKNOWN': 'Pilih tahap tumbuh yang valid untuk tanaman ini.',
   'wizard.err.ZONE_HAS_CROP': 'Zona ini sudah memiliki tanaman yang direncanakan atau aktif.',
   'wizard.err.WATER_SHARE_OVER': 'Setiap porsi zona harus lebih dari 0 dan jumlahnya maksimal 1.',

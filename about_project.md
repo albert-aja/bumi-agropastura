@@ -1360,17 +1360,19 @@ Daily pond feedings draw FEFO warehouse feed lots (or track unsettled feed short
 
 <a id="s-2-66"></a>
 
-### §2.66 Pond Cycle Targets & Scorecard
+### §2.66 Cycle Targets & Scorecards
 
-A supervisor can type what a pond cycle should achieve. When the pond is harvested the app saves a permanent comparison of plan and result, so the next cycle can be planned better.
+A supervisor can type what a pond cycle should achieve. When the pond is harvested, or a crop batch is closed, the app saves a permanent comparison of plan and result, so the next cycle can be planned better.
 
 <details><summary>Technical detail</summary>
 
 - **Targets:** planned last day, harvest weight, survival, FCR and cost per kg, each optional and appended to `cycle_targets` (`145`). The profile FCR is prefilled and counts only once saved. Targets lock when the cohort is harvested or cancelled. The cost target needs a manager and the `ag_business` module.
 - **Scorecard:** harvesting publishes `CYCLE_CLOSED` to the outbox in the same transaction, and `CycleClosedHandler` stores revision 1 in the append-only `cycle_scorecards`. A failure there never undoes the harvest. A supervisor can add a revision with a written reason, or create the first one for a pond harvested before this feature.
+- **Closing a crop:** `POST /api/v1/farms/{farmId}/crop-batches/{batchId}/close` with `{lastDay}` and `Idempotency-Key` (supervisor). It sets the batch to `closed` with an end date the day after `lastDay`, and publishes `CYCLE_CLOSED`. The last day cannot be in the future, before the start, or before a recorded harvest. A harvest synced late still belongs to the batch of its date, zone costs and income in the margin summary follow the batch of their date, and a new crop cannot start inside a closed one (`CROP_START_OVERLAP`).
+- **Crop results:** duration, harvest weight and cost per kg; a crop has no survival or FCR. One harvest without a weight (bunches, crates) leaves the weight empty. Crop costs leave out equipment.
 - **Figures:** duration counts the first and last day; survival is harvested over stocked count; cost per kg runs `costing.batch@1` over the cycle dates. A missing input gives an empty value with a reason, never zero. The card lists up to five alert codes of the pond in that period, without costing alerts. Pond costs leave out labour and equipment, and the card says so.
 - **API:** `GET`/`PUT /api/v1/farms/{farmId}/cycles/{type}/{subjectId}/targets` and `GET`/`POST .../scorecards`. Any field operator reads; a supervisor writes; cost is removed from the answer without finance access.
-- **Web:** the targets form and the result card sit on the pond events tab, in English and Bahasa Indonesia.
+- **Web:** the targets form and the result card sit on the pond events tab, in English and Bahasa Indonesia. Crop batches have the API only.
 
 </details>
 
@@ -2234,7 +2236,7 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 - [ ] 💡 **Fire and pest buffer around the boundary** `S`: hotspot alerts already use a configurable 1–50 km radius (`049_fire_settings.sql:7`), but measure from one farm point (`HotspotSyncService.java:71,96`). Measure from the estate boundary instead, and warn when pest scouting alerts appear on a neighboring block of the same farm.
 - [ ] 💡 **Biosecurity gate & visitor log (`health_biosecurity`)** `M`: give the `health_biosecurity` switch an append-only gate check-in workflow (offline mobile + QR scan for feed trucks, buyers, and visitors logging vehicle plate, wheel-dip/disinfection check, and prior farm visited to reduce PMK/ASF/WSSV transmission risk; operational log only, non-diagnostic).
 - [ ] 💡 **Automatic cycle post-mortem scorecard** `M`: when a crop batch, livestock flock, or aquaculture cohort closes (`harvested`), generate an immutable comparison of planned vs realized duration, yield/survival, FCR, unit cost, and top alerts to inform next-cycle `*_profile_versions` tuning.
-  - Ponds are done ([§2.66](#s-2-66)). Still missing: closing crop batches and flocks, their results and screens, and the list of past cycles on the profile page.
+  - Ponds are done, and crop batches can be closed and scored through the API ([§2.66](#s-2-66)). Still missing: the crop screens, closing flocks with their results and screens, and the list of past cycles on the profile page.
 
 #### Worker Mastery & Offline Mobile Field Coach Extensions
 *(Core Mobile Field Coach, post-harvest SOPs/guides/drills, and opt-in supervisor badge sharing & Crew Readiness tab are live in [§2.43](#s-2-43).)*

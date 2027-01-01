@@ -3255,6 +3255,7 @@ export const en = {
   'wizard.err.ZONE_NEEDS_AREA': 'Enter an area or draw a polygon border for the zone.',
   'wizard.err.ZONE_OVERLAP': 'This border overlaps another zone on the farm.',
   'wizard.err.CROP_START_FUTURE': 'The crop start date cannot be in the future.',
+  'wizard.err.CROP_START_OVERLAP': 'The zone\'s closed crop covers that date. Choose a later start date.',
   'wizard.err.CROP_STAGE_UNKNOWN': 'Choose a valid growth stage for this crop.',
   'wizard.err.ZONE_HAS_CROP': 'This zone already has a planned or active crop.',
   'wizard.err.WATER_SHARE_OVER': 'Zone shares must each be above 0 and add up to at most 1.',

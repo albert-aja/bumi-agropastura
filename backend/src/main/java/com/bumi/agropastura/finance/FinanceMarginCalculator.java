@@ -12,6 +12,7 @@ import java.math.RoundingMode;
 import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
@@ -27,6 +28,17 @@ class FinanceMarginCalculator {
     private final JdbcTemplate jdbc;
     private final CrewService crews;
     private final FinanceLedgerService ledger;
+
+    /** {@code end} is exclusive and null while the crop is still in the ground. */
+    private record BatchPeriod(UUID id, LocalDate start, LocalDate end) {}
+
+    private static UUID batchAt(Map<UUID, List<BatchPeriod>> zoneBatches, UUID zoneId, LocalDate day) {
+        if (zoneId == null) return null;
+        return zoneBatches.getOrDefault(zoneId, List.of()).stream()
+                .filter(b -> !day.isBefore(b.start()) && (b.end() == null || day.isBefore(b.end())))
+                .map(BatchPeriod::id)
+                .findFirst().orElse(null);
+    }
 
     private record ExpenseRow(
             LocalDate expenseDate,
@@ -92,9 +104,12 @@ class FinanceMarginCalculator {
 
         // Load crop batches overlapping [from, to]
         Map<UUID, UnitAccum> batches = new LinkedHashMap<>();
-        Map<UUID, UUID> zoneToActiveBatch = new HashMap<>();
+        // a zone holds one crop after another, so its costs and income belong to the batch of their date
+        Map<UUID, List<BatchPeriod>> zoneBatches = new HashMap<>();
+        ZoneId farmTime = ZoneId.of(jdbc.queryForObject("select timezone from farms where id = ?",
+                String.class, farmId));
         jdbc.query("""
-                select b.id, z.code as zone_code, z.area_m2, b.zone_id, b.status
+                select b.id, z.code as zone_code, z.area_m2, b.zone_id, b.start_date, b.end_date
                   from batches b
                   join zones z on z.id = b.zone_id and z.farm_id = b.farm_id
                  where b.farm_id = ?
@@ -108,7 +123,8 @@ class FinanceMarginCalculator {
             BigDecimal areaHa = rs.getBigDecimal("area_m2").divide(M2_PER_HA, 4, RoundingMode.HALF_UP);
             String label = rs.getString("zone_code") + " · " + batchId.toString().substring(0, 8);
             batches.put(batchId, new UnitAccum("batch", batchId, label, areaHa));
-            if ("active".equals(rs.getString("status"))) zoneToActiveBatch.putIfAbsent(zoneId, batchId);
+            zoneBatches.computeIfAbsent(zoneId, k -> new ArrayList<>()).add(new BatchPeriod(batchId,
+                    rs.getObject("start_date", LocalDate.class), rs.getObject("end_date", LocalDate.class)));
             return null;
         }, farmId, Date.valueOf(to), Date.valueOf(from));
 
@@ -175,8 +191,9 @@ class FinanceMarginCalculator {
             expenseTotal = expenseTotal.add(amt);
             if (row.batchId() != null && batches.containsKey(row.batchId())) {
                 batches.get(row.batchId()).directCost = batches.get(row.batchId()).directCost.add(amt);
-            } else if (row.zoneId() != null && zoneToActiveBatch.containsKey(row.zoneId())) {
-                batches.get(zoneToActiveBatch.get(row.zoneId())).directCost = batches.get(zoneToActiveBatch.get(row.zoneId())).directCost.add(amt);
+            } else if (batchAt(zoneBatches, row.zoneId(), row.expenseDate()) != null) {
+                UnitAccum unit = batches.get(batchAt(zoneBatches, row.zoneId(), row.expenseDate()));
+                unit.directCost = unit.directCost.add(amt);
             } else if (row.groupId() != null && herds.containsKey(row.groupId())) {
                 herds.get(row.groupId()).directCost = herds.get(row.groupId()).directCost.add(amt);
             } else {
@@ -192,8 +209,9 @@ class FinanceMarginCalculator {
             UUID refId = row.referenceId();
             BigDecimal cost = row.totalCostIdr();
             UnitAccum target = null;
-            if ("zone".equals(refType) && refId != null && zoneToActiveBatch.containsKey(refId)) {
-                target = batches.get(zoneToActiveBatch.get(refId));
+            if ("zone".equals(refType) && refId != null) {
+                UUID batchId = batchAt(zoneBatches, refId, row.createdAt().toInstant().atZone(farmTime).toLocalDate());
+                if (batchId != null) target = batches.get(batchId);
             } else if ("herd".equals(refType) && refId != null && herds.containsKey(refId)) {
                 target = herds.get(refId);
             } else if ("aqua_cohort".equals(refType) && refId != null && aquaCohorts.containsKey(refId)) {
@@ -229,7 +247,7 @@ class FinanceMarginCalculator {
 
         // 5. Internal transfers (assign to destination unit without inflating farm total; exclude stock-moving transfers costed via inv_ledger)
         List<Map<String, Object>> transfers = jdbc.queryForList("""
-                select dest_domain, dest_entity_id, total_cost
+                select dest_domain, dest_entity_id, total_cost, transfer_date
                   from current_internal_transfers
                  where farm_id = ? and transfer_date between ? and ? and inv_ledger_id is null
                 """, farmId, Date.valueOf(from), Date.valueOf(to));
@@ -240,7 +258,10 @@ class FinanceMarginCalculator {
             UnitAccum target = null;
             if (("crop".equals(destDomain) || "horticulture_hydroponics".equals(destDomain)) && destId != null) {
                 if (batches.containsKey(destId)) target = batches.get(destId);
-                else if (zoneToActiveBatch.containsKey(destId)) target = batches.get(zoneToActiveBatch.get(destId));
+                else {
+                    UUID batchId = batchAt(zoneBatches, destId, ((Date) row.get("transfer_date")).toLocalDate());
+                    if (batchId != null) target = batches.get(batchId);
+                }
             } else if ("livestock".equals(destDomain) && destId != null && herds.containsKey(destId)) {
                 target = herds.get(destId);
             }
@@ -290,7 +311,7 @@ class FinanceMarginCalculator {
         // 6. Income
         BigDecimal totalIncome = BigDecimal.ZERO;
         List<Map<String, Object>> incomes = jdbc.queryForList("""
-                select i.batch_id, i.zone_id, i.group_id, i.amount_idr,
+                select i.batch_id, i.zone_id, i.group_id, i.amount_idr, i.income_date,
                        tl.source_batch_id as lot_batch_id, tl.source_group_id as lot_group_id
                   from current_farm_income i
                   left join trace_lots tl on tl.id = i.trace_lot_id and tl.farm_id = i.farm_id
@@ -304,8 +325,9 @@ class FinanceMarginCalculator {
             UUID groupId = firstNonNull((UUID) row.get("group_id"), (UUID) row.get("lot_group_id"));
             if (batchId != null && batches.containsKey(batchId)) {
                 batches.get(batchId).income = batches.get(batchId).income.add(amt);
-            } else if (zoneId != null && zoneToActiveBatch.containsKey(zoneId)) {
-                batches.get(zoneToActiveBatch.get(zoneId)).income = batches.get(zoneToActiveBatch.get(zoneId)).income.add(amt);
+            } else if (batchAt(zoneBatches, zoneId, ((Date) row.get("income_date")).toLocalDate()) != null) {
+                UnitAccum unit = batches.get(batchAt(zoneBatches, zoneId, ((Date) row.get("income_date")).toLocalDate()));
+                unit.income = unit.income.add(amt);
             } else if (groupId != null && herds.containsKey(groupId)) {
                 herds.get(groupId).income = herds.get(groupId).income.add(amt);
             }

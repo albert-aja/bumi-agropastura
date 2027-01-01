@@ -646,7 +646,7 @@ public class ProductionLotService {
                         + " join crop_profile_versions cpv on cpv.id = b.crop_profile_version_id"
                         + " join crop_profiles cp on cp.id = cpv.crop_profile_id"
                         + " where b.zone_id = ? and b.subarea_key = ''"
-                        + " and b.status = 'active' and b.start_date <= ?"
+                        + " and b.status in ('active', 'closed') and b.start_date <= ?"
                         + " and (b.end_date is null or b.end_date > ?)"
                         + " order by b.start_date desc limit 1",
                 (rs, i) -> new BatchInfo(rs.getObject("id", UUID.class), rs.getString("code")),

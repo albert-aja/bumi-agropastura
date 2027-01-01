@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
@@ -54,6 +55,10 @@ public final class CycleDtos {
                                List<String> notes,
                                @JsonInclude(JsonInclude.Include.NON_NULL) Map<String, Object> costBreakdown,
                                boolean automatic, OffsetDateTime createdAt) {}
+
+    public record CloseRequest(@NotNull LocalDate lastDay) {}
+
+    public record CloseResult(UUID batchId, LocalDate lastDay) {}
 
     public record ReviseRequest(@Size(max = 1000) String reason) {}
 }
