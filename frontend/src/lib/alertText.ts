@@ -41,6 +41,12 @@ export function alertText(alert: AlertLike, locale: Locale): string {
   }
   if (key === 'TELEMETRY_STALE' && d.minutesSinceLastSeen == null) key = 'TELEMETRY_NEVER'
 
+  if (key === 'PARASITE_CONTROL_DUE' && typeof d.cueType === 'string') {
+    const type = d.cueType === 'PADDOCK_MOVE' || d.cueType === 'SEASONAL' ? d.cueType : 'INTERVAL'
+    d.review = t(locale, `alertMsg.parasiteReview.${type}`)
+    key = d.state === 'OVERDUE' ? 'PARASITE_OVERDUE' : d.nextDueDate ? 'PARASITE_DUE_SOON' : 'PARASITE_NEVER_TREATED'
+  }
+
   if (key === 'FIRE_PATROL_SMOKE' && d.note) key = 'FIRE_PATROL_SMOKE_NOTE'
 
   if (key === 'VET_FOLLOW_UP_DUE' && !d.target) key = 'VET_FOLLOW_UP_DUE_NO_TARGET'

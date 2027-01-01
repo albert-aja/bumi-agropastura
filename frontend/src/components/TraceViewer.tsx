@@ -33,11 +33,17 @@ export function stepTitle(step: string, locale: Locale): string {
   return family ? t(locale, `traceStep.${family}`, { item: item.toUpperCase() }) : formatEnumLabel(step, locale)
 }
 
+/** A result or flag key in plain words; keys without wording are still split into words. */
+export function fieldLabel(key: string, locale: Locale): string {
+  const label = t(locale, `trace.field.${key}`)
+  return label === `trace.field.${key}` ? formatEnumLabel(key, locale) : label
+}
+
 export function Flags({ flags, locale }: { flags: Json; locale: Locale }) {
   const badges: string[] = []
   for (const [k, v] of Object.entries(flags)) {
-    if (v === true) badges.push(formatEnumLabel(k, locale))
-    else if (typeof v === 'string' && k !== 'stage') badges.push(`${formatEnumLabel(k, locale)}: ${formatEnumLabel(v, locale)}`)
+    if (v === true) badges.push(fieldLabel(k, locale))
+    else if (typeof v === 'string' && k !== 'stage') badges.push(`${fieldLabel(k, locale)}: ${formatEnumLabel(v, locale)}`)
     else if (Array.isArray(v)) v.forEach((x) => badges.push(formatEnumLabel(String(x), locale)))
   }
   return <div>{badges.map((b) => <span key={b} className="badge flag">{b}</span>)}</div>

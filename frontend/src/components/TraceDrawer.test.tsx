@@ -21,7 +21,7 @@ const run: RunDetail = {
 describe('TraceDrawer', () => {
   it('shows the module, values, flags, what is missing, the steps and the inputs', () => {
     const html = renderToString(<TraceBody run={run} locale="en" />)
-    for (const text of ['Water Balance', '2026-03-03', '141.5', 'Opening Stale', 'rainfall_mm', 'Crop evapotranspiration', 'Field Reading'])
+    for (const text of ['Water Balance', '2026-03-03', '141.5', 'Opening value is old', 'rainfall_mm', 'Crop evapotranspiration', 'Field Reading'])
       expect(html).toContain(text)
     for (const bad of ['NaN', 'undefined', '>null<', '[object Object]', 'Hours']) expect(html).not.toContain(bad)
   })
@@ -72,5 +72,17 @@ describe('TraceBody passport link', () => {
     expect(render({ subjectType: 'farm' })).not.toContain(t('en', 'passport.open'))
     expect(render({ subjectId: '' })).not.toContain(t('en', 'passport.open'))
     expect(render({}, { ...access, modules: {} })).not.toContain(t('en', 'passport.open'))
+  })
+})
+
+describe('TraceDrawer labels', () => {
+  const water: RunDetail = { ...run, outputs: { etcMm: 5.75, drainageMm: 0, effectiveIrrigationMm: 0 }, activeFlags: { irrigationAssumedNone: true } }
+
+  it('names water balance values in plain words, not code keys', () => {
+    const en = renderToString(<TraceBody run={water} locale="en" />)
+    for (const text of ['Crop water use, ETc (mm)', 'Drainage (mm)', 'Effective irrigation (mm)', 'No irrigation assumed']) expect(en).toContain(text)
+    const id = renderToString(<TraceBody run={water} locale="id" />)
+    for (const text of ['Pemakaian air tanaman, ETc (mm)', 'Drainase (mm)', 'Irigasi efektif (mm)', 'Dianggap tanpa irigasi']) expect(id).toContain(text)
+    for (const bad of ['Etc Mm', 'Drainage Mm', 'Irrigation Assumed None']) expect(en + id).not.toContain(bad)
   })
 })
