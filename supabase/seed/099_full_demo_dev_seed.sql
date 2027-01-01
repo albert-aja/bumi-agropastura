@@ -336,6 +336,11 @@ begin
             ('99000000-0000-0000-0000-000000000841', v_farm, v_batch_bsf, 'substrate_feed', current_date - 5, 40.000, null, 'DEV DEMO supplemental feed', v_user)
         on conflict (id) do nothing;
 
+        -- the demo feeding names no stock item, so nothing was drawn
+        insert into bioconversion_feed_stock_entries (farm_id, event_id, status, requested_kg, recorded_by) values
+            (v_farm, '99000000-0000-0000-0000-000000000841', 'unlinked', 40.000, v_user)
+        on conflict (event_id) do nothing;
+
         insert into substrate_climate_readings (
             id, farm_id, substrate_unit_id, measured_at, temp_c, rh_pct, co2_ppm, substrate_moisture_pct, recorded_by
         ) values (

@@ -1,7 +1,9 @@
 package com.bumi.agropastura.bioconversion;
 
 import com.bumi.agropastura.bioconversion.BioconversionSubstrateDtos.*;
+import com.bumi.agropastura.inventory.InventoryService;
 import com.bumi.agropastura.service.BadRequestException;
+import com.bumi.agropastura.service.ModuleConfigService;
 import com.bumi.agropastura.transfers.TransferService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
@@ -44,6 +46,8 @@ import java.util.UUID;
 public class BioconversionSubstrateService {
 
     private final JdbcTemplate jdbc;
+    private final InventoryService inventory;
+    private final ModuleConfigService modules;
 
     public List<SubstrateProfileDto> listProfiles(UUID orgId) {
         return jdbc.query("""
@@ -265,9 +269,11 @@ public class BioconversionSubstrateService {
                               and h.reference_id = e.id
                               and h.action = 'hold'
                        ) as qa_hold_applied,
-                       e.notes, e.recorded_by, e.created_at
+                       e.notes, e.recorded_by, e.created_at,
+                       s.status as stock_status, s.requested_kg, s.issued_kg, s.held_stock_present
                   from bioconversion_events e
                   left join trace_lots tl on tl.id = e.trace_lot_id
+                  left join bioconversion_feed_stock_entries s on s.event_id = e.id
                  where e.farm_id = ? and e.batch_id = ?
                  order by e.occurred_on desc, e.created_at desc
                 """, (rs, i) -> new BioconversionEventDto(
@@ -285,7 +291,11 @@ public class BioconversionSubstrateService {
                 rs.getBoolean("qa_hold_applied"),
                 rs.getString("notes"),
                 rs.getObject("recorded_by", UUID.class),
-                toOffsetDateTime(rs.getTimestamp("created_at"))
+                toOffsetDateTime(rs.getTimestamp("created_at")),
+                rs.getString("stock_status"),
+                rs.getBigDecimal("requested_kg"),
+                rs.getBigDecimal("issued_kg"),
+                rs.getObject("held_stock_present", Boolean.class)
         ), farmId, batchId);
     }
 
@@ -312,6 +322,14 @@ public class BioconversionSubstrateService {
                 outputType = "harvest_primary".equals(type)
                         ? batch.primaryOutputType()
                         : (batch.byproductOutputTypes().isEmpty() ? "byproduct" : batch.byproductOutputTypes().get(0));
+            }
+        }
+
+        boolean feed = "substrate_feed".equals(type);
+        if (feed && req.invItemId() != null) {
+            requireKgItem(orgId, req.invItemId());
+            if (req.quantityKg() == null || req.quantityKg().signum() <= 0) {
+                throw new IllegalArgumentException("quantityKg must be > 0 to draw a stock item");
             }
         }
 
@@ -383,6 +401,8 @@ public class BioconversionSubstrateService {
                 req.quantityKg(), outputType, traceLotId, req.invItemId(),
                 trimOrNull(req.notes()), userId);
 
+        FeedStock stock = feed ? drawFeed(farmId, orgId, userId, batchId, eventId, req) : FeedStock.NONE;
+
         if ("close".equals(type)) {
             jdbc.update("update bioconversion_batches set status = 'harvested' where id = ? and farm_id = ?",
                     batchId, farmId);
@@ -396,8 +416,47 @@ public class BioconversionSubstrateService {
                 eventId, farmId, batchId, type, req.occurredOn(),
                 req.quantityKg(), outputType, traceLotId, traceLotCode,
                 req.invItemId(), invLotId, qaHoldApplied,
-                trimOrNull(req.notes()), userId, createdAt
+                trimOrNull(req.notes()), userId, createdAt,
+                stock.status(), stock.requestedKg(), stock.issuedKg(), stock.heldStockPresent()
         );
+    }
+
+    private record FeedStock(String status, BigDecimal requestedKg, BigDecimal issuedKg, Boolean heldStockPresent) {
+        static final FeedStock NONE = new FeedStock(null, null, null, null);
+    }
+
+    /** Never fails on short stock: the feeding happened, so the entry says what the store could not give. */
+    private FeedStock drawFeed(UUID farmId, UUID orgId, UUID userId, UUID batchId, UUID eventId,
+                               RecordBioconversionEventRequest req) {
+        UUID itemId = req.invItemId();
+        BigDecimal requested = req.quantityKg() == null ? null : req.quantityKg().setScale(4, RoundingMode.HALF_UP);
+        FeedStock out;
+        List<UUID> ledgerIds = List.of();
+        if (itemId == null) {
+            out = new FeedStock("unlinked", requested, null, false);
+        } else if (!modules.isEnabled(orgId, "inventory")) {
+            out = new FeedStock("inventory_off", requested, null, false);
+        } else {
+            // a feeding entered late may only draw what the store could have given that day
+            var issued = inventory.issueAsOf(farmId, orgId, userId, itemId, requested,
+                    "bioconversion_batch", batchId, req.occurredOn());
+            ledgerIds = issued.ledgerIds();
+            boolean isShort = issued.issued().compareTo(requested) < 0;
+            out = new FeedStock(isShort ? "short" : "posted", requested,
+                    issued.issued().setScale(4, RoundingMode.HALF_UP),
+                    isShort && inventory.hasBlockedStockAsOf(farmId, itemId, req.occurredOn()));
+        }
+        for (UUID ledgerId : ledgerIds) {
+            jdbc.update("insert into bioconversion_feed_ledger_links (farm_id, event_id, inv_ledger_id)"
+                    + " values (?, ?, ?)", farmId, eventId, ledgerId);
+        }
+        jdbc.update("""
+                insert into bioconversion_feed_stock_entries (
+                    farm_id, event_id, status, item_id, requested_kg, issued_kg, held_stock_present, recorded_by
+                ) values (?, ?, ?, ?, ?, ?, ?, ?)
+                """, farmId, eventId, out.status(), itemId, out.requestedKg(), out.issuedKg(),
+                out.heldStockPresent(), userId);
+        return out;
     }
 
     public List<SubstrateClimateReadingDto> listClimate(UUID farmId, UUID unitId) {
@@ -572,7 +631,7 @@ public class BioconversionSubstrateService {
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Inventory item not found in organization"));
         if (!"kg".equals(item.uomCode())) {
             throw new BadRequestException("BIOCONVERSION_ITEM_UNIT_NOT_KG",
-                    "Harvest is recorded in kg; the inventory item is counted in " + item.uomCode());
+                    "Quantity is recorded in kg; the inventory item is counted in " + item.uomCode());
         }
         return item;
     }

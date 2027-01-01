@@ -40,6 +40,7 @@ public class InventoryService {
             "fuel", "spare_part", "packaging", "other");
     /** Consumer type to the table that holds it. A herd is an animal group. */
     static final Map<String, String> CONSUMERS = Map.of(
+            "bioconversion_batch", "bioconversion_batches",
             "work_order", "work_orders",
             "zone", "zones",
             "herd", "animal_groups",

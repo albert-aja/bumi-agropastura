@@ -118,7 +118,7 @@ class BioconversionSubstrateTest {
         org.springframework.jdbc.core.JdbcTemplate jdbc = mock(org.springframework.jdbc.core.JdbcTemplate.class);
         when(jdbc.queryForObject(anyString(), eq(Integer.class), eq(unitId), eq(farmId))).thenReturn(1);
 
-        BioconversionSubstrateService service = new BioconversionSubstrateService(jdbc);
+        BioconversionSubstrateService service = new BioconversionSubstrateService(jdbc, null, null);
         RecordSubstrateClimateRequest empty = new RecordSubstrateClimateRequest(
                 OffsetDateTime.now(), null, null, null, null);
         assertThrows(IllegalArgumentException.class, () -> service.recordClimate(farmId, userId, unitId, empty));
