@@ -75,19 +75,16 @@ class _WeatherStripState extends State<WeatherStrip> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: StatusChip(label: l10n.weatherBadge, tone: Tone.info),
-          ),
-          if (advisory.flags.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Semantics(
-              container: true,
-              label: l10n.sprayHeading,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Wrap(
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              StatusChip(label: l10n.weatherBadge, tone: Tone.info),
+              if (advisory.flags.isNotEmpty)
+                Semantics(
+                  container: true,
+                  label: l10n.sprayHeading,
+                  child: Wrap(
                     spacing: 8,
                     runSpacing: 6,
                     children: [
@@ -98,15 +95,14 @@ class _WeatherStripState extends State<WeatherStrip> {
                         ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    advisory.basis == SprayBasis.hourly6h
-                        ? l10n.sprayNoteHourly
-                        : l10n.sprayNote,
-                    style: text.bodySmall,
-                  ),
-                ],
-              ),
+                ),
+            ],
+          ),
+          if (advisory.flags.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              advisory.basis == SprayBasis.hourly6h ? l10n.sprayNoteHourly : l10n.sprayNote,
+              style: text.bodySmall,
             ),
           ],
           for (final d in coming.take(_week ? 7 : 3))

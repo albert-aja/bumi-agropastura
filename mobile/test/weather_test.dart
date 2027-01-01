@@ -194,6 +194,16 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the source badge and the spray badge share a row when there is room', (tester) async {
+    final calm = [day('2026-03-10', rain: 0, chance: 10, wind: 8), day('2026-03-11', rain: 0, chance: 10, wind: 8)];
+    await tester.pumpWidget(strip(WeatherCache.fromResponse('f', response(days: calm), now)));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getCenter(find.text('Good spray window')).dy,
+      tester.getCenter(find.text('Forecast · Open-Meteo')).dy,
+    );
+  });
+
   testWidgets('shows spray badges for daily and hourly 6-hour windows', (tester) async {
     phoneScreen(tester);
     final calmDays = [day('2026-03-10', rain: 0, chance: 10, wind: 8), day('2026-03-11', rain: 0, chance: 10, wind: 8)];

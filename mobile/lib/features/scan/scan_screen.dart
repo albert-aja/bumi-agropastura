@@ -374,7 +374,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     final l10n = AppLocalizations.of(context)!;
     final router = GoRouter.of(context);
     final groups = ref.read(fieldWorkProvider).groups;
-    final ctrl = TextEditingController();
+    // no controller: one disposed here would still be in use while the sheet slides out
+    var query = '';
     var matches = const <EarTagMatch>[];
     final targetPath = await showBumiSheet<String>(
       context,
@@ -385,19 +386,19 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               TextField(
-                controller: ctrl,
                 autofocus: true,
                 textCapitalization: TextCapitalization.characters,
                 decoration: InputDecoration(
                   hintText: l10n.earTagHint,
                   prefixIcon: const Icon(Icons.tag),
                 ),
-                onChanged: (value) => setSheetState(
-                  () => matches = matchEarTags(value, groups),
-                ),
+                onChanged: (value) => setSheetState(() {
+                  query = value;
+                  matches = matchEarTags(value, groups);
+                }),
               ),
               const SizedBox(height: 12),
-              if (ctrl.text.trim().isNotEmpty && matches.isEmpty)
+              if (query.trim().isNotEmpty && matches.isEmpty)
                 Text(
                   l10n.earTagEmpty,
                   style: Theme.of(ctx)
@@ -435,7 +436,6 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
         ),
       ),
     );
-    ctrl.dispose();
     if (targetPath != null && mounted) router.pushReplacement(targetPath);
   }
 

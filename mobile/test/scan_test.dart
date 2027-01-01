@@ -210,6 +210,33 @@ void main() {
     expect(occupied.subtitles['/ops/feed?groupId=$_groupId'], 'Dairy A');
   });
 
+  testWidgets('closing the ear tag lookup does not use a disposed text box', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          nfcReaderProvider.overrideWithValue(_FakeNfcReader(available: false)),
+          sessionControllerProvider.overrideWith(_Session.new),
+          fieldWorkProvider.overrideWith((ref) => _StaticWork(ref, const FieldWorkState())),
+        ],
+        child: MaterialApp.router(
+          theme: buildAppTheme(),
+          localizationsDelegates: bumiLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: GoRouter(routes: [GoRoute(path: '/', builder: (_, _) => const ScanScreen())]),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Ear tag / RFID lookup'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'A1');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('ScanScreen reads NFC tags and shows pen sheet or invalid notice', (tester) async {
     final nfc = _FakeNfcReader(available: true);
     const work = FieldWorkState(
