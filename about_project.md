@@ -644,6 +644,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `151` | `151_run_ref_animal_group.sql` | Adds `animal_group` to the allowed `run_input_refs.ref_type` values, so a herd `costing.batch@1` run can be saved. |
 | `154` | `154_biosecurity_gate_logs.sql` | Append-only farm gate and visitor log: `biosecurity_gate_logs` (check-in) and `biosecurity_gate_checkouts` (one departure per check-in), both blocking update and delete ([§2.72](#s-2-72)). |
 | `155` | `155_rain_delay_tags.sql` | Nullable rain-delay metadata on `work_orders` (`delay_reason`, `delay_rainfall_mm`, `delayed_at`, `delayed_by`) and append-only `palm_harvest_rain_delays` event table for oil palm harvest rounds ([§2.73](#s-2-73)). |
+| `156` | `156_asset_soft_retire.sql` | Non-destructive `is_active` and `retired_at` columns on `blocks`, `zones` (`retired_at` only), and `irrigation_lines`, plus partial index `ix_batches_planned_start` for scheduled auto-activation of `planned` crop batches ([§2.74](#s-2-74)). |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -2254,6 +2255,35 @@ Operators and supervisors can mark active work orders and oil palm harvest entri
 
 ---
 
+<a id="s-2-74"></a>
+
+### §2.74 Web Productivity & Mobile Field Ergonomics (Part 2)
+
+Completes the remaining operational setup, lifecycle, and mobile ergonomics workflows on top of [§2.70](#s-2-70): CSV bulk onboarding import with preview, opt-in training demo farm provisioning (disabled in production), non-destructive block/zone/irrigation-line rename and soft retirement, scheduled auto-activation of `planned` crop batches by farm timezone, camera/RFID ear-tag lookup, multi-crew shared-phone PIN switching with isolated per-user queues, and offline voice-note draft metadata slots.
+
+<details><summary>Technical detail</summary>
+
+- **Schema (`156_asset_soft_retire.sql`):**
+  - Adds `is_active` (default `true`) and `retired_at` to `blocks` and `irrigation_lines`, and `retired_at` to `zones`. Historical readings, calculation runs, and profile versions are never deleted or mutated.
+  - Adds partial index `ix_batches_planned_start` on `batches (farm_id, start_date) where status = 'planned'` and finishes with `call public.apply_api_policies();`.
+- **Backend (`setup/`):**
+  - `AssetLifecycleService` + `SetupController` expose `GET .../lifecycle/{blocks,zones,water-lines}` (`SUPERVISOR+`) and `PATCH .../{blocks,zones,water-lines}/{id}` (`MANAGER+`) for non-destructive rename and soft retirement/restore.
+  - `BatchActivationService` runs hourly (`${bumi.batch-activation.cron:0 15 * * * *}`) and via `POST .../batches/activate-due` (`MANAGER+`, `crop` scope), activating due `planned` batches in each farm's local timezone with `FOR UPDATE SKIP LOCKED` while skipping any conflict against an existing active batch on `(zone_id, subarea_key)`.
+  - `DemoFarmService` exposes `POST /api/v1/organizations/{organizationId}/demo-farm` (`owner` org membership required), strictly disabled unless `bumi.demo.enabled=true` (returns access denied by default in production). Provisions a `[TRAINING]` sandbox farm without modifying production seeds.
+- **Web (`frontend/`):**
+  - `onboardingImport.ts` + `OnboardingImportCard.tsx`: RFC 4180 CSV parser, downloadable template, row-level validation (duplicates, invalid/negative area, blank area kept `null`, unknown soil/block refs), preview table, and deterministic per-row `Idempotency-Key` imports via existing `createBlock` / `createZone` endpoints.
+  - `AssetLifecycleCard.tsx`: tabbed block/zone/line lifecycle manager with rename prompt, retire confirmation, restore button, and *Show retired* toggle inside `SetupPanel.tsx`.
+  - `SetupPanel.tsx`: adds *Activate due batches* (`manager+`) and *Create training demo farm* (`owner`) actions.
+- **Mobile (`mobile/`):**
+  - `ear_tag_matcher.dart` + `scan_screen.dart`: normalizes camera-scanned or typed ear-tag/RFID strings (exact + trailing-digit matches) into animal passports or livestock forms while preserving `bumi://v1/{type}/{id}` QR/NFC priority.
+  - `offline_session_manager.dart`: adds `CrewProfile`, `registerCrewProfile`, `listCrewProfiles`, and `switchCrewWithPin` so crew members on a shared phone can switch with their own salted PBKDF2 PIN without wiping or exposing another user's queued `sync_records` or `pending_attachments`.
+  - `voice_note_store.dart` + `bumi_voice_note_card.dart`: per-user encrypted draft metadata store (`60s` / `2 MB` limits) and `VoiceRecorder` abstraction with `>= 48dp` UI controls (`UnavailableVoiceRecorder` default until a native mic plugin is bundled).
+- **Localization:** 100% EN/ID key parity added in `frontend/src/i18n/{en,id}.ts` and `mobile/lib/l10n/app_{en,id}.arb`.
+
+</details>
+
+---
+
 <a id="s-3"></a>
 
 ## 3. Open Risks & Known Gaps
@@ -2386,5 +2416,5 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 - [ ] 💡 **EUDR plot and land-legality export** `M`: for each dispatched lot, bundle origin-block GeoJSON with six-decimal WGS84 coordinates, a polygon validity check for plots over 4 ha, and land-title type (`HGU`, `SHM`, `SKT`, `STDB`). Topology checks (`GeoMath.java:81`) and GeoJSON export (`GisController.java:237`) can be reused; land-title fields do not exist. The certification packs below stay separate.
 - [x] **Time-limited specialist access** *(implemented via `123_specialist_roles_and_expiry.sql`)*: optional `farm_memberships.expires_at` plus parallel `vet` and `agronomist` roles enforced in both `FarmAccessGuard` and PostgreSQL RLS. (Read-only auditor role remains an open enhancement.)
 - [ ] 💡 **Certification audit packs, carbon/circularity ledger & agrifinance dossiers** `M`: one-click auditor evidence bundles for ISPO, RSPO, IndoGAP, Halal, and NKV (lot genealogy, PHI/withdrawal logs, vaccinations, CoAs, land/permit document store with expiry reminders, workplace safety incident logs); biogas and organic-fertilizer emissions/circularity summary; and read-only yield/herd/weather export dossiers for KUR or parametric weather insurance claims (export records only; zero lending or banking).
-- [ ] 💡 **Web productivity & mobile field ergonomics (remaining)** `M`: bulk Excel onboarding import with preview, one-click training demo farm, non-destructive block/zone/line rename & retirement UI, auto-activation of scheduled `planned` batches, offline voice notes, multi-crew shared-phone PIN switching, and camera/RFID ear-tag scanning. (Monthly calendar, `Ctrl+K` quick actions, saved filter views, office wallboard mode, QR sticker-sheet presets, supervisor NFC tag writer, repeat-last-entry store/button, and high-contrast glove mode are documented in [§2.70](#s-2-70).)
+- [ ] 💡 **Native microphone plugin & binary `.xlsx` import** `S`: optional follow-ups split from [§2.74](#s-2-74) — bundle `record`/`just_audio` for live mobile audio capture on top of `VoiceRecorder` / `VoiceNoteStore`, and add binary `.xlsx` parsing alongside the shipped CSV onboarding importer.
 - [ ] 💡 **External accounting connectors, WhatsApp/Telegram bot, CV hook & read-only partner API** `L`: idempotent journal/invoice connectors for Accurate Online, Mekari Jurnal, and Odoo (accounting export only; zero payment execution); inbound/outbound WhatsApp & Telegram daily digests; confidence-tagged draft observations from external drone/barn cameras requiring human confirmation; read-only rate-limited partner API keys; and citation-backed plain-language search over stored farm records (*Ask your farm*).
