@@ -153,6 +153,13 @@ public class LossDecisionService {
         UUID id = UUID.randomUUID();
         switch (review.type()) {
             case CATTLE_DEATH -> {
+                // bringing the animals back would revive a closed flock
+                jdbc.query("select group_id, livestock_day(farm_id, observed_at) as day, head from livestock_events"
+                        + " where id = ?", (org.springframework.jdbc.core.RowCallbackHandler) rs ->
+                        com.bumi.agropastura.service.HerdEventService.requireOpen(jdbc,
+                                rs.getObject("group_id", UUID.class),
+                                rs.getObject("day", java.time.LocalDate.class), rs.getInt("head")),
+                        review.recordId());
                 jdbc.update("insert into livestock_events (id, farm_id, group_id, event_type, head, reference_id, note,"
                                 + " observed_at, recorded_by) select ?, farm_id, group_id, 'adjustment', head, id, ?,"
                                 + " observed_at, ? from livestock_events where id = ?",

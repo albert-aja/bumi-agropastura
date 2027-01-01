@@ -60,5 +60,11 @@ public final class CycleDtos {
 
     public record CloseResult(UUID batchId, LocalDate lastDay) {}
 
+    /** {@code placedOn} is needed only for a flock without a placement date. */
+    public record CloseHerdRequest(@NotNull LocalDate closedOn, LocalDate placedOn,
+                                   @Positive @Digits(integer = 11, fraction = 3) BigDecimal soldWeightKg) {}
+
+    public record CloseHerdResult(UUID groupId, LocalDate closedOn) {}
+
     public record ReviseRequest(@Size(max = 1000) String reason) {}
 }

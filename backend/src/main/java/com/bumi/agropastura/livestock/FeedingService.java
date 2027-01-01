@@ -85,8 +85,11 @@ public class FeedingService {
         if (feedingDay.isAfter(LocalDate.now(zone(farmId)))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "date cannot be in the future");
         }
+        com.bumi.agropastura.service.HerdEventService.requireOpen(jdbc, c.groupId(), feedingDay, 0);
         Timestamp at = WorkOrderService.deviceTime(obs);
         Integer heads = c.head() != null ? c.head() : headCount(c.groupId());
+        // an emptied flock can still get a late record; the ledger takes no head count of 0
+        if (heads != null && heads == 0) heads = null;
         UUID eventId = c.eventId() != null ? c.eventId() : UUID.randomUUID();
 
         // D2: free-text phone feeding with no itemId -> unlinked

@@ -128,18 +128,19 @@ public final class CoreOpsDtos {
     public record GroupDto(UUID id, String code, String name, String species, UUID penId, long headCount,
                            boolean quarantined, OffsetDateTime withdrawalUntil,
                            String ownershipMode, UUID partnerId, String partnerName,
-                           LocalDate placedOn, LocalDate hatchSetOn, Integer ageDays, Integer placedAgeDays) {
+                           LocalDate placedOn, LocalDate hatchSetOn, Integer ageDays, Integer placedAgeDays,
+                           LocalDate closedOn) {
         public GroupDto(UUID id, String code, String name, String species, UUID penId, long headCount,
                         boolean quarantined, OffsetDateTime withdrawalUntil) {
             this(id, code, name, species, penId, headCount, quarantined, withdrawalUntil, "own", null, null,
-                    null, null, null, null);
+                    null, null, null, null, null);
         }
 
         public GroupDto(UUID id, String code, String name, String species, UUID penId, long headCount,
                         boolean quarantined, OffsetDateTime withdrawalUntil,
                         String ownershipMode, UUID partnerId, String partnerName) {
             this(id, code, name, species, penId, headCount, quarantined, withdrawalUntil,
-                    ownershipMode, partnerId, partnerName, null, null, null, null);
+                    ownershipMode, partnerId, partnerName, null, null, null, null, null);
         }
     }
 

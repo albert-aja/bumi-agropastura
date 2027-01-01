@@ -17354,6 +17354,58 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/animal-groups/{groupId}/close" : {
+      "post" : {
+        "tags" : [ "cycle-controller" ],
+        "operationId" : "closeHerd",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "groupId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CloseHerdRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CloseHerdResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/alerts/{id}/resolve" : {
       "post" : {
         "tags" : [ "api-controller" ],
@@ -41539,6 +41591,36 @@
           }
         }
       },
+      "CloseHerdRequest" : {
+        "required" : [ "closedOn" ],
+        "type" : "object",
+        "properties" : {
+          "closedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "placedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "soldWeightKg" : {
+            "type" : "number"
+          }
+        }
+      },
+      "CloseHerdResult" : {
+        "type" : "object",
+        "properties" : {
+          "groupId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "closedOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
       "AlertActionRequest" : {
         "type" : "object",
         "properties" : {
@@ -41895,6 +41977,10 @@
           "placedAgeDays" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "closedOn" : {
+            "type" : "string",
+            "format" : "date"
           }
         }
       },

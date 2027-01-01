@@ -1858,6 +1858,7 @@ export interface AnimalGroup {
   hatchSetOn?: string | null
   ageDays: number | null
   placedAgeDays: number | null
+  closedOn?: string | null
 }
 
 export interface LivestockAnimal {

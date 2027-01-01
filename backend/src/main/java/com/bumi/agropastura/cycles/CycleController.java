@@ -1,5 +1,7 @@
 package com.bumi.agropastura.cycles;
 
+import com.bumi.agropastura.cycles.CycleDtos.CloseHerdRequest;
+import com.bumi.agropastura.cycles.CycleDtos.CloseHerdResult;
 import com.bumi.agropastura.cycles.CycleDtos.CloseRequest;
 import com.bumi.agropastura.cycles.CycleDtos.CloseResult;
 import com.bumi.agropastura.cycles.CycleDtos.CycleTargets;
@@ -96,6 +98,20 @@ public class CycleController {
                     closes.closeCrop(farmId, batchId, body.lastDay(), caller.user());
                     return new CloseResult(batchId, body.lastDay());
                 }, CloseResult.class);
+    }
+
+    @PostMapping("/animal-groups/{groupId}/close")
+    public CloseHerdResult closeHerd(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID groupId,
+                                     @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                                     @Valid @RequestBody CloseHerdRequest body) {
+        Caller caller = require(auth, farmId, CycleType.HERD, Role.SUPERVISOR);
+        requireKey(key);
+        return idempotency.executeAtomic(farmId, caller.user(), "POST /animal-groups/" + groupId + "/close", key,
+                body, 200, () -> {
+                    closes.closeHerd(farmId, groupId, body.closedOn(), body.placedOn(), body.soldWeightKg(),
+                            caller.user());
+                    return new CloseHerdResult(groupId, body.closedOn());
+                }, CloseHerdResult.class);
     }
 
     @PostMapping("/cycles/{type}/{subjectId}/scorecards")

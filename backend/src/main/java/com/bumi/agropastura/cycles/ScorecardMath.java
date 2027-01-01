@@ -10,11 +10,12 @@ import java.util.List;
 /** Plan against result, one row per measure. */
 public final class ScorecardMath {
 
-    private static final List<String> YIELD_REASONS = List.of("no_harvest", "no_harvest_weight");
+    private static final List<String> YIELD_REASONS = List.of("no_harvest", "no_harvest_weight",
+            "no_sale", "no_sale_weight");
     private static final List<String> SURVIVAL_REASONS =
             List.of("no_harvest", "count_incomplete", "no_stocked_count");
     private static final List<String> FCR_REASONS = List.of("not_fed", "no_harvest",
-            "no_stocked_weight", "no_harvest_weight", "no_gain");
+            "no_stocked_weight", "no_harvest_weight", "no_gain", "no_weighing");
 
     /** Which direction is good; null when neither is. */
     private enum Better { HIGHER, LOWER }

@@ -50,6 +50,12 @@ public class HerdLedger {
 
     public UUID insertEvent(UUID farmId, UUID groupId, String type, int head, UUID animalId, UUID reference,
                             UUID tripId, String note, LocalDate date, UUID user) {
+        // the signs match livestock_head_delta
+        boolean leaves = type.equals("mortality") || type.equals("sale") || type.equals("cull")
+                || type.equals("transfer_out");
+        boolean joins = type.equals("birth") || type.equals("purchase") || type.equals("transfer_in")
+                || type.equals("adjustment");
+        HerdEventService.requireOpen(jdbc, groupId, date, leaves ? -head : joins ? head : 0);
         UUID eventId = jdbc.queryForObject(
                 "insert into livestock_events (id, farm_id, group_id, event_type, head, animal_id, reference_id,"
                         + " trip_id, note, observed_at, recorded_by) values (gen_random_uuid(),?,?,?,?,?,?,?,?,?,?)"

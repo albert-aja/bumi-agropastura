@@ -145,7 +145,8 @@ public class HerdEventService {
                             rs.getString("ownership_mode"), rs.getObject("partner_id", UUID.class),
                             rs.getString("partner_name"), placedOn,
                             hatchSql == null ? null : hatchSql.toLocalDate(), ageDays,
-                            placedOn == null ? null : rs.getInt("placed_age_days"));
+                            placedOn == null ? null : rs.getInt("placed_age_days"),
+                            rs.getObject("closed_on", java.time.LocalDate.class));
                 }, farmId);
     }
 
@@ -235,6 +236,8 @@ public class HerdEventService {
             requireNoWithdrawal(groupId, at, at);
         }
         boolean removal = r.type().equals("mortality") || "live_animal".equals(r.product());
+        int headDelta = r.head() == null ? 0 : removal ? -r.head() : r.type().equals("birth") ? r.head() : 0;
+        requireOpen(jdbc, groupId, losses.farmDay(farmId, at), headDelta);
         if (r.animalId() != null) {
             requireActiveAnimal(groupId, r.animalId());
         }
@@ -302,6 +305,7 @@ public class HerdEventService {
      */
     public void insertVaccination(UUID farmId, UUID groupId, UUID id, String vaccine, Integer withdrawalDays,
                                   String note, Timestamp at, UUID user, UUID reference) {
+        requireOpen(jdbc, groupId, losses.farmDay(farmId, at), 0);
         jdbc.update("insert into livestock_events (id, farm_id, group_id, event_type, item, withdrawal_days, note,"
                         + " observed_at, recorded_by, reference_id) values (?,?,?,'vaccination',?,?,?,?,?,?)",
                 id, farmId, groupId, vaccine, withdrawalDays, note, at, user, reference);
@@ -400,6 +404,22 @@ public class HerdEventService {
         }
         if (!r.type().equals("output") && r.product() != null) {
             throw new IllegalArgumentException("product is only valid for output");
+        }
+    }
+
+    /**
+     * A closed flock takes no record dated after its last day. An earlier one, synced late, is kept only when it
+     * leaves the head count alone. Call with the group locked.
+     */
+    public static void requireOpen(JdbcTemplate jdbc, UUID groupId, java.time.LocalDate day, int headDelta) {
+        java.time.LocalDate closedOn = jdbc.queryForObject("select closed_on from animal_groups where id = ?",
+                java.time.LocalDate.class, groupId);
+        if (closedOn == null) return;
+        if (day.isAfter(closedOn)) {
+            throw new ConflictException("the flock was closed on " + closedOn);
+        }
+        if (headDelta != 0) {
+            throw new ConflictException("the flock is closed; a late record cannot change its head count");
         }
     }
 
