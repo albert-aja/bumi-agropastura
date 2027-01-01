@@ -2228,5 +2228,9 @@
   "earTagEmpty": "Ternak atau kelompok yang cocok tidak ditemukan.",
   "crewSwitchTitle": "Ganti anggota kru",
   "photoErrAccessDenied": "Tidak lagi memiliki akses untuk mengunggah ke catatan ini.",
-  "photoErrFileMissing": "File foto sudah tidak ada di ponsel ini."
+  "photoErrFileMissing": "File foto sudah tidak ada di ponsel ini.",
+  "gloveModeActive": "Mode sarung tangan aktif",
+  "gloveModeTurnOff": "Matikan",
+  "repeatCopied": "Disalin dari entri terakhir: {fields}",
+  "@repeatCopied": {"placeholders": {"fields": {"type": "String"}}}
 }

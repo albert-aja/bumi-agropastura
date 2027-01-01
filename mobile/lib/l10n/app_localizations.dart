@@ -11905,6 +11905,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Photo file is no longer on this phone.'**
   String get photoErrFileMissing;
+
+  /// No description provided for @gloveModeActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Glove mode is on'**
+  String get gloveModeActive;
+
+  /// No description provided for @gloveModeTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get gloveModeTurnOff;
+
+  /// No description provided for @repeatCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied from last entry: {fields}'**
+  String repeatCopied(String fields);
 }
 
 class _AppLocalizationsDelegate

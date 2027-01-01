@@ -2235,7 +2235,7 @@ Adds an optional mode-of-action (`MoA`) group to both the crop-protection produc
 
 ### §2.70 Web Productivity & Mobile Field Ergonomics
 
-Improves daily office workflows on Web (monthly operations calendar, create/quick actions from `Ctrl+K`, shareable saved zone filter views, office wallboard mode, and QR sticker-sheet presets) and outdoor field usability on Mobile (supervisor NDEF NFC tag writing, one-tap repeat-last-entry storage/button, and high-contrast one-hand glove mode). Zero database schema or backend API contract changes are introduced.
+Improves daily office workflows on Web (monthly operations calendar, create/quick actions from `Ctrl+K`, shareable saved zone filter views, office wallboard mode, and QR sticker-sheet presets) and outdoor field usability on Mobile (supervisor NDEF NFC tag writing, one-tap repeat-last-entry on the feeding and irrigation forms, and high-contrast one-hand glove mode). Zero database schema or backend API contract changes are introduced.
 
 <details><summary>Technical detail</summary>
 
@@ -2247,8 +2247,9 @@ Improves daily office workflows on Web (monthly operations calendar, create/quic
   - **Office Wallboard Mode (`WallboardMode.tsx`, `App.tsx`):** Full-screen live status overlay using semantic CSS tokens (`--c-page`, `--c-card`, `--c-line`, `--c-ink`), displaying KPI summary, open alerts, stressed/critical zones, live clock, 60-second auto-refresh toggle, pause/resume, and `Esc` exit. Missing device or alert states render as `—`.
 - **Mobile Field Ergonomics:**
   - **Supervisor NDEF NFC Tag Writer (`nfc_reader.dart`, `scan_screen.dart`):** Adds `encodeNdefUriRecord` (NFC Forum Well-Known `RTD_URI` with prefix compression) and `NfcReader.writeUri` returning `NfcWriteResult` (`written`, `unavailable`, `readOnly`, `tooSmall`, `cancelled`, `failed`). Exposed from `ScanScreen` only when NFC hardware is available and the active farm role is `owner`, `manager`, or `supervisor`. Preserves `bumi://v1/{type}/{id}` round-trip compatibility.
-  - **One-Tap Repeat Last Entry (`form_draft_store.dart`, `bumi_repeat_entry_button.dart`):** Adds per-user `LastEntryStore` inside the encrypted `LocalDatabase` (stripped of timestamps, idempotency keys, and photo paths; `null` numeric values preserved verbatim) plus a `>= 48dp` `BumiRepeatEntryButton` widget.
-  - **High-Contrast One-Hand Glove Mode (`app_colors.dart`, `app_theme.dart`, `theme_mode_provider.dart`, `bumi_glove_mode_tile.dart`, `app.dart`):** Adds `AppColors.highContrast`, `BumiTheme.highContrast()` (`>= 56dp` button targets and `2px` strong borders), persisted `gloveModeProvider`, and a toggle row wired into `MaterialApp`.
+  - **One-Tap Repeat Last Entry (`form_draft_store.dart`, `bumi_repeat_entry_button.dart`):** Adds per-user `LastEntryStore` inside the encrypted `LocalDatabase` (stripped of timestamps, idempotency keys, and photo paths; `null` numeric values preserved verbatim) plus a `>= 48dp` `BumiRepeatEntryButton`. The button shows on the **Feeding** and **Irrigation** forms once an entry has been saved on that phone for that farm. It copies only picks and planned amounts (herd, feed, quantity and unit; zone, line and duration), never dates, times, notes or measured values, and it skips a herd, zone, line or feed that no longer exists. A banner names what was copied and its **Clear** action takes back only those answers. Remembered entries are wiped on sign-out and on a change of person.
+  - **High-Contrast One-Hand Glove Mode (`app_colors.dart`, `app_theme.dart`, `theme_mode_provider.dart`, `bumi_glove_mode_tile.dart`, `app.dart`):** Adds `AppColors.highContrast`, `BumiTheme.highContrast()` (`>= 56dp` button targets and `2px` strong borders), persisted `gloveModeProvider`, and a switch on **Profile** that applies the theme through `MaterialApp`. While it is on, a banner above the main tabs says so and offers **Turn off**.
+  - **Voice notes:** not available on screen. The storage and card widgets exist, but no microphone recording is wired yet.
 - **Localization:** 100% EN/ID key parity added in `frontend/src/i18n/{en,id}.ts` and `mobile/lib/l10n/app_{en,id}.arb`.
 
 </details>

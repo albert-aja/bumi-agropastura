@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../widgets/ui/bumi_glove_mode_tile.dart';
 import '../../core/db/local_database.dart';
 import '../../core/sync/sync_engine.dart';
 import '../../core/theme/app_colors.dart';
@@ -616,6 +617,7 @@ class ProfileScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               const OfflinePinTile(),
+              const BumiGloveModeTile(),
             ],
           ),
         ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -21,6 +23,8 @@ import '../field_coach/visual_guides_sheet.dart';
 import '../field_coach/why_flag_expander.dart';
 import '../work/field_work_controller.dart';
 import '../work/form_draft.dart';
+import '../../core/db/form_draft_store.dart';
+import '../../widgets/ui/bumi_repeat_entry_button.dart';
 import '../work/loss_photo.dart';
 import '../care/care_cue.dart';
 import '../care/care_cue_banner.dart';
@@ -56,6 +60,10 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
   Map<String, Object?> _initialValues = const {};
   bool _busy = false;
   bool _showErrors = false;
+
+  /// What was saved last time on this form, and the answers copied from it just now.
+  Map<String, Object?> _last = const {};
+  List<String> _copied = const [];
 
   /// Photos of a death, sent once the death itself is.
   final List<CapturedPhoto> _photos = [];
@@ -95,7 +103,76 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
       }
     }
     _initialValues = Map.of(_values);
+    unawaited(_loadLastEntry());
   }
+
+  String? get _lastEntryKey {
+    final farmId = ref.read(sessionControllerProvider).activeFarm?.id;
+    // an entry being corrected is not filled from another one
+    return farmId == null || widget.replaceLocalId != null ? null : 'ops:$farmId:${widget.action.name}';
+  }
+
+  Future<LastEntryStore?> _lastEntryStore() async {
+    final userId = ref.read(sessionControllerProvider).userId;
+    if (userId == null) return null;
+    return LastEntryStore(await ref.read(localDatabaseProvider.future), userId);
+  }
+
+  Future<void> _loadLastEntry() async {
+    final key = _lastEntryKey;
+    if (key == null) return;
+    try {
+      final data = await (await _lastEntryStore())?.read(key);
+      // not setState: reading it must not write a draft
+      if (data != null && mounted) super.setState(() => _last = lastEntryDefaults(widget.action, data));
+    } catch (_) {
+      // A shortcut only: the form works without it.
+    }
+  }
+
+  /// The saved answers that still exist and would not overwrite anything.
+  Map<String, Object?> _repeatable(FieldWorkState work) {
+    final copy = Map<String, Object?>.of(_last);
+    // another zone or herd than the one already picked: nothing here belongs to it
+    for (final (key, rows) in [('zoneId', work.zones), ('groupId', work.groups)]) {
+      final saved = copy[key];
+      if (saved == null) continue;
+      if (isAnswered(_values[key]) && _values[key] != saved) return const {};
+      if (!rows.any((r) => r['id'] == saved)) return const {};
+    }
+    if (!work.lines.any((l) => l['lineId'] == copy['lineId'] && l['zoneId'] == copy['zoneId'])) {
+      copy.remove('lineId');
+    }
+    final item = copy['itemId'];
+    final otherItem = isAnswered(_values['itemId']) && _values['itemId'] != item;
+    final goneItem = item != null && item != unlistedFeed && !work.feedItems.any((i) => i['id'] == item);
+    if (otherItem || goneItem) {
+      for (final key in const ['itemId', 'item', 'quantity', 'uom']) {
+        copy.remove(key);
+      }
+    }
+    copy.removeWhere((key, _) => isAnswered(_values[key]));
+    return copy;
+  }
+
+  void _repeatLast(Map<String, Object?> copy) => setState(() {
+    _values.addAll(copy);
+    _copied = copy.keys.toList();
+    draftGeneration++;
+  });
+
+  /// Takes back only what was copied.
+  void _clearCopied() => setState(() {
+    for (final key in _copied) {
+      if (_initialValues.containsKey(key)) {
+        _values[key] = _initialValues[key];
+      } else {
+        _values.remove(key);
+      }
+    }
+    _copied = const [];
+    draftGeneration++;
+  });
 
   /// Farm-scoped crash-safe drafts for field-entered forms.
   @override
@@ -290,6 +367,7 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
         await controller.discardRecord(widget.replaceLocalId!, keepPhotos: true);
       }
       await finishDraft();
+      await _rememberEntry(bodyValues);
       messenger.showSnackBar(
         SnackBar(
           content: Text(
@@ -308,6 +386,17 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
         setState(() => _busy = false);
         messenger.showSnackBar(SnackBar(content: Text(l10n.localSaveFailed)));
       }
+    }
+  }
+
+  Future<void> _rememberEntry(Map<String, Object?> values) async {
+    final key = _lastEntryKey;
+    final defaults = lastEntryDefaults(widget.action, values);
+    if (key == null || defaults.isEmpty || !mounted) return;
+    try {
+      await (await _lastEntryStore())?.save(key, defaults);
+    } catch (_) {
+      // The entry is saved either way.
     }
   }
 
@@ -433,6 +522,15 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
               asOf: work.careCuesAt,
             ),
           if (draftRestored) DraftBanner(onClear: clearDraft),
+          if (_copied.isNotEmpty)
+            DraftBanner(
+              message: l10n.repeatCopied(
+                {for (final key in _copied) opsFieldLabel(l10n, widget.action, key)}.join(', '),
+              ),
+              onClear: _clearCopied,
+            )
+          else if (_repeatable(work) case final copy when copy.isNotEmpty)
+            BumiRepeatEntryButton(onPressed: () => _repeatLast(copy)),
           if (_photo(widget.action) case final photo?) PhotoStrip(photo),
           if (widget.action == OpsAction.reading)
             BumiCard(
