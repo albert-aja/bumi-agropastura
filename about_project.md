@@ -1683,6 +1683,27 @@ The web app shows official Indonesian prices next to the farm's own figures on t
 
 </details>
 
+<a id="s-2-68"></a>
+
+#### §2.68 Advisory Self-Calibrating Profile Diffs
+
+An advisory calibration workflow compares completed cycle outcomes against predictions and proposes manager-approved immutable `*_profile_version` drafts without auto-publishing or altering active pins.
+
+<details>
+<summary>Technical detail</summary>
+
+- **Schema (`152_profile_calibration_proposals.sql`):**
+  - `profile_calibration_proposals` stores advisory calibration diffs (`pending`, `approved`, `dismissed`) with a partial unique index preventing duplicate pending proposals per `(organization_id, domain, profile_id, base_version_id, module_key)` and optional `source_run_id` for calculation trace linkage.
+  - `profile_calibration_audit` is strictly append-only (`forbid_mutation()` trigger) and records every `proposed`, `approved`, and `dismissed` action with `idempotency_key`, actor, note, and minted version lineage.
+  - Row-level security restricts both tables to `manager+` (`auth_has_org_role(organization_id, 'manager')`), with direct writes revoked from `authenticated` and API policies applied via `call public.apply_api_policies();`.
+- **Service & API (`ProfileCalibrationService`, `ProfileCalibrationController`):**
+  - Deterministic divergence evaluator checks completed cycles (aquaculture FCR from `cycle_scorecards` and crop yield from `flora.yield` vs. realized `trace_lots`) against configurable minimum sample count (`minSamples`, default `3`) and divergence threshold (`thresholdPct`, default `10%`). Insufficient samples or missing inputs yield no proposal (never coerced to `0`, `NaN`, or `Infinity`).
+  - Proposes a 50% damped parameter adjustment with sample count, mean error, confidence note, and `isPlaceholder` awareness.
+  - Org-scoped manager+ endpoints under `/api/v1/organizations/{organizationId}/profiles/calibration-proposals`: `GET`, `GET /{proposalId}`, `GET /{proposalId}/audit`, `POST /scan`, `POST /{proposalId}/approve` (mints a new immutable `*_profile_version` row via `OrgProfileService.publishVersion` or `aqua_profile_versions` insert, leaving existing active assignments untouched until explicitly reassigned), and `POST /{proposalId}/dismiss` (with append-only audit trail). Write endpoints accept `Idempotency-Key` for safe retry replay.
+- **Web UI (EN/ID):** `CalibrationProposalsCard` (integrated on `ProfilesPanel.tsx`) shows proposed parameter diffs, sample counts, mean error with `Traceable` linkage when `sourceRunId` is present, placeholder badges, and manager-only **Mint new profile version** (with `useConfirm` dialog) and **Dismiss** actions.
+
+</details>
+
 
 ---
 
@@ -2265,6 +2286,6 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 - [ ] 💡 **EUDR plot and land-legality export** `M`: for each dispatched lot, bundle origin-block GeoJSON with six-decimal WGS84 coordinates, a polygon validity check for plots over 4 ha, and land-title type (`HGU`, `SHM`, `SKT`, `STDB`). Topology checks (`GeoMath.java:81`) and GeoJSON export (`GisController.java:237`) can be reused; land-title fields do not exist. The certification packs below stay separate.
 - [x] **Time-limited specialist access** *(implemented via `123_specialist_roles_and_expiry.sql`)*: optional `farm_memberships.expires_at` plus parallel `vet` and `agronomist` roles enforced in both `FarmAccessGuard` and PostgreSQL RLS. (Read-only auditor role remains an open enhancement.)
 - [ ] 💡 **Certification audit packs, carbon/circularity ledger & agrifinance dossiers** `M`: one-click auditor evidence bundles for ISPO, RSPO, IndoGAP, Halal, and NKV (lot genealogy, PHI/withdrawal logs, vaccinations, CoAs, land/permit document store with expiry reminders, workplace safety incident logs); biogas and organic-fertilizer emissions/circularity summary; and read-only yield/herd/weather export dossiers for KUR or parametric weather insurance claims (export records only; zero lending or banking).
-- [ ] 💡 **Shared-space / polyculture cost splitting & self-calibrating profile diffs** `M`: explicit area or biomass cost-allocation rules for silvopasture (cattle under oil palm), *mina padi*, and polyculture ponds, plus manager-approved advisory diffs proposing a new immutable `*_profile_version` when realized outcomes persistently diverge from predictions.
+- [ ] 💡 **Shared-space / polyculture cost splitting** `M`: explicit area or biomass cost-allocation rules for silvopasture (cattle under oil palm), *mina padi*, and polyculture ponds. (Advisory self-calibrating profile diffs shipped in [§2.68](#s-2-68).)
 - [ ] 💡 **Web productivity & mobile field ergonomics** `M`: unified monthly operations calendar, create-from-`Ctrl+K` quick actions, shareable saved filter views, office wallboard mode, bulk Excel onboarding import with preview, one-click training demo farm, non-destructive block/zone/line rename & retirement UI, auto-activation of scheduled `planned` batches, supervisor NDEF NFC tag writer on mobile, one-tap *"Repeat yesterday's entry"*, offline voice notes, high-contrast one-hand glove mode, multi-crew shared-phone PIN switching, camera/RFID ear-tag scanning, and common sticker-sheet sizes for QR labels.
 - [ ] 💡 **External accounting connectors, WhatsApp/Telegram bot, CV hook & read-only partner API** `L`: idempotent journal/invoice connectors for Accurate Online, Mekari Jurnal, and Odoo (accounting export only; zero payment execution); inbound/outbound WhatsApp & Telegram daily digests; confidence-tagged draft observations from external drone/barn cameras requiring human confirmation; read-only rate-limited partner API keys; and citation-backed plain-language search over stored farm records (*Ask your farm*).

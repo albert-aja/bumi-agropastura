@@ -723,7 +723,7 @@
     "/api/v1/farms/{farmId}/livestock/trips/{id}" : {
       "get" : {
         "tags" : [ "trip-controller" ],
-        "operationId" : "get_1",
+        "operationId" : "get_2",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -1538,6 +1538,154 @@
         }
       }
     },
+    "/api/v1/organizations/{organizationId}/profiles/calibration-proposals/{proposalId}/dismiss" : {
+      "post" : {
+        "tags" : [ "profile-calibration-controller" ],
+        "operationId" : "dismiss",
+        "parameters" : [ {
+          "name" : "organizationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "proposalId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CalibrationDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CalibrationProposalDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/profiles/calibration-proposals/{proposalId}/approve" : {
+      "post" : {
+        "tags" : [ "profile-calibration-controller" ],
+        "operationId" : "approve",
+        "parameters" : [ {
+          "name" : "organizationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "proposalId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CalibrationDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CalibrationProposalDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/profiles/calibration-proposals/scan" : {
+      "post" : {
+        "tags" : [ "profile-calibration-controller" ],
+        "operationId" : "scan",
+        "parameters" : [ {
+          "name" : "organizationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ScanCalibrationRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CalibrationProposalDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organizations/{organizationId}/farms" : {
       "post" : {
         "tags" : [ "setup-controller" ],
@@ -1578,7 +1726,7 @@
     "/api/v1/organizations/{organizationId}/digest-schedules" : {
       "get" : {
         "tags" : [ "org-digest-controller" ],
-        "operationId" : "list_2",
+        "operationId" : "list_3",
         "parameters" : [ {
           "name" : "organizationId",
           "in" : "path",
@@ -1678,7 +1826,7 @@
     "/api/v1/organizations/{organizationId}/crop-protection-products" : {
       "get" : {
         "tags" : [ "crop-protection-controller" ],
-        "operationId" : "list_3",
+        "operationId" : "list_4",
         "parameters" : [ {
           "name" : "organizationId",
           "in" : "path",
@@ -1962,7 +2110,7 @@
     "/api/v1/organizations/{organizationId}/analytics/whatif-presets" : {
       "get" : {
         "tags" : [ "what-if-preset-controller" ],
-        "operationId" : "list_4",
+        "operationId" : "list_5",
         "parameters" : [ {
           "name" : "organizationId",
           "in" : "path",
@@ -2903,7 +3051,7 @@
     "/api/v1/farms/{farmId}/transfers" : {
       "get" : {
         "tags" : [ "transfer-controller" ],
-        "operationId" : "list_5",
+        "operationId" : "list_6",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -3206,7 +3354,7 @@
     "/api/v1/farms/{farmId}/shift-handovers" : {
       "get" : {
         "tags" : [ "shift-handover-controller" ],
-        "operationId" : "list_6",
+        "operationId" : "list_7",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -5389,7 +5537,7 @@
     "/api/v1/farms/{farmId}/manure/lots" : {
       "get" : {
         "tags" : [ "manure-controller" ],
-        "operationId" : "list_7",
+        "operationId" : "list_8",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -6115,7 +6263,7 @@
     "/api/v1/farms/{farmId}/livestock/trips" : {
       "get" : {
         "tags" : [ "trip-controller" ],
-        "operationId" : "list_9",
+        "operationId" : "list_10",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -8366,7 +8514,7 @@
     "/api/v1/farms/{farmId}/inventory/feed-nutrients" : {
       "get" : {
         "tags" : [ "feed-nutrient-controller" ],
-        "operationId" : "list_10",
+        "operationId" : "list_11",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -8438,7 +8586,7 @@
     "/api/v1/farms/{farmId}/inventory/counts" : {
       "get" : {
         "tags" : [ "stock-count-controller" ],
-        "operationId" : "list_11",
+        "operationId" : "list_12",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -12388,7 +12536,7 @@
     "/api/v1/farms/{farmId}/equipment" : {
       "get" : {
         "tags" : [ "equipment-controller" ],
-        "operationId" : "list_12",
+        "operationId" : "list_13",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -12614,7 +12762,7 @@
     "/api/v1/farms/{farmId}/devices" : {
       "get" : {
         "tags" : [ "device-controller" ],
-        "operationId" : "list_13",
+        "operationId" : "list_14",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -13853,7 +14001,7 @@
     "/api/v1/farms/{farmId}/commerce/partnerships" : {
       "get" : {
         "tags" : [ "partnership-controller" ],
-        "operationId" : "list_14",
+        "operationId" : "list_15",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -19129,10 +19277,127 @@
         }
       }
     },
+    "/api/v1/organizations/{organizationId}/profiles/calibration-proposals" : {
+      "get" : {
+        "tags" : [ "profile-calibration-controller" ],
+        "operationId" : "list_1",
+        "parameters" : [ {
+          "name" : "organizationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "domain",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CalibrationProposalDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/profiles/calibration-proposals/{proposalId}" : {
+      "get" : {
+        "tags" : [ "profile-calibration-controller" ],
+        "operationId" : "get",
+        "parameters" : [ {
+          "name" : "organizationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "proposalId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CalibrationProposalDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/profiles/calibration-proposals/{proposalId}/audit" : {
+      "get" : {
+        "tags" : [ "profile-calibration-controller" ],
+        "operationId" : "audit",
+        "parameters" : [ {
+          "name" : "organizationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "proposalId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CalibrationAuditDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organizations/{organizationId}/modules" : {
       "get" : {
         "tags" : [ "org-module-controller" ],
-        "operationId" : "list_1",
+        "operationId" : "list_2",
         "parameters" : [ {
           "name" : "organizationId",
           "in" : "path",
@@ -20496,7 +20761,7 @@
     "/api/v1/farms/{farmId}/passport/{assetType}/{assetId}" : {
       "get" : {
         "tags" : [ "passport-controller" ],
-        "operationId" : "get",
+        "operationId" : "get_1",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -20730,7 +20995,7 @@
     "/api/v1/farms/{farmId}/lots" : {
       "get" : {
         "tags" : [ "lot-controller" ],
-        "operationId" : "list_8",
+        "operationId" : "list_9",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -25140,7 +25405,7 @@
     "/api/v1/farms/{farmId}/admin/outbox" : {
       "get" : {
         "tags" : [ "outbox-admin-controller" ],
-        "operationId" : "list_15",
+        "operationId" : "list_16",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -27014,6 +27279,173 @@
           },
           "hasOrgCopy" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "CalibrationDecisionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "note" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "CalibrationProposalDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "organizationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "domain" : {
+            "type" : "string"
+          },
+          "profileId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "profileCode" : {
+            "type" : "string"
+          },
+          "profileName" : {
+            "type" : "string"
+          },
+          "baseVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "baseVersionNo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "moduleKey" : {
+            "type" : "string"
+          },
+          "sourceRunId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sampleCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "minSampleThreshold" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "meanError" : {
+            "type" : "number"
+          },
+          "meanErrorPct" : {
+            "type" : "number"
+          },
+          "divergenceThresholdPct" : {
+            "type" : "number"
+          },
+          "currentParams" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "object"
+            }
+          },
+          "proposedParams" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "object"
+            }
+          },
+          "diffSummary" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ParamDiffItem"
+            }
+          },
+          "confidenceNote" : {
+            "type" : "string"
+          },
+          "isPlaceholder" : {
+            "type" : "boolean"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "mintedVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "mintedVersionNo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "decisionNote" : {
+            "type" : "string"
+          },
+          "decidedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "decidedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "ParamDiffItem" : {
+        "type" : "object",
+        "properties" : {
+          "param" : {
+            "type" : "string"
+          },
+          "current" : {
+            "type" : "object"
+          },
+          "proposed" : {
+            "type" : "object"
+          },
+          "delta" : {
+            "type" : "number"
+          },
+          "deltaPct" : {
+            "type" : "number"
+          },
+          "unit" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ScanCalibrationRequest" : {
+        "type" : "object",
+        "properties" : {
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "domain" : {
+            "type" : "string"
+          },
+          "minSamples" : {
+            "minimum" : 1,
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "thresholdPct" : {
+            "minimum" : 0.1,
+            "exclusiveMinimum" : false,
+            "type" : "number"
           }
         }
       },
@@ -43132,6 +43564,41 @@
           "invitedBy" : {
             "type" : "string",
             "format" : "uuid"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "CalibrationAuditDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "proposalId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "action" : {
+            "type" : "string"
+          },
+          "actorId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "mintedVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "mintedVersionNo" : {
+            "type" : "integer",
+            "format" : "int32"
           },
           "createdAt" : {
             "type" : "string",

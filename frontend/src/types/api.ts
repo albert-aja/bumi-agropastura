@@ -4156,6 +4156,46 @@ export interface AllocationPolicy {
   currency: string
 }
 
+export interface ParamDiffItem {
+  param: string
+  current: unknown
+  proposed: unknown
+  delta: number | null
+  deltaPct: number | null
+  unit: string | null
+}
+
+export interface CalibrationProposal {
+  id: string
+  organizationId: string
+  farmId: string | null
+  domain: 'crop' | 'soil' | 'species' | 'aqua'
+  profileId: string
+  profileCode: string
+  profileName: string
+  baseVersionId: string
+  baseVersionNo: number
+  moduleKey: string
+  sourceRunId: string | null
+  sampleCount: number
+  minSampleThreshold: number
+  meanError: number | null
+  meanErrorPct: number | null
+  divergenceThresholdPct: number
+  currentParams: Record<string, unknown>
+  proposedParams: Record<string, unknown>
+  diffSummary: ParamDiffItem[]
+  confidenceNote: string
+  isPlaceholder: boolean
+  status: 'pending' | 'approved' | 'dismissed'
+  mintedVersionId: string | null
+  mintedVersionNo: number | null
+  decisionNote: string | null
+  decidedBy: string | null
+  decidedAt: string | null
+  createdAt: string
+}
+
 export type AttachmentSubjectType =
   | 'work_order'
   | 'field_report'
