@@ -2377,5 +2377,16 @@
   "gateAttachReference": "Attach as reference",
   "gateReferenceAttached": "A scanned code is attached to this record.",
   "gateUnavailable": "The gate log is not switched on for this farm.",
-  "syncItemGateCheckIn": "Gate check-in"
+  "syncItemGateCheckIn": "Gate check-in",
+  "voiceNoteHeading": "Offline voice note",
+  "voiceNoteRecord": "Record note",
+  "voiceNoteReplace": "Replace note",
+  "voiceNoteDelete": "Delete voice note",
+  "voiceNoteUnavailable": "Native microphone plugin not enabled in this build.",
+  "earTagLookup": "Ear tag / RFID lookup",
+  "earTagHint": "Enter ear tag or RFID UID",
+  "earTagEmpty": "No matching animal or group found.",
+  "crewSwitchTitle": "Switch crew member",
+  "photoErrAccessDenied": "No longer allowed to upload to this record.",
+  "photoErrFileMissing": "Photo file is no longer on this phone."
 }

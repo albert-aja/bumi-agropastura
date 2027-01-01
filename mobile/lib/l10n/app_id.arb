@@ -2217,5 +2217,16 @@
   "gateAttachReference": "Simpan sebagai referensi",
   "gateReferenceAttached": "Kode hasil pindai disimpan di catatan ini.",
   "gateUnavailable": "Buku tamu gerbang belum diaktifkan untuk kebun ini.",
-  "syncItemGateCheckIn": "Kedatangan di gerbang"
+  "syncItemGateCheckIn": "Kedatangan di gerbang",
+  "voiceNoteHeading": "Catatan suara luring",
+  "voiceNoteRecord": "Rekam catatan",
+  "voiceNoteReplace": "Ganti catatan",
+  "voiceNoteDelete": "Hapus catatan suara",
+  "voiceNoteUnavailable": "Plugin mikrofon bawaan belum diaktifkan pada build ini.",
+  "earTagLookup": "Cari tag telinga / RFID",
+  "earTagHint": "Masukkan tag telinga atau UID RFID",
+  "earTagEmpty": "Ternak atau kelompok yang cocok tidak ditemukan.",
+  "crewSwitchTitle": "Ganti anggota kru",
+  "photoErrAccessDenied": "Tidak lagi memiliki akses untuk mengunggah ke catatan ini.",
+  "photoErrFileMissing": "File foto sudah tidak ada di ponsel ini."
 }

@@ -18,6 +18,7 @@ import '../farm_context/farm_context_provider.dart';
 import '../ops/ops_forms.dart';
 import '../ops/ops_labels.dart';
 import '../work/field_work_controller.dart';
+import 'ear_tag_matcher.dart';
 import 'nfc_reader.dart';
 import 'scan_target.dart';
 
@@ -369,11 +370,90 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     }
   }
 
+  Future<void> _openEarTagLookup() async {
+    final l10n = AppLocalizations.of(context)!;
+    final router = GoRouter.of(context);
+    final groups = ref.read(fieldWorkProvider).groups;
+    final ctrl = TextEditingController();
+    var matches = const <EarTagMatch>[];
+    final targetPath = await showBumiSheet<String>(
+      context,
+      builder: (sheet) => StatefulBuilder(
+        builder: (ctx, setSheetState) => BumiBottomSheet(
+          title: l10n.earTagLookup,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: ctrl,
+                autofocus: true,
+                textCapitalization: TextCapitalization.characters,
+                decoration: InputDecoration(
+                  hintText: l10n.earTagHint,
+                  prefixIcon: const Icon(Icons.tag),
+                ),
+                onChanged: (value) => setSheetState(
+                  () => matches = matchEarTags(value, groups),
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (ctrl.text.trim().isNotEmpty && matches.isEmpty)
+                Text(
+                  l10n.earTagEmpty,
+                  style: Theme.of(ctx)
+                      .textTheme
+                      .bodyMedium
+                      ?.copyWith(color: ctx.colors.muted),
+                ),
+              for (final m in matches.take(8))
+                BumiCard(
+                  padding: const EdgeInsets.all(14),
+                  onTap: () => Navigator.of(sheet).pop(
+                    m.isGroup
+                        ? '/ops/weight?groupId=${m.id}'
+                        : '/passport/animal/${m.id}',
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        m.isGroup ? Icons.groups_outlined : Icons.pets_outlined,
+                        color: ctx.colors.brand,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          m.label,
+                          style: Theme.of(ctx).textTheme.titleSmall,
+                        ),
+                      ),
+                      Icon(Icons.chevron_right, color: ctx.colors.muted),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    ctrl.dispose();
+    if (targetPath != null && mounted) router.pushReplacement(targetPath);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.actionScan)),
+      appBar: AppBar(
+        title: Text(l10n.actionScan),
+        actions: [
+          IconButton(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            icon: const Icon(Icons.tag),
+            tooltip: l10n.earTagLookup,
+            onPressed: _openEarTagLookup,
+          ),
+        ],
+      ),
       body: Stack(
         fit: StackFit.expand,
         children: [

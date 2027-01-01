@@ -110,8 +110,15 @@ class _WorkOrderScreenState extends ConsumerState<WorkOrderScreen> {
         children: [
           if (order.zoneId != null) ...[
             CareCueBanner(
-              cues: activeCues(work.careCues, DateTime.now(), subjectId: order.zoneId),
+              cues: activeCues(
+                work.careCues,
+                DateTime.now(),
+                subjectId: order.zoneId,
+                serverAsOf: work.careCuesAt,
+                fetchedAt: work.careCuesFetchedAt,
+              ),
               asOf: work.careCuesAt,
+              fetchedAt: work.careCuesFetchedAt,
               zone: true,
               spray: work.sprayInfo,
             ),

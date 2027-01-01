@@ -6630,4 +6630,39 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get syncItemGateCheckIn => 'Kedatangan di gerbang';
+
+  @override
+  String get voiceNoteHeading => 'Catatan suara luring';
+
+  @override
+  String get voiceNoteRecord => 'Rekam catatan';
+
+  @override
+  String get voiceNoteReplace => 'Ganti catatan';
+
+  @override
+  String get voiceNoteDelete => 'Hapus catatan suara';
+
+  @override
+  String get voiceNoteUnavailable =>
+      'Plugin mikrofon bawaan belum diaktifkan pada build ini.';
+
+  @override
+  String get earTagLookup => 'Cari tag telinga / RFID';
+
+  @override
+  String get earTagHint => 'Masukkan tag telinga atau UID RFID';
+
+  @override
+  String get earTagEmpty => 'Ternak atau kelompok yang cocok tidak ditemukan.';
+
+  @override
+  String get crewSwitchTitle => 'Ganti anggota kru';
+
+  @override
+  String get photoErrAccessDenied =>
+      'Tidak lagi memiliki akses untuk mengunggah ke catatan ini.';
+
+  @override
+  String get photoErrFileMissing => 'File foto sudah tidak ada di ponsel ini.';
 }

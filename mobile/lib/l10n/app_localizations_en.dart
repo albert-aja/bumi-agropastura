@@ -6602,4 +6602,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncItemGateCheckIn => 'Gate check-in';
+
+  @override
+  String get voiceNoteHeading => 'Offline voice note';
+
+  @override
+  String get voiceNoteRecord => 'Record note';
+
+  @override
+  String get voiceNoteReplace => 'Replace note';
+
+  @override
+  String get voiceNoteDelete => 'Delete voice note';
+
+  @override
+  String get voiceNoteUnavailable =>
+      'Native microphone plugin not enabled in this build.';
+
+  @override
+  String get earTagLookup => 'Ear tag / RFID lookup';
+
+  @override
+  String get earTagHint => 'Enter ear tag or RFID UID';
+
+  @override
+  String get earTagEmpty => 'No matching animal or group found.';
+
+  @override
+  String get crewSwitchTitle => 'Switch crew member';
+
+  @override
+  String get photoErrAccessDenied =>
+      'No longer allowed to upload to this record.';
+
+  @override
+  String get photoErrFileMissing => 'Photo file is no longer on this phone.';
 }

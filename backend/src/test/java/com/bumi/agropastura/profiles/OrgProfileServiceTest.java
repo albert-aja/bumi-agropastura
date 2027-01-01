@@ -109,12 +109,17 @@ class OrgProfileServiceTest {
                 "ageBandRules", Map.of(
                         "immature_max_years", 5, "young_mature_max_years", 4,
                         "prime_max_years", 18, "old_max_years", 24))));
-        // Species: gestation out of range & usesFeed=false with dmi_ration
+        // Species: gestation out of range, weaningAgeDays out of range, & usesFeed=false with dmi_ration
         assertThrows(IllegalArgumentException.class, () -> OrgProfileService.validateParams("species", Map.of(
                 "gestationDays", 500)));
         assertThrows(IllegalArgumentException.class, () -> OrgProfileService.validateParams("species", Map.of(
+                "weaningAgeDays", 0)));
+        assertThrows(IllegalArgumentException.class, () -> OrgProfileService.validateParams("species", Map.of(
+                "weaningAgeDays", 1001)));
+        assertThrows(IllegalArgumentException.class, () -> OrgProfileService.validateParams("species", Map.of(
                 "usesFeed", false, "feedMode", "dmi_ration")));
         assertDoesNotThrow(() -> OrgProfileService.validateParams("species", Map.of(
-                "gestationDays", 283, "oestrousCycleDays", 21, "usesFeed", true, "feedMode", "dmi_ration")));
+                "gestationDays", 283, "oestrousCycleDays", 21, "weaningAgeDays", 90,
+                "usesFeed", true, "feedMode", "dmi_ration")));
     }
 }

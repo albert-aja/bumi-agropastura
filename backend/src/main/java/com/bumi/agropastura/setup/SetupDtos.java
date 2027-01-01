@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -89,4 +90,16 @@ public final class SetupDtos {
                                    @NotBlank @Size(max = 120) String name,
                                    @NotNull @Positive BigDecimal flowRateLMin,
                                    @NotEmpty @Valid List<ZoneShare> zones) {}
+
+    public record AssetLifecycleDto(UUID id, String code, String name, boolean isActive, Instant retiredAt) {}
+
+    public record AssetUpdateRequest(@Size(max = 120) String name, Boolean retired) {}
+
+    public record BatchActivationResultDto(LocalDate farmDate,
+                                           int activatedCount,
+                                           int skippedConflictCount,
+                                           List<UUID> activatedBatchIds,
+                                           List<UUID> skippedBatchIds) {}
+
+    public record DemoFarmResultDto(UUID farmId, String code, String name, int zonesCreated, int batchesCreated) {}
 }

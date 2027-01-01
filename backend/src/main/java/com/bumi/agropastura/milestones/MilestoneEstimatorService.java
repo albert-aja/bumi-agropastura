@@ -119,7 +119,7 @@ public class MilestoneEstimatorService {
     private List<MilestoneEstimateDto> forHerd(UUID farmId, UUID groupId, LocalDate asOf) {
         List<MilestoneEstimateDto> out = new ArrayList<>();
         jdbc.query(
-                "select g.id, g.code, g.name, g.species, g.placed_on, g.hatch_set_on,"
+                "select g.id, g.code, g.name, g.species, g.placed_on, g.placed_age_days, g.hatch_set_on,"
                         + " ap.name as profile_name, ap.purpose,"
                         + " ap.point_of_lay_days, ap.peak_lay_days, ap.culling_days, ap.incubation_days,"
                         + " ap.notes as profile_notes"
@@ -143,6 +143,7 @@ public class MilestoneEstimatorService {
                             rs.getString("profile_name"),
                             rs.getString("purpose"),
                             localDate(rs, "placed_on"),
+                            (Integer) rs.getObject("placed_age_days"),
                             localDate(rs, "hatch_set_on"),
                             (Integer) rs.getObject("point_of_lay_days"),
                             (Integer) rs.getObject("peak_lay_days"),
@@ -203,7 +204,7 @@ public class MilestoneEstimatorService {
     private List<MilestoneEstimateDto> farmPoultryMilestones(UUID farmId, LocalDate asOf) {
         List<MilestoneEstimateDto> out = new ArrayList<>();
         jdbc.query(
-                "select g.id, g.code, g.name, g.placed_on, g.hatch_set_on,"
+                "select g.id, g.code, g.name, g.placed_on, g.placed_age_days, g.hatch_set_on,"
                         + " ap.name as profile_name, ap.purpose,"
                         + " ap.point_of_lay_days, ap.peak_lay_days, ap.culling_days, ap.incubation_days,"
                         + " ap.notes as profile_notes"
@@ -229,6 +230,7 @@ public class MilestoneEstimatorService {
                             rs.getString("profile_name"),
                             rs.getString("purpose"),
                             localDate(rs, "placed_on"),
+                            (Integer) rs.getObject("placed_age_days"),
                             localDate(rs, "hatch_set_on"),
                             (Integer) rs.getObject("point_of_lay_days"),
                             (Integer) rs.getObject("peak_lay_days"),

@@ -349,7 +349,12 @@ class HomeScreen extends ConsumerWidget {
               if (herds.isNotEmpty && work.careCases.isNotEmpty)
                 NeedsCareTodaySection(careCases: work.careCases),
               CareTodaySection(
-                cues: activeCues(work.careCues, DateTime.now()),
+                cues: activeCues(
+                  work.careCues,
+                  DateTime.now(),
+                  serverAsOf: work.careCuesAt,
+                  fetchedAt: work.careCuesFetchedAt,
+                ),
                 asOf: work.careCuesAt,
                 spray: work.sprayInfo,
               ),
