@@ -30,6 +30,9 @@ class _Nfc implements NfcReader {
 
   @override
   Future<void> stop() async => onTag = null;
+
+  @override
+  Future<NfcWriteResult> writeUri(String uri) async => NfcWriteResult.unavailable;
 }
 
 class _Recording extends FakeWork {
