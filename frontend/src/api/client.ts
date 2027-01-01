@@ -2011,4 +2011,20 @@ export const api = {
       body,
       idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
     ),
+  lifecycleBlocks: (farmId: string) =>
+    request<import('../types/api').AssetLifecycleDto[]>(`/farms/${farmId}/lifecycle/blocks`),
+  updateBlock: (farmId: string, blockId: string, body: import('../types/api').AssetUpdateRequest) =>
+    request<import('../types/api').AssetLifecycleDto>(`/farms/${farmId}/blocks/${blockId}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  lifecycleZones: (farmId: string) =>
+    request<import('../types/api').AssetLifecycleDto[]>(`/farms/${farmId}/lifecycle/zones`),
+  updateZone: (farmId: string, zoneId: string, body: import('../types/api').AssetUpdateRequest) =>
+    request<import('../types/api').AssetLifecycleDto>(`/farms/${farmId}/zones/${zoneId}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  lifecycleWaterLines: (farmId: string) =>
+    request<import('../types/api').AssetLifecycleDto[]>(`/farms/${farmId}/lifecycle/water-lines`),
+  updateWaterLine: (farmId: string, lineId: string, body: import('../types/api').AssetUpdateRequest) =>
+    request<import('../types/api').AssetLifecycleDto>(`/farms/${farmId}/water-lines/${lineId}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  activateDueBatches: (farmId: string) =>
+    post<import('../types/api').BatchActivationResultDto>(`/farms/${farmId}/batches/activate-due`, {}),
+  provisionDemoFarm: (organizationId: string) =>
+    post<import('../types/api').DemoFarmResultDto>(`/organizations/${organizationId}/demo-farm`, {}),
 }

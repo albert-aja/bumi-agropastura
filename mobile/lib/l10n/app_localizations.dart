@@ -11839,6 +11839,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Gate check-in'**
   String get syncItemGateCheckIn;
+
+  /// No description provided for @voiceNoteHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline voice note'**
+  String get voiceNoteHeading;
+
+  /// No description provided for @voiceNoteRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record note'**
+  String get voiceNoteRecord;
+
+  /// No description provided for @voiceNoteReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace note'**
+  String get voiceNoteReplace;
+
+  /// No description provided for @voiceNoteDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete voice note'**
+  String get voiceNoteDelete;
+
+  /// No description provided for @voiceNoteUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Native microphone plugin not enabled in this build.'**
+  String get voiceNoteUnavailable;
+
+  /// No description provided for @earTagLookup.
+  ///
+  /// In en, this message translates to:
+  /// **'Ear tag / RFID lookup'**
+  String get earTagLookup;
+
+  /// No description provided for @earTagHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter ear tag or RFID UID'**
+  String get earTagHint;
+
+  /// No description provided for @earTagEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching animal or group found.'**
+  String get earTagEmpty;
+
+  /// No description provided for @crewSwitchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch crew member'**
+  String get crewSwitchTitle;
 }
 
 class _AppLocalizationsDelegate

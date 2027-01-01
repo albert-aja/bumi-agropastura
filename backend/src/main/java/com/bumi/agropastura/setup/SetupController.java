@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 /** REST endpoints for first-time customer onboarding (Start Without SQL slice A). */
@@ -22,6 +23,9 @@ public class SetupController {
     private final CompanyService companies;
     private final FarmSetupService farmSetup;
     private final WaterNetworkService waterNetwork;
+    private final AssetLifecycleService assetLifecycle;
+    private final BatchActivationService batchActivation;
+    private final DemoFarmService demoFarm;
     private final FarmAccessGuard guard;
     private final IdempotencyService idempotency;
 
@@ -94,5 +98,63 @@ public class SetupController {
         guard.requireScope(user, farmId, Role.MANAGER, "water");
         return idempotency.executeAtomic(farmId, user, "POST /water-lines", key, req, 201,
                 () -> new IdDto(waterNetwork.createWaterLine(farmId, req)), IdDto.class);
+    }
+
+    @GetMapping("/farms/{farmId}/lifecycle/blocks")
+    public List<SetupDtos.AssetLifecycleDto> listBlocks(Authentication auth, @PathVariable UUID farmId) {
+        guard.requireScope(FarmAccessGuard.userId(auth), farmId, Role.SUPERVISOR, "crop");
+        return assetLifecycle.listBlocks(farmId);
+    }
+
+    @PatchMapping("/farms/{farmId}/blocks/{blockId}")
+    public SetupDtos.AssetLifecycleDto updateBlock(Authentication auth, @PathVariable UUID farmId,
+                                                   @PathVariable UUID blockId,
+                                                   @Valid @RequestBody SetupDtos.AssetUpdateRequest req) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.requireScope(user, farmId, Role.MANAGER, "crop");
+        return assetLifecycle.updateBlock(farmId, blockId, user, req);
+    }
+
+    @GetMapping("/farms/{farmId}/lifecycle/zones")
+    public List<SetupDtos.AssetLifecycleDto> listLifecycleZones(Authentication auth, @PathVariable UUID farmId) {
+        guard.requireScope(FarmAccessGuard.userId(auth), farmId, Role.SUPERVISOR, "crop");
+        return assetLifecycle.listZones(farmId);
+    }
+
+    @PatchMapping("/farms/{farmId}/zones/{zoneId}")
+    public SetupDtos.AssetLifecycleDto updateZone(Authentication auth, @PathVariable UUID farmId,
+                                                  @PathVariable UUID zoneId,
+                                                  @Valid @RequestBody SetupDtos.AssetUpdateRequest req) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.requireScope(user, farmId, Role.MANAGER, "crop");
+        return assetLifecycle.updateZone(farmId, zoneId, user, req);
+    }
+
+    @GetMapping("/farms/{farmId}/lifecycle/water-lines")
+    public List<SetupDtos.AssetLifecycleDto> listLifecycleWaterLines(Authentication auth, @PathVariable UUID farmId) {
+        guard.requireScope(FarmAccessGuard.userId(auth), farmId, Role.SUPERVISOR, "water");
+        return assetLifecycle.listWaterLines(farmId);
+    }
+
+    @PatchMapping("/farms/{farmId}/water-lines/{lineId}")
+    public SetupDtos.AssetLifecycleDto updateWaterLine(Authentication auth, @PathVariable UUID farmId,
+                                                       @PathVariable UUID lineId,
+                                                       @Valid @RequestBody SetupDtos.AssetUpdateRequest req) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.requireScope(user, farmId, Role.MANAGER, "water");
+        return assetLifecycle.updateWaterLine(farmId, lineId, user, req);
+    }
+
+    @PostMapping("/farms/{farmId}/batches/activate-due")
+    public SetupDtos.BatchActivationResultDto activateDueBatches(Authentication auth, @PathVariable UUID farmId) {
+        UUID user = FarmAccessGuard.userId(auth);
+        guard.requireScope(user, farmId, Role.MANAGER, "crop");
+        return batchActivation.activateDueForFarm(farmId, user);
+    }
+
+    @PostMapping("/organizations/{organizationId}/demo-farm")
+    @ResponseStatus(HttpStatus.CREATED)
+    public SetupDtos.DemoFarmResultDto provisionDemoFarm(Authentication auth, @PathVariable UUID organizationId) {
+        return demoFarm.provision(organizationId, FarmAccessGuard.userId(auth));
     }
 }

@@ -6752,3 +6752,32 @@ export interface GateLog {
   recordedBy: string
   sourceClient: 'web' | 'mobile'
 }
+
+export interface AssetLifecycleDto {
+  id: string
+  code: string
+  name: string
+  isActive: boolean
+  retiredAt: string | null
+}
+
+export interface AssetUpdateRequest {
+  name?: string
+  retired?: boolean
+}
+
+export interface BatchActivationResultDto {
+  farmDate: string
+  activatedCount: number
+  skippedConflictCount: number
+  activatedBatchIds: string[]
+  skippedBatchIds: string[]
+}
+
+export interface DemoFarmResultDto {
+  farmId: string
+  code: string
+  name: string
+  zonesCreated: number
+  batchesCreated: number
+}

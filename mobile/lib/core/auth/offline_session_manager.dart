@@ -51,6 +51,7 @@ class OfflineSessionManager {
   final int _graceHours;
 
   static const _kUserId = 'bumi.user_id';
+  static const _kCrewProfiles = 'bumi.crew_profiles';
   static const _kLastOnlineAuth = 'bumi.last_online_auth_at';
   static const _kPinHash = 'bumi.pin_hash';
   static const _kPinSalt = 'bumi.pin_salt';
@@ -233,4 +234,114 @@ class OfflineSessionManager {
     }
     return t.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
   }
+
+  /// Registers or updates a crew member's isolated PIN entry for shared-phone
+  /// shift switching without touching any user's queued offline mutations.
+  Future<void> registerCrewProfile({
+    required String userId,
+    required String displayName,
+    required String pin,
+    required DateTime now,
+  }) async {
+    if (!isValidPin(pin)) {
+      throw ArgumentError('PIN must be 6 digits');
+    }
+    final rnd = Random.secure();
+    final salt = base64UrlEncode(List<int>.generate(16, (_) => rnd.nextInt(256)));
+    final hash = await _hashPin(pin.trim(), salt, pinIterations);
+    final raw = await _store.read(_kCrewProfiles);
+    final list = <Map<String, Object?>>[];
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        for (final item in jsonDecode(raw) as List) {
+          if (item is Map && item['userId'] != userId) {
+            list.add(Map<String, Object?>.from(item));
+          }
+        }
+      } catch (_) {}
+    }
+    list.add({
+      'userId': userId,
+      'displayName': displayName.trim().isEmpty ? userId : displayName.trim(),
+      'salt': salt,
+      'hash': hash,
+      'lastOnlineAuthAt': now.toUtc().toIso8601String(),
+    });
+    await _store.write(_kCrewProfiles, jsonEncode(list));
+  }
+
+  /// Lists crew profiles registered on this shared device (never exposes hashes).
+  Future<List<CrewProfile>> listCrewProfiles() async {
+    final raw = await _store.read(_kCrewProfiles);
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      return (jsonDecode(raw) as List)
+          .whereType<Map>()
+          .map((m) => CrewProfile(
+                userId: '${m['userId'] ?? ''}',
+                displayName: '${m['displayName'] ?? ''}',
+                lastOnlineAuthAt:
+                    DateTime.tryParse('${m['lastOnlineAuthAt'] ?? ''}') ??
+                        DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+              ))
+          .where((p) => p.userId.isNotEmpty)
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Verifies [pin] strictly against [userId]'s own salted hash and switches
+  /// the active cached user id inside the grace window. Never wipes any user's
+  /// unsynced queue or exposes another user's cached records.
+  Future<bool> switchCrewWithPin(
+    String userId,
+    String pin,
+    DateTime now,
+  ) async {
+    if (!isValidPinEntry(pin)) return false;
+    final raw = await _store.read(_kCrewProfiles);
+    if (raw == null || raw.isEmpty) return false;
+    Map<String, Object?>? entry;
+    try {
+      for (final item in jsonDecode(raw) as List) {
+        if (item is Map && item['userId'] == userId) {
+          entry = Map<String, Object?>.from(item);
+          break;
+        }
+      }
+    } catch (_) {
+      return false;
+    }
+    if (entry == null) return false;
+    final lastAuth = DateTime.tryParse('${entry['lastOnlineAuthAt'] ?? ''}');
+    if (lastAuth == null) return false;
+    final diff = now.toUtc().difference(lastAuth.toUtc());
+    if (diff.isNegative || diff > Duration(hours: _graceHours)) return false;
+
+    final salt = '${entry['salt'] ?? ''}';
+    final storedHash = '${entry['hash'] ?? ''}';
+    if (salt.isEmpty || storedHash.isEmpty) return false;
+    if (!await _matches(pin.trim(), salt, storedHash)) return false;
+
+    await _store.write(_kUserId, userId);
+    await _store.write(_kLastOnlineAuth, lastAuth.toUtc().toIso8601String());
+    await _store.write(_kPinSalt, salt);
+    await _store.write(_kPinHash, storedHash);
+    await _store.write(_kPinFails, '0');
+    return true;
+  }
+}
+
+/// Summary of a crew member registered for shared-phone PIN switching.
+class CrewProfile {
+  const CrewProfile({
+    required this.userId,
+    required this.displayName,
+    required this.lastOnlineAuthAt,
+  });
+
+  final String userId;
+  final String displayName;
+  final DateTime lastOnlineAuthAt;
 }

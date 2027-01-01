@@ -6,9 +6,11 @@ import { locationReady, planReady, soilTestReady, SETUP, type SetupAction } from
 import type { Farm, IrrigationLine, SoilTest, ZoneAttribute, ZoneSummary } from '../types/api'
 import { Button, Card, EmptyState, Notice, SegmentedTabs, TableCard } from './ui'
 import ApiForm, { type Choices } from './ApiForm'
+import AssetLifecycleCard from './AssetLifecycleCard'
 import CropTreatmentForm from './CropTreatmentForm'
 import FarmProvinceField from './FarmProvinceField'
 import IrrigationPlans from './IrrigationPlans'
+import OnboardingImportCard from './OnboardingImportCard'
 
 export default function SetupPanel({ farms, zones, locale, onSaved, start, onOpenWizard, onAddFarm }: {
   farms: Farm[]
@@ -30,6 +32,8 @@ export default function SetupPanel({ farms, zones, locale, onSaved, start, onOpe
   const [err, setErr] = useState('')
   const [powerChoices, setPowerChoices] = useState<Choices>({})
   const [powerError, setPowerError] = useState('')
+  const [opsMsg, setOpsMsg] = useState('')
+  const [opsErr, setOpsErr] = useState('')
   const farm = farms.find((f) => f.id === (farmId || farms[0]?.id))
   const id = farm?.id ?? ''
   const actions = (Object.keys(SETUP) as SetupAction[]).filter((a) => atLeast(farm?.role, SETUP[a].role))
@@ -199,6 +203,70 @@ export default function SetupPanel({ farms, zones, locale, onSaved, start, onOpe
             </>
           )}
         </>
+      )}
+      {farm && atLeast(farm.role, 'supervisor') && (
+        <div className="mt-6 space-y-4">
+          {opsMsg && <p role="status" className="m-0"><strong>{opsMsg}</strong></p>}
+          {opsErr && <Notice tone="error">{opsErr}</Notice>}
+          {atLeast(farm.role, 'manager') && (
+            <Card>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="m-0">{t(locale, 'batchActivate.heading')}</h3>
+                  <p className="muted m-0">{t(locale, 'batchActivate.help')}</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => {
+                      setOpsMsg(''); setOpsErr('')
+                      api.activateDueBatches(id)
+                        .then((r) => {
+                          setOpsMsg(t(locale, 'batchActivate.result', { activated: r.activatedCount, skipped: r.skippedConflictCount }))
+                          onSaved()
+                        })
+                        .catch((e: unknown) => setOpsErr(e instanceof Error ? e.message : String(e)))
+                    }}
+                  >
+                    {t(locale, 'batchActivate.action')}
+                  </Button>
+                  {farm.role === 'owner' && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => {
+                        setOpsMsg(''); setOpsErr('')
+                        api.provisionDemoFarm(farm.organizationId)
+                          .then((r) => {
+                            setOpsMsg(t(locale, 'demoFarm.created', { name: r.name }))
+                            onSaved()
+                          })
+                          .catch((e: unknown) => setOpsErr(e instanceof Error ? e.message : String(e)))
+                      }}
+                    >
+                      {t(locale, 'demoFarm.create')}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </Card>
+          )}
+          <AssetLifecycleCard
+            farmId={id}
+            locale={locale}
+            canEdit={atLeast(farm.role, 'manager')}
+            onChanged={onSaved}
+          />
+          {atLeast(farm.role, 'manager') && (
+            <OnboardingImportCard
+              farmId={id}
+              locale={locale}
+              canImport={atLeast(farm.role, 'manager')}
+              onImported={onSaved}
+            />
+          )}
+        </div>
       )}
     </section>
   )
