@@ -189,7 +189,7 @@ export default function LivestockInsightsCard({ farm, locale }: { farm: Farm; lo
         <p className="muted mb-3">{t(locale, 'lvsInsights.curveHelp')}</p>
         <div className="mb-3 flex flex-wrap gap-3">
           <select value={groupId} onChange={(e) => setGroupId(e.target.value)}>
-            {groups.map((g) => <option key={g.id} value={g.id}>{g.code} · {g.name}</option>)}
+            {groups.filter((g) => !g.closedOn).map((g) => <option key={g.id} value={g.id}>{g.code} · {g.name}</option>)}
           </select>
           <select value={product} onChange={(e) => setProduct(e.target.value as 'milk' | 'egg')}>
             <option value="milk">{t(locale, 'lvsInsights.productMilk')}</option>

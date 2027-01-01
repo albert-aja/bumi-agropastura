@@ -27,6 +27,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -85,6 +86,13 @@ public class CycleController {
         // proves the cycle is on this farm
         targets.current(farmId, cycle, subjectId);
         return scorecards.list(farmId, cycle, subjectId).stream().map(s -> visible(s, caller)).toList();
+    }
+
+    @GetMapping("/crop-batches")
+    public List<CycleDtos.CropBatch> cropBatches(Authentication auth, @PathVariable UUID farmId,
+                                                 @RequestParam UUID zoneId) {
+        require(auth, farmId, CycleType.BATCH, Role.FIELD_OPERATOR);
+        return closes.cropBatches(farmId, zoneId);
     }
 
     @PostMapping("/crop-batches/{batchId}/close")

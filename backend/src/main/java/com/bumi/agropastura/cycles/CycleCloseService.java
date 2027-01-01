@@ -8,6 +8,7 @@ import java.sql.Date;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +30,18 @@ public class CycleCloseService {
     private record Flock(LocalDate closedOn, LocalDate placedOn) {}
 
     private record Batch(String status, LocalDate start) {}
+
+    /** The crops of one zone, newest first. */
+    public List<CycleDtos.CropBatch> cropBatches(UUID farmId, UUID zoneId) {
+        return jdbc.query("select b.id, p.code, b.start_date, b.end_date - 1 as last_day, b.status"
+                        + " from batches b join crop_profile_versions v on v.id = b.crop_profile_version_id"
+                        + " join crop_profiles p on p.id = v.crop_profile_id"
+                        + " where b.farm_id = ? and b.zone_id = ? order by b.start_date desc",
+                (rs, n) -> new CycleDtos.CropBatch(rs.getObject("id", UUID.class), rs.getString("code"),
+                        rs.getObject("start_date", LocalDate.class), rs.getObject("last_day", LocalDate.class),
+                        rs.getString("status")),
+                farmId, zoneId);
+    }
 
     /** {@code lastDay} is the last day the crop was in the ground; the stored end date is the day after. */
     @Transactional

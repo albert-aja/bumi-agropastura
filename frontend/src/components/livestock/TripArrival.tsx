@@ -38,7 +38,7 @@ export default function TripArrival({ farm, locale, trip, onArrived, onCancel }:
     let alive = true
     api.animalGroups(farm.id).then((g) => {
       if (!alive) return
-      const matching = g.filter((x) => x.species === trip.species)
+      const matching = g.filter((x) => x.species === trip.species && !x.closedOn)
       setGroups(matching)
       if (matching[0]) setToGroupId(matching[0].id)
     }).catch((e) => {

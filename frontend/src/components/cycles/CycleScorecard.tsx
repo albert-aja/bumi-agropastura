@@ -25,11 +25,15 @@ const REASONS: Record<string, string> = {
   not_fed: 'cycle.reason.notFed',
   no_cost: 'cycle.reason.noCost',
   no_output: 'cycle.reason.noOutput',
+  no_sale: 'cycle.reason.noSale',
+  no_sale_weight: 'cycle.reason.noSaleWeight',
+  no_weighing: 'cycle.reason.noWeighing',
 }
 
 const NOTES: Record<string, string> = {
   labour_not_included: 'cycle.note.labour',
   equipment_not_included: 'cycle.note.equipment',
+  yield_estimated: 'cycle.note.yieldEstimated',
 }
 
 const SEVERITY: Record<string, string> = {

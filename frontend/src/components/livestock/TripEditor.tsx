@@ -177,7 +177,7 @@ export default function TripEditor({ farm, locale, initial, onSaved, onCancel }:
       <p className="muted">{t(locale, 'trip.routeSource')}</p>
 
       <h4>{t(locale, 'trip.animals')}</h4>
-      {groups.map((g) => {
+      {groups.filter((g) => !g.closedOn).map((g) => {
         const herdAnimals = animals.filter((a) => a.groupId === g.id)
         return (
           <div key={g.id} style={{ marginBottom: 12 }}>

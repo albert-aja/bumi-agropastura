@@ -22,10 +22,12 @@ export default function LivestockPanel({
   farm,
   locale,
   healthBiosecurityEnabled = true,
+  costEnabled = false,
 }: {
   farm: Farm
   locale: Locale
   healthBiosecurityEnabled?: boolean
+  costEnabled?: boolean
 }) {
   const [plans, setPlans] = useState<QurbanPlan[]>([])
   const [selectedId, setSelectedId] = useState('')
@@ -125,7 +127,7 @@ export default function LivestockPanel({
     {tab === 'vaccination' ? null
       : tab === 'parasiteControl' ? <ParasiteControlPanel farm={farm} locale={locale} />
       : tab === 'trips' ? <TripsPanel farm={farm} locale={locale} />
-      : tab === 'herds' || tab === 'pens' ? <HerdIntelligence farm={farm} tab={tab} locale={locale} />
+      : tab === 'herds' || tab === 'pens' ? <HerdIntelligence farm={farm} tab={tab} locale={locale} costEnabled={costEnabled} />
       : tab === 'insights' ? <LivestockInsightsCard farm={farm} locale={locale} />
       : tab === 'manure' ? <ManurePanel key={farm.id} farm={farm} locale={locale} />
       : tab === 'vetVisits' && healthBiosecurityEnabled ? <section className="page"><VetVisitsSection key={farm.id} farm={farm} locale={locale} /></section>

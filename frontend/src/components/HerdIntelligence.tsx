@@ -1,3 +1,5 @@
+import { atLeast } from '../lib/roles'
+import HerdCycleSection from './cycles/HerdCycleSection'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { AlertTriangle, Beef, Lock, Plus, Warehouse } from 'lucide-react'
 import { api } from '../api/client'
@@ -206,8 +208,8 @@ interface Detail {
   events: LivestockEvent[]; holds: QuarantineHold[]; ration: Ration[]; performance: HerdPerformance | null
 }
 
-function HerdDrawer({ farm, group, canManage, alerts, locale, onClose, onChanged }: {
-  farm: Farm; group: AnimalGroup; canManage: boolean; alerts: Alert[]; locale: Locale
+function HerdDrawer({ farm, group, canManage, canSeeCost, alerts, locale, onClose, onChanged }: {
+  farm: Farm; group: AnimalGroup; canManage: boolean; canSeeCost: boolean; alerts: Alert[]; locale: Locale
   onClose: () => void; onChanged: () => void
 }) {
   const [ask, dialog] = useConfirm(locale)
@@ -220,6 +222,7 @@ function HerdDrawer({ farm, group, canManage, alerts, locale, onClose, onChanged
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const [revision, setRevision] = useState(0)
+  const editable = canManage && !group.closedOn
   const open = detail?.holds.find((h) => h.releasedAt === null)
 
   useEffect(() => {
@@ -262,7 +265,7 @@ function HerdDrawer({ farm, group, canManage, alerts, locale, onClose, onChanged
 
       <h4>{t(locale, 'herd.quarantine')}</h4>
       {open && <p>{open.reason} · {fmtDate(open.startsAt, locale)}</p>}
-      {canManage && detail && (open ? (
+      {editable && detail && (open ? (
         <Button disabled={busy} onClick={async () => {
           if (await ask(t(locale, 'ui.confirmReleaseQuarantine', { name: group.code }))) await act(() => api.releaseQuarantine(farm.id, group.id, { at: now() }))
         }}>
@@ -285,7 +288,7 @@ function HerdDrawer({ farm, group, canManage, alerts, locale, onClose, onChanged
           ))}
         </ul>
       ))}
-      {canManage && items.length > 0 && (
+      {editable && items.length > 0 && (
         <form className="form-grid" onSubmit={(e) => submit(e, () => api.planLivestockRation(farm.id,
           { groupId: group.id, itemId, kgPerHeadDay: Number(kg), validFrom }))}>
           <label>{t(locale, 'herd.feedItem')}
@@ -307,6 +310,9 @@ function HerdDrawer({ farm, group, canManage, alerts, locale, onClose, onChanged
           {' '}FCR: {perf.fcr === null ? '—' : fmtNum(perf.fcr, locale)}
         </p>
       )}
+
+      <HerdCycleSection farmId={farm.id} group={group} canManage={canManage} canSeeCost={canSeeCost}
+        timeZone={farm.timezone} locale={locale} onClosed={onChanged} />
 
       <h4>{t(locale, 'herd.timeline')}</h4>
       {detail && <HerdTimeline events={detail.events} locale={locale} farmId={farm.id} />}
@@ -453,7 +459,9 @@ function SetupDrawer({ farmId, timeZone, form, pens, locale, onClose, onSaved }:
   )
 }
 
-export default function HerdIntelligence({ farm, tab, locale }: { farm: Farm; tab: 'herds' | 'pens'; locale: Locale }) {
+export default function HerdIntelligence({ farm, tab, locale, costEnabled = false }: {
+  farm: Farm; tab: 'herds' | 'pens'; locale: Locale; costEnabled?: boolean
+}) {
   const [data, setData] = useState<Data>(EMPTY)
   const [scopes, setScopes] = useState<string[]>([])
   const [openId, setOpenId] = useState('')
@@ -484,16 +492,31 @@ export default function HerdIntelligence({ farm, tab, locale }: { farm: Farm; ta
   }, [farm.id, revision])
 
   const open = data.groups.find((g) => g.id === openId)
+  const active = data.groups.filter((g) => !g.closedOn)
+  const closed = data.groups.filter((g) => g.closedOn)
   return (
     <section className="page">
       <UnconfirmedNotice farmIds={[farm.id]} prefixes={['fauna.']} locale={locale} />
       {err && <Notice tone="error">{err}</Notice>}
       {loading ? <p className="muted">{t(locale, 'common.loading')}</p> : tab === 'herds' ? (
         <>
-          <HerdKpis kpis={herdKpis(data.groups, data.analytics, data.pens, data.alerts)} locale={locale} />
+          <HerdKpis kpis={herdKpis(active, data.analytics, data.pens, data.alerts)} locale={locale} />
           {canManage && <Button icon={Plus} onClick={() => setForm({ kind: 'group' })}>{t(locale, 'herd.addHerd')}</Button>}
-          <HerdsTable farmId={farm.id} groups={data.groups} analytics={data.analytics} pens={data.pens} alerts={data.alerts}
+          <HerdsTable farmId={farm.id} groups={active} analytics={data.analytics} pens={data.pens} alerts={data.alerts}
             locale={locale} onOpen={setOpenId} onTrace={setRunId} />
+          {closed.length > 0 && (
+            <>
+              <h3>{t(locale, 'cycle.closed.title')}</h3>
+              <ul>
+                {closed.map((g) => (
+                  <li key={g.id}>
+                    <button type="button" className="map-link-btn" onClick={() => setOpenId(g.id)}>{g.code} · {g.name}</button>
+                    {' '}<span className="muted text-xs">{fmtDate(g.closedOn!, locale)}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </>
       ) : (
         <>
@@ -505,6 +528,7 @@ export default function HerdIntelligence({ farm, tab, locale }: { farm: Farm; ta
       )}
       {open && (
         <HerdDrawer key={open.id} farm={farm} group={open} canManage={canManage} alerts={data.alerts} locale={locale}
+          canSeeCost={costEnabled && atLeast(farm.role, 'manager')}
           onClose={() => setOpenId('')} onChanged={changed} />
       )}
       {form && (

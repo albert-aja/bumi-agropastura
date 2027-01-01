@@ -210,7 +210,7 @@ export default function VaccinationPanel({ farm, locale, refresh }: { farm: Farm
             </select></label>
             <label>{t(locale, 'vaccine.herd')}<select value={herdId} onChange={(e) => filter(() => setHerdId(e.target.value))}>
               <option value="">{t(locale, 'ui.all')}</option>
-              {data.groups.map((group) => <option key={group.id} value={group.id}>{group.code} · {group.name}</option>)}
+              {data.groups.filter((g) => !g.closedOn).map((group) => <option key={group.id} value={group.id}>{group.code} · {group.name}</option>)}
             </select></label>
             <label>{t(locale, 'vaccine.show')}<select value={show} onChange={(e) => filter(() => setShow(e.target.value as 'action' | 'all'))}>
               <option value="action">{t(locale, 'vaccine.show.action')}</option>

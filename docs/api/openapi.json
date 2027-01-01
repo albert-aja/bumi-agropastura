@@ -13492,6 +13492,42 @@
       }
     },
     "/api/v1/farms/{farmId}/crop-batches" : {
+      "get" : {
+        "tags" : [ "cycle-controller" ],
+        "operationId" : "cropBatches",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "zoneId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CropBatch"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       "post" : {
         "tags" : [ "setup-controller" ],
         "operationId" : "createCropBatch",
@@ -52820,6 +52856,29 @@
           "observedAt" : {
             "type" : "string",
             "format" : "date-time"
+          }
+        }
+      },
+      "CropBatch" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "cropCode" : {
+            "type" : "string"
+          },
+          "startedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "lastDay" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "status" : {
+            "type" : "string"
           }
         }
       },

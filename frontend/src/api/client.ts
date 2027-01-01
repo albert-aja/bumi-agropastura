@@ -670,6 +670,15 @@ export const api = {
     request<CohortEvent[]>(`/farms/${farmId}/aquaculture/cohorts/${cohortId}/events`),
   aquaCohortPerformance: (farmId: string, cohortId: string) =>
     request<import('../types/api').CohortPerformance>(`/farms/${farmId}/aquaculture/cohorts/${cohortId}/performance`),
+  cropBatches: (farmId: string, zoneId: string) =>
+    request<import('../types/api').CropBatchRow[]>(`/farms/${farmId}/crop-batches?zoneId=${zoneId}`),
+  closeCropBatch: (farmId: string, batchId: string, lastDay: string, key: string) =>
+    post<{ batchId: string; lastDay: string }>(`/farms/${farmId}/crop-batches/${batchId}/close`, { lastDay },
+      { 'Idempotency-Key': key }),
+  closeAnimalGroup: (farmId: string, groupId: string,
+    body: { closedOn: string; placedOn: string | null; soldWeightKg: number | null }, key: string) =>
+    post<{ groupId: string; closedOn: string }>(`/farms/${farmId}/animal-groups/${groupId}/close`, body,
+      { 'Idempotency-Key': key }),
   cycleTargets: (farmId: string, type: import('../types/api').CycleType, subjectId: string) =>
     request<import('../types/api').CycleTargetsState>(`/farms/${farmId}/cycles/${type}/${subjectId}/targets`),
   saveCycleTargets: (farmId: string, type: import('../types/api').CycleType, subjectId: string,

@@ -179,7 +179,7 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
           sireId: value('sireId') || null,
           vaccinationIds: possibleShots.filter((shot) => tickedShots.includes(shot.id)).map((shot) => shot.id),
         }))}>
-          {select('registerGroup', t(locale, 'livestock.groups'), groups.map((group) =>
+          {select('registerGroup', t(locale, 'livestock.groups'), groups.filter((g) => !g.closedOn).map((group) =>
             <option key={group.id} value={group.id}>{group.code} · {group.name}</option>), groupId)}
           {field('tag', t(locale, 'livestock.tag'), { required: true, maxLength: 60 })}
           {field('rfid', t(locale, 'livestock.rfid'), { maxLength: 60 })}
@@ -258,7 +258,7 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
                 setHeadEventIdemp({ body: '', key: '' })
               })
             }}>
-              {select('headGroup', t(locale, 'livestock.groups'), groups.map((group) =>
+              {select('headGroup', t(locale, 'livestock.groups'), groups.filter((g) => !g.closedOn).map((group) =>
                 <option key={group.id} value={group.id}>{group.code} · {group.name} ({group.headCount})</option>), groupId || groups[0]?.id || '')}
               {select('headEventType', t(locale, 'livestock.headEventType'), <>
                 <option value="purchase">{t(locale, 'livestock.headEvent.purchase')}</option>
@@ -310,7 +310,7 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
               setBirthIdemp({ body: '', key: '' })
             })
           }}>
-            {groups.length > 0 && select('birthGroup', t(locale, 'livestock.groups'), groups.map((group) =>
+            {groups.length > 0 && select('birthGroup', t(locale, 'livestock.groups'), groups.filter((g) => !g.closedOn).map((group) =>
               <option key={group.id} value={group.id}>{group.code} · {group.name}</option>), groupId || groups[0]?.id || '')}
             {(() => {
               const birthGroup = value('birthGroup', groupId || groups[0]?.id || '')
@@ -434,7 +434,7 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
         <SectionHeader title={t(locale, 'livestock.feedingAndWeight')} />
         <div className="filter-row mb-3">
           <label>{t(locale, 'livestock.groups')}<select value={groupId} onChange={(e) => setGroupId(e.target.value)}>
-            {groups.map((group) => <option key={group.id} value={group.id}>{group.code} · {group.name} ({group.headCount})</option>)}
+            {groups.filter((g) => !g.closedOn).map((group) => <option key={group.id} value={group.id}>{group.code} · {group.name} ({group.headCount})</option>)}
           </select></label>
         </div>
         {groupId && <>
@@ -552,7 +552,7 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
         <form className="form-grid" onSubmit={(e) => void submit(e, () => api.enterLivestockGrazing(farm.id, {
           groupId: value('grazingGroup', groupId), blockId: value('grazingBlock', blocks[0]?.id), enteredOn: value('enteredOn', today),
         }))}>
-          {select('grazingGroup', t(locale, 'livestock.groups'), groups.map((group) =>
+          {select('grazingGroup', t(locale, 'livestock.groups'), groups.filter((g) => !g.closedOn).map((group) =>
             <option key={group.id} value={group.id}>{group.code} · {group.name}</option>), groupId)}
           {select('grazingBlock', t(locale, 'livestock.paddock'), blocks.map((block) =>
             <option key={block.id} value={block.id}>{block.code} · {block.name}</option>), blocks[0]?.id)}
@@ -577,7 +577,7 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
       <SickCareCasesSection
         farm={farm}
         locale={locale}
-        groups={groups}
+        groups={groups.filter((g) => !g.closedOn)}
         animals={animals}
         canManage={canManage}
       />

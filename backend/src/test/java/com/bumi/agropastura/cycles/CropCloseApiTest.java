@@ -89,6 +89,22 @@ class CropCloseApiTest {
     }
 
     @Test
+    void listShowsTheCropsOfAZoneWithTheirLastDay() throws Exception {
+        UUID closed = batch(zone, day(-90), day(-40), "closed");
+        UUID active = batch(zone, day(-30), null, "active");
+
+        mvc.perform(get("/api/v1/farms/{f}/crop-batches", farm).param("zoneId", zone.toString()).with(jwt().jwt(j -> j.subject(operator.toString()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(active.toString()))
+                .andExpect(jsonPath("$[0].status").value("active"))
+                .andExpect(jsonPath("$[0].cropCode").value("CORN"))
+                .andExpect(jsonPath("$[0].lastDay").doesNotExist())
+                .andExpect(jsonPath("$[1].id").value(closed.toString()))
+                .andExpect(jsonPath("$[1].lastDay").value(day(-41).toString()));
+    }
+
+    @Test
     void closeSetsExclusiveEndAndMakesScorecard() throws Exception {
         UUID batch = batch(zone, day(-30), null, "active");
         harvest(zone, day(-5), 120, "kg");

@@ -56,6 +56,9 @@ public final class CycleDtos {
                                @JsonInclude(JsonInclude.Include.NON_NULL) Map<String, Object> costBreakdown,
                                boolean automatic, OffsetDateTime createdAt) {}
 
+    /** {@code lastDay} is empty while the crop is still growing. */
+    public record CropBatch(UUID id, String cropCode, LocalDate startedOn, LocalDate lastDay, String status) {}
+
     public record CloseRequest(@NotNull LocalDate lastDay) {}
 
     public record CloseResult(UUID batchId, LocalDate lastDay) {}

@@ -348,10 +348,10 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
               <Button type="submit" variant="primary" disabled={busy}>{t(locale, 'ui.save')}</Button>
             </form>}
             <label className="my-3">{t(locale, 'livestock.groups')}<select value={selectedGroup} onChange={(e) => setSelectedGroup(e.target.value)}>
-              {groups.map((group) => <option key={group.id} value={group.id}>{group.code} · {group.name} ({group.headCount})</option>)}
+              {groups.filter((g) => !g.closedOn).map((group) => <option key={group.id} value={group.id}>{group.code} · {group.name} ({group.headCount})</option>)}
             </select></label>
             <TableCard><thead><tr><th>{t(locale, 'livestock.groupCode')}</th><th>{t(locale, 'livestock.species')}</th><th>{t(locale, 'livestock.headCount')}</th><th>{t(locale, 'livestock.quarantine')}</th></tr></thead>
-              <tbody>{groups.map((group) => <tr key={group.id}><td>{group.code} · {group.name}</td><td>{formatEnumLabel(group.species, locale)}</td><td>{group.headCount}</td><td>{group.quarantined ? t(locale, 'common.yes') : t(locale, 'common.no')}</td></tr>)}</tbody>
+              <tbody>{groups.filter((g) => !g.closedOn).map((group) => <tr key={group.id}><td>{group.code} · {group.name}</td><td>{formatEnumLabel(group.species, locale)}</td><td>{group.headCount}</td><td>{group.quarantined ? t(locale, 'common.yes') : t(locale, 'common.no')}</td></tr>)}</tbody>
             </TableCard>
           </Card>
         </div>

@@ -212,7 +212,7 @@ export default function VetVisitsSection({ farm, locale }: { farm: Farm; locale:
             <label>{t(locale, 'health.herd')}
               <select value={groupId} onChange={(e) => setGroupId(e.target.value)}>
                 <option value="">{t(locale, 'common.none')}</option>
-                {groups.map((g) => <option key={g.id} value={g.id}>{g.code} · {g.name}</option>)}
+                {groups.filter((g) => !g.closedOn).map((g) => <option key={g.id} value={g.id}>{g.code} · {g.name}</option>)}
               </select>
             </label>
             <label>{t(locale, 'health.vetName')}

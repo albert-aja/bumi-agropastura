@@ -6600,6 +6600,14 @@ export interface CommodityBenchmarks {
 
 export type CycleType = 'aqua_cohort' | 'batch' | 'herd'
 
+export interface CropBatchRow {
+  id: string
+  cropCode: string
+  startedOn: string
+  lastDay: string | null
+  status: string
+}
+
 /** Null means no target. The cost target is left out for users without finance access. */
 export interface CycleTargets {
   endOn: string | null

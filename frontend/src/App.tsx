@@ -30,6 +30,7 @@ import { LossPendingCard } from './components/LossPendingCard'
 const ZoneHeader = lazy(() => import('./components/ZoneWorkspace').then((m) => ({ default: m.ZoneHeader })))
 const Snapshots = lazy(() => import('./components/ZoneWorkspace').then((m) => ({ default: m.Snapshots })))
 const ZoneNpkCard = lazy(() => import('./components/ZoneNpkCard'))
+const CropCycleSection = lazy(() => import('./components/cycles/CropCycleSection'))
 const ZoneDiagnosticsCard = lazy(() => import('./components/ZoneDiagnosticsCard'))
 import { Button, EmptyState, ErrorBoundary, KpiCard, Modal, Notice, SectionHeader, SegmentedTabs, SkeletonLoader, ToastProvider } from './components/ui'
 import { Cpu, FlaskConical, Wifi, WifiOff } from 'lucide-react'
@@ -684,7 +685,7 @@ function Workspace({ email, startLocale, onLocaleChosen }: { email: string; star
           ? <PostProductionPanel key={active.id} farm={active} locale={locale} />
           : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Livestock' ? (
-        active ? <LivestockPanel key={active.id} farm={active} locale={locale} healthBiosecurityEnabled={modulesByFarm[active.id]?.health_biosecurity === true} /> : <EmptyState>{t(locale, 'qurban.noFarm')}</EmptyState>
+        active ? <LivestockPanel key={active.id} farm={active} locale={locale} healthBiosecurityEnabled={modulesByFarm[active.id]?.health_biosecurity === true} costEnabled={modulesByFarm[active.id]?.ag_business === true} /> : <EmptyState>{t(locale, 'qurban.noFarm')}</EmptyState>
       ) : view === 'Aquaculture' ? (
         active && canAccessMenuItem('Aquaculture', accessCtx)
           ? <AquaculturePanel key={active.id} farm={active} locale={locale} costEnabled={modulesByFarm[active.id]?.ag_business === true} />
@@ -790,6 +791,11 @@ function Workspace({ email, startLocale, onLocaleChosen }: { email: string; star
 
               {tab === 'Snapshots' && <LookAhead farmId={zone.farmId} locale={locale} />}
               {tab === 'Snapshots' && <ZoneNpkCard zone={zone} locale={locale} />}
+              {tab === 'Snapshots' && modulesByFarm[zone.farmId]?.crop_plantation === true && (
+                <CropCycleSection key={zone.id} farmId={zone.farmId} zoneId={zone.id} role={roleOf(zone.farmId) ?? 'field_operator'}
+                  timeZone={farms.find((f) => f.id === zone.farmId)?.timezone ?? 'Asia/Jakarta'} locale={locale}
+                  costEnabled={modulesByFarm[zone.farmId]?.ag_business === true} />
+              )}
               {tab === 'Snapshots' && <ZoneDiagnosticsCard zone={zone} locale={locale} focusDiagnostic={focusDiagnostic} />}
 
               {tab === 'Snapshots' && (
