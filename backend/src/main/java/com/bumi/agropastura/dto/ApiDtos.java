@@ -22,7 +22,8 @@ public final class ApiDtos {
 
     /** role = caller's effective role on this farm (owner|manager|supervisor|field_operator); the UI uses it to hide actions. */
     public record FarmDto(UUID id, UUID organizationId, String code, String name, String timezone, String role,
-                          BigDecimal latitude, BigDecimal longitude, BigDecimal elevationM, Integer utmSrid) {}
+                          BigDecimal latitude, BigDecimal longitude, BigDecimal elevationM, Integer utmSrid,
+                          String provinceCode) {}
 
     public record ZoneAttributeRequest(@NotNull UUID zoneId, @NotNull LocalDate effectiveFrom,
                                        @NotNull @DecimalMin("0.001") BigDecimal exposureIndex,
@@ -34,6 +35,9 @@ public final class ApiDtos {
     public record FarmLocationRequest(@DecimalMin("-90") @DecimalMax("90") BigDecimal latitude,
                                       @DecimalMin("-180") @DecimalMax("180") BigDecimal longitude,
                                       BigDecimal elevationM) {}
+
+    /** Null or blank provinceCode clears the farm's province so benchmarks fall back to national prices. */
+    public record FarmSettingsRequest(String provinceCode) {}
 
     /** wettedFraction (f_w) and waterEcDsM (EC_w) are null when unknown. */
     public record LineAttributeRequest(@NotNull UUID irrigationLineId, @NotNull LocalDate effectiveFrom,
@@ -266,7 +270,8 @@ public final class ApiDtos {
 
     public record BootstrapFarmDto(UUID id, UUID organizationId, String code, String name, String timezone,
                                    String role, List<String> scopes, Map<String, Boolean> enabledModules,
-                                   BigDecimal latitude, BigDecimal longitude, Integer utmSrid) {}
+                                   BigDecimal latitude, BigDecimal longitude, Integer utmSrid,
+                                   String provinceCode) {}
 
     public record OrganizationDto(UUID id, String name, String role) {}
 

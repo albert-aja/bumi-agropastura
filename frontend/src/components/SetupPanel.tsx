@@ -7,6 +7,7 @@ import type { Farm, IrrigationLine, SoilTest, ZoneAttribute, ZoneSummary } from 
 import { Button, Card, EmptyState, Notice, SegmentedTabs, TableCard } from './ui'
 import ApiForm, { type Choices } from './ApiForm'
 import CropTreatmentForm from './CropTreatmentForm'
+import FarmProvinceField from './FarmProvinceField'
 import IrrigationPlans from './IrrigationPlans'
 
 export default function SetupPanel({ farms, zones, locale, onSaved, start, onOpenWizard, onAddFarm }: {
@@ -110,11 +111,14 @@ export default function SetupPanel({ farms, zones, locale, onSaved, start, onOpe
             tabs={actions.map((a) => ({ id: a, label: t(locale, `setup.action.${a}`) }))} />
           <p className="muted my-3">{t(locale, `setup.help.${active}`)}</p>
           {active === 'location' && farm && (
-            <p className="muted">
-              {t(locale, 'setup.current', {
-                lat: farm.latitude ?? '—', lon: farm.longitude ?? '—', elevation: farm.elevationM ?? '—',
-              })}
-            </p>
+            <>
+              <p className="muted">
+                {t(locale, 'setup.current', {
+                  lat: farm.latitude ?? '—', lon: farm.longitude ?? '—', elevation: farm.elevationM ?? '—',
+                })}
+              </p>
+              <FarmProvinceField farm={farm} locale={locale} onSaved={onSaved} />
+            </>
           )}
           <Card className="mb-4">
           {active === 'treatment' && farm ? (

@@ -109,6 +109,7 @@ describe('DrillReadinessView', () => {
       longitude: null,
       elevationM: null,
       utmSrid: null,
+      provinceCode: null,
     }
     const opHtml = renderToStaticMarkup(<WorkPage farm={baseFarm} zones={[]} locale="en" />)
     expect(opHtml).not.toContain('>Readiness<')

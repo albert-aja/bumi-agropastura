@@ -2,12 +2,14 @@ package com.bumi.agropastura.platform;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.bumi.agropastura.dto.ApiDtos.*;
 import com.bumi.agropastura.entity.Farm;
 import com.bumi.agropastura.entity.Zone;
 import com.bumi.agropastura.entity.ZoneAttributeVersion;
 import com.bumi.agropastura.mapper.FarmMapper;
 import com.bumi.agropastura.mapper.ZoneAttributeVersionMapper;
+import com.bumi.agropastura.marketprice.Provinces;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -74,5 +76,22 @@ public class ZoneAttributeService {
         if (r.latitude() != null) u.set(Farm::getLatitude, r.latitude()).set(Farm::getLongitude, r.longitude());
         if (r.elevationM() != null) u.set(Farm::getElevationM, r.elevationM());
         farms.update(null, u);
+    }
+
+    /**
+     * Updates farm-level advisory settings (province code for government reference-price lookup).
+     * Never mutates inventory, costing, or historical tickets. Null/blank clears provinceCode.
+     */
+    @Transactional
+    public Farm updateSettings(UUID farmId, FarmSettingsRequest r) {
+        String raw = r.provinceCode() == null ? null : r.provinceCode().trim();
+        String code = (raw == null || raw.isEmpty()) ? null : raw;
+        if (code != null && !Provinces.isValidBps(code)) {
+            throw new IllegalArgumentException("unsupported province code: " + code);
+        }
+        farms.update(null, new UpdateWrapper<Farm>()
+                .eq("id", farmId)
+                .set("province_code", code));
+        return farms.selectById(farmId);
     }
 }
