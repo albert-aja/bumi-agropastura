@@ -355,6 +355,8 @@ export const api = {
     request<LossReview[]>(`/farms/${farmId}/loss-reviews?${new URLSearchParams(status ? { status } : {})}`),
   referencePriceBenchmarks: (farmId: string, params: { commodityCode?: string; priceTier?: string; asOf?: string } = {}) =>
     request<CommodityBenchmarks>(`/farms/${farmId}/reference-prices/benchmarks?${new URLSearchParams(params)}`),
+  updateFarmSettings: (farmId: string, body: { provinceCode: string | null }) =>
+    request<Farm>(`/farms/${farmId}/settings`, { method: 'PUT', body: JSON.stringify(body) }),
   decideLoss: (farmId: string, id: string, body: { decision: string; note: string | null; noPhotoReason: string | null }, key: string) =>
     post<LossReview>(`/farms/${farmId}/loss-reviews/${id}/decision`, body, { 'Idempotency-Key': key }),
   addColdLotMovement: (farmId: string, lotId: string, body: unknown, key: string) =>

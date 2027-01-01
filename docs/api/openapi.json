@@ -593,6 +593,43 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/settings" : {
+      "put" : {
+        "tags" : [ "api-controller" ],
+        "operationId" : "updateFarmSettings",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FarmSettingsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FarmDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/procurement/requests/{requestId}" : {
       "put" : {
         "tags" : [ "procurement-controller" ],
@@ -25505,6 +25542,55 @@
           }
         }
       },
+      "FarmSettingsRequest" : {
+        "type" : "object",
+        "properties" : {
+          "provinceCode" : {
+            "type" : "string"
+          }
+        }
+      },
+      "FarmDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "organizationId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "timezone" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string"
+          },
+          "latitude" : {
+            "type" : "number"
+          },
+          "longitude" : {
+            "type" : "number"
+          },
+          "elevationM" : {
+            "type" : "number"
+          },
+          "utmSrid" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "provinceCode" : {
+            "type" : "string"
+          }
+        }
+      },
       "PurchaseRequestInput" : {
         "required" : [ "lines" ],
         "type" : "object",
@@ -42605,6 +42691,9 @@
           "utmSrid" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "provinceCode" : {
+            "type" : "string"
           }
         }
       },
@@ -42620,44 +42709,6 @@
           },
           "role" : {
             "type" : "string"
-          }
-        }
-      },
-      "FarmDto" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "organizationId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "code" : {
-            "type" : "string"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "timezone" : {
-            "type" : "string"
-          },
-          "role" : {
-            "type" : "string"
-          },
-          "latitude" : {
-            "type" : "number"
-          },
-          "longitude" : {
-            "type" : "number"
-          },
-          "elevationM" : {
-            "type" : "number"
-          },
-          "utmSrid" : {
-            "type" : "integer",
-            "format" : "int32"
           }
         }
       },

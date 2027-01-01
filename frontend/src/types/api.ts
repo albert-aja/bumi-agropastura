@@ -19,6 +19,7 @@ export interface Farm {
   longitude: number | null
   elevationM: number | null
   utmSrid: number | null
+  provinceCode: string | null
 }
 
 export interface FarmBenchmarkRow {
@@ -2679,6 +2680,7 @@ export interface BootstrapFarm {
   latitude: number | null
   longitude: number | null
   utmSrid: number | null
+  provinceCode: string | null
 }
 
 export interface OrganizationInfo {

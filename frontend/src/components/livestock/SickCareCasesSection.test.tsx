@@ -13,6 +13,7 @@ const farm: Farm = {
   longitude: 106.8,
   elevationM: 50,
   utmSrid: 32748,
+  provinceCode: null,
   role: 'supervisor',
 }
 
