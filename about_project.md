@@ -1704,6 +1704,21 @@ An advisory calibration workflow compares completed cycle outcomes against predi
 
 </details>
 
+<a id="s-2-69"></a>
+
+#### §2.69 Shared-Space / Polyculture Cost Splitting
+
+Co-located operations—such as silvopasture (cattle or poultry under oil palm), *mina padi* (rice and fish), and polyculture ponds—can split shared cost pools across layers using explicit allocation rules (`area_share`, `biomass_share`, `head_share`, or explicit `weight_pct`).
+
+<details>
+<summary>Technical detail</summary>
+
+- **Schema (`153_shared_space_cost_rules.sql`):** `shared_space_cost_rules` and immutable `shared_space_cost_rule_layers` (append-only via `forbid_mutation()`) model multi-layer cost-sharing across `batch`, `herd`, and `aqua_cohort` subjects linked to `block`, `zone`, `water_unit`, or `hierarchy_node` references. RLS restricts both tables to `manager+` (`auth_has_farm_role(farm_id, 'manager')`), writes are revoked from `authenticated`, and API policies are applied via `call public.apply_api_policies();`.
+- **Service & API (`SharedSpaceCostService`, `FinanceController`):** Supports `area_share`, `biomass_share`, `head_share`, and `weight_pct` (weights must sum to `100` within `0.01`). Missing area, biomass, head counts, or zero denominators stay `null` (`incomplete = true`) with explicit missing keys—never coerced to `0`, `NaN`, or `Infinity`. Modeled biomass sets `isEstimated = true`, and remainder rounding ensures complete allocations sum exactly to the pool cost. Exposed at `GET/POST /api/v1/farms/{farmId}/finance/shared-spaces` and `GET .../shared-spaces/{ruleId}/split?from=&to=` (manager+, `ag_business` enabled, `Idempotency-Key` on writes). Non-breaking trailing fields (`allocationBasis`, `isEstimated`, `sharedSpaceSplits`) are attached to `CostingBatchAnalysisDto` without mutating historical `calculation_runs` or `costing.batch@1` rows.
+- **Web UI (EN/ID):** `BatchCostingCard` displays allocation basis, space type, estimated/incomplete badges, per-layer shares and costs, and `Traceable` pool cost linkage.
+
+</details>
+
 
 ---
 
@@ -2286,6 +2301,5 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 - [ ] 💡 **EUDR plot and land-legality export** `M`: for each dispatched lot, bundle origin-block GeoJSON with six-decimal WGS84 coordinates, a polygon validity check for plots over 4 ha, and land-title type (`HGU`, `SHM`, `SKT`, `STDB`). Topology checks (`GeoMath.java:81`) and GeoJSON export (`GisController.java:237`) can be reused; land-title fields do not exist. The certification packs below stay separate.
 - [x] **Time-limited specialist access** *(implemented via `123_specialist_roles_and_expiry.sql`)*: optional `farm_memberships.expires_at` plus parallel `vet` and `agronomist` roles enforced in both `FarmAccessGuard` and PostgreSQL RLS. (Read-only auditor role remains an open enhancement.)
 - [ ] 💡 **Certification audit packs, carbon/circularity ledger & agrifinance dossiers** `M`: one-click auditor evidence bundles for ISPO, RSPO, IndoGAP, Halal, and NKV (lot genealogy, PHI/withdrawal logs, vaccinations, CoAs, land/permit document store with expiry reminders, workplace safety incident logs); biogas and organic-fertilizer emissions/circularity summary; and read-only yield/herd/weather export dossiers for KUR or parametric weather insurance claims (export records only; zero lending or banking).
-- [ ] 💡 **Shared-space / polyculture cost splitting** `M`: explicit area or biomass cost-allocation rules for silvopasture (cattle under oil palm), *mina padi*, and polyculture ponds. (Advisory self-calibrating profile diffs shipped in [§2.68](#s-2-68).)
 - [ ] 💡 **Web productivity & mobile field ergonomics** `M`: unified monthly operations calendar, create-from-`Ctrl+K` quick actions, shareable saved filter views, office wallboard mode, bulk Excel onboarding import with preview, one-click training demo farm, non-destructive block/zone/line rename & retirement UI, auto-activation of scheduled `planned` batches, supervisor NDEF NFC tag writer on mobile, one-tap *"Repeat yesterday's entry"*, offline voice notes, high-contrast one-hand glove mode, multi-crew shared-phone PIN switching, camera/RFID ear-tag scanning, and common sticker-sheet sizes for QR labels.
 - [ ] 💡 **External accounting connectors, WhatsApp/Telegram bot, CV hook & read-only partner API** `L`: idempotent journal/invoice connectors for Accurate Online, Mekari Jurnal, and Odoo (accounting export only; zero payment execution); inbound/outbound WhatsApp & Telegram daily digests; confidence-tagged draft observations from external drone/barn cameras requiring human confirmation; read-only rate-limited partner API keys; and citation-backed plain-language search over stored farm records (*Ask your farm*).

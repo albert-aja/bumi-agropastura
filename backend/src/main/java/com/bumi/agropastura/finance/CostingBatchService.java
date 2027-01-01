@@ -45,6 +45,7 @@ public class CostingBatchService implements ModuleRunner {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final Clock clock;
+    private final SharedSpaceCostService sharedSpaces;
 
     @Override
     public String subjectType(String moduleKey) {
@@ -101,6 +102,13 @@ public class CostingBatchService implements ModuleRunner {
                 CostingBatchModule.KEY, st, subjectId)
                 .stream().findFirst().orElse(null);
 
+        List<SharedSpaceCostDtos.SharedSpaceSplitDto> splits =
+                ("batch".equals(st) || "herd".equals(st) || "aqua_cohort".equals(st))
+                        ? sharedSpaces.splitsForSubject(farmId, st, subjectId, start, end)
+                        : List.of();
+        String allocBasis = splits.isEmpty() ? null : splits.get(0).allocationBasis();
+        Boolean isEst = splits.isEmpty() ? null : splits.stream().anyMatch(SharedSpaceCostDtos.SharedSpaceSplitDto::isEstimated);
+
         return new CostingBatchAnalysisDto(
                 st, subjectId, start, end, runId,
                 bd(in.stockCost()), bd(in.laborCost()), bd(in.equipmentCost()),
@@ -110,7 +118,8 @@ public class CostingBatchService implements ModuleRunner {
                 out.unitCostPerKg(), out.breakevenPricePerKg(),
                 out.primaryRevenue(), out.byProductRevenue(),
                 out.marginAmount(), out.marginPct(), out.currency(),
-                out.flags(), out.incomplete(), out.missing(), placeholder);
+                out.flags(), out.incomplete(), out.missing(), placeholder,
+                allocBasis, isEst, splits);
     }
 
     public ModuleRunRecorder.Outcome runForSubject(UUID farmId, String subjectType, UUID subjectId,

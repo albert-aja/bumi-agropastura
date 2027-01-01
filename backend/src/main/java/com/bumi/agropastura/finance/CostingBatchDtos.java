@@ -35,5 +35,8 @@ public final class CostingBatchDtos {
             List<String> flags,
             boolean incomplete,
             List<String> missing,
-            boolean placeholder) {}
+            boolean placeholder,
+            String allocationBasis,
+            Boolean isEstimated,
+            List<SharedSpaceCostDtos.SharedSpaceSplitDto> sharedSpaceSplits) {}
 }
