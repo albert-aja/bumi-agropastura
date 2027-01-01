@@ -1668,6 +1668,36 @@ export interface MrpDemandLine {
   status: 'ok' | 'shortfall' | 'unlinked' | 'insufficient_data'
   isPlaceholder: boolean
   sources: string[]
+  nutrientCode?: string | null
+  sackWeightKg?: number | null
+  projectedSacks?: number | null
+  availableSacks?: number | null
+  shortfallSacks?: number | null
+}
+export interface NutrientItemMapping {
+  nutrientCode: string
+  invItemId: string
+  itemCode: string
+  itemName: string
+  uomCode: string
+  nutrientPct: number | null
+  pkUnit: string | null
+  sackWeightKg: number | null
+  updatedAt: string | null
+}
+export interface EligibleNutrientItem {
+  id: string
+  code: string
+  name: string
+  uomCode: string
+  nPct: number | null
+  pPct: number | null
+  kPct: number | null
+  pkUnit: string | null
+}
+export interface NutrientItemMappingsResponse {
+  mappings: NutrientItemMapping[]
+  eligibleItems: EligibleNutrientItem[]
 }
 export interface MrpForecast {
   horizonDays: number
