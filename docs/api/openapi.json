@@ -3286,7 +3286,7 @@
     "/api/v1/farms/{farmId}/shift-handovers" : {
       "get" : {
         "tags" : [ "shift-handover-controller" ],
-        "operationId" : "list_7",
+        "operationId" : "list_8",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -5520,7 +5520,7 @@
     "/api/v1/farms/{farmId}/manure/lots" : {
       "get" : {
         "tags" : [ "manure-controller" ],
-        "operationId" : "list_8",
+        "operationId" : "list_9",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -6246,7 +6246,7 @@
     "/api/v1/farms/{farmId}/livestock/trips" : {
       "get" : {
         "tags" : [ "trip-controller" ],
-        "operationId" : "list_10",
+        "operationId" : "list_11",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -8497,7 +8497,7 @@
     "/api/v1/farms/{farmId}/inventory/feed-nutrients" : {
       "get" : {
         "tags" : [ "feed-nutrient-controller" ],
-        "operationId" : "list_11",
+        "operationId" : "list_12",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -8569,7 +8569,7 @@
     "/api/v1/farms/{farmId}/inventory/counts" : {
       "get" : {
         "tags" : [ "stock-count-controller" ],
-        "operationId" : "list_12",
+        "operationId" : "list_13",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -12765,7 +12765,7 @@
     "/api/v1/farms/{farmId}/equipment" : {
       "get" : {
         "tags" : [ "equipment-controller" ],
-        "operationId" : "list_13",
+        "operationId" : "list_14",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -12991,7 +12991,7 @@
     "/api/v1/farms/{farmId}/devices" : {
       "get" : {
         "tags" : [ "device-controller" ],
-        "operationId" : "list_14",
+        "operationId" : "list_15",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -14318,7 +14318,7 @@
     "/api/v1/farms/{farmId}/commerce/partnerships" : {
       "get" : {
         "tags" : [ "partnership-controller" ],
-        "operationId" : "list_15",
+        "operationId" : "list_16",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -20410,6 +20410,51 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/trait-profiles/{engine}" : {
+      "get" : {
+        "tags" : [ "trait-contract-controller" ],
+        "operationId" : "list_7",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "engine",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "asOf",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TraitProfileDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/snapshots/{id}" : {
       "get" : {
         "tags" : [ "api-controller" ],
@@ -21328,7 +21373,7 @@
     "/api/v1/farms/{farmId}/lots" : {
       "get" : {
         "tags" : [ "lot-controller" ],
-        "operationId" : "list_9",
+        "operationId" : "list_10",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -25924,7 +25969,7 @@
     "/api/v1/farms/{farmId}/admin/outbox" : {
       "get" : {
         "tags" : [ "outbox-admin-controller" ],
-        "operationId" : "list_16",
+        "operationId" : "list_17",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -45319,6 +45364,93 @@
             "items" : {
               "$ref" : "#/components/schemas/TransferKindSummaryDto"
             }
+          }
+        }
+      },
+      "CalcModule" : {
+        "type" : "object",
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "moduleVersion" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "TraitProfileDto" : {
+        "type" : "object",
+        "properties" : {
+          "engine" : {
+            "type" : "string"
+          },
+          "profileId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "versionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "category" : {
+            "type" : "string"
+          },
+          "purpose" : {
+            "type" : "string"
+          },
+          "trackingMode" : {
+            "type" : "string"
+          },
+          "trackingUnit" : {
+            "type" : "string"
+          },
+          "capacityBasis" : {
+            "type" : "string"
+          },
+          "usesFeed" : {
+            "type" : "boolean"
+          },
+          "feedMode" : {
+            "type" : "string"
+          },
+          "harvestMode" : {
+            "type" : "string"
+          },
+          "outputTypes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "enabledCalcModules" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CalcModule"
+            }
+          },
+          "missingTraits" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "asOf" : {
+            "type" : "string",
+            "format" : "date"
           }
         }
       },

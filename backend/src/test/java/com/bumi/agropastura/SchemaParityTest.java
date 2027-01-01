@@ -57,7 +57,7 @@ class SchemaParityTest {
         assertTrue(tableExists("irrigation_plans"));
 
         // D3 columns
-        assertFalse(columnExists("blocks", "is_active"), "blocks has no is_active column");
+        assertTrue(columnExists("blocks", "is_active"));
         assertFalse(columnExists("animal_groups", "head_count"), "animal_groups has no head_count column");
         assertTrue(columnExists("inv_lots", "id"));
         assertFalse(columnExists("inv_lots", "lot_id"), "inv_lots PK is id, not lot_id");
@@ -71,5 +71,20 @@ class SchemaParityTest {
                     String.class, tbl);
             assertEquals("YES", nullable, tbl + ".farm_id should be nullable");
         }
+    }
+
+    @Test
+    void traitContractColumnsMatchMigratedSchema() {
+        for (String c : new String[]{"tracking_mode", "tracking_unit", "uses_feed", "feed_mode", "harvest_mode",
+                "output_types", "enabled_calc_modules"}) {
+            assertTrue(columnExists("species_profile_versions", c), c);
+        }
+        assertTrue(columnExists("aqua_profiles", "uses_feed"));
+        assertTrue(columnExists("aqua_profile_versions", "stocking_unit"));
+        assertTrue(columnExists("bioconversion_profile_versions", "tracking_unit"));
+        assertTrue(columnExists("bioconversion_profile_versions", "harvest_mode"));
+        // hooks: ownership is in place, cohort lineage and strata are not yet
+        assertTrue(columnExists("animal_groups", "ownership_mode"));
+        assertTrue(columnExists("water_units", "ownership_mode"));
     }
 }
