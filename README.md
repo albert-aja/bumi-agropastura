@@ -30,13 +30,32 @@ It applies every migration and seed, and always starts clean, so it is also the 
 devices are left out unless you set `BUMI_SIM_FARM=1`.
 
 **With sign-in** (needed to use the web or phone app): the throwaway database has no login service. Use a Supabase
-local stack (`supabase start`) or a Supabase project, apply every file in `supabase/migrations` in name order, then
-the files in `supabase/seed`. The dev users and their password are listed at the top of
-`supabase/seed/001_v1_dev_seed.sql`. The seeds contain public dev keys: never load them in production.
+local stack (`supabase start`) or a Supabase project, apply every file in `supabase/migrations` in name order (or set
+`BUMI_FLYWAY_ENABLED=true` in `backend/.env` so the backend runs them on startup), then apply every file in
+`supabase/seed` in name order with `SET bumi.allow_demo_seed = 'on';` at the top of the session. The dev users and
+their password are listed at the top of `supabase/seed/001_v1_dev_seed.sql`. The seeds contain public dev keys: never
+load them in production.
+
+PowerShell example to apply all seeds to a Supabase database using Docker `psql` (reads `backend/.env`):
+
+```powershell
+$envMap = @{}; Get-Content backend/.env | Where-Object { $_ -match '^\s*[^#].*=' } | ForEach-Object { $k,$v = $_ -split '=',2; $envMap[$k.Trim()] = $v.Trim() }
+$uri = [uri]($envMap['SUPABASE_DB_URL'] -replace '^jdbc:','')
+Get-ChildItem supabase/seed/*.sql | Sort-Object Name | ForEach-Object {
+  ("SET bumi.allow_demo_seed = 'on';`n" + (Get-Content $_.FullName -Raw)) |
+    docker run --rm -i -e PGPASSWORD=$($envMap['SUPABASE_DB_PASSWORD']) postgis/postgis:16-3.4 psql -h $uri.Host -p $uri.Port -U $envMap['SUPABASE_DB_USER'] -d ($uri.AbsolutePath.TrimStart('/')) -v ON_ERROR_STOP=1 -q
+}
+```
 
 ## 2. Backend
 
-PowerShell, against the throwaway database:
+When `backend/.env` is present (for example pointing at Supabase), `mvn spring-boot:run` loads it automatically:
+
+```powershell
+cd backend; mvn spring-boot:run
+```
+
+Or in PowerShell against the throwaway database:
 
 ```powershell
 $env:SUPABASE_DB_URL = 'jdbc:postgresql://localhost:55432/postgres?stringtype=unspecified'
@@ -166,3 +185,11 @@ cd mobile; flutter analyze; flutter test
 Backend tests that need a database are skipped unless `BUMI_IT_DB_URL`, `BUMI_IT_DB_USER` and `BUMI_IT_DB_PASSWORD`
 are set (`source scripts/scratch-db.env` in Git Bash does that). The long end-to-end simulator test can be left out
 with `mvn test "-DexcludedGroups=e2e"`; it needs a database without earlier simulator readings.
+
+User account :
+
+Users (password: bumi-dev-123)
+   - owner@bumi.test       org owner        -> every farm
+   - manager@bumi.test     org manager      -> every farm
+   - supervisor@bumi.test  supervisor       -> Farm ALPHA only
+   - operator@bumi.test    field_operator   -> Farm ALPHA only
