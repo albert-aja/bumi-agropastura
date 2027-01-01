@@ -311,7 +311,7 @@ public class ModuleRunRecorder {
                 from calculation_results r join calculation_runs c on c.id = r.run_id
                 where r.module_key = ? and r.subject_type = ? and r.subject_id = ? and r.period_start = ?
                   and r.farm_id = ? and c.calc_config_version_id = ? and c.module_version = ?
-                order by c.created_at desc, r.created_at desc, r.id desc
+                order by c.started_at desc, r.created_at desc, r.id desc
                 limit 1""",
                 q.moduleKey(), q.subjectType(), q.subjectId(), Timestamp.from(periodStart),
                 q.farmId(), cfg.getId(), cfg.getModuleVersion());
