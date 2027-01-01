@@ -486,6 +486,22 @@ $$
 
 - Each linked asset uses manual `estimated_load_kw` first, falling back to `cold_room_spec_versions.installed_capacity_w / 1000` (cold rooms) or `pump_power_versions.rated_power_w / 1000` (pumps). If any linked asset lacks a kW load, `loadSumIncomplete = true` and `totalConnectedLoadKw = NULL`. Overload warnings trigger when $L_{\text{known}} > P_{\text{rated,kW}}$.
 
+#### 1.6.12 Production Cycle Results (Cycle Scorecard)
+
+$$
+D = d_{\text{last}} - d_{\text{first}} + 1
+$$
+
+$$
+S_{\text{pond}} = \frac{N_{\text{harvested}}}{N_{\text{stocked}}} \cdot 100\%, \qquad S_{\text{flock}} = \left(1 - \frac{N_{\text{deaths}}}{N_{\text{initial}} + N_{\text{incoming}}}\right) \cdot 100\%
+$$
+
+$$
+c_{\text{kg}} = \frac{C_{\text{cycle}}}{W_{\text{yield,kg}}}
+$$
+
+- $D$ counts the first and the last day. $C_{\text{cycle}}$ is the total of `costing.batch@1` over the cycle dates. A missing or zero input leaves the figure empty with a reason.
+
 <a id="s-1-7"></a>
 
 ### 1.7 Database Schema, Migrations & Seed Reference
@@ -1402,7 +1418,7 @@ Daily pond feedings draw FEFO warehouse feed lots (or track unsettled feed short
 
 ### §2.66 Cycle Targets & Scorecards
 
-A supervisor can type what a pond cycle should achieve. When the pond is harvested, or a crop batch or flock is closed, the app saves a permanent comparison of plan and result, so the next cycle can be planned better.
+A supervisor can type what a pond, crop or flock cycle should achieve. When the pond is harvested, or a crop batch or flock is closed, the app saves a permanent comparison of plan and result, so the next cycle can be planned better.
 
 <details><summary>Technical detail</summary>
 
@@ -1414,7 +1430,8 @@ A supervisor can type what a pond cycle should achieve. When the pond is harvest
 - **Crop results:** duration, harvest weight and cost per kg; a crop has no survival or FCR. One harvest without a weight (bunches, crates) leaves the weight empty. Crop costs leave out equipment.
 - **Figures:** duration counts the first and last day; survival is harvested over stocked count; cost per kg runs `costing.batch@1` over the cycle dates. A missing input gives an empty value with a reason, never zero. The card lists up to five alert codes of the pond in that period, without costing alerts. Pond costs leave out labour and equipment, and the card says so.
 - **API:** `GET`/`PUT /api/v1/farms/{farmId}/cycles/{type}/{subjectId}/targets` and `GET`/`POST .../scorecards`. Any field operator reads; a supervisor writes; cost is removed from the answer without finance access.
-- **Web:** the targets form and the result card sit on the pond events tab, in English and Bahasa Indonesia. Crop batches and flocks have the API only.
+- **Web:** the targets form and the result card sit on the pond events tab, the zone snapshot tab (crops) and the herd drawer (flocks), in English and Bahasa Indonesia. A supervisor closes a crop or a flock there. Closed flocks leave the active list and the flock pickers, and appear under "Closed cycles", as closed crops do on their zone.
+- **Past cycles:** `GET /api/v1/farms/{farmId}/cycle-history?profileKind=crop|species|aqua&profileId=...` returns the latest scorecard of each cycle that used the profile, newest first, at most 20, without cost below manager. The Profiles page shows it for crop and species profiles, with an average per figure over the cycles that have a value. It changes nothing in a profile.
 
 </details>
 
@@ -2292,6 +2309,7 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 - **Push sources:** only fire alerts create phone notifications (`FireNotificationHandler.java:93`).
 - **Harvest write-offs on the web:** there is no list of write-offs. A photo can be added, and the status seen, only on the loss sign-off page, so a write-off that no rule flagged cannot get a photo ([§2.65](#s-2-65)).
 - **Overlapping bioconversion routes:** the older lot and organization-profile endpoints (`BioconversionController.java:21-78`) have no client and overlap the batch API.
+- Cycle scorecards ([§2.66](#s-2-66)): labour and equipment are not linked to ponds or herds, and equipment is not linked to crops, so cost per kg leaves them out. Past pond cycles are served by the API but have no screen, because the Profiles page has no aquaculture tab. Garden cycles, black soldier fly batches and oil palm blocks have no scorecard.
 
 <a id="s-3-4"></a>
 
@@ -2320,6 +2338,7 @@ The debug build was used on an Android 14 phone against a live server, in both l
 
 - Procurement approvals and stock-count postings are protected by the server's role checks; the database row policies for `bumi_api` do not limit those writes by role.
 - Procurement ([§2.63](#s-2-63)): the purchasing and stock-count screens have not been checked in a real browser or on a phone, including delivery photos, offline sync, and layout at large text size. A stock use that syncs after its shelf count was posted would remove the goods twice; the review screen only warns the supervisor to sync all phones first.
+- Cycle scorecards ([§2.66](#s-2-66)): the target, closing and past-cycle screens have not been checked in a real browser.
 - Loss sign-off ([§2.65](#s-2-65)): the web pages have not been checked in a real browser, and the photo step of the death and pond mortality forms has not been checked on a phone.
 - The A4 morning briefing sheet on a real printer (the browser PDF output is correct), and pasting the copied briefing from a physical phone.
 - Physical Android and iOS devices in offline field conditions (camera chunked upload, GPS lock, NDEF NFC tag scan, Shift PIN + biometric unlock, airplane-mode queue recovery).
@@ -2371,8 +2390,6 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 - [ ] 💡 **Loss and shrinkage signals** `M`: advisory outlier flags that compare tank and fuel records (`tanks`, `equipment_logs`) with tractor distance and engine hours, input use per hectare across similar blocks, loose-fruit ratios, and unusual mortality before holidays. Flags name places and periods, never people. No cross-check exists today.
 - [ ] 💡 **Road, bridge, and drainage access log** `M`: append-only map incidents (`road_impassable`, `bridge_weight_limit`, `canal_blocked`, `fence_breach`) that warn the harvest round planner and truck loads when a block's route is blocked. No table holds access incidents today.
 - [ ] 💡 **Fire and pest buffer around the boundary** `S`: hotspot alerts already use a configurable 1–50 km radius (`049_fire_settings.sql:7`), but measure from one farm point (`HotspotSyncService.java:71,96`). Measure from the estate boundary instead, and warn when pest scouting alerts appear on a neighboring block of the same farm.
-- [ ] 💡 **Automatic cycle post-mortem scorecard** `M`: when a crop batch, livestock flock, or aquaculture cohort closes (`harvested`), generate an immutable comparison of planned vs realized duration, yield/survival, FCR, unit cost, and top alerts to inform next-cycle `*_profile_versions` tuning.
-  - Ponds are done, and crop batches and flocks can be closed and scored through the API ([§2.66](#s-2-66)). Still missing: the crop and flock screens and the list of past cycles on the profile page.
 
 #### Worker Mastery & Offline Mobile Field Coach Extensions
 *(Core Mobile Field Coach, post-harvest SOPs/guides/drills, and opt-in supervisor badge sharing & Crew Readiness tab are live in [§2.43](#s-2-43).)*

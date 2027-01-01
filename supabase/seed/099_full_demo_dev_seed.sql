@@ -1202,6 +1202,72 @@ begin
     on conflict do nothing;
 end $$;
 
+-- A closed crop (with a corrected second card) and a closed flock, each with targets
+do $$
+declare
+    v_farm    uuid := 'c0000000-0000-0000-0000-000000000001';
+    v_user    uuid := 'b0000000-0000-0000-0000-000000000001';
+    v_batch   uuid := '99000000-0000-0000-0000-000000000921';
+    v_flock   uuid := '99000000-0000-0000-0000-000000000922';
+    v_zone    uuid := 'e0000000-0000-0000-0000-000000000001';
+    v_crop_v  uuid;
+    v_crop    uuid;
+    v_spec_v  uuid := '99000000-0000-0000-0000-000000000b04';
+    v_spec    uuid;
+    v_pen     uuid := '00000000-0000-0000-0012-000000000001';
+begin
+    select v.id, v.crop_profile_id into v_crop_v, v_crop
+      from crop_profile_versions v join crop_profiles p on p.id = v.crop_profile_id
+     where p.organization_id is null and p.code = 'CORN' order by v.version desc limit 1;
+    select species_profile_id into v_spec from species_profile_versions where id = v_spec_v;
+    if v_crop_v is null or v_spec is null or not exists (select 1 from zones where id = v_zone) then
+        return;
+    end if;
+
+    insert into batches (id, farm_id, zone_id, subarea_key, crop_profile_version_id, status, start_date, end_date,
+                         stage, stage_updated_on)
+    values (v_batch, v_farm, v_zone, '', v_crop_v, 'closed', date '2025-05-01', date '2025-08-16',
+            (select jsonb_object_keys(params -> 'stages') from crop_profile_versions where id = v_crop_v limit 1),
+            date '2025-05-01')
+    on conflict do nothing;
+
+    insert into animal_groups (id, farm_id, code, name, species, pen_id, initial_head, placed_on, closed_on,
+                               sold_weight_kg)
+    values (v_flock, v_farm, 'GT-DONE', 'DEV DEMO Goats (closed)', 'goat', v_pen, 20, date '2025-06-01',
+            date '2025-09-30', 640)
+    on conflict (id) do nothing;
+
+    insert into livestock_events (id, farm_id, group_id, event_type, head, note, observed_at, recorded_by)
+    values ('99000000-0000-0000-0000-000000000923', v_farm, v_flock, 'sale', 20, 'DEV DEMO sale at cycle end',
+            timestamptz '2025-09-29 09:00+07', v_user)
+    on conflict (id) do nothing;
+
+    insert into cycle_targets (id, farm_id, subject_type, subject_id, target_end_on, target_yield_kg,
+                               target_survival_pct, target_fcr, set_by)
+    values ('99000000-0000-0000-0000-000000000924', v_farm, 'batch', v_batch, date '2025-08-10', 900,
+            null, null, v_user),
+           ('99000000-0000-0000-0000-000000000925', v_farm, 'herd', v_flock, date '2025-09-30', 600,
+            95, null, v_user)
+    on conflict (id) do nothing;
+
+    insert into cycle_scorecards (id, farm_id, subject_type, subject_id, subject_label, profile_kind, profile_id,
+                                  profile_version_id, revision, reason, started_on, ended_on, metrics)
+    values ('99000000-0000-0000-0000-000000000926', v_farm, 'batch', v_batch, 'CORN', 'crop', v_crop, v_crop_v,
+            1, null, date '2025-05-01', date '2025-08-15',
+            '[{"key":"duration_days","planned":101,"actual":106,"diff":5,"verdict":null,"missing":[]},
+              {"key":"yield_kg","planned":900,"actual":820,"diff":-80,"verdict":"worse","missing":[]}]'::jsonb),
+           ('99000000-0000-0000-0000-000000000927', v_farm, 'batch', v_batch, 'CORN', 'crop', v_crop, v_crop_v,
+            2, 'A late harvest lot was added', date '2025-05-01', date '2025-08-15',
+            '[{"key":"duration_days","planned":101,"actual":106,"diff":5,"verdict":null,"missing":[]},
+              {"key":"yield_kg","planned":900,"actual":915,"diff":15,"verdict":"better","missing":[]}]'::jsonb),
+           ('99000000-0000-0000-0000-000000000928', v_farm, 'herd', v_flock, 'GT-DONE', 'species', v_spec,
+            v_spec_v, 1, null, date '2025-06-01', date '2025-09-30',
+            '[{"key":"duration_days","planned":121,"actual":121,"diff":0,"verdict":null,"missing":[]},
+              {"key":"yield_kg","planned":600,"actual":640,"diff":40,"verdict":"better","missing":[]},
+              {"key":"survival_pct","planned":95,"actual":100,"diff":5,"verdict":"better","missing":[]}]'::jsonb)
+    on conflict do nothing;
+end $$;
+
 -- Government reference prices (147). Made-up dev figures, not real PIHPS or SP2KP data.
 update farms set province_code = '12'
  where id = 'c0000000-0000-0000-0000-000000000001' and province_code is null;

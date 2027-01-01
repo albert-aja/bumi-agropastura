@@ -59,6 +59,11 @@ public final class CycleDtos {
     /** {@code lastDay} is empty while the crop is still growing. */
     public record CropBatch(UUID id, String cropCode, LocalDate startedOn, LocalDate lastDay, String status) {}
 
+    /** One past cycle of a profile, as its latest scorecard has it. */
+    public record HistoryRow(UUID subjectId, String subjectType, String label, UUID profileVersionId,
+                             Integer profileVersion, LocalDate startedOn, LocalDate endedOn, List<Metric> metrics,
+                             List<String> notes) {}
+
     public record CloseRequest(@NotNull LocalDate lastDay) {}
 
     public record CloseResult(UUID batchId, LocalDate lastDay) {}

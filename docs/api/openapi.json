@@ -24583,6 +24583,51 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/cycle-history" : {
+      "get" : {
+        "tags" : [ "cycle-controller" ],
+        "operationId" : "history_4",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "profileKind",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "profileId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/HistoryRow"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/crop-stage-timeline" : {
       "get" : {
         "tags" : [ "core-ops-controller" ],
@@ -52754,6 +52799,49 @@
           "incompleteBudgets" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "HistoryRow" : {
+        "type" : "object",
+        "properties" : {
+          "subjectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "subjectType" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "profileVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "profileVersion" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "startedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "endedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "metrics" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Metric"
+            }
+          },
+          "notes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         }
       },

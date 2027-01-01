@@ -7,7 +7,7 @@ import { makeIdempotencyKey } from '../../lib/wizard'
 import type { CycleMetric, CycleScorecard as Scorecard, CycleType } from '../../types/api'
 import { Badge, Button, Card, Notice, SectionHeader } from '../ui'
 
-const LABELS: Record<CycleMetric['key'], string> = {
+export const LABELS: Record<CycleMetric['key'], string> = {
   duration_days: 'cycle.metric.duration',
   yield_kg: 'cycle.metric.yield',
   survival_pct: 'cycle.metric.survival',
@@ -42,7 +42,7 @@ const SEVERITY: Record<string, string> = {
   INFO: 'cycle.severity.info',
 }
 
-function amount(key: CycleMetric['key'], value: number, locale: Locale): string {
+export function amount(key: CycleMetric['key'], value: number, locale: Locale): string {
   switch (key) {
     case 'duration_days': return t(locale, value === 1 ? 'cycle.unit.day' : 'cycle.unit.days', { n: fmtNum(value, locale) })
     case 'yield_kg': return `${fmtNum(value, locale)} kg`

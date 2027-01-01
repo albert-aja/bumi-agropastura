@@ -6600,6 +6600,18 @@ export interface CommodityBenchmarks {
 
 export type CycleType = 'aqua_cohort' | 'batch' | 'herd'
 
+export interface CycleHistoryRow {
+  subjectId: string
+  subjectType: CycleType
+  label: string
+  profileVersionId: string | null
+  profileVersion: number | null
+  startedOn: string
+  endedOn: string
+  metrics: CycleMetric[]
+  notes: string[]
+}
+
 export interface CropBatchRow {
   id: string
   cropCode: string

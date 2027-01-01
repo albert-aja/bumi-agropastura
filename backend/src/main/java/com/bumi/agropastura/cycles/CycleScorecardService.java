@@ -69,6 +69,23 @@ public class CycleScorecardService {
                 (rs, i) -> dto(rs), farmId, type.dbValue(), subjectId);
     }
 
+    /** The latest scorecard of each cycle that used the profile, newest cycle first. */
+    public List<CycleDtos.HistoryRow> history(UUID farmId, String profileKind, UUID profileId) {
+        // the kind is one of three fixed words, checked by the caller
+        return jdbc.query("select s.*, v.version as profile_version from (select distinct on (subject_type, subject_id) *"
+                        + " from cycle_scorecards where farm_id = ? and profile_kind = ? and profile_id = ?"
+                        + " order by subject_type, subject_id, revision desc) s"
+                        + " left join " + profileKind + "_profile_versions v on v.id = s.profile_version_id"
+                        + " order by s.ended_on desc, s.created_at desc limit 20",
+                (rs, i) -> {
+                    ScorecardDto card = dto(rs);
+                    return new CycleDtos.HistoryRow(card.subjectId(), card.subjectType(), card.label(),
+                            rs.getObject("profile_version_id", UUID.class),
+                            rs.getObject("profile_version", Integer.class), card.startedOn(), card.endedOn(),
+                            card.metrics(), card.notes());
+                }, farmId, profileKind, profileId);
+    }
+
     /** Also proves the cycle belongs to the farm. The row lock keeps two revisions from taking one number. */
     private void lock(UUID farmId, CycleType type, UUID subjectId) {
         String table = switch (type) {

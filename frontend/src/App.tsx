@@ -648,7 +648,8 @@ function Workspace({ email, startLocale, onLocaleChosen }: { email: string; star
           : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'Profiles' ? (
         activeOrg && canAccessMenuItem('Profiles', accessCtx)
-          ? <ProfilesPanel key={activeOrg.id} organizationId={activeOrg.id} organizationName={activeOrg.name} locale={locale} />
+          ? <ProfilesPanel key={activeOrg.id} organizationId={activeOrg.id} organizationName={activeOrg.name} locale={locale}
+              farms={farms.filter((f) => f.organizationId === activeOrg.id)} />
           : <EmptyState>{t(locale, 'ui.noFarm')}</EmptyState>
       ) : view === 'AuditLog' ? (
         active && canAccessMenuItem('AuditLog', accessCtx)

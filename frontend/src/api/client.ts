@@ -670,6 +670,9 @@ export const api = {
     request<CohortEvent[]>(`/farms/${farmId}/aquaculture/cohorts/${cohortId}/events`),
   aquaCohortPerformance: (farmId: string, cohortId: string) =>
     request<import('../types/api').CohortPerformance>(`/farms/${farmId}/aquaculture/cohorts/${cohortId}/performance`),
+  cycleHistory: (farmId: string, profileKind: 'crop' | 'species' | 'aqua', profileId: string) =>
+    request<import('../types/api').CycleHistoryRow[]>(
+      `/farms/${farmId}/cycle-history?profileKind=${profileKind}&profileId=${profileId}`),
   cropBatches: (farmId: string, zoneId: string) =>
     request<import('../types/api').CropBatchRow[]>(`/farms/${farmId}/crop-batches?zoneId=${zoneId}`),
   closeCropBatch: (farmId: string, batchId: string, lastDay: string, key: string) =>

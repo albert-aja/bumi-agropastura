@@ -30,6 +30,16 @@ public enum CycleType {
         return moduleKey;
     }
 
+    /** The cycle type whose profiles are of this kind. */
+    static CycleType fromProfileKind(String kind) {
+        return switch (kind) {
+            case "crop" -> BATCH;
+            case "species" -> HERD;
+            case "aqua" -> AQUA_COHORT;
+            default -> throw new IllegalArgumentException("unknown profile kind: " + kind);
+        };
+    }
+
     static CycleType fromDb(String value) {
         for (CycleType type : values()) {
             if (type.dbValue.equals(value)) return type;

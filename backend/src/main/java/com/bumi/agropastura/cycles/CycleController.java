@@ -88,6 +88,17 @@ public class CycleController {
         return scorecards.list(farmId, cycle, subjectId).stream().map(s -> visible(s, caller)).toList();
     }
 
+    @GetMapping("/cycle-history")
+    public List<CycleDtos.HistoryRow> history(Authentication auth, @PathVariable UUID farmId,
+                                              @RequestParam String profileKind, @RequestParam UUID profileId) {
+        Caller caller = require(auth, farmId, CycleType.fromProfileKind(profileKind), Role.FIELD_OPERATOR);
+        return scorecards.history(farmId, profileKind, profileId).stream()
+                .map(r -> caller.finance() ? r : new CycleDtos.HistoryRow(r.subjectId(), r.subjectType(), r.label(),
+                        r.profileVersionId(), r.profileVersion(), r.startedOn(), r.endedOn(),
+                        r.metrics().stream().filter(m -> !CycleScorecardService.isCost(m)).toList(), r.notes()))
+                .toList();
+    }
+
     @GetMapping("/crop-batches")
     public List<CycleDtos.CropBatch> cropBatches(Authentication auth, @PathVariable UUID farmId,
                                                  @RequestParam UUID zoneId) {

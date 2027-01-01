@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import type { Farm } from '../types/api'
+import ProfileCycleHistory from './cycles/ProfileCycleHistory'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import type { OrgProfileDomain, OrgProfileSummary } from '../types/api'
@@ -198,10 +200,12 @@ export default function ProfilesPanel({
   organizationId,
   organizationName,
   locale,
+  farms = [],
 }: {
   organizationId: string
   organizationName: string
   locale: Locale
+  farms?: Farm[]
 }) {
   const [domain, setDomain] = useState<OrgProfileDomain>('crop')
   const [profiles, setProfiles] = useState<OrgProfileSummary[] | null>(null)
@@ -268,6 +272,9 @@ export default function ProfilesPanel({
           setNotice(t(locale, 'profiles.published'))
         })}
       />
+      {domain !== 'soil' && (
+        <ProfileCycleHistory key={domain} farms={farms} kind={domain} profiles={profiles} locale={locale} />
+      )}
       <CalibrationProposalsCard organizationId={organizationId} locale={locale} />
       <Card className="space-y-3 mx-4 mb-4">
         <SectionHeader title={t(locale, 'cropProtection.addProductTitle')} />
