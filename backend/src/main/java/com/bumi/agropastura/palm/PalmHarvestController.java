@@ -85,6 +85,17 @@ public class PalmHarvestController {
         return service.recordWithLot(farmId, request, user, idempotencyKey);
     }
 
+    @PostMapping("/farms/{farmId}/palm-harvest/entries/{entryId}/rain-delay")
+    public PalmHarvestEntryDto rainDelay(
+            Authentication auth,
+            @PathVariable UUID farmId,
+            @PathVariable UUID entryId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @Valid @RequestBody(required = false) PalmRainDelayRequest request) {
+        UUID user = requireCrop(auth, farmId, Role.FIELD_OPERATOR);
+        return service.markRainDelayed(farmId, entryId, request == null ? null : request.at(), user, idempotencyKey);
+    }
+
     @GetMapping("/farms/{farmId}/palm-harvest/summary")
     public PalmHarvestSummaryDto summary(
             Authentication auth,

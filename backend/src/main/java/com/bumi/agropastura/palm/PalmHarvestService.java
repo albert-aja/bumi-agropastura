@@ -13,6 +13,7 @@ import com.bumi.agropastura.palm.PalmHarvestMath.BlockCohortInput;
 import com.bumi.agropastura.palm.PalmHarvestMath.RotationStats;
 import com.bumi.agropastura.service.ConflictException;
 import com.bumi.agropastura.service.IdempotencyService;
+import com.bumi.agropastura.weather.RainGaugeLookup;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
@@ -46,6 +47,7 @@ public class PalmHarvestService {
     private final HarvestJobs harvestJobs;
     private final ProductionLotService lots;
     private final AutomatedNpkFeedService autoNpkFeeds;
+    private final RainGaugeLookup rainGaugeLookup;
 
     public List<PalmBlockDto> blocks(UUID farmId) {
         Map<UUID, List<PalmBlockZoneDto>> zonesByBlock = zonesByBlock(farmId);
@@ -211,37 +213,118 @@ public class PalmHarvestService {
         String sql = "select e.id, e.block_id, b.code as block_code, b.name as block_name, e.zone_id,"
                 + " e.harvest_date, e.bunch_count, e.total_weight_kg,"
                 + " e.unharvested_bunches, e.uncollected_bunches, e.loose_fruit_loss_kg,"
-                + " e.harvester_name, e.note, e.observed_at, e.recorded_by"
+                + " e.harvester_name, e.note, e.observed_at, e.recorded_by,"
+                + " rd.delay_reason, rd.delay_rainfall_mm, rd.delayed_at, rd.delayed_by"
                 + " from current_palm_harvest_entries e"
                 + " join blocks b on b.id = e.block_id and b.farm_id = e.farm_id"
+                + " left join lateral ("
+                + "   select d.delay_reason, d.delay_rainfall_mm, d.delayed_at, d.delayed_by"
+                + "   from palm_harvest_rain_delays d"
+                + "   where d.farm_id = e.farm_id and d.harvest_entry_id = e.id"
+                + "   order by d.created_at desc, d.id desc limit 1"
+                + " ) rd on true"
                 + where
                 + " order by e.harvest_date desc, e.observed_at desc, e.created_at desc, e.id desc limit ? offset ?";
         List<Object> params = new ArrayList<>(filterParams);
         params.add(capped);
         params.add(safeOffset);
 
-        List<PalmHarvestEntryDto> items = jdbc.query(sql, (rs, i) -> {
-            int bunches = rs.getInt("bunch_count");
-            BigDecimal weight = rs.getBigDecimal("total_weight_kg");
-            return new PalmHarvestEntryDto(
-                    rs.getObject("id", UUID.class),
-                    rs.getObject("block_id", UUID.class),
-                    rs.getString("block_code"),
-                    rs.getString("block_name"),
-                    rs.getObject("zone_id", UUID.class),
-                    rs.getObject("harvest_date", LocalDate.class),
-                    bunches,
-                    weight,
-                    PalmHarvestMath.averageBunchWeightKg(bunches, weight),
-                    (Integer) rs.getObject("unharvested_bunches"),
-                    (Integer) rs.getObject("uncollected_bunches"),
-                    rs.getBigDecimal("loose_fruit_loss_kg"),
-                    rs.getString("harvester_name"),
-                    rs.getString("note"),
-                    rs.getObject("observed_at", OffsetDateTime.class),
-                    rs.getObject("recorded_by", UUID.class));
-        }, params.toArray());
+        List<PalmHarvestEntryDto> items = jdbc.query(sql, (rs, i) -> toEntryDto(rs), params.toArray());
         return com.bumi.agropastura.dto.PageResponse.of(items, capped, safeOffset, total);
+    }
+
+    /** Appends a rain-delay tag for an oil palm harvest entry, stamping its farm-local day rainfall (NULL if missing). */
+    public PalmHarvestEntryDto markRainDelayed(UUID farmId, UUID entryId, OffsetDateTime at,
+                                               UUID user, String idempotencyKey) {
+        Object body = new PalmRainDelayRequest(at);
+        return idempotency.executeAtomic(
+                farmId,
+                user,
+                "POST /palm-harvest/entries/" + entryId + "/rain-delay",
+                idempotencyKey,
+                body,
+                200,
+                () -> insertRainDelay(farmId, entryId, at, user),
+                PalmHarvestEntryDto.class);
+    }
+
+    private PalmHarvestEntryDto insertRainDelay(UUID farmId, UUID entryId, OffsetDateTime at, UUID user) {
+        record EntryRef(UUID blockId, UUID zoneId, LocalDate harvestDate) {}
+        EntryRef ref = jdbc.query(
+                "select block_id, zone_id, harvest_date from current_palm_harvest_entries"
+                        + " where id = ? and farm_id = ?",
+                (rs, i) -> new EntryRef(
+                        rs.getObject("block_id", UUID.class),
+                        rs.getObject("zone_id", UUID.class),
+                        rs.getObject("harvest_date", LocalDate.class)),
+                entryId, farmId).stream().findFirst()
+                .orElseThrow(() -> new AccessDeniedException("access denied"));
+
+        Timestamp delayedAt = at == null ? Timestamp.from(Instant.now()) : deviceTime(at);
+        Farm farm = farms.selectById(farmId);
+        ZoneId tz = (farm != null && farm.getTimezone() != null && !farm.getTimezone().isBlank())
+                ? ZoneId.of(farm.getTimezone())
+                : ZoneId.of("Asia/Jakarta");
+
+        BigDecimal rainMm = null;
+        if (ref.zoneId() != null) {
+            rainMm = rainGaugeLookup.zoneDailyRainMm(farmId, ref.zoneId(), ref.harvestDate(), tz).orElse(null);
+        }
+        if (rainMm == null) {
+            rainMm = rainGaugeLookup.blockDailyRainMm(farmId, ref.blockId(), ref.harvestDate(), tz).orElse(null);
+        }
+
+        jdbc.update(
+                "insert into palm_harvest_rain_delays ("
+                        + "farm_id, harvest_entry_id, block_id, zone_id, delay_date,"
+                        + " delay_reason, delay_rainfall_mm, delayed_at, delayed_by"
+                        + ") values (?,?,?,?,?,'rain_delayed',?,?,?)",
+                farmId, entryId, ref.blockId(), ref.zoneId(), Date.valueOf(ref.harvestDate()),
+                rainMm, delayedAt, user);
+
+        return jdbc.queryForObject(
+                "select e.id, e.block_id, b.code as block_code, b.name as block_name, e.zone_id,"
+                        + " e.harvest_date, e.bunch_count, e.total_weight_kg,"
+                        + " e.unharvested_bunches, e.uncollected_bunches, e.loose_fruit_loss_kg,"
+                        + " e.harvester_name, e.note, e.observed_at, e.recorded_by,"
+                        + " rd.delay_reason, rd.delay_rainfall_mm, rd.delayed_at, rd.delayed_by"
+                        + " from current_palm_harvest_entries e"
+                        + " join blocks b on b.id = e.block_id and b.farm_id = e.farm_id"
+                        + " left join lateral ("
+                        + "   select d.delay_reason, d.delay_rainfall_mm, d.delayed_at, d.delayed_by"
+                        + "   from palm_harvest_rain_delays d"
+                        + "   where d.farm_id = e.farm_id and d.harvest_entry_id = e.id"
+                        + "   order by d.created_at desc, d.id desc limit 1"
+                        + " ) rd on true"
+                        + " where e.id = ? and e.farm_id = ?",
+                (rs, i) -> toEntryDto(rs),
+                entryId, farmId);
+    }
+
+    private static PalmHarvestEntryDto toEntryDto(ResultSet rs) throws SQLException {
+        int bunches = rs.getInt("bunch_count");
+        BigDecimal weight = rs.getBigDecimal("total_weight_kg");
+        return new PalmHarvestEntryDto(
+                rs.getObject("id", UUID.class),
+                rs.getObject("block_id", UUID.class),
+                rs.getString("block_code"),
+                rs.getString("block_name"),
+                rs.getObject("zone_id", UUID.class),
+                rs.getObject("harvest_date", LocalDate.class),
+                bunches,
+                weight,
+                PalmHarvestMath.averageBunchWeightKg(bunches, weight),
+                (Integer) rs.getObject("unharvested_bunches"),
+                (Integer) rs.getObject("uncollected_bunches"),
+                rs.getBigDecimal("loose_fruit_loss_kg"),
+                rs.getString("harvester_name"),
+                rs.getString("note"),
+                rs.getObject("observed_at", OffsetDateTime.class),
+                rs.getObject("recorded_by", UUID.class),
+                rs.getString("delay_reason"),
+                rs.getBigDecimal("delay_rainfall_mm"),
+                rs.getObject("delayed_at", OffsetDateTime.class),
+                rs.getObject("delayed_by", UUID.class));
     }
 
     public PalmHarvestSummaryDto summary(UUID farmId, LocalDate from, LocalDate to) {

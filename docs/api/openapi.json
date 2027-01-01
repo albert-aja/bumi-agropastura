@@ -2529,6 +2529,57 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/work-orders/{id}/rain-delay" : {
+      "post" : {
+        "tags" : [ "field-ops-controller" ],
+        "operationId" : "rainDelay",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RainDelayRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorkOrderDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/work-orders/{id}/complete" : {
       "post" : {
         "tags" : [ "field-ops-controller" ],
@@ -5380,6 +5431,57 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/HarvestWriteDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/palm-harvest/entries/{entryId}/rain-delay" : {
+      "post" : {
+        "tags" : [ "palm-harvest-controller" ],
+        "operationId" : "rainDelay_1",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "entryId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PalmRainDelayRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PalmHarvestEntryDto"
                 }
               }
             }
@@ -28809,18 +28911,12 @@
           }
         }
       },
-      "CompleteRequest" : {
-        "required" : [ "at" ],
+      "RainDelayRequest" : {
         "type" : "object",
         "properties" : {
           "at" : {
             "type" : "string",
             "format" : "date-time"
-          },
-          "note" : {
-            "maxLength" : 2000,
-            "minLength" : 0,
-            "type" : "string"
           }
         }
       },
@@ -28925,6 +29021,35 @@
             "items" : {
               "$ref" : "#/components/schemas/AttachmentRefDto"
             }
+          },
+          "delayReason" : {
+            "type" : "string"
+          },
+          "delayRainfallMm" : {
+            "type" : "number"
+          },
+          "delayedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "delayedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "CompleteRequest" : {
+        "required" : [ "at" ],
+        "type" : "object",
+        "properties" : {
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "note" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
           }
         }
       },
@@ -31765,6 +31890,91 @@
           },
           "lotStatus" : {
             "type" : "string"
+          }
+        }
+      },
+      "PalmRainDelayRequest" : {
+        "type" : "object",
+        "properties" : {
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "PalmHarvestEntryDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "blockId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "blockCode" : {
+            "type" : "string"
+          },
+          "blockName" : {
+            "type" : "string"
+          },
+          "zoneId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "harvestDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "bunchCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalWeightKg" : {
+            "type" : "number"
+          },
+          "avgBunchWeightKg" : {
+            "type" : "number"
+          },
+          "unharvestedBunches" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "uncollectedBunches" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "looseFruitLossKg" : {
+            "type" : "number"
+          },
+          "harvesterName" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "observedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "recordedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "delayReason" : {
+            "type" : "string"
+          },
+          "delayRainfallMm" : {
+            "type" : "number"
+          },
+          "delayedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "delayedBy" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },

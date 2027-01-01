@@ -141,6 +141,19 @@ public class FieldOpsController {
         return workOrders.setChecklistItem(farmId, id, itemId, r, c.user(), c.role());
     }
 
+    @PostMapping("/farms/{farmId}/work-orders/{id}/rain-delay")
+    public WorkOrderDto rainDelay(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+                                  @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                                  @Valid @RequestBody(required = false) RainDelayRequest r) {
+        Caller c = caller(auth, farmId, Role.FIELD_OPERATOR);
+        OffsetDateTime at = r == null ? null : r.at();
+        Object body = r == null ? new RainDelayRequest(null) : r;
+        return idempotency.executeAtomic(farmId, c.user(),
+                "POST /work-orders/" + id + "/rain-delay", key, body, 200,
+                () -> workOrders.markRainDelayed(farmId, id, at, c.user(), c.role()),
+                WorkOrderDto.class);
+    }
+
     // ---------------------------------------------------------------- field reports
     @GetMapping("/farms/{farmId}/report-templates")
     public List<TemplateDto> templates(Authentication auth, @PathVariable UUID farmId,
