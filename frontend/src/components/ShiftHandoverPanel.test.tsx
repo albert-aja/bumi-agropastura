@@ -32,4 +32,13 @@ describe('ShiftHandoverView', () => {
     expect(idHtml).toContain('Peringatan kritis: 2')
     expect(idHtml).not.toContain('handover.')
   })
+
+  it('shows a dash, never "null" or 0, for a note saved without counts', () => {
+    const rows = [{ ...sample[0], openCriticalAlerts: null, unsettledFeedings: null, pendingIrrigationPlans: null }]
+    const html = renderToStaticMarkup(<ShiftHandoverView rows={rows} locale="en" onSubmit={vi.fn()} />)
+    expect(html).toContain('Critical alerts: —')
+    expect(html).toContain('Unsettled feedings: —')
+    expect(html).toContain('Pending plans: —')
+    expect(html).not.toContain('null')
+  })
 })

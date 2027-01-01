@@ -36,3 +36,21 @@ describe('vet follow-up alert text', () => {
     expect(alertText(alert, 'id')).toContain('Tindak lanjut dokter hewan jatuh tempo pada')
   })
 })
+
+describe('antiparasitic review alert text', () => {
+  const alert = { code: 'PARASITE_CONTROL_DUE', message: 'server fallback', details: { groupName: 'Layer flock 1', cueType: 'SEASONAL', state: 'DUE_SOON', nextDueDate: '2027-03-31' } }
+
+  it('is worded in the reader\'s language', () => {
+    expect(alertText(alert, 'en')).toBe('Seasonal antiparasitic review due soon for herd Layer flock 1 (due 31 Mar 2027).')
+    expect(alertText(alert, 'id')).toBe('Tinjauan antiparasit musiman untuk kelompok Layer flock 1 segera jatuh tempo (31 Mar 2027).')
+  })
+  it('says when it is overdue, and when there is no earlier treatment', () => {
+    expect(alertText({ ...alert, details: { ...alert.details, state: 'OVERDUE', cueType: 'INTERVAL' } }, 'en'))
+      .toBe('Antiparasitic review overdue for herd Layer flock 1 (due 31 Mar 2027).')
+    expect(alertText({ ...alert, details: { groupName: 'Layer flock 1', cueType: 'PADDOCK_MOVE', state: 'DUE_SOON' } }, 'en'))
+      .toBe('Post-paddock-move antiparasitic review due soon for herd Layer flock 1 (no prior treatment recorded).')
+  })
+  it('falls back to the server sentence without the details', () => {
+    expect(alertText({ ...alert, details: {} }, 'id')).toBe('server fallback')
+  })
+})

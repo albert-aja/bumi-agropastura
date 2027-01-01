@@ -1449,19 +1449,47 @@
     margin-top: 4px;
   }
 
-  button.zone {
+  div.zone {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 4px;
-    width: 100%;
-    text-align: left;
-    border: 0;
     border-bottom: 1px solid var(--c-line);
     border-left: 3px solid transparent;
-    border-radius: 0;
   }
 
-  button.zone.sel {
+  .zone-select {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  /* the title button covers the whole card; other controls sit above it */
+  .zone-select::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .zone-select:focus-visible {
+    outline: none;
+  }
+
+  .zone-select:focus-visible::after {
+    outline: 2px solid var(--c-brand);
+    outline-offset: -2px;
+  }
+
+  .zone-action {
+    position: relative;
+    z-index: 1;
+  }
+
+  div.zone.sel {
     border-left-color: var(--c-brand);
     background: var(--c-brandSoft);
   }

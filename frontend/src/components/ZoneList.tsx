@@ -130,13 +130,13 @@ export default function ZoneList({ zones, selectedId, onSelect, locale = 'en', s
       {zones.length === 0 && <p className="muted p-4">{t(locale, 'zones.empty')}</p>}
       {zones.length > 0 && filtered.length === 0 && <p className="muted p-4">{t(locale, 'quickSearch.empty')}</p>}
       {visible.map((z) => (
-        <button type="button" key={z.id} className={`zone ${z.id === selectedId ? 'sel' : ''}`} onClick={() => onSelect(z.id)}>
+        <div key={z.id} className={`zone ${z.id === selectedId ? 'sel' : ''}`}>
           <span className="flex items-center justify-between gap-2">
-            <span><strong>{z.code}</strong> · {z.name}</span>
+            <button type="button" className="zone-select" aria-pressed={z.id === selectedId} onClick={() => onSelect(z.id)}><strong>{z.code}</strong> · {z.name}</button>
             <span className="flex flex-wrap items-center gap-1">
               {z.latestWaterStatus && <Badge tone={z.latestWaterStatus}>{formatEnumLabel(z.latestWaterStatus, locale)}</Badge>}
               {isStale(z.latestSnapshotDate, staleByZone[z.id] ?? null) && <Badge tone="WARNING">{t(locale, 'workspace.staleDay')}</Badge>}
-              <PassportButton farmId={z.farmId} assetType="zone" assetId={z.id} locale={locale} />
+              <span className="zone-action"><PassportButton farmId={z.farmId} assetType="zone" assetId={z.id} locale={locale} /></span>
             </span>
           </span>
           {z.activePhiUntilDate && <Badge tone="WARNING">{t(locale, 'phi.badge', { date: z.activePhiUntilDate })}</Badge>}
@@ -153,7 +153,7 @@ export default function ZoneList({ zones, selectedId, onSelect, locale = 'en', s
               : t(locale, 'zones.lastReading', { mm: fmtNum(z.latestClosingMm, locale), date: z.latestSnapshotDate ? fmtDate(z.latestSnapshotDate, locale) : '', fc: fmtNum(z.fieldCapacityMm, locale), wp: fmtNum(z.wiltingPointMm, locale) })}
             {z.openAlertCount > 0 && <> · {t(locale, z.openAlertCount > 1 ? 'zones.alertMany' : 'zones.alertOne', { count: z.openAlertCount })}</>}
           </span>
-        </button>
+        </div>
       ))}
       <Pagination page={page} pages={pages} onChange={setPage} locale={locale} />
     </div>

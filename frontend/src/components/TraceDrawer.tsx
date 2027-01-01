@@ -6,7 +6,7 @@ import { formatEnumLabel } from '../lib/format'
 import { canViewPassport, PassportAccessContext, passportTarget } from '../lib/passportAccess'
 import type { RunDetail } from '../types/api'
 import { PassportButton } from './AssetPassportDrawer'
-import { Flags, TraceSteps } from './TraceViewer'
+import { fieldLabel, Flags, TraceSteps } from './TraceViewer'
 import { Badge, Notice, SlideOverDrawer } from './ui'
 
 const scalar = (v: unknown) => v === null || ['number', 'string', 'boolean'].includes(typeof v)
@@ -40,7 +40,7 @@ export function TraceBody({ run, farmId = '', locale }: { run: RunDetail; farmId
       <dl className="grid grid-cols-2 gap-x-3 gap-y-1">
         {Object.entries(run.outputs).filter(([, v]) => scalar(v)).map(([k, v]) => (
           <div key={k} className="contents">
-            <dt className="muted">{formatEnumLabel(k, locale)}</dt>
+            <dt className="muted">{fieldLabel(k, locale)}</dt>
             <dd className="m-0 text-right">{show(v)}</dd>
           </div>
         ))}

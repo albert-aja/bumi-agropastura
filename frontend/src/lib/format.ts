@@ -93,5 +93,7 @@ export function formatEnumLabel(code: string | null | undefined, locale: 'en' | 
   if (ALERT_LABELS.includes(code)) return t(locale, `alertCode.${code}`)
   const known = SPECIAL[code] ?? SPECIAL[code.toLowerCase()]
   if (known) return known[locale === 'id' ? 1 : 0]
+  const alert = t(locale, `alertCode.${code}`)
+  if (alert !== `alertCode.${code}`) return alert
   return code.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().split(/[_\s]+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
 }

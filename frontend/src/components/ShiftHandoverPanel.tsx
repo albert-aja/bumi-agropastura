@@ -90,9 +90,9 @@ export function ShiftHandoverView({
                 </div>
                 <p className="mt-2 text-sm">{h.note}</p>
                 <div className="muted mt-2 flex flex-wrap gap-3 text-xs">
-                  <span>{t(locale, 'handover.snapCritical', { count: h.openCriticalAlerts })}</span>
-                  <span>{t(locale, 'handover.snapFeedings', { count: h.unsettledFeedings })}</span>
-                  <span>{t(locale, 'handover.snapPlans', { count: h.pendingIrrigationPlans })}</span>
+                  <span>{t(locale, 'handover.snapCritical', { count: h.openCriticalAlerts ?? '—' })}</span>
+                  <span>{t(locale, 'handover.snapFeedings', { count: h.unsettledFeedings ?? '—' })}</span>
+                  <span>{t(locale, 'handover.snapPlans', { count: h.pendingIrrigationPlans ?? '—' })}</span>
                 </div>
               </li>
             ))}

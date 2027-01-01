@@ -46,3 +46,12 @@ describe('pre-harvest interval on the web', () => {
     expect(needsReason('WATER_STRESS', 'resolve')).toBe(false)
   })
 })
+
+describe('zone list cards', () => {
+  it('never puts one button inside another', () => {
+    let depth = 0
+    let deepest = 0
+    for (const [tag] of list(null).matchAll(/<\/?button\b/g)) deepest = Math.max(deepest, depth += tag === '<button' ? 1 : -1)
+    expect(deepest).toBe(1)
+  })
+})

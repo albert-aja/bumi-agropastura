@@ -2861,9 +2861,9 @@ export interface ShiftHandover {
   recordedBy: string
   recordedByName: string | null
   createdAt: string
-  openCriticalAlerts: number
-  unsettledFeedings: number
-  pendingIrrigationPlans: number
+  openCriticalAlerts: number | null
+  unsettledFeedings: number | null
+  pendingIrrigationPlans: number | null
 }
 
 export interface Bootstrap {
