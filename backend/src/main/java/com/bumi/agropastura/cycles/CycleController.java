@@ -1,5 +1,9 @@
 package com.bumi.agropastura.cycles;
 
+import com.bumi.agropastura.cycles.CycleDtos.CloseHerdRequest;
+import com.bumi.agropastura.cycles.CycleDtos.CloseHerdResult;
+import com.bumi.agropastura.cycles.CycleDtos.CloseRequest;
+import com.bumi.agropastura.cycles.CycleDtos.CloseResult;
 import com.bumi.agropastura.cycles.CycleDtos.CycleTargets;
 import com.bumi.agropastura.cycles.CycleDtos.CycleTargetsDto;
 import com.bumi.agropastura.cycles.CycleDtos.ReviseRequest;
@@ -26,9 +30,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Cycle targets and scorecards. The module and scope follow the cycle type; cost needs finance access. */
+/** Cycle targets, closing and scorecards. The module and scope follow the cycle type; cost needs finance access. */
 @RestController
-@RequestMapping("/api/v1/farms/{farmId}/cycles/{type}/{subjectId}")
+@RequestMapping("/api/v1/farms/{farmId}")
 @RequiredArgsConstructor
 public class CycleController {
 
@@ -37,6 +41,7 @@ public class CycleController {
     private final FarmMapper farms;
     private final CycleTargetService targets;
     private final CycleScorecardService scorecards;
+    private final CycleCloseService closes;
     private final IdempotencyService idempotency;
 
     private record Caller(UUID user, boolean finance) {}
@@ -49,7 +54,7 @@ public class CycleController {
         return new Caller(user, role.atLeast(Role.MANAGER) && modules.isEnabled(org, "ag_business"));
     }
 
-    @GetMapping("/targets")
+    @GetMapping("/cycles/{type}/{subjectId}/targets")
     public CycleTargetsDto targets(Authentication auth, @PathVariable UUID farmId, @PathVariable String type,
                                    @PathVariable UUID subjectId) {
         CycleType cycle = CycleType.fromDb(type);
@@ -57,7 +62,7 @@ public class CycleController {
         return visible(targets.current(farmId, cycle, subjectId), caller);
     }
 
-    @PutMapping("/targets")
+    @PutMapping("/cycles/{type}/{subjectId}/targets")
     public CycleTargetsDto saveTargets(Authentication auth, @PathVariable UUID farmId, @PathVariable String type,
                                        @PathVariable UUID subjectId, @Valid @RequestBody CycleTargets body) {
         CycleType cycle = CycleType.fromDb(type);
@@ -72,7 +77,7 @@ public class CycleController {
         return visible(targets.current(farmId, cycle, subjectId), caller);
     }
 
-    @GetMapping("/scorecards")
+    @GetMapping("/cycles/{type}/{subjectId}/scorecards")
     public List<ScorecardDto> scorecards(Authentication auth, @PathVariable UUID farmId, @PathVariable String type,
                                          @PathVariable UUID subjectId) {
         CycleType cycle = CycleType.fromDb(type);
@@ -82,7 +87,34 @@ public class CycleController {
         return scorecards.list(farmId, cycle, subjectId).stream().map(s -> visible(s, caller)).toList();
     }
 
-    @PostMapping("/scorecards")
+    @PostMapping("/crop-batches/{batchId}/close")
+    public CloseResult closeCrop(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID batchId,
+                                 @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                                 @Valid @RequestBody CloseRequest body) {
+        Caller caller = require(auth, farmId, CycleType.BATCH, Role.SUPERVISOR);
+        requireKey(key);
+        return idempotency.executeAtomic(farmId, caller.user(), "POST /crop-batches/" + batchId + "/close", key,
+                body, 200, () -> {
+                    closes.closeCrop(farmId, batchId, body.lastDay(), caller.user());
+                    return new CloseResult(batchId, body.lastDay());
+                }, CloseResult.class);
+    }
+
+    @PostMapping("/animal-groups/{groupId}/close")
+    public CloseHerdResult closeHerd(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID groupId,
+                                     @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                                     @Valid @RequestBody CloseHerdRequest body) {
+        Caller caller = require(auth, farmId, CycleType.HERD, Role.SUPERVISOR);
+        requireKey(key);
+        return idempotency.executeAtomic(farmId, caller.user(), "POST /animal-groups/" + groupId + "/close", key,
+                body, 200, () -> {
+                    closes.closeHerd(farmId, groupId, body.closedOn(), body.placedOn(), body.soldWeightKg(),
+                            caller.user());
+                    return new CloseHerdResult(groupId, body.closedOn());
+                }, CloseHerdResult.class);
+    }
+
+    @PostMapping("/cycles/{type}/{subjectId}/scorecards")
     @ResponseStatus(HttpStatus.CREATED)
     public ScorecardDto revise(Authentication auth, @PathVariable UUID farmId, @PathVariable String type,
                                @PathVariable UUID subjectId,
@@ -90,11 +122,15 @@ public class CycleController {
                                @Valid @RequestBody ReviseRequest body) {
         CycleType cycle = CycleType.fromDb(type);
         Caller caller = require(auth, farmId, cycle, Role.SUPERVISOR);
-        if (key == null || key.isBlank()) throw new IllegalArgumentException("Idempotency-Key header is required");
+        requireKey(key);
         return visible(idempotency.executeAtomic(farmId, caller.user(),
                 "POST /cycles/" + type + "/" + subjectId + "/scorecards", key, body, 201,
                 () -> scorecards.revise(farmId, cycle, subjectId, body.reason(), caller.user()),
                 ScorecardDto.class), caller);
+    }
+
+    private static void requireKey(String key) {
+        if (key == null || key.isBlank()) throw new IllegalArgumentException("Idempotency-Key header is required");
     }
 
     private static ScorecardDto visible(ScorecardDto s, Caller caller) {

@@ -242,6 +242,9 @@ public class LossDecisionService {
         UUID id = UUID.randomUUID();
         switch (review.type()) {
             case CATTLE_DEATH -> {
+                // bringing the animals back would revive a closed flock
+                com.bumi.agropastura.service.HerdEventService.requireOpen(jdbc, review.subjectId(), review.day(),
+                        review.quantity().intValueExact());
                 Removal removal = removal(review);
                 UUID animal = replacement(review, removal, r, user);
                 // a trip death counts on the day the trip arrived, not the day the animals left

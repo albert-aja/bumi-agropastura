@@ -539,6 +539,7 @@ export default function PalmHarvestPanel({ farm, locale }: { farm: Farm; locale:
                       <th>{t(locale, 'palm.colUncollected')}</th>
                       <th>{t(locale, 'palm.colLooseFruit')}</th>
                       <th>{t(locale, 'palm.colHarvester')}</th>
+                      <th>{t(locale, 'palm.colDelay')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -553,6 +554,31 @@ export default function PalmHarvestPanel({ farm, locale }: { farm: Farm; locale:
                         <td>{fmtNum(e.uncollectedBunches, locale, 0)}</td>
                         <td>{fmtNum(e.looseFruitLossKg, locale, 1)}</td>
                         <td>{e.harvesterName ?? '—'}</td>
+                        <td>
+                          {e.delayReason === 'rain_delayed' ? (
+                            <Badge tone="warn">
+                              {t(locale, 'palm.rainDelayedTag', {
+                                rain: e.delayRainfallMm != null ? `${fmtNum(e.delayRainfallMm, locale, 1)} mm` : '—',
+                              })}
+                            </Badge>
+                          ) : (
+                            <Button
+                              disabled={saving}
+                              onClick={() => {
+                                setSaving(true)
+                                setErr('')
+                                api.markPalmHarvestRainDelayed(farmId, e.id, new Date().toISOString())
+                                  .then((updated) => {
+                                    setEntries((prev) => prev.map((row) => (row.id === updated.id ? updated : row)))
+                                  })
+                                  .catch((ex) => setErr(message(ex)))
+                                  .finally(() => setSaving(false))
+                              }}
+                            >
+                              {t(locale, 'palm.rainDelay')}
+                            </Button>
+                          )}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

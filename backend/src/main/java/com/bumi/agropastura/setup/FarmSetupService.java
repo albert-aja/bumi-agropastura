@@ -202,6 +202,13 @@ public class FarmSetupService {
         if (Boolean.TRUE.equals(busy)) {
             throw new SetupException("ZONE_HAS_CROP", "zone already has a planned or active crop batch");
         }
+        Boolean overlaps = jdbc.queryForObject(
+                "select exists (select 1 from batches where zone_id = ? and subarea_key = ''"
+                        + " and status = 'closed' and end_date > ?)",
+                Boolean.class, req.zoneId(), java.sql.Date.valueOf(req.startDate()));
+        if (Boolean.TRUE.equals(overlaps)) {
+            throw new SetupException("CROP_START_OVERLAP", "the zone's closed crop covers that start date");
+        }
 
         return jdbc.queryForObject(
                 "insert into batches (farm_id, zone_id, subarea_key, crop_profile_version_id, status,"

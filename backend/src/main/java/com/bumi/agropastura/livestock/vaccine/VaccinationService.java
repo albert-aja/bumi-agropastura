@@ -105,6 +105,7 @@ public class VaccinationService {
         Set<UUID> locked = lockHerds(farmId, r.groupId(), heads);
         // checked after the lock, so a concurrent retry of the same shot is seen here
         if (alreadyRecorded(r.id(), r.groupId(), user)) return shot(farmId, r.id());
+        com.bumi.agropastura.service.HerdEventService.requireOpen(jdbc, r.groupId(), herdOnDay.day(farmId, at), 0);
 
         Shot s = new Shot(r.id(), r.id(), r.groupId(), r.disease(), r.dose(), r.vaccine().trim(),
                 blankToNull(r.batchNo()), r.vaccineExpiresOn(), at, herdOnDay.day(farmId, at),

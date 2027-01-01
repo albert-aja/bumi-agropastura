@@ -24,7 +24,9 @@ public final class FieldOpsDtos {
                                String title, String description, String status, String priority, UUID assignedTo,
                                LocalDate dueDate, OffsetDateTime createdAt, OffsetDateTime startedAt,
                                OffsetDateTime completedAt, String completionNote, OffsetDateTime updatedAt,
-                               List<ChecklistItemDto> checklist, List<AttachmentRefDto> attachments) {
+                               List<ChecklistItemDto> checklist, List<AttachmentRefDto> attachments,
+                               String delayReason, java.math.BigDecimal delayRainfallMm,
+                               OffsetDateTime delayedAt, UUID delayedBy) {
     }
 
     /** A finished photo; its bytes come from {@code /attachments/{id}/content}. */
@@ -50,6 +52,9 @@ public final class FieldOpsDtos {
 
     /** {@code at} is the device time of the action, so offline work keeps its real timestamp. */
     public record StartRequest(@NotNull OffsetDateTime at) {
+    }
+
+    public record RainDelayRequest(OffsetDateTime at) {
     }
 
     public record CompleteRequest(@NotNull OffsetDateTime at, @Size(max = 2000) String note) {

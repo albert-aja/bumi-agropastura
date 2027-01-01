@@ -120,7 +120,7 @@ class OutboxAdminAndAtomicityUnitTest {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         MemberService members = mock(MemberService.class);
         AttachmentService attachments = mock(AttachmentService.class);
-        WorkOrderService service = new WorkOrderService(jdbc, members, attachments);
+        WorkOrderService service = new WorkOrderService(jdbc, members, attachments, null, null, null);
 
         UUID farmId = UUID.randomUUID();
         UUID attId = UUID.randomUUID();
@@ -140,7 +140,7 @@ class OutboxAdminAndAtomicityUnitTest {
     @Test
     void workOrderCreateWithMissingAttachmentRejectsBeforeInsert() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
-        WorkOrderService service = new WorkOrderService(jdbc, mock(MemberService.class), mock(AttachmentService.class));
+        WorkOrderService service = new WorkOrderService(jdbc, mock(MemberService.class), mock(AttachmentService.class), null, null, null);
 
         UUID farmId = UUID.randomUUID();
         UUID attId = UUID.randomUUID();
@@ -157,7 +157,7 @@ class OutboxAdminAndAtomicityUnitTest {
     @Test
     void workOrderCreateRejectsRetiredEquipmentWithCode() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
-        WorkOrderService service = new WorkOrderService(jdbc, mock(MemberService.class), mock(AttachmentService.class));
+        WorkOrderService service = new WorkOrderService(jdbc, mock(MemberService.class), mock(AttachmentService.class), null, null, null);
 
         UUID farmId = UUID.randomUUID();
         UUID equipmentId = UUID.randomUUID();

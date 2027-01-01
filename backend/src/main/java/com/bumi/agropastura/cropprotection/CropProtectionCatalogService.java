@@ -342,7 +342,7 @@ public class CropProtectionCatalogService {
                 "select cp.code from batches b"
                         + " join crop_profile_versions cpv on cpv.id = b.crop_profile_version_id"
                         + " join crop_profiles cp on cp.id = cpv.crop_profile_id"
-                        + " where b.farm_id = ? and b.zone_id = ? and b.status = 'active'"
+                        + " where b.farm_id = ? and b.zone_id = ? and b.status in ('active', 'closed')"
                         + " and b.start_date <= ? and (b.end_date is null or b.end_date > ?)"
                         + " order by b.start_date desc limit 1",
                 String.class, farmId, zoneId, Date.valueOf(appliedDate), Date.valueOf(appliedDate));

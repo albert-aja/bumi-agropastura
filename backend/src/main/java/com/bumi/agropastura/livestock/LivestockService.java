@@ -411,6 +411,7 @@ public class LivestockService {
             } else if (r.headCount() > herds.headCount(group.id())) {
                 throw conflict("more heads weighed than the group holds");
             }
+            com.bumi.agropastura.service.HerdEventService.requireOpen(jdbc, group.id(), r.weighedOn(), 0);
             // the ledger stores the average per head, as the mobile weighing form does
             BigDecimal average = r.totalWeightKg().divide(BigDecimal.valueOf(r.headCount()), 3, RoundingMode.HALF_UP);
             UUID eventId = jdbc.queryForObject(

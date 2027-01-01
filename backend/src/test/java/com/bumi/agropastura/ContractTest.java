@@ -601,7 +601,13 @@ class ContractTest {
                 // closing a there_and_back movement trip records its return, not an actuator command
                 boolean tripClose = path.equals("/farms/{farmId}/livestock/trips/{id}/close")
                         && m.getAnnotation(PostMapping.class) != null;
-                assertFalse(!pumpList && !patrolStop && !tripClose && path.matches(".*(pump|valve|actuator|relay|switch|start|stop|open|close).*"), "actuator-like route: " + path);
+                // closing a crop records its last day in the ground, not an actuator command
+                boolean cropClose = path.equals("/farms/{farmId}/crop-batches/{batchId}/close")
+                        && m.getAnnotation(PostMapping.class) != null;
+                // closing a flock records its last day, not an actuator command
+                boolean flockClose = path.equals("/farms/{farmId}/animal-groups/{groupId}/close")
+                        && m.getAnnotation(PostMapping.class) != null;
+                assertFalse(!pumpList && !flockClose && !patrolStop && !tripClose && !cropClose && path.matches(".*(pump|valve|actuator|relay|switch|start|stop|open|close).*"), "actuator-like route: " + path);
             }
         }
     }

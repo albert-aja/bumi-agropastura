@@ -643,6 +643,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `150` | `150_org_nutrient_item_mappings.sql` | Org-scoped `org_nutrient_item_mappings` table mapping each nutrient (`N`, `P`, `K`) to a preferred `inv_items` row with optional `sack_weight_kg`, read-only RLS for `field_operator+`, writes via `bumi_api`, ending with `call public.apply_api_policies();` ([§2.54](#s-2-54)). |
 | `151` | `151_run_ref_animal_group.sql` | Adds `animal_group` to the allowed `run_input_refs.ref_type` values, so a herd `costing.batch@1` run can be saved. |
 | `154` | `154_biosecurity_gate_logs.sql` | Append-only farm gate and visitor log: `biosecurity_gate_logs` (check-in) and `biosecurity_gate_checkouts` (one departure per check-in), both blocking update and delete ([§2.72](#s-2-72)). |
+| `155` | `155_rain_delay_tags.sql` | Nullable rain-delay metadata on `work_orders` (`delay_reason`, `delay_rainfall_mm`, `delayed_at`, `delayed_by`) and append-only `palm_harvest_rain_delays` event table for oil palm harvest rounds ([§2.73](#s-2-73)). |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -690,7 +691,7 @@ Every capability below reflects the live state of `main`, grouped into 10 functi
 | [**6. Aquaculture**](#domain-6) | [§2.27](#s-2-27)–[§2.29](#s-2-29), [§2.66](#s-2-66) | Water units, polyculture cohorts, profile limits, probes, Emerson `NH3-N`, alerts, feed from stock, `aqua.growth@1`, harvest grades, FCR |
 | [**7. Post-Production, Cold Chain & Commerce**](#domain-7) | [§2.30](#s-2-30)–[§2.33](#s-2-33) | Trace lots, lot holds, bulk storage, grading, processing mass balance, CoA/recall, `meat.carcass@1`, `cold.*@1`, B2B commerce & CSV export |
 | [**8. Operations, Inventory, Equipment, Circular & Finance**](#domain-8) | [§2.34](#s-2-34)–[§2.38](#s-2-38), [§2.63](#s-2-63), [§2.64](#s-2-64), [§2.65](#s-2-65), [§2.67](#s-2-67) | Work orders, photos, QR/NFC labels, equipment, crews/piecework, FEFO inventory, manure/biogas, fertilizer/compost, budgets & `costing.batch@1`, biological care cues, sign-off of costly losses |
-| [**9. Web App Guide**](#domain-9) | [§2.39](#s-2-39)–[§2.40](#s-2-40) | Complete 35-view `menuRegistry.ts` reference across 6 groups, design tokens, EN/ID localization, lazy loading, Error Boundary |
+| [**9. Web App Guide**](#domain-9) | [§2.39](#s-2-39)–[§2.40](#s-2-40) | Complete 37-view `menuRegistry.ts` reference across 6 groups, design tokens, EN/ID localization, lazy loading, Error Boundary |
 | [**10. Mobile App Guide**](#domain-10) | [§2.41](#s-2-41)–[§2.43](#s-2-43) | 34 screens & 30 offline mutation types, alert detail & supervisor tools, Shift PIN + biometrics, user-isolated sync queue, offline Field Coach & 60-second drills |
 
 ---
@@ -1399,17 +1400,21 @@ Daily pond feedings draw FEFO warehouse feed lots (or track unsettled feed short
 
 <a id="s-2-66"></a>
 
-### §2.66 Pond Cycle Targets & Scorecard
+### §2.66 Cycle Targets & Scorecards
 
-A supervisor can type what a pond cycle should achieve. When the pond is harvested the app saves a permanent comparison of plan and result, so the next cycle can be planned better.
+A supervisor can type what a pond cycle should achieve. When the pond is harvested, or a crop batch or flock is closed, the app saves a permanent comparison of plan and result, so the next cycle can be planned better.
 
 <details><summary>Technical detail</summary>
 
 - **Targets:** planned last day, harvest weight, survival, FCR and cost per kg, each optional and appended to `cycle_targets` (`145`). The profile FCR is prefilled and counts only once saved. Targets lock when the cohort is harvested or cancelled. The cost target needs a manager and the `ag_business` module.
 - **Scorecard:** harvesting publishes `CYCLE_CLOSED` to the outbox in the same transaction, and `CycleClosedHandler` stores revision 1 in the append-only `cycle_scorecards`. A failure there never undoes the harvest. A supervisor can add a revision with a written reason, or create the first one for a pond harvested before this feature.
+- **Closing a crop:** `POST /api/v1/farms/{farmId}/crop-batches/{batchId}/close` with `{lastDay}` and `Idempotency-Key` (supervisor). It sets the batch to `closed` with an end date the day after `lastDay`, and publishes `CYCLE_CLOSED`. The last day cannot be in the future, before the start, or before a recorded harvest. A harvest synced late still belongs to the batch of its date, zone costs and income in the margin summary follow the batch of their date, and a new crop cannot start inside a closed one (`CROP_START_OVERLAP`).
+- **Closing a flock:** `POST /api/v1/farms/{farmId}/animal-groups/{groupId}/close` with `{closedOn, placedOn, soldWeightKg}` and `Idempotency-Key` (supervisor). No head may be left and no trip open, and `closedOn` cannot be before the latest record. `placedOn` is needed only for a flock without a placement date. Closing cannot be undone. Afterwards a record dated after `closedOn` is refused on every write path; an earlier one synced late is accepted only if it does not change the head count, so a late death or a reversed death is refused.
+- **Flock results:** duration, live weight, survival, FCR and cost per kg. Survival is `1 − deaths ÷ (initial + incoming heads)`; heads lost on a trip count as deaths; sales, culls and other transfers out do not. The weight is the one typed at closing, otherwise sold heads × the last average weight, marked `yield_estimated`. FCR is the flock's performance figure and needs two weighing days.
+- **Crop results:** duration, harvest weight and cost per kg; a crop has no survival or FCR. One harvest without a weight (bunches, crates) leaves the weight empty. Crop costs leave out equipment.
 - **Figures:** duration counts the first and last day; survival is harvested over stocked count; cost per kg runs `costing.batch@1` over the cycle dates. A missing input gives an empty value with a reason, never zero. The card lists up to five alert codes of the pond in that period, without costing alerts. Pond costs leave out labour and equipment, and the card says so.
 - **API:** `GET`/`PUT /api/v1/farms/{farmId}/cycles/{type}/{subjectId}/targets` and `GET`/`POST .../scorecards`. Any field operator reads; a supervisor writes; cost is removed from the answer without finance access.
-- **Web:** the targets form and the result card sit on the pond events tab, in English and Bahasa Indonesia.
+- **Web:** the targets form and the result card sit on the pond events tab, in English and Bahasa Indonesia. Crop batches and flocks have the API only.
 
 </details>
 
@@ -1755,7 +1760,7 @@ A single declarative registry (`frontend/src/lib/menuRegistry.ts`) governs sideb
 <details><summary>Technical detail</summary>
 
 - **Client-side gating contract:** `MENU_REGISTRY` mirrors backend `FarmAccessGuard` + `org_module_configs` for clean UX (while backend Java guards and PostgreSQL RLS remain authoritative). `COMPANY_SCOPES` = `crop | livestock | inventory | equipment | field_ops | commerce`; `LOT_SCOPES` = `crop | livestock | post_production | commerce`.
-- **Complete 35-view registry (`frontend/src/lib/menuRegistry.ts`):**
+- **Complete 37-view registry (`frontend/src/lib/menuRegistry.ts`):**
 
 | Nav Group | View ID | Menu Label (EN) | Min Role | Required Scopes (`all` or any listed) | Required Module Switch | Single-Farm Required | Primary Purpose |
 |---|---|---|---|---|---|---|---|
@@ -1763,6 +1768,7 @@ A single declarative registry (`frontend/src/lib/menuRegistry.ts`) governs sideb
 | `today` | `Alerts` | Alerts | `field_operator` | — | — | No | Paginated anomaly & compliance alerts, transition history, bilingual playbooks |
 | `today` | `Losses` | Loss sign-off | `supervisor` | `livestock`, `aquaculture`, `crop`, `inventory`, `sensors` | — | Yes | Costly losses waiting for sign-off, their photos, and past decisions |
 | `today` | `Morning` | Morning round | `field_operator` | `water` | — | Yes | Missing daily readings, pending irrigation approvals, overdue tasks, shift handovers |
+| `today` | `Calendar` | Calendar | `field_operator` | — | — | Yes | Month view of work orders, irrigation plans, and vaccinations due |
 | `land_water` | `Zones` | Zones | `field_operator` | `water` | — | No | Zone water-balance snapshots, daily input form, salinity/line diagnostics, `TraceDrawer` |
 | `land_water` | `Compare` | Compare farms | `field_operator` | `water` | — | Yes | Cross-farm normalized KPIs (alerts/100 ha, water stress %, sensor staleness) |
 | `land_water` | `Irrigation` | Irrigation | `field_operator` | `water` | — | Yes | Auto-suggested & manual irrigation plans, approval/reject-replace, events, pump/power capacity |
@@ -2227,6 +2233,27 @@ Improves daily office workflows on Web (monthly operations calendar, create/quic
 
 ---
 
+<a id="s-2-73"></a>
+
+### §2.73 Rain-Delay Tag on Work Orders & Palm Harvest Rounds
+
+Operators and supervisors can mark active work orders and oil palm harvest entries as **Rain-delayed** in one tap. The server looks up that farm-local day's measured gauge rainfall via `RainGaugeLookup` and stores `NULL` (rendered as `—`) whenever no reading exists—never coercing missing rainfall to `0`.
+
+<details>
+<summary>Technical detail</summary>
+
+- **Schema (`155_rain_delay_tags.sql`):**
+  - Adds nullable `delay_reason` (`'rain_delayed'`), `delay_rainfall_mm` (`>= 0`), `delayed_at`, and `delayed_by` columns to `work_orders` with `ck_work_orders_delay`.
+  - Adds append-only `palm_harvest_rain_delays` (`forbid_mutation()` trigger, RLS `field_operator` read, `bumi_api` insert) so immutable `palm_harvest_entries` rows are never updated. Ends with `call public.apply_api_policies();`.
+- **Backend (`FieldOpsController`, `WorkOrderService`, `PalmHarvestController`, `PalmHarvestService`):**
+  - `POST /api/v1/farms/{farmId}/work-orders/{id}/rain-delay` (`field_ops`, `FIELD_OPERATOR+`, `Idempotency-Key`) tags `assigned` or `in_progress` orders and stamps zone-then-block daily rainfall (`zoneDailyRainMm` / `blockDailyRainMm`) for the action's farm-local day. Rejects `completed` / `cancelled` orders with `409`.
+  - `POST /api/v1/farms/{farmId}/palm-harvest/entries/{entryId}/rain-delay` (`crop_plantation`, `FIELD_OPERATOR+`, `Idempotency-Key`) appends a `palm_harvest_rain_delays` row for that entry's `harvest_date` using zone-then-block gauge lookup (`NULL` when absent). `entriesPage` exposes the latest rain-delay tag via a lateral join.
+- **Web UI (EN/ID):** `FieldDataPages` (work orders) and `PalmHarvestPanel` (harvest log table) render a one-tap **Rain-delayed** action button and a warning badge formatted as `Rain-delayed · X mm` or `Rain-delayed · —` (`Tunda hujan · ...` in Indonesian).
+
+</details>
+
+---
+
 <a id="s-3"></a>
 
 ## 3. Open Risks & Known Gaps
@@ -2338,10 +2365,9 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 
 - [ ] 💡 **Loss and shrinkage signals** `M`: advisory outlier flags that compare tank and fuel records (`tanks`, `equipment_logs`) with tractor distance and engine hours, input use per hectare across similar blocks, loose-fruit ratios, and unusual mortality before holidays. Flags name places and periods, never people. No cross-check exists today.
 - [ ] 💡 **Road, bridge, and drainage access log** `M`: append-only map incidents (`road_impassable`, `bridge_weight_limit`, `canal_blocked`, `fence_breach`) that warn the harvest round planner and truck loads when a block's route is blocked. No table holds access incidents today.
-- [ ] 💡 **Rain-delay tag** `S`: one-tap *Rain-delayed* mark on work orders and harvest rounds, stamped with that day's rainfall through the existing `RainGaugeLookup.java:47,58`. The work-order statuses in migration `010` have no delay reason. A missing rainfall value stays `—`.
 - [ ] 💡 **Fire and pest buffer around the boundary** `S`: hotspot alerts already use a configurable 1–50 km radius (`049_fire_settings.sql:7`), but measure from one farm point (`HotspotSyncService.java:71,96`). Measure from the estate boundary instead, and warn when pest scouting alerts appear on a neighboring block of the same farm.
 - [ ] 💡 **Automatic cycle post-mortem scorecard** `M`: when a crop batch, livestock flock, or aquaculture cohort closes (`harvested`), generate an immutable comparison of planned vs realized duration, yield/survival, FCR, unit cost, and top alerts to inform next-cycle `*_profile_versions` tuning.
-  - Ponds are done ([§2.66](#s-2-66)). Still missing: closing crop batches and flocks, their results and screens, and the list of past cycles on the profile page.
+  - Ponds are done, and crop batches and flocks can be closed and scored through the API ([§2.66](#s-2-66)). Still missing: the crop and flock screens and the list of past cycles on the profile page.
 
 #### Worker Mastery & Offline Mobile Field Coach Extensions
 *(Core Mobile Field Coach, post-harvest SOPs/guides/drills, and opt-in supervisor badge sharing & Crew Readiness tab are live in [§2.43](#s-2-43).)*
