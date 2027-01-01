@@ -42447,6 +42447,18 @@
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "stockStatus" : {
+            "type" : "string"
+          },
+          "requestedKg" : {
+            "type" : "number"
+          },
+          "issuedKg" : {
+            "type" : "number"
+          },
+          "heldStockPresent" : {
+            "type" : "boolean"
           }
         }
       },

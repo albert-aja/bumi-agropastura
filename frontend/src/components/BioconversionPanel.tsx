@@ -498,9 +498,11 @@ export default function BioconversionPanel({ farm, locale }: { farm: Farm; local
                   <input value={eventOutputType} onChange={(e) => setEventOutputType(e.target.value)} placeholder="fresh_larvae / frass" />
                 </label>
                 <label className="field">
-                  <span>{t(locale, 'bioconv.eventInvItem')}</span>
+                  <span>{t(locale, eventType === 'substrate_feed' ? 'bioconv.eventDrawItem' : 'bioconv.eventInvItem')}</span>
                   <select value={eventInvItemId} onChange={(e) => setEventInvItemId(e.target.value)}>
-                    <option value="">{t(locale, 'bioconv.eventNoItem')}</option>
+                    <option value="">
+                      {t(locale, eventType === 'substrate_feed' ? 'bioconv.eventNoDraw' : 'bioconv.eventNoItem')}
+                    </option>
                     {items.map((it) => (
                       <option key={it.id} value={it.id}>{it.code} — {it.name} ({it.category})</option>
                     ))}
@@ -527,6 +529,7 @@ export default function BioconversionPanel({ farm, locale }: { farm: Farm; local
                       <th>{t(locale, 'bioconv.eventQtyKg')}</th>
                       <th>{t(locale, 'bioconv.eventOutputType')}</th>
                       <th>{t(locale, 'bioconv.colLot')}</th>
+                      <th>{t(locale, 'bioconv.colStock')}</th>
                       <th>{t(locale, 'bioconv.eventNotes')}</th>
                     </tr>
                   </thead>
@@ -544,6 +547,17 @@ export default function BioconversionPanel({ farm, locale }: { farm: Farm; local
                               <Badge tone="STRESS">{t(locale, 'bioconv.qaHoldBadge')}</Badge>
                             </span>
                           )}
+                        </td>
+                        <td>
+                          {e.stockStatus ? (
+                            <>
+                              <Badge tone={e.stockStatus === 'posted' ? 'OK' : 'STRESS'}>
+                                {t(locale, `bioconv.stock.${e.stockStatus}`)}
+                              </Badge>
+                              {e.stockStatus === 'short' && ` ${fmtNum(e.issuedKg, 2)} / ${fmtNum(e.requestedKg, 2)} kg`}
+                              {e.heldStockPresent && <div className="text-xs">{t(locale, 'bioconv.stock.held')}</div>}
+                            </>
+                          ) : '—'}
                         </td>
                         <td>{e.notes ?? '—'}</td>
                       </tr>

@@ -6171,6 +6171,10 @@ export interface BioconversionEvent {
   notes: string | null
   recordedBy: string
   createdAt: string
+  stockStatus: string | null
+  requestedKg: number | null
+  issuedKg: number | null
+  heldStockPresent: boolean | null
 }
 
 export interface SubstrateClimateReading {

@@ -116,7 +116,12 @@ public final class BioconversionSubstrateDtos {
             boolean qaHoldApplied,
             String notes,
             UUID recordedBy,
-            OffsetDateTime createdAt
+            OffsetDateTime createdAt,
+            // substrate_feed only; null for every other event and wherever the figure is not known
+            String stockStatus,
+            BigDecimal requestedKg,
+            BigDecimal issuedKg,
+            Boolean heldStockPresent
     ) {}
 
     public record RecordBioconversionEventRequest(
