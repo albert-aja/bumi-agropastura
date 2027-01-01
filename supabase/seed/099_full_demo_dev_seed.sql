@@ -1319,3 +1319,14 @@ select farm_id, id, checked_in_at + interval '45 minutes', recorded_by, 'web'
   from biosecurity_gate_logs
  where id in ('99000000-0000-0000-0000-000000001540', '99000000-0000-0000-0000-000000001541')
 on conflict (gate_log_id) do nothing;
+
+-- ---------------------------------------------------------------------
+-- Cohort lineage (159): the demo nursery batch supplied a demo field batch
+-- ---------------------------------------------------------------------
+insert into cohort_lineage_links (farm_id, child_type, child_id, parent_type, parent_id, note, recorded_by)
+select n.farm_id, 'crop_batch', b.id, 'nursery_batch', n.id, 'DEV DEMO transplant',
+       'b0000000-0000-0000-0000-000000000003'
+  from (select id, farm_id from nursery_batches
+         where farm_id = 'c0000000-0000-0000-0000-000000000001' order by sown_on, id limit 1) n
+  join lateral (select id from batches where farm_id = n.farm_id order by start_date, id limit 1) b on true
+ where not exists (select 1 from cohort_lineage_links where note = 'DEV DEMO transplant');

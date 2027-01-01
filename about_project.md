@@ -663,6 +663,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `156` | `156_asset_soft_retire.sql` | Non-destructive `is_active` and `retired_at` columns on `blocks`, `zones` (`retired_at` only), and `irrigation_lines`, plus partial index `ix_batches_planned_start` for scheduled auto-activation of `planned` crop batches ([§2.74](#s-2-74)). |
 | `157` | `157_bioconversion_feed_stock.sql` | Substrate-feed stock draw: append-only `bioconversion_feed_stock_entries` (one outcome per event) and `bioconversion_feed_ledger_links` to the `inv_ledger` issue lines, SELECT-only RLS; runs `call public.apply_api_policies();`. |
 | `158` | `158_retire_bioconversion_113.sql` | Makes the four `113` bioconversion tables read-only history: a statement trigger refuses every insert, update, and delete. |
+| `159` | `159_cohort_lineage.sql` | Append-only `cohort_lineage_links` (parent and child cohort, `link` or `unlink`), view `current_cohort_lineage`, SELECT-only RLS; runs `call public.apply_api_policies();`. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -921,7 +922,7 @@ One read-only API describes the biological profiles of the crop, livestock, aqua
 - **Where traits come from:** livestock declares them on `species_profile_versions`; aquaculture declares `usesFeed` and `capacityBasis` (the stocking unit); bioconversion declares tracking unit, harvest mode, and output types; crop declares none of the shared traits.
 - **Resolution:** global seeds and the organization's own copies are listed side by side, and a copy does not hide its source. The newest version is used, except for aquaculture, whose dated versions use the newest one in force on `asOf`. Values are limited by database constraints and by `OrgProfileService` checks when a profile is written.
 - **Calculation modules:** each key in `enabledCalcModules` is resolved with `ConfigResolver` on `asOf`, so an organization override applies. A key with no configuration in force has a `null` module version.
-- **Baseline for later hooks:** `ownership_mode` (blocks, animal groups, water units), `harvestMode`, colony and other non-head tracking units, and aquaculture capacity basis exist. Cohort lineage and `stratum_key` do not exist yet, and capacity basis is not declared by the other engines. The planned follow-up order is lineage, colonies, forage capacity, then strata.
+- **Baseline for later hooks:** `ownership_mode` (blocks, animal groups, water units), `harvestMode`, colony and other non-head tracking units, and aquaculture capacity basis exist, and cohort lineage is described in [§2.77](#s-2-77). `stratum_key` does not exist yet, and capacity basis is not declared by the other engines. The planned follow-up order is colonies, forage capacity, then strata.
 
 </details>
 
@@ -1787,6 +1788,24 @@ Co-located operations—such as silvopasture (cattle or poultry under oil palm),
 ---
 
 <a id="domain-9"></a>
+
+<a id="s-2-77"></a>
+
+#### §2.77 Cohort Lineage
+
+A cohort can name the cohorts it came from, such as a herd bred from another herd or a field batch transplanted from a nursery batch. The link records origin only and changes nothing on either cohort.
+
+<details>
+<summary>Technical detail</summary>
+
+- **Kinds:** animal groups, aquaculture cohorts, crop batches, nursery batches, and bioconversion batches. A parent must be the same kind as its child, except that a nursery batch can be the parent of a crop batch. A cohort can have several parents.
+- **History:** `cohort_lineage_links` (`159`) is append-only. A wrong link is withdrawn with an `unlink` row, and the newest row per pair counts. Self-links are refused, and so is any link that would make the lineage circular.
+- **API:** `GET /api/v1/farms/{farmId}/lineage/{type}/{id}` returns the direct parents and children (`field_operator`). `POST .../lineage` and `.../lineage/unlink` need `supervisor` or above and an `Idempotency-Key`. Both ends need the cohort kind's farm scope and organization module.
+- **Returned for each cohort:** code, its own pinned profile version, start date, and the codes of trace lots made from it (animal groups and crop batches). A value that is not known is `null`.
+- **Web:** the herd asset passport shows an "Origin & offspring" section with "Came from" and "Gave rise to". There is no screen for adding a link, and no mobile screen.
+- **Not included:** cost is not carried from parent to child.
+
+</details>
 
 ### Domain 9 — Web App Guide
 

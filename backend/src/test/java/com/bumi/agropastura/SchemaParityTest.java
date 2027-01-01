@@ -83,8 +83,16 @@ class SchemaParityTest {
         assertTrue(columnExists("aqua_profile_versions", "stocking_unit"));
         assertTrue(columnExists("bioconversion_profile_versions", "tracking_unit"));
         assertTrue(columnExists("bioconversion_profile_versions", "harvest_mode"));
-        // hooks: ownership is in place, cohort lineage and strata are not yet
+        // hooks: ownership is in place here; cohort lineage has its own check below, strata are not built
         assertTrue(columnExists("animal_groups", "ownership_mode"));
         assertTrue(columnExists("water_units", "ownership_mode"));
+    }
+
+    @Test
+    void cohortLineageMatchesMigratedSchema() {
+        for (String c : new String[]{"child_type", "child_id", "parent_type", "parent_id", "action"}) {
+            assertTrue(columnExists("cohort_lineage_links", c), c);
+        }
+        assertTrue(tableExists("current_cohort_lineage"));
     }
 }

@@ -7649,6 +7649,94 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/lineage" : {
+      "post" : {
+        "tags" : [ "cohort-lineage-controller" ],
+        "operationId" : "link",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LineageLinkRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LineageLinkDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/lineage/unlink" : {
+      "post" : {
+        "tags" : [ "cohort-lineage-controller" ],
+        "operationId" : "unlink",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LineageLinkRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LineageLinkDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/irrigation-plans" : {
       "get" : {
         "tags" : [ "api-controller" ],
@@ -22143,6 +22231,49 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/lineage/{type}/{id}" : {
+      "get" : {
+        "tags" : [ "cohort-lineage-controller" ],
+        "operationId" : "lineage",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "type",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "animal_group", "aqua_cohort", "crop_batch", "nursery_batch", "bioconversion_batch" ]
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CohortLineageDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/lifecycle/zones" : {
       "get" : {
         "tags" : [ "setup-controller" ],
@@ -33822,6 +33953,59 @@
               "type" : "string",
               "format" : "uuid"
             }
+          }
+        }
+      },
+      "LineageLinkRequest" : {
+        "required" : [ "childId", "childType", "parentId", "parentType" ],
+        "type" : "object",
+        "properties" : {
+          "childType" : {
+            "type" : "string",
+            "enum" : [ "animal_group", "aqua_cohort", "crop_batch", "nursery_batch", "bioconversion_batch" ]
+          },
+          "childId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "parentType" : {
+            "type" : "string",
+            "enum" : [ "animal_group", "aqua_cohort", "crop_batch", "nursery_batch", "bioconversion_batch" ]
+          },
+          "parentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "note" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "LineageLinkDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "childType" : {
+            "type" : "string"
+          },
+          "childId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "parentType" : {
+            "type" : "string"
+          },
+          "parentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "action" : {
+            "type" : "string"
           }
         }
       },
@@ -48154,6 +48338,69 @@
           "date" : {
             "type" : "string",
             "format" : "date"
+          }
+        }
+      },
+      "CohortLineageDto" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "profileVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "parents" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LineageNodeDto"
+            }
+          },
+          "children" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LineageNodeDto"
+            }
+          }
+        }
+      },
+      "LineageNodeDto" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "profileVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "startedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "traceLotCodes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "note" : {
+            "type" : "string"
           }
         }
       },

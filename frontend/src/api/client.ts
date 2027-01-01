@@ -1961,6 +1961,9 @@ export const api = {
       body,
       idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
     ),
+  cohortLineage: (farmId: string, type: import('../types/api').CohortType, id: string) =>
+    request<import('../types/api').CohortLineage>(`/farms/${farmId}/lineage/${type}/${id}`),
+
   assetPassport: (farmId: string, assetType: import('../types/api').PassportAssetType, assetId: string) =>
     request<import('../types/api').AssetPassport>(
       `/farms/${farmId}/passport/${assetType}/${assetId}`,
