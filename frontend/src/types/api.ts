@@ -1751,6 +1751,10 @@ export interface WorkOrder {
   updatedAt: string
   checklist: ChecklistItem[]
   attachments: AttachmentRef[]
+  delayReason?: 'rain_delayed' | null
+  delayRainfallMm?: number | null
+  delayedAt?: string | null
+  delayedBy?: string | null
 }
 
 export interface FieldReport {
@@ -2984,6 +2988,10 @@ export interface PalmHarvestEntry {
   note: string | null
   observedAt: string
   recordedBy: string
+  delayReason?: 'rain_delayed' | null
+  delayRainfallMm?: number | null
+  delayedAt?: string | null
+  delayedBy?: string | null
 }
 
 export interface PalmBlockSummary {

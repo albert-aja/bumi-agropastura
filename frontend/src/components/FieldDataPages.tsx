@@ -6,7 +6,7 @@ import type {
   AnimalGroup, Equipment, EquipmentLog, Farm, FieldReport, InvItem, Member, Pen, QuarantineHold, ReportTemplate,
   RotationCheck, WorkOrder, ZoneSummary,
 } from '../types/api'
-import { fmtDate } from '../lib/locale'
+import { fmtDate, fmtNum } from '../lib/locale'
 import { formatEnumLabel } from '../lib/format'
 import CrewsPanel from './CrewsPanel'
 import DrillReadinessPanel from './DrillReadiness'
@@ -177,10 +177,23 @@ export function WorkPage({ farm, zones, locale }: { farm: Farm; zones: ZoneSumma
             <tbody>{visibleOrders.map((order) => <tr key={order.id} id={`record-${order.id}`}>
               <td><strong>{order.title}</strong>{order.description && <div className="muted">{order.description}</div>}</td>
               <td>{order.targetName ?? order.zoneId ?? '—'}</td><td>{t(locale, `work.priorityValue.${order.priority}`)}</td><td>{memberName(order.assignedTo)}</td>
-              <td>{order.dueDate ? fmtDate(order.dueDate, locale) : '—'}</td><td><Badge tone={order.status}>{t(locale, `work.status.${order.status}`)}</Badge></td>
+              <td>{order.dueDate ? fmtDate(order.dueDate, locale) : '—'}</td><td>
+                <Badge tone={order.status}>{t(locale, `work.status.${order.status}`)}</Badge>
+                {order.delayReason === 'rain_delayed' && (
+                  <div className="mt-1">
+                    <Badge tone="warn">
+                      {t(locale, 'work.rainDelayedTag', {
+                        rain: order.delayRainfallMm != null ? `${fmtNum(order.delayRainfallMm, locale, 1)} mm` : '—',
+                      })}
+                    </Badge>
+                  </div>
+                )}
+              </td>
               <td className="table-actions">
                 {order.status === 'assigned' && <Button disabled={busy} onClick={() => void action(() => api.beginWorkOrder(farm.id, order.id, now()))}>{t(locale, 'work.begin')}</Button>}
                 {order.status === 'in_progress' && <Button disabled={busy} onClick={() => void action(() => api.completeWorkOrder(farm.id, order.id, now(), values.completionNote))}>{t(locale, 'work.complete')}</Button>}
+                {['assigned', 'in_progress'].includes(order.status) && order.delayReason !== 'rain_delayed' &&
+                  <Button disabled={busy} onClick={() => void action(() => api.markWorkOrderRainDelayed(farm.id, order.id, now()), true)}>{t(locale, 'work.rainDelay')}</Button>}
                 {canManage && ['assigned', 'in_progress'].includes(order.status) &&
                   <Button disabled={busy} onClick={async () => {
                     if (await ask(t(locale, 'work.confirmCancel'))) {

@@ -643,6 +643,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `150` | `150_org_nutrient_item_mappings.sql` | Org-scoped `org_nutrient_item_mappings` table mapping each nutrient (`N`, `P`, `K`) to a preferred `inv_items` row with optional `sack_weight_kg`, read-only RLS for `field_operator+`, writes via `bumi_api`, ending with `call public.apply_api_policies();` ([§2.54](#s-2-54)). |
 | `151` | `151_run_ref_animal_group.sql` | Adds `animal_group` to the allowed `run_input_refs.ref_type` values, so a herd `costing.batch@1` run can be saved. |
 | `154` | `154_biosecurity_gate_logs.sql` | Append-only farm gate and visitor log: `biosecurity_gate_logs` (check-in) and `biosecurity_gate_checkouts` (one departure per check-in), both blocking update and delete ([§2.72](#s-2-72)). |
+| `155` | `155_rain_delay_tags.sql` | Nullable rain-delay metadata on `work_orders` (`delay_reason`, `delay_rainfall_mm`, `delayed_at`, `delayed_by`) and append-only `palm_harvest_rain_delays` event table for oil palm harvest rounds ([§2.73](#s-2-73)). |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -2232,6 +2233,27 @@ Improves daily office workflows on Web (monthly operations calendar, create/quic
 
 ---
 
+<a id="s-2-73"></a>
+
+### §2.73 Rain-Delay Tag on Work Orders & Palm Harvest Rounds
+
+Operators and supervisors can mark active work orders and oil palm harvest entries as **Rain-delayed** in one tap. The server looks up that farm-local day's measured gauge rainfall via `RainGaugeLookup` and stores `NULL` (rendered as `—`) whenever no reading exists—never coercing missing rainfall to `0`.
+
+<details>
+<summary>Technical detail</summary>
+
+- **Schema (`155_rain_delay_tags.sql`):**
+  - Adds nullable `delay_reason` (`'rain_delayed'`), `delay_rainfall_mm` (`>= 0`), `delayed_at`, and `delayed_by` columns to `work_orders` with `ck_work_orders_delay`.
+  - Adds append-only `palm_harvest_rain_delays` (`forbid_mutation()` trigger, RLS `field_operator` read, `bumi_api` insert) so immutable `palm_harvest_entries` rows are never updated. Ends with `call public.apply_api_policies();`.
+- **Backend (`FieldOpsController`, `WorkOrderService`, `PalmHarvestController`, `PalmHarvestService`):**
+  - `POST /api/v1/farms/{farmId}/work-orders/{id}/rain-delay` (`field_ops`, `FIELD_OPERATOR+`, `Idempotency-Key`) tags `assigned` or `in_progress` orders and stamps zone-then-block daily rainfall (`zoneDailyRainMm` / `blockDailyRainMm`) for the action's farm-local day. Rejects `completed` / `cancelled` orders with `409`.
+  - `POST /api/v1/farms/{farmId}/palm-harvest/entries/{entryId}/rain-delay` (`crop_plantation`, `FIELD_OPERATOR+`, `Idempotency-Key`) appends a `palm_harvest_rain_delays` row for that entry's `harvest_date` using zone-then-block gauge lookup (`NULL` when absent). `entriesPage` exposes the latest rain-delay tag via a lateral join.
+- **Web UI (EN/ID):** `FieldDataPages` (work orders) and `PalmHarvestPanel` (harvest log table) render a one-tap **Rain-delayed** action button and a warning badge formatted as `Rain-delayed · X mm` or `Rain-delayed · —` (`Tunda hujan · ...` in Indonesian).
+
+</details>
+
+---
+
 <a id="s-3"></a>
 
 ## 3. Open Risks & Known Gaps
@@ -2348,7 +2370,6 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 
 - [ ] 💡 **Loss and shrinkage signals** `M`: advisory outlier flags that compare tank and fuel records (`tanks`, `equipment_logs`) with tractor distance and engine hours, input use per hectare across similar blocks, loose-fruit ratios, and unusual mortality before holidays. Flags name places and periods, never people. No cross-check exists today.
 - [ ] 💡 **Road, bridge, and drainage access log** `M`: append-only map incidents (`road_impassable`, `bridge_weight_limit`, `canal_blocked`, `fence_breach`) that warn the harvest round planner and truck loads when a block's route is blocked. No table holds access incidents today.
-- [ ] 💡 **Rain-delay tag** `S`: one-tap *Rain-delayed* mark on work orders and harvest rounds, stamped with that day's rainfall through the existing `RainGaugeLookup.java:47,58`. The work-order statuses in migration `010` have no delay reason. A missing rainfall value stays `—`.
 - [ ] 💡 **Fire and pest buffer around the boundary** `S`: hotspot alerts already use a configurable 1–50 km radius (`049_fire_settings.sql:7`), but measure from one farm point (`HotspotSyncService.java:71,96`). Measure from the estate boundary instead, and warn when pest scouting alerts appear on a neighboring block of the same farm.
 - [ ] 💡 **Automatic cycle post-mortem scorecard** `M`: when a crop batch, livestock flock, or aquaculture cohort closes (`harvested`), generate an immutable comparison of planned vs realized duration, yield/survival, FCR, unit cost, and top alerts to inform next-cycle `*_profile_versions` tuning.
   - Ponds are done, and crop batches and flocks can be closed and scored through the API ([§2.66](#s-2-66)). Still missing: the crop and flock screens and the list of past cycles on the profile page.

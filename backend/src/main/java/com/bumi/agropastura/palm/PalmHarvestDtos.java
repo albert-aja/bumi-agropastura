@@ -68,6 +68,9 @@ public final class PalmHarvestDtos {
             List<PalmBlockZoneDto> zones) {
     }
 
+    public record PalmRainDelayRequest(OffsetDateTime at) {
+    }
+
     public record PalmHarvestEntryDto(
             UUID id,
             UUID blockId,
@@ -84,7 +87,11 @@ public final class PalmHarvestDtos {
             String harvesterName,
             String note,
             OffsetDateTime observedAt,
-            UUID recordedBy) {
+            UUID recordedBy,
+            String delayReason,
+            BigDecimal delayRainfallMm,
+            OffsetDateTime delayedAt,
+            UUID delayedBy) {
     }
 
     public record PalmBlockSummaryDto(

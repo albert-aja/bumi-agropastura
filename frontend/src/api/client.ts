@@ -962,6 +962,10 @@ export const api = {
   completeWorkOrder: (farmId: string, id: string, at: string, note?: string) =>
     post<WorkOrder>(`/farms/${farmId}/work-orders/${id}/complete`, { at, note }),
   cancelWorkOrder: (farmId: string, id: string) => post<WorkOrder>(`/farms/${farmId}/work-orders/${id}/cancel`),
+  markWorkOrderRainDelayed: (farmId: string, id: string, at?: string) =>
+    post<WorkOrder>(`/farms/${farmId}/work-orders/${id}/rain-delay`, at ? { at } : {}, {
+      'Idempotency-Key': crypto.randomUUID(),
+    }),
   members: (farmId: string) => request<Member[]>(`/farms/${farmId}/members`),
   setMemberScopes: (farmId: string, userId: string, scopes: string[]) =>
     request<Member>(`/farms/${farmId}/members/${userId}/scopes`, { method: 'PUT', body: JSON.stringify({ scopes }) }),
@@ -1273,6 +1277,10 @@ export const api = {
       body,
       idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
     ),
+  markPalmHarvestRainDelayed: (farmId: string, entryId: string, at?: string) =>
+    post<PalmHarvestEntry>(`/farms/${farmId}/palm-harvest/entries/${entryId}/rain-delay`, at ? { at } : {}, {
+      'Idempotency-Key': crypto.randomUUID(),
+    }),
   palmHarvestSummary: (farmId: string, from?: string, to?: string) => {
     const q = new URLSearchParams()
     if (from) q.set('from', from)

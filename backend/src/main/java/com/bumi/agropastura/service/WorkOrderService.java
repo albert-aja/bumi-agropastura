@@ -1,18 +1,26 @@
 package com.bumi.agropastura.service;
 
 import com.bumi.agropastura.dto.FieldOpsDtos.*;
+import com.bumi.agropastura.entity.Farm;
+import com.bumi.agropastura.entity.Zone;
+import com.bumi.agropastura.mapper.FarmMapper;
+import com.bumi.agropastura.mapper.ZoneMapper;
 import com.bumi.agropastura.security.Role;
+import com.bumi.agropastura.weather.RainGaugeLookup;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.Objects;
 import java.util.stream.Stream;
@@ -36,6 +44,9 @@ public class WorkOrderService {
     private final JdbcTemplate jdbc;
     private final MemberService members;
     private final AttachmentService attachments;
+    private final FarmMapper farms;
+    private final ZoneMapper zones;
+    private final RainGaugeLookup rainGaugeLookup;
 
     public List<WorkOrderDto> list(UUID farmId, OffsetDateTime updatedSince) {
         return listPage(farmId, updatedSince,
@@ -82,7 +93,8 @@ public class WorkOrderService {
                         h.assignedTo(), h.dueDate(), h.createdAt(), h.startedAt(), h.completedAt(),
                         h.completionNote(), h.updatedAt(),
                         items.getOrDefault(h.id(), List.of()),
-                        photos.getOrDefault(h.id(), List.of())))
+                        photos.getOrDefault(h.id(), List.of()),
+                        h.delayReason(), h.delayRainfallMm(), h.delayedAt(), h.delayedBy()))
                 .toList();
         return com.bumi.agropastura.dto.PageResponse.of(rows, safeLimit, safeOffset, total);
     }
@@ -196,6 +208,41 @@ public class WorkOrderService {
         return get(farmId, id);
     }
 
+    /** Marks an active work order as rain-delayed, stamping that farm-local day's gauge rainfall (NULL if missing). */
+    @Transactional
+    public WorkOrderDto markRainDelayed(UUID farmId, UUID id, OffsetDateTime at, UUID user, Role role) {
+        Locked o = lock(farmId, id, user, role);
+        if (!o.status.equals("assigned") && !o.status.equals("in_progress")) {
+            throw new ConflictException("work order is " + o.status);
+        }
+        Timestamp delayedAt = at == null ? Timestamp.from(Instant.now()) : deviceTime(at);
+        Farm farm = farms.selectById(farmId);
+        ZoneId tz = (farm != null && farm.getTimezone() != null && !farm.getTimezone().isBlank())
+                ? ZoneId.of(farm.getTimezone())
+                : ZoneId.of("Asia/Jakarta");
+        LocalDate day = delayedAt.toInstant().atZone(tz).toLocalDate();
+        BigDecimal rainMm = lookupRainMm(farmId, o.zoneId, day, tz);
+        jdbc.update("update work_orders set delay_reason = 'rain_delayed', delay_rainfall_mm = ?,"
+                        + " delayed_at = ?, delayed_by = ?, updated_at = now() where id = ? and farm_id = ?",
+                rainMm, delayedAt, user, id, farmId);
+        return get(farmId, id);
+    }
+
+    private BigDecimal lookupRainMm(UUID farmId, UUID zoneId, LocalDate day, ZoneId tz) {
+        if (zoneId == null) {
+            return null;
+        }
+        Optional<BigDecimal> zoneRain = rainGaugeLookup.zoneDailyRainMm(farmId, zoneId, day, tz);
+        if (zoneRain.isPresent()) {
+            return zoneRain.get();
+        }
+        Zone zone = zones.selectById(zoneId);
+        if (zone != null && zone.getBlockId() != null) {
+            return rainGaugeLookup.blockDailyRainMm(farmId, zone.getBlockId(), day, tz).orElse(null);
+        }
+        return null;
+    }
+
     /** Supervisor's one-way close of an order that will not be done. */
     @Transactional
     public WorkOrderDto cancel(UUID farmId, UUID id) {
@@ -218,19 +265,20 @@ public class WorkOrderService {
         }
     }
 
-    private record Locked(String status, Timestamp startedAt) {
+    private record Locked(String status, Timestamp startedAt, UUID zoneId) {
     }
 
     /** Row lock so concurrent devices serialize; operators may only act on their own or unassigned orders. */
     private Locked lock(UUID farmId, UUID id, UUID user, Role role) {
-        return jdbc.query("select status, assigned_to, started_at from work_orders"
+        return jdbc.query("select status, assigned_to, started_at, zone_id from work_orders"
                         + " where id = ? and farm_id = ? for update",
                 (rs, i) -> {
                     UUID assignee = rs.getObject("assigned_to", UUID.class);
                     if (role == Role.FIELD_OPERATOR && assignee != null && !assignee.equals(user)) {
                         throw new AccessDeniedException("work order is assigned to someone else");
                     }
-                    return new Locked(rs.getString("status"), rs.getTimestamp("started_at"));
+                    return new Locked(rs.getString("status"), rs.getTimestamp("started_at"),
+                            rs.getObject("zone_id", UUID.class));
                 }, id, farmId).stream().findFirst()
                 .orElseThrow(() -> new AccessDeniedException("access denied"));
     }
@@ -261,6 +309,8 @@ public class WorkOrderService {
                 rs.getString("target_name"), rs.getString("title"), rs.getString("description"), rs.getString("status"),
                 rs.getString("priority"), rs.getObject("assigned_to", UUID.class),
                 rs.getObject("due_date", LocalDate.class), time(rs, "created_at"), time(rs, "started_at"), time(rs, "completed_at"),
-                rs.getString("completion_note"), time(rs, "updated_at"), items, photos);
+                rs.getString("completion_note"), time(rs, "updated_at"), items, photos,
+                rs.getString("delay_reason"), rs.getBigDecimal("delay_rainfall_mm"),
+                time(rs, "delayed_at"), rs.getObject("delayed_by", UUID.class));
     }
 }
