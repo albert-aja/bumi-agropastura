@@ -328,14 +328,14 @@ class BackupPowerBody extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               l10n.backupPowerSharedIncomplete,
-              style: TextStyle(color: context.colors.warning, fontSize: 12),
+              style: TextStyle(color: context.colors.warningDark, fontSize: 12),
             ),
           ],
           if (overload) ...[
             const SizedBox(height: 4),
             Text(
               l10n.backupPowerOverload,
-              style: TextStyle(color: context.colors.critical, fontSize: 12),
+              style: TextStyle(color: context.colors.criticalDark, fontSize: 12),
             ),
           ],
           const SizedBox(height: 8),
@@ -483,7 +483,7 @@ class _DrillFormSheetState extends State<_DrillFormSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (_error != null) ...[
-              Text(_error!, style: TextStyle(color: context.colors.critical)),
+              Text(_error!, style: TextStyle(color: context.colors.criticalDark)),
               const SizedBox(height: 8),
             ],
             DropdownButtonFormField<String>(
