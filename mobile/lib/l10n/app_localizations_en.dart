@@ -6385,4 +6385,112 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get countSendUseFirst =>
       'Send your saved stock use first, then count.';
+
+  @override
+  String get gateTitle => 'Gate check-in';
+
+  @override
+  String get gateAdvisory =>
+      'A record only. It does not control a gate and does not diagnose any disease.';
+
+  @override
+  String get gateScanPass => 'Scan pass or plate';
+
+  @override
+  String get gatePlate => 'Vehicle plate';
+
+  @override
+  String get gateVisitorName => 'Visitor name';
+
+  @override
+  String get gateCategory => 'Visitor type';
+
+  @override
+  String get gateCategoryFeedTruck => 'Feed truck';
+
+  @override
+  String get gateCategoryBuyer => 'Buyer';
+
+  @override
+  String get gateCategoryContractor => 'Contractor';
+
+  @override
+  String get gateCategoryVet => 'Vet';
+
+  @override
+  String get gateCategoryVisitor => 'Visitor';
+
+  @override
+  String get gateCategoryOther => 'Other';
+
+  @override
+  String get gateOrganization => 'Company';
+
+  @override
+  String get gateWheelDip => 'Wheel dip / disinfection checked';
+
+  @override
+  String get gateDisinfection => 'Disinfection method';
+
+  @override
+  String get gatePriorFarm => 'Farm visited before this one';
+
+  @override
+  String get gateRisk => 'Risk focus';
+
+  @override
+  String get gateRiskPmk => 'PMK (foot-and-mouth)';
+
+  @override
+  String get gateRiskAsf => 'ASF (African swine fever)';
+
+  @override
+  String get gateRiskWssv => 'WSSV (white spot)';
+
+  @override
+  String get gateRiskGeneral => 'General';
+
+  @override
+  String get gateCode => 'Gate code';
+
+  @override
+  String get gateName => 'Gate name';
+
+  @override
+  String get gateNotes => 'Notes';
+
+  @override
+  String get gateCheckIn => 'Check in';
+
+  @override
+  String get gateScanUnreadable =>
+      'This code is not a gate pass. Type the plate instead.';
+
+  @override
+  String get gateWrongFarmTitle => 'Pass for another farm';
+
+  @override
+  String get gateWrongFarmBody =>
+      'Nothing was filled in. Switch to the farm named on the pass, or type the visitor by hand after checking them.';
+
+  @override
+  String get gateAssetTitle => 'This is a farm asset label';
+
+  @override
+  String get gateAssetBody =>
+      'You can keep it with this arrival as a reference.';
+
+  @override
+  String get gateAttachReference => 'Attach as reference';
+
+  @override
+  String get gateReferenceAttached =>
+      'A scanned code is attached to this record.';
+
+  @override
+  String get gateUnavailable =>
+      'The gate log is not switched on for this farm.';
+
+  @override
+  String get syncItemGateCheckIn => 'Gate check-in';
 }

@@ -6509,3 +6509,27 @@ export interface CycleScorecard {
   automatic: boolean
   createdAt: string
 }
+
+export type GateVisitorCategory = 'feed_truck' | 'buyer' | 'contractor' | 'vet' | 'visitor' | 'other'
+export type GateRisk = 'PMK' | 'ASF' | 'WSSV' | 'GENERAL'
+
+export interface GateLog {
+  id: string
+  gateCode: string | null
+  gateName: string | null
+  visitorCategory: GateVisitorCategory
+  visitorName: string | null
+  organizationName: string | null
+  vehiclePlate: string | null
+  wheelDipVerified: boolean
+  disinfectionMethod: string | null
+  notes: string | null
+  priorFarmVisited: string | null
+  riskFocus: GateRisk[] | null
+  qrPayloadRef: string | null
+  checkedInAt: string
+  checkedOutAt: string | null
+  checkOutNotes: string | null
+  recordedBy: string
+  sourceClient: 'web' | 'mobile'
+}

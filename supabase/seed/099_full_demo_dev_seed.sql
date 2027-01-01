@@ -1220,3 +1220,31 @@ select code, tier, province, label, price, unit, current_date - age, agency, var
         ('BANDENG', 'retail_hnt', '12', 'Sumatera Utara', 34000, 'kg', 1, 'kemendag_sp2kp', '24')
        ) as p(code, tier, province, label, price, unit, age, agency, variant)
 on conflict do nothing;
+
+-- ---------------------------------------------------------------------
+-- Biosecurity gate log (migration 152): three visitors on Farm ALPHA, one still on site
+-- ---------------------------------------------------------------------
+insert into biosecurity_gate_logs (id, organization_id, farm_id, gate_code, gate_name, visitor_category,
+                                   visitor_name, organization_name, vehicle_plate, wheel_dip_verified,
+                                   disinfection_method, prior_farm_visited, risk_focus, checked_in_at,
+                                   recorded_by, source_client)
+select v.id::uuid, f.organization_id, f.id, 'GATE-N', 'North gate', v.category, v.visitor, v.company, v.plate,
+       v.dipped, v.method, v.prior_farm, v.risks, now() - v.age, m.user_id, 'web'
+  from farms f
+  join lateral (select user_id from farm_memberships where farm_id = f.id order by user_id limit 1) m on true
+ cross join (values
+        ('99000000-0000-0000-0000-000000001520', 'feed_truck', 'DEV DEMO driver', 'DEV DEMO Feed Co',
+         'BK 1234 XY', true, 'wheel dip', 'DEV DEMO pig farm', array['ASF'], interval '26 hours'),
+        ('99000000-0000-0000-0000-000000001521', 'vet', 'DEV DEMO vet', null::text, null::text, false,
+         'footbath', null::text, array['PMK'], interval '3 hours'),
+        ('99000000-0000-0000-0000-000000001522', 'buyer', 'DEV DEMO buyer', 'DEV DEMO traders', 'BK 8821 AB',
+         false, null::text, null::text, null::text[], interval '1 hour')
+       ) as v(id, category, visitor, company, plate, dipped, method, prior_farm, risks, age)
+ where f.id = 'c0000000-0000-0000-0000-000000000001'
+on conflict (id) do nothing;
+
+insert into biosecurity_gate_checkouts (farm_id, gate_log_id, checked_out_at, recorded_by, source_client)
+select farm_id, id, checked_in_at + interval '45 minutes', recorded_by, 'web'
+  from biosecurity_gate_logs
+ where id in ('99000000-0000-0000-0000-000000001520', '99000000-0000-0000-0000-000000001521')
+on conflict (gate_log_id) do nothing;

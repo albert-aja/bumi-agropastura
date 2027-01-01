@@ -82,6 +82,7 @@ class ContractTest {
         pairs.put("PassportCostRollup", com.bumi.agropastura.passport.PassportDtos.PassportCostRollupDto.class);
         pairs.put("PassportLot", com.bumi.agropastura.passport.PassportDtos.PassportLotDto.class);
         pairs.put("Farm", ApiDtos.FarmDto.class);
+        pairs.put("GateLog", com.bumi.agropastura.health.GateLogDtos.GateLogDto.class);
         pairs.put("FarmBenchmarkRow", com.bumi.agropastura.dto.FarmBenchmarkDtos.FarmBenchmarkRowDto.class);
         pairs.put("FarmBenchmark", com.bumi.agropastura.dto.FarmBenchmarkDtos.FarmBenchmarkDto.class);
         pairs.put("FarmTrendBucket", com.bumi.agropastura.dto.FarmBenchmarkDtos.FarmTrendBucketDto.class);
