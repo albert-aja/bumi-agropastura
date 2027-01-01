@@ -29,6 +29,7 @@ Checkboxes inside the plans are not reliable: finished plans were never ticked. 
 | [Phone sync traffic](2026-12-31-phone-sync-traffic.md) | 4 of 5 and docs | server before app | none | physical phone check |
 | [First web load](2026-12-31-first-web-load.md) | 4 of 4 | none | none | photo credit for `plant-soil.jpg` |
 | [Procurement workflow and supplier scorecards](2026-12-31-procurement-workflow.md) | 9 of 9 on local `main` | browser and phone checks | `136`–`138` | merged into local `main`; not pushed |
+| [Cycle post-mortem scorecard](2026-12-31-cycle-scorecard.md) | 8 of 8, on local `main` | browser check | none | browser check |
 | [Observability and maintainability](2026-12-31-observability-and-maintainability.md) | all 5 tasks (the last two file splits arrive with `feat/care-cues`) | none | `126` and `127` used | nothing |
 | [Photo and sign-off for costly losses](2026-12-31-loss-photo-signoff.md) | 7 of 7 built | browser and phone checks | `146` | nothing |
 
