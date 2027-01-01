@@ -66,17 +66,28 @@ public final class LossDtos {
     /** The limit is reached by the day's total; a null limit does not count. */
     public record LossRuleDto(LossType lossType, boolean enabled, BigDecimal minQuantity, BigDecimal minKg) {}
 
-    /** {@code decision} is approved or rejected. A rejection needs a note, an approval without a photo a reason. */
+    /**
+     * {@code decision} is approved or rejected. A rejection needs a note, an approval without a photo a reason.
+     * {@code confirmManualAdjustment} rejects a cattle loss although heads were added by hand since it.
+     * {@code replacementTag} (with an optional RFID) is needed when the animal's tag or RFID is in use again.
+     */
     public record LossDecisionRequest(@NotBlank String decision, @Size(max = 2000) String note,
-                                      @Size(max = 2000) String noPhotoReason) {}
+                                      @Size(max = 2000) String noPhotoReason, Boolean confirmManualAdjustment,
+                                      @Size(max = 64) String replacementTag,
+                                      @Size(max = 64) String replacementRfid) {}
 
     /** {@code reversalId} is the entry a rejection appended; null when nothing had to be appended. */
     public record LossDecisionDto(String decision, String note, String noPhotoReason, UUID reversalId,
                                   UUID decidedBy, String decidedByName, OffsetDateTime decidedAt) {}
 
-    /** {@code status} is pending, approved or rejected; {@code decision} is null while pending. */
+    /**
+     * {@code status} is pending, approved or rejected; {@code decision} is null while pending. {@code eventKind} is
+     * death, cull or trip for cattle and null otherwise. While a cattle loss is pending, {@code manualHeadsAdded}
+     * counts heads added by manual adjustment since it, and {@code tagInUse} says its animal's tag or RFID is taken.
+     */
     public record LossReviewDto(UUID id, LossType lossType, UUID recordId, UUID subjectId, String subjectLabel,
                                 LocalDate day, BigDecimal quantity, BigDecimal kg, UUID recordedBy,
                                 String recordedByName, OffsetDateTime createdAt, List<AttachmentRefDto> photos,
-                                String status, LossDecisionDto decision, boolean selfSigned) {}
+                                String status, LossDecisionDto decision, boolean selfSigned,
+                                String eventKind, int manualHeadsAdded, boolean tagInUse) {}
 }

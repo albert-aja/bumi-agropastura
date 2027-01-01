@@ -1630,14 +1630,17 @@ The server can turn recorded dates, stages and readings into short care reminder
 
 #### §2.65 Photo & Sign-Off for Costly Losses
 
-An organization can ask for a photo and a supervisor's sign-off when a large loss is recorded: a cattle or buffalo death, pond mortality, a harvest write-off, or cold-room spoilage. The loss counts at once and is shown as not final until a supervisor approves or rejects it. A rejection never changes the original entry; it adds an entry that cancels it. All rules are off until an owner or manager sets a limit and switches one on.
+An organization can ask for a photo and a supervisor's sign-off when a large loss is recorded: a cattle or buffalo death or cull, pond mortality, a harvest write-off, or cold-room spoilage. The loss counts at once and is shown as not final until a supervisor approves or rejects it. A rejection never changes the original entry; it adds an entry that cancels it. All rules are off until an owner or manager sets a limit and switches one on.
 
 <details><summary>Technical detail</summary>
 
 - **Rules (`146`, `LossRuleService`):** `loss_rules` holds one row per organization and loss type. Limits are head for cattle, head and/or kilograms for ponds, bunches for harvest, and kilograms for cold rooms; a rule without a limit cannot be switched on. Changing a rule never flags or clears older records.
-- **Flagging (`LossReviewService`):** runs in the same transaction as the loss. The limit is compared with the farm-local day's total for the same herd, cohort, zone, or cold lot, and reaching it flags every entry of that day. A corrected pond entry is replaced by its correction, which is judged again.
+- **Flagging (`LossReviewService`):** runs in the same transaction as the loss. The limit is compared with the farm-local day's total for the same herd, cohort, zone, or cold lot, and reaching it flags every entry of that day. A corrected pond entry is replaced by its correction, which is judged again. For cattle and buffalo, deaths and culls of a herd count in one day total, together with heads lost on a movement trip, which count on the day the trip arrives at another farm of the organization: tagged animals reported as died, and untagged heads that did not arrive (died or missing). Trip losses are flagged from the outbox (`TRIP_ARRIVED`, `TripLossHandler`), so they appear shortly after the arrival.
 - **Decisions (`LossDecisionService`):** need `supervisor+` with the scope and module of the loss itself. An approval without a finished photo needs a reason, a rejection needs a note, and each loss is decided once. The person who recorded a loss may decide it, and the record then says so.
-- **What a rejection adds:** cattle get an `adjustment` event that points to the death, and a tagged animal becomes active again unless it left for another reason or its tag or RFID is in use by another active animal; ponds get a voided correction; cold lots get a `REVERSAL` movement for what is not yet reversed. A rejected harvest write-off is left out of the reconciliation, so its bunches wait again and the alert can return.
+- **What a rejection adds:** cattle get an `adjustment` event that points to the entry that removed them. A dead tagged animal becomes active again unless it left for another reason; a culled animal or one lost on a trip gets a new record linked to the old one, in the sending herd. Ponds get a voided correction. Cold lots get a `REVERSAL` movement for what is not yet given back. A rejected harvest write-off is left out of the reconciliation, so its bunches wait again and the alert can return.
+- **Guards on a cattle rejection:** when heads were added by a manual `adjustment` since the loss, the request is refused (`MANUAL_ADJUSTMENT_SINCE_LOSS`) until it carries `confirmManualAdjustment`; the web shows the number and asks first. Adjustments carry no link to a death, so any later positive manual adjustment of the herd triggers the warning. When another active animal holds the tag or RFID, the request is refused (`ANIMAL_TAG_IN_USE`) until it carries `replacementTag` (and optionally `replacementRfid`); the animal then comes back as a new linked record.
+- **Cold-lot reversals:** no positive `REVERSAL`, linked or not, can give back more than was taken from the lot and not yet given back by a reversal or return (`COLD_REVERSAL_EXCEEDS_REMOVED`, `ColdLotBalance`).
+- **Recalculation after a rejection:** days already calculated from the day of the loss are queued again: `costing.batch@1` of the herd, pond, or cold lot, and `cold.storage@1` and `cold.unit_cost@1` of the lot's cold rooms.
 - **Rejected losses do not count** in the mortality forecast, vaccination head on a day, cohort survival, passports, and harvest reconciliation. Decisions appear in the audit log.
 - **Photos:** subject types `livestock_event`, `aqua_event`, `harvest_write_off`, and `cold_movement`, at most five per record, with the access of the record itself. The web derives the upload id from the person, record, and photo, so a retry resumes the same upload.
 - **Web:** **Loss sign-off** (`LossReviewPanel.tsx`, `supervisor+`), a waiting count on **Today**, the rules in **Settings**, status badges and **Add photo** on herd and pond events, and **Record spoilage** on the lots, inventory, and sensors pages (`ColdSpoilageCard.tsx`).
@@ -2147,14 +2150,6 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 ### 3.4 Known Open Code Issues
 
 Remaining open code issues verified on `main`. File names are unique within `backend/src/main/java`, `frontend/src`, `mobile/lib`, or `supabase/migrations`.
-
-#### Broken requests and error reporting
-
-- **Rejecting a cattle death after a manual fix counts twice:** if someone already put the heads back with a manual `adjustment`, a rejection adds them again. Manual adjustments have no link to the death, so the server cannot detect it; the web warns before a rejection (`LossDecisionService.java`).
-- **Unlinked cold-lot reversals are not checked:** a `REVERSAL` without `reversesMovementId` can add back more than was taken, also after a spoilage was rejected (`ColdChainService.java`).
-- **Results from before a rejection stay:** daily cold-room and costing results already calculated between a loss and its rejection are not calculated again.
-- **Losses outside the sign-off:** deaths recorded during a transport trip and culls are never flagged for sign-off ([§2.65](#s-2-65)).
-- **A reused tag blocks a rejection:** when another active animal has the dead animal's tag or RFID, rejecting the death is refused until that tag is changed (`LossDecisionService.java`).
 
 #### Phone app on a real device
 

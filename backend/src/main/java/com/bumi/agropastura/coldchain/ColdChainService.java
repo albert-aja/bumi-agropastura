@@ -204,8 +204,13 @@ public class ColdChainService implements ModuleRunner {
         if (spoilage && (r.quantityKg().signum() > 0 || r.reason() == null || r.reason().isBlank())) {
             throw new IllegalArgumentException("spoilage needs a negative quantityKg and a reason");
         }
-        if ("REVERSAL".equals(r.movementType()) && r.reversesMovementId() != null) {
-            requireReversible(farmId, lotId, r.reversesMovementId(), r.quantityKg());
+        if ("REVERSAL".equals(r.movementType())) {
+            // locked as a rejected loss review locks it, since a rejection writes a reversal too
+            jdbc.queryForList("select id from cold_chain_lots where id = ? and farm_id = ? for update", lotId, farmId);
+            if (r.reversesMovementId() != null) {
+                requireReversible(farmId, lotId, r.reversesMovementId(), r.quantityKg());
+            }
+            if (r.quantityKg().signum() > 0) ColdLotBalance.requireGiveBack(jdbc, lotId, r.quantityKg());
         }
         String cutJson = writeJson(r.cutBreakdown());
         jdbc.update("""
@@ -225,12 +230,8 @@ public class ColdChainService implements ModuleRunner {
         return listMovements(farmId, lotId).stream().filter(m -> r.id().equals(m.id())).findFirst().orElseThrow();
     }
 
-    /**
-     * A movement is reversed on its own lot, and a spoilage never gives back more than it took. The lot row is locked
-     * as a rejected loss review locks it, since a rejection writes a reversal too.
-     */
+    /** A movement is reversed on its own lot, and a spoilage never gives back more than it took. */
     private void requireReversible(UUID farmId, UUID lotId, UUID movementId, BigDecimal quantityKg) {
-        jdbc.queryForList("select id from cold_chain_lots where id = ? and farm_id = ? for update", lotId, farmId);
         String type = jdbc.queryForList("select movement_type from cold_lot_movements"
                         + " where id = ? and farm_id = ? and lot_id = ?", String.class, movementId, farmId, lotId)
                 .stream().findFirst()
