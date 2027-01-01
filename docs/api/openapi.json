@@ -46195,6 +46195,9 @@
           "cueType" : {
             "type" : "string"
           },
+          "triggerSource" : {
+            "type" : "string"
+          },
           "state" : {
             "type" : "string"
           },
@@ -46224,6 +46227,10 @@
             "type" : "string",
             "format" : "date"
           },
+          "triggerDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
           "nextDueDate" : {
             "type" : "string",
             "format" : "date"
@@ -46231,6 +46238,20 @@
           "daysUntilDue" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "paddockLabel" : {
+            "type" : "string"
+          },
+          "seasonLabel" : {
+            "type" : "string"
+          },
+          "seasonStartDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "seasonEndDate" : {
+            "type" : "string",
+            "format" : "date"
           },
           "deferred" : {
             "type" : "boolean"

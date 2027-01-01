@@ -1246,3 +1246,33 @@ begin
             'acknowledge', null, 'Reviewed during morning herd walk (dev seed)', v_user)
     on conflict (id) do nothing;
 end $$;
+
+-- ---------------------------------------------------------------------
+-- Livestock Parasite Control V2 (149). Dev demo seasonal + paddock-move rule version.
+-- ---------------------------------------------------------------------
+do $$
+declare
+    v_farm  uuid := 'c0000000-0000-0000-0000-000000000001';
+    v_user  uuid := 'b0000000-0000-0000-0000-000000000001';
+    v_group uuid;
+begin
+    select id into v_group from animal_groups where farm_id = v_farm order by created_at asc limit 1;
+    if v_group is null then
+        return;
+    end if;
+
+    insert into lvs_parasite_schedules (
+        id, farm_id, group_id, enabled, interval_days, due_soon_days, target_note,
+        paddock_move_enabled, paddock_move_offset_days,
+        season_enabled, season_start_month, season_start_day, season_end_month, season_end_day, season_label,
+        created_by
+    )
+    values (
+        '99000000-0000-0000-0000-000000000953', v_farm, v_group, true, 60, 7,
+        'Routine interval + post-move + wet-season review (dev seed)',
+        true, 7,
+        true, 11, 1, 3, 31, 'Wet season',
+        v_user
+    )
+    on conflict (id) do nothing;
+end $$;

@@ -11,7 +11,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
-/** DTOs for Livestock Parasite Control V1 (advisory only). */
+/** DTOs for Livestock Parasite Control V1 & V2 (advisory only). */
 public final class ParasiteControlDtos {
 
     private ParasiteControlDtos() {
@@ -23,7 +23,15 @@ public final class ParasiteControlDtos {
             boolean enabled,
             @Min(7) @Max(365) Integer intervalDays,
             @Min(1) @Max(60) Integer dueSoonDays,
-            @Size(max = 300) String targetNote) {
+            @Size(max = 300) String targetNote,
+            Boolean paddockMoveEnabled,
+            @Min(0) @Max(60) Integer paddockMoveOffsetDays,
+            Boolean seasonEnabled,
+            @Min(1) @Max(12) Integer seasonStartMonth,
+            @Min(1) @Max(31) Integer seasonStartDay,
+            @Min(1) @Max(12) Integer seasonEndMonth,
+            @Min(1) @Max(31) Integer seasonEndDay,
+            @Size(max = 80) String seasonLabel) {
     }
 
     public record ScheduleDto(
@@ -35,6 +43,14 @@ public final class ParasiteControlDtos {
             Integer intervalDays,
             Integer dueSoonDays,
             String targetNote,
+            boolean paddockMoveEnabled,
+            Integer paddockMoveOffsetDays,
+            boolean seasonEnabled,
+            Integer seasonStartMonth,
+            Integer seasonStartDay,
+            Integer seasonEndMonth,
+            Integer seasonEndDay,
+            String seasonLabel,
             UUID createdBy,
             OffsetDateTime createdAt) {
     }
@@ -68,6 +84,7 @@ public final class ParasiteControlDtos {
     public record CueRowDto(
             String cueKey,
             String cueType,
+            String triggerSource,
             String state,
             UUID groupId,
             String groupCode,
@@ -76,8 +93,13 @@ public final class ParasiteControlDtos {
             Integer intervalDays,
             Integer dueSoonDays,
             LocalDate lastTreatmentDate,
+            LocalDate triggerDate,
             LocalDate nextDueDate,
             Integer daysUntilDue,
+            String paddockLabel,
+            String seasonLabel,
+            LocalDate seasonStartDate,
+            LocalDate seasonEndDate,
             boolean deferred,
             LocalDate deferredUntil,
             boolean acknowledged,

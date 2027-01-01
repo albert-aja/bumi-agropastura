@@ -61,7 +61,11 @@ export function ParasiteCueTable({
               )}
               {cue.targetNote && <div className="muted">{cue.targetNote}</div>}
             </td>
-            <td>{t(locale, `parasite.type.${cue.cueType}` as TranslationKey)}</td>
+            <td>
+              <Badge tone="neutral">{t(locale, `parasite.type.${cue.cueType}` as TranslationKey)}</Badge>
+              {cue.paddockLabel && <div className="muted">{t(locale, 'parasite.paddockDetail', { label: cue.paddockLabel })}</div>}
+              {cue.seasonLabel && <div className="muted">{t(locale, 'parasite.seasonDetail', { label: cue.seasonLabel })}</div>}
+            </td>
             <td>
               <Badge tone={STATE_TONES[cue.state]}>
                 {t(locale, `parasite.state.${cue.state}` as TranslationKey)}
@@ -126,6 +130,14 @@ export default function ParasiteControlPanel({ farm, locale }: { farm: Farm; loc
   const [schedInterval, setSchedInterval] = useState('60')
   const [schedDueSoon, setSchedDueSoon] = useState('7')
   const [schedNote, setSchedNote] = useState('')
+  const [moveEnabled, setMoveEnabled] = useState(false)
+  const [moveOffsetDays, setMoveOffsetDays] = useState('7')
+  const [seasonEnabled, setSeasonEnabled] = useState(false)
+  const [seasonLabel, setSeasonLabel] = useState('')
+  const [seasonStartMonth, setSeasonStartMonth] = useState('11')
+  const [seasonStartDay, setSeasonStartDay] = useState('1')
+  const [seasonEndMonth, setSeasonEndMonth] = useState('3')
+  const [seasonEndDay, setSeasonEndDay] = useState('31')
 
   const isVet = farm.role === 'vet'
   const canAck = isVet || atLeast(farm.role, 'field_operator')
@@ -201,6 +213,14 @@ export default function ParasiteControlPanel({ farm, locale }: { farm: Farm; loc
         intervalDays: schedEnabled ? Number(schedInterval) : null,
         dueSoonDays: Number(schedDueSoon),
         targetNote: schedNote.trim() || null,
+        paddockMoveEnabled: moveEnabled,
+        paddockMoveOffsetDays: moveEnabled ? Number(moveOffsetDays) : null,
+        seasonEnabled,
+        seasonStartMonth: seasonEnabled ? Number(seasonStartMonth) : null,
+        seasonStartDay: seasonEnabled ? Number(seasonStartDay) : null,
+        seasonEndMonth: seasonEnabled ? Number(seasonEndMonth) : null,
+        seasonEndDay: seasonEnabled ? Number(seasonEndDay) : null,
+        seasonLabel: seasonEnabled ? (seasonLabel.trim() || null) : null,
       }, id)
       setSchedNote('')
       setNotice(t(locale, 'parasite.scheduleSaved'))
@@ -335,6 +355,62 @@ export default function ParasiteControlPanel({ farm, locale }: { farm: Farm; loc
                 onChange={(e) => setSchedNote(e.target.value)}
               />
             </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={moveEnabled}
+                onChange={(e) => setMoveEnabled(e.target.checked)}
+              />
+              {t(locale, 'parasite.paddockMoveEnabled')}
+            </label>
+            {moveEnabled && (
+              <label>
+                {t(locale, 'parasite.paddockMoveOffsetDays')}
+                <input
+                  type="number"
+                  min={0}
+                  max={60}
+                  value={moveOffsetDays}
+                  onChange={(e) => setMoveOffsetDays(e.target.value)}
+                  required
+                />
+              </label>
+            )}
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={seasonEnabled}
+                onChange={(e) => setSeasonEnabled(e.target.checked)}
+              />
+              {t(locale, 'parasite.seasonEnabled')}
+            </label>
+            {seasonEnabled && (
+              <>
+                <label>
+                  {t(locale, 'parasite.seasonLabel')}
+                  <input
+                    type="text"
+                    maxLength={80}
+                    value={seasonLabel}
+                    onChange={(e) => setSeasonLabel(e.target.value)}
+                  />
+                </label>
+                <label>
+                  {t(locale, 'parasite.seasonStart')}
+                  <div className="flex gap-2">
+                    <input type="number" min={1} max={12} value={seasonStartMonth} onChange={(e) => setSeasonStartMonth(e.target.value)} required />
+                    <input type="number" min={1} max={31} value={seasonStartDay} onChange={(e) => setSeasonStartDay(e.target.value)} required />
+                  </div>
+                </label>
+                <label>
+                  {t(locale, 'parasite.seasonEnd')}
+                  <div className="flex gap-2">
+                    <input type="number" min={1} max={12} value={seasonEndMonth} onChange={(e) => setSeasonEndMonth(e.target.value)} required />
+                    <input type="number" min={1} max={31} value={seasonEndDay} onChange={(e) => setSeasonEndDay(e.target.value)} required />
+                  </div>
+                </label>
+              </>
+            )}
             <div>
               <Button variant="primary" type="submit" disabled={saving}>{t(locale, 'parasite.saveSchedule')}</Button>
             </div>

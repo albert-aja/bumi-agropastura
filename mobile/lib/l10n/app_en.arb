@@ -2306,5 +2306,21 @@
     }
   },
   "parasiteAcknowledge": "Acknowledge",
-  "parasiteQueuedOffline": "Saved offline to send when online."
+  "parasiteQueuedOffline": "Saved offline to send when online.",
+  "parasiteTriggerInterval": "Interval",
+  "parasiteTriggerFollowUp": "Vet follow-up",
+  "parasiteTriggerPaddockMove": "Post-paddock move",
+  "parasiteTriggerSeasonal": "Seasonal window",
+  "parasitePaddockDetail": "Paddock: {label}",
+  "@parasitePaddockDetail": {
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+  "parasiteSeasonDetail": "Season: {label}",
+  "@parasiteSeasonDetail": {
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  }
 }

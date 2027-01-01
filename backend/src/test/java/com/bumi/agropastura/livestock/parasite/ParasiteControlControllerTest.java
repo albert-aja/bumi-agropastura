@@ -98,7 +98,9 @@ class ParasiteControlControllerTest {
                 .thenThrow(new AccessDeniedException("access denied"));
 
         ParasiteControlController controller = new ParasiteControlController(guard, farms, modules, service, idempotency);
-        ScheduleRequest req = new ScheduleRequest(UUID.randomUUID(), groupId, true, 60, 7, "routine");
+        ScheduleRequest req = new ScheduleRequest(
+                UUID.randomUUID(), groupId, true, 60, 7, "routine",
+                true, 7, true, 11, 1, 3, 31, "Wet season");
 
         assertThatThrownBy(() -> controller.saveSchedule(auth(), farmId, "idem-2", req))
                 .isInstanceOf(AccessDeniedException.class);

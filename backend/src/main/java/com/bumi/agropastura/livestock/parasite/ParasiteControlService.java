@@ -7,6 +7,7 @@ import com.bumi.agropastura.health.HealthDtos.VetFollowUpDto;
 import com.bumi.agropastura.health.VetFollowUpService;
 import com.bumi.agropastura.livestock.parasite.ParasiteControlDtos.*;
 import com.bumi.agropastura.livestock.parasite.ParasiteControlMath.IntervalEvaluation;
+import com.bumi.agropastura.livestock.parasite.ParasiteControlMath.SeasonalEvaluation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
@@ -27,8 +28,9 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Advisory Livestock Parasite Control V1 service.
- * Evaluates interval-based antiparasitic rules, surfaces HealthService/VetFollowUpService follow-up due cues,
+ * Advisory Livestock Parasite Control V1 & V2 service.
+ * Evaluates interval-based, post-paddock-move, and seasonal window rules,
+ * surfaces HealthService/VetFollowUpService follow-up due cues,
  * and attaches mode-of-action rotation hints reusing ResistanceRotationService.
  * Never mutates historical rows and never triggers automatic treatments.
  */
@@ -46,8 +48,16 @@ public class ParasiteControlService {
     private record HerdRow(UUID id, String code, String name) {
     }
 
-    private record ScheduleRow(UUID id, UUID groupId, boolean enabled, Integer intervalDays,
-                               int dueSoonDays, String targetNote, UUID createdBy, OffsetDateTime createdAt) {
+    private record GrazingRow(UUID id, UUID groupId, LocalDate enteredOn, String paddockLabel) {
+    }
+
+    private record ScheduleRow(
+            UUID id, UUID groupId, boolean enabled, Integer intervalDays,
+            int dueSoonDays, String targetNote,
+            boolean paddockMoveEnabled, Integer paddockMoveOffsetDays,
+            boolean seasonEnabled, Integer seasonStartMonth, Integer seasonStartDay,
+            Integer seasonEndMonth, Integer seasonEndDay, String seasonLabel,
+            UUID createdBy, OffsetDateTime createdAt) {
     }
 
     private record EventRow(String cueKey, String action, LocalDate deferUntil, String reason,
@@ -66,7 +76,11 @@ public class ParasiteControlService {
     public List<ScheduleDto> listSchedules(UUID farmId) {
         String sql = "select distinct on (s.group_id)"
                 + " s.id, s.group_id, g.code, g.name, s.enabled, s.interval_days,"
-                + " s.due_soon_days, s.target_note, s.created_by, s.created_at"
+                + " s.due_soon_days, s.target_note,"
+                + " s.paddock_move_enabled, s.paddock_move_offset_days,"
+                + " s.season_enabled, s.season_start_month, s.season_start_day,"
+                + " s.season_end_month, s.season_end_day, s.season_label,"
+                + " s.created_by, s.created_at"
                 + " from lvs_parasite_schedules s"
                 + " join animal_groups g on g.id = s.group_id and g.farm_id = s.farm_id"
                 + " where s.farm_id = ?"
@@ -80,6 +94,14 @@ public class ParasiteControlService {
                 rs.getObject("interval_days", Integer.class),
                 rs.getInt("due_soon_days"),
                 rs.getString("target_note"),
+                rs.getBoolean("paddock_move_enabled"),
+                rs.getObject("paddock_move_offset_days", Integer.class),
+                rs.getBoolean("season_enabled"),
+                rs.getObject("season_start_month", Integer.class),
+                rs.getObject("season_start_day", Integer.class),
+                rs.getObject("season_end_month", Integer.class),
+                rs.getObject("season_end_day", Integer.class),
+                rs.getString("season_label"),
                 rs.getObject("created_by", UUID.class),
                 rs.getObject("created_at", OffsetDateTime.class)), farmId);
     }
@@ -90,16 +112,41 @@ public class ParasiteControlService {
         if (req.enabled() && req.intervalDays() == null) {
             throw new IllegalArgumentException("intervalDays is required when schedule is enabled");
         }
+        boolean moveEnabled = Boolean.TRUE.equals(req.paddockMoveEnabled());
+        if (moveEnabled && req.paddockMoveOffsetDays() == null) {
+            throw new IllegalArgumentException("paddockMoveOffsetDays is required when paddock move cue is enabled");
+        }
+        boolean seasonEnabled = Boolean.TRUE.equals(req.seasonEnabled());
+        if (seasonEnabled && (req.seasonStartMonth() == null || req.seasonStartDay() == null
+                || req.seasonEndMonth() == null || req.seasonEndDay() == null)) {
+            throw new IllegalArgumentException("season start/end month and day are required when seasonal cue is enabled");
+        }
         int dueSoon = req.dueSoonDays() == null ? ParasiteControlMath.DEFAULT_DUE_SOON_DAYS : req.dueSoonDays();
         String note = blankToNull(req.targetNote());
+        String seasonLabel = seasonEnabled ? blankToNull(req.seasonLabel()) : null;
+
         jdbc.update("insert into lvs_parasite_schedules"
-                        + " (id, farm_id, group_id, enabled, interval_days, due_soon_days, target_note, created_by)"
-                        + " values (?,?,?,?,?,?,?,?)",
+                        + " (id, farm_id, group_id, enabled, interval_days, due_soon_days, target_note,"
+                        + "  paddock_move_enabled, paddock_move_offset_days,"
+                        + "  season_enabled, season_start_month, season_start_day,"
+                        + "  season_end_month, season_end_day, season_label, created_by)"
+                        + " values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 req.id(), farmId, req.groupId(), req.enabled(),
                 req.enabled() ? req.intervalDays() : null,
-                dueSoon, note, userId);
+                dueSoon, note,
+                moveEnabled, moveEnabled ? req.paddockMoveOffsetDays() : null,
+                seasonEnabled,
+                seasonEnabled ? req.seasonStartMonth() : null,
+                seasonEnabled ? req.seasonStartDay() : null,
+                seasonEnabled ? req.seasonEndMonth() : null,
+                seasonEnabled ? req.seasonEndDay() : null,
+                seasonLabel,
+                userId);
         return jdbc.queryForObject(
-                "select id, group_id, enabled, interval_days, due_soon_days, target_note, created_by, created_at"
+                "select id, group_id, enabled, interval_days, due_soon_days, target_note,"
+                        + " paddock_move_enabled, paddock_move_offset_days,"
+                        + " season_enabled, season_start_month, season_start_day,"
+                        + " season_end_month, season_end_day, season_label, created_by, created_at"
                         + " from lvs_parasite_schedules where id = ?",
                 (rs, i) -> new ScheduleDto(
                         rs.getObject("id", UUID.class),
@@ -109,6 +156,14 @@ public class ParasiteControlService {
                         rs.getObject("interval_days", Integer.class),
                         rs.getInt("due_soon_days"),
                         rs.getString("target_note"),
+                        rs.getBoolean("paddock_move_enabled"),
+                        rs.getObject("paddock_move_offset_days", Integer.class),
+                        rs.getBoolean("season_enabled"),
+                        rs.getObject("season_start_month", Integer.class),
+                        rs.getObject("season_start_day", Integer.class),
+                        rs.getObject("season_end_month", Integer.class),
+                        rs.getObject("season_end_day", Integer.class),
+                        rs.getString("season_label"),
                         rs.getObject("created_by", UUID.class),
                         rs.getObject("created_at", OffsetDateTime.class)),
                 req.id());
@@ -165,7 +220,10 @@ public class ParasiteControlService {
 
         Map<UUID, ScheduleRow> schedules = new HashMap<>();
         jdbc.query("select distinct on (group_id)"
-                        + " id, group_id, enabled, interval_days, due_soon_days, target_note, created_by, created_at"
+                        + " id, group_id, enabled, interval_days, due_soon_days, target_note,"
+                        + " paddock_move_enabled, paddock_move_offset_days,"
+                        + " season_enabled, season_start_month, season_start_day,"
+                        + " season_end_month, season_end_day, season_label, created_by, created_at"
                         + " from lvs_parasite_schedules where farm_id = ?"
                         + " order by group_id, created_at desc, id desc",
                 rs -> {
@@ -173,7 +231,16 @@ public class ParasiteControlService {
                     schedules.put(gid, new ScheduleRow(
                             rs.getObject("id", UUID.class), gid, rs.getBoolean("enabled"),
                             rs.getObject("interval_days", Integer.class), rs.getInt("due_soon_days"),
-                            rs.getString("target_note"), rs.getObject("created_by", UUID.class),
+                            rs.getString("target_note"),
+                            rs.getBoolean("paddock_move_enabled"),
+                            rs.getObject("paddock_move_offset_days", Integer.class),
+                            rs.getBoolean("season_enabled"),
+                            rs.getObject("season_start_month", Integer.class),
+                            rs.getObject("season_start_day", Integer.class),
+                            rs.getObject("season_end_month", Integer.class),
+                            rs.getObject("season_end_day", Integer.class),
+                            rs.getString("season_label"),
+                            rs.getObject("created_by", UUID.class),
                             rs.getObject("created_at", OffsetDateTime.class)));
                 }, farmId);
 
@@ -187,6 +254,23 @@ public class ParasiteControlService {
                     Date d = rs.getDate("last_date");
                     if (d != null) {
                         lastTreatments.put(rs.getObject("group_id", UUID.class), d.toLocalDate());
+                    }
+                }, farmId);
+
+        Map<UUID, GrazingRow> latestGrazing = new HashMap<>();
+        jdbc.query("select distinct on (g.group_id)"
+                        + " g.id, g.group_id, g.entered_on, b.code as block_code, b.name as block_name"
+                        + " from lvs_grazing g"
+                        + " left join blocks b on b.id = g.block_id and b.farm_id = g.farm_id"
+                        + " where g.farm_id = ?"
+                        + " order by g.group_id, g.entered_on desc, g.id desc",
+                rs -> {
+                    UUID gid = rs.getObject("group_id", UUID.class);
+                    Date entered = rs.getDate("entered_on");
+                    if (entered != null) {
+                        String label = label(rs.getString("block_code"), rs.getString("block_name"));
+                        latestGrazing.put(gid, new GrazingRow(
+                                rs.getObject("id", UUID.class), gid, entered.toLocalDate(), label));
                     }
                 }, farmId);
 
@@ -210,39 +294,98 @@ public class ParasiteControlService {
             boolean enabled = sched != null && sched.enabled();
             Integer intervalDays = sched == null ? null : sched.intervalDays();
             int dueSoonDays = sched == null ? ParasiteControlMath.DEFAULT_DUE_SOON_DAYS : sched.dueSoonDays();
-            String cueKey = ParasiteControlMath.intervalCueKey(farmId, herd.id());
-            EventRow ev = latestEvents.get(cueKey);
-            LocalDate deferUntil = (ev != null && "defer".equals(ev.action())) ? ev.deferUntil() : null;
             LocalDate lastDate = lastTreatments.get(herd.id());
-
-            IntervalEvaluation eval = ParasiteControlMath.evaluateInterval(
-                    enabled, intervalDays, dueSoonDays, lastDate, today, deferUntil);
             RotationHintDto hint = rotationHint(farmId, herd.id());
             hints.put(herd.id(), hint);
 
+            // 1. V1 Interval cue (always included per herd so unscheduled herds render clearly as —)
+            String intervalKey = ParasiteControlMath.intervalCueKey(farmId, herd.id());
+            EventRow ev = latestEvents.get(intervalKey);
+            LocalDate deferUntil = (ev != null && "defer".equals(ev.action())) ? ev.deferUntil() : null;
+            IntervalEvaluation eval = ParasiteControlMath.evaluateInterval(
+                    enabled, intervalDays, dueSoonDays, lastDate, today, deferUntil);
             cues.add(new CueRowDto(
-                    cueKey,
+                    intervalKey,
+                    ParasiteControlMath.TYPE_INTERVAL,
                     ParasiteControlMath.TYPE_INTERVAL,
                     eval.state(),
-                    herd.id(),
-                    herd.code(),
-                    herd.name(),
-                    null,
+                    herd.id(), herd.code(), herd.name(), null,
                     enabled ? intervalDays : null,
                     enabled ? dueSoonDays : null,
-                    lastDate,
-                    eval.nextDueDate(),
-                    eval.daysUntilDue(),
-                    eval.deferred(),
-                    eval.deferred() ? deferUntil : null,
+                    lastDate, null,
+                    eval.nextDueDate(), eval.daysUntilDue(),
+                    null, null, null, null,
+                    eval.deferred(), eval.deferred() ? deferUntil : null,
                     ev != null && "acknowledge".equals(ev.action()),
                     ev == null ? null : ev.action(),
                     ev == null ? null : ev.reason(),
-                    hint,
-                    sched == null ? null : sched.targetNote()));
+                    hint, sched == null ? null : sched.targetNote()));
+
+            // 2. V2 Post-paddock-move cue
+            if (sched != null && sched.paddockMoveEnabled()) {
+                GrazingRow grazing = latestGrazing.get(herd.id());
+                String moveKey = ParasiteControlMath.paddockMoveCueKey(
+                        farmId, herd.id(), grazing == null ? null : grazing.id());
+                EventRow moveEv = latestEvents.get(moveKey);
+                LocalDate moveDefer = (moveEv != null && "defer".equals(moveEv.action())) ? moveEv.deferUntil() : null;
+                IntervalEvaluation moveEval = ParasiteControlMath.evaluatePaddockMove(
+                        true, sched.paddockMoveOffsetDays(), dueSoonDays,
+                        grazing == null ? null : grazing.enteredOn(),
+                        lastDate, today, moveDefer);
+                cues.add(new CueRowDto(
+                        moveKey,
+                        ParasiteControlMath.TYPE_PADDOCK_MOVE,
+                        ParasiteControlMath.TYPE_PADDOCK_MOVE,
+                        moveEval.state(),
+                        herd.id(), herd.code(), herd.name(), null,
+                        null, dueSoonDays,
+                        lastDate,
+                        grazing == null ? null : grazing.enteredOn(),
+                        moveEval.nextDueDate(), moveEval.daysUntilDue(),
+                        grazing == null ? null : grazing.paddockLabel(),
+                        null, null, null,
+                        moveEval.deferred(), moveEval.deferred() ? moveDefer : null,
+                        moveEv != null && "acknowledge".equals(moveEv.action()),
+                        moveEv == null ? null : moveEv.action(),
+                        moveEv == null ? null : moveEv.reason(),
+                        hint, sched.targetNote()));
+            }
+
+            // 3. V2 Seasonal window cue
+            if (sched != null && sched.seasonEnabled()) {
+                SeasonalEvaluation prelim = ParasiteControlMath.evaluateSeasonal(
+                        true, sched.seasonStartMonth(), sched.seasonStartDay(),
+                        sched.seasonEndMonth(), sched.seasonEndDay(),
+                        dueSoonDays, lastDate, today, null);
+                String seasonKey = ParasiteControlMath.seasonalCueKey(farmId, herd.id(), prelim.windowStart());
+                EventRow seasonEv = latestEvents.get(seasonKey);
+                LocalDate seasonDefer = (seasonEv != null && "defer".equals(seasonEv.action()))
+                        ? seasonEv.deferUntil() : null;
+                SeasonalEvaluation seasonEval = ParasiteControlMath.evaluateSeasonal(
+                        true, sched.seasonStartMonth(), sched.seasonStartDay(),
+                        sched.seasonEndMonth(), sched.seasonEndDay(),
+                        dueSoonDays, lastDate, today, seasonDefer);
+                cues.add(new CueRowDto(
+                        seasonKey,
+                        ParasiteControlMath.TYPE_SEASONAL,
+                        ParasiteControlMath.TYPE_SEASONAL,
+                        seasonEval.state(),
+                        herd.id(), herd.code(), herd.name(), null,
+                        null, dueSoonDays,
+                        lastDate,
+                        seasonEval.windowStart(),
+                        seasonEval.nextDueDate(), seasonEval.daysUntilDue(),
+                        null, sched.seasonLabel(),
+                        seasonEval.windowStart(), seasonEval.windowEnd(),
+                        seasonEval.deferred(), seasonEval.deferred() ? seasonDefer : null,
+                        seasonEv != null && "acknowledge".equals(seasonEv.action()),
+                        seasonEv == null ? null : seasonEv.action(),
+                        seasonEv == null ? null : seasonEv.reason(),
+                        hint, sched.targetNote()));
+            }
         }
 
-        // Surface HealthService / VetFollowUpService follow-up due cues (no new care-case table).
+        // 4. V1 VetFollowUpService follow-up due cues (no duplicate VET_FOLLOW_UP_DUE alerts)
         for (VetFollowUpDto fu : followUps.open(farmId, today, FOLLOW_UP_HORIZON_DAYS)) {
             if (fu.groupId() == null) continue;
             String cueKey = ParasiteControlMath.followUpCueKey(farmId, fu.visitId());
@@ -255,28 +398,23 @@ public class ParasiteControlService {
             cues.add(new CueRowDto(
                     cueKey,
                     ParasiteControlMath.TYPE_FOLLOW_UP,
+                    ParasiteControlMath.TYPE_FOLLOW_UP,
                     state,
-                    fu.groupId(),
-                    fu.groupCode(),
-                    fu.groupCode(),
-                    fu.visitId(),
-                    null,
-                    null,
-                    null,
-                    fu.followUpDate(),
-                    daysUntil,
-                    deferred,
-                    deferred ? deferUntil : null,
+                    fu.groupId(), fu.groupCode(), fu.groupCode(), fu.visitId(),
+                    null, null, null, fu.visitDate(),
+                    fu.followUpDate(), daysUntil,
+                    null, null, null, null,
+                    deferred, deferred ? deferUntil : null,
                     ev != null && "acknowledge".equals(ev.action()),
                     ev == null ? null : ev.action(),
                     ev == null ? null : ev.reason(),
-                    hint,
-                    fu.reason()));
+                    hint, fu.reason()));
         }
 
         cues.sort(Comparator.comparingInt((CueRowDto c) -> stateRank(c.state()))
                 .thenComparing(CueRowDto::nextDueDate, Comparator.nullsLast(Comparator.naturalOrder()))
-                .thenComparing(CueRowDto::groupCode, Comparator.nullsLast(Comparator.naturalOrder())));
+                .thenComparing(CueRowDto::groupCode, Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(CueRowDto::cueType, Comparator.nullsLast(Comparator.naturalOrder())));
 
         return new CueListDto(today, zone.getId(), cues);
     }
@@ -329,5 +467,14 @@ public class ParasiteControlService {
         if (s == null) return null;
         String trimmed = s.trim();
         return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private static String label(String code, String name) {
+        if (code != null && !code.isBlank() && name != null && !name.isBlank()) {
+            return code + " · " + name;
+        }
+        if (name != null && !name.isBlank()) return name;
+        if (code != null && !code.isBlank()) return code;
+        return null;
     }
 }

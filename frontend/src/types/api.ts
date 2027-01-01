@@ -6535,7 +6535,8 @@ export interface ParasiteRotationHint {
 
 export interface ParasiteCueRow {
   cueKey: string
-  cueType: 'INTERVAL' | 'FOLLOW_UP'
+  cueType: 'INTERVAL' | 'FOLLOW_UP' | 'PADDOCK_MOVE' | 'SEASONAL'
+  triggerSource: 'INTERVAL' | 'FOLLOW_UP' | 'PADDOCK_MOVE' | 'SEASONAL'
   state: ParasiteCueState
   groupId: string
   groupCode: string | null
@@ -6544,8 +6545,13 @@ export interface ParasiteCueRow {
   intervalDays: number | null
   dueSoonDays: number | null
   lastTreatmentDate: string | null
+  triggerDate: string | null
   nextDueDate: string | null
   daysUntilDue: number | null
+  paddockLabel: string | null
+  seasonLabel: string | null
+  seasonStartDate: string | null
+  seasonEndDate: string | null
   deferred: boolean
   deferredUntil: string | null
   acknowledged: boolean
@@ -6570,6 +6576,14 @@ export interface ParasiteSchedule {
   intervalDays: number | null
   dueSoonDays: number
   targetNote: string | null
+  paddockMoveEnabled: boolean
+  paddockMoveOffsetDays: number | null
+  seasonEnabled: boolean
+  seasonStartMonth: number | null
+  seasonStartDay: number | null
+  seasonEndMonth: number | null
+  seasonEndDay: number | null
+  seasonLabel: string | null
   createdBy: string
   createdAt: string
 }

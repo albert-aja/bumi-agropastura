@@ -27,6 +27,12 @@ class ParasiteControlCard extends StatelessWidget {
       'DEFERRED' => l10n.parasiteStateDeferred,
       _ => l10n.parasiteStateUnscheduled,
     };
+    final triggerLabel = switch (cue.effectiveTrigger) {
+      'PADDOCK_MOVE' => l10n.parasiteTriggerPaddockMove,
+      'SEASONAL' => l10n.parasiteTriggerSeasonal,
+      'FOLLOW_UP' => l10n.parasiteTriggerFollowUp,
+      _ => l10n.parasiteTriggerInterval,
+    };
     final stateColor = switch (cue.state) {
       'OVERDUE' => colors.critical,
       'DUE_SOON' || 'FOLLOW_UP_DUE' => colors.warning,
@@ -57,6 +63,28 @@ class ParasiteControlCard extends StatelessWidget {
                 ),
               ],
             ),
+            const SizedBox(height: 4),
+            Text(
+              triggerLabel,
+              style: Theme.of(context)
+                  .textTheme
+                  .labelSmall
+                  ?.copyWith(color: colors.muted),
+            ),
+            if (cue.paddockLabel != null) ...[
+              const SizedBox(height: 2),
+              Text(
+                l10n.parasitePaddockDetail(cue.paddockLabel!),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+            if (cue.seasonLabel != null) ...[
+              const SizedBox(height: 2),
+              Text(
+                l10n.parasiteSeasonDetail(cue.seasonLabel!),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
             const SizedBox(height: 6),
             Text(
               l10n.parasiteNextDue(cue.nextDueDate ?? '—'),

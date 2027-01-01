@@ -1891,6 +1891,14 @@ export const api = {
       intervalDays: number | null
       dueSoonDays?: number
       targetNote?: string | null
+      paddockMoveEnabled?: boolean
+      paddockMoveOffsetDays?: number | null
+      seasonEnabled?: boolean
+      seasonStartMonth?: number | null
+      seasonStartDay?: number | null
+      seasonEndMonth?: number | null
+      seasonEndDay?: number | null
+      seasonLabel?: string | null
     },
     idempotencyKey?: string,
   ) =>

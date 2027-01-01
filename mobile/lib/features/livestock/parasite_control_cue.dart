@@ -29,13 +29,19 @@ class ParasiteCueRow {
     required this.cueType,
     required this.state,
     required this.groupId,
+    this.triggerSource,
     this.groupCode,
     this.groupName,
     this.visitId,
     this.intervalDays,
     this.lastTreatmentDate,
+    this.triggerDate,
     this.nextDueDate,
     this.daysUntilDue,
+    this.paddockLabel,
+    this.seasonLabel,
+    this.seasonStartDate,
+    this.seasonEndDate,
     this.deferred = false,
     this.deferredUntil,
     this.acknowledged = false,
@@ -45,6 +51,7 @@ class ParasiteCueRow {
 
   final String cueKey;
   final String cueType;
+  final String? triggerSource;
   final String state;
   final String groupId;
   final String? groupCode;
@@ -52,8 +59,13 @@ class ParasiteCueRow {
   final String? visitId;
   final int? intervalDays;
   final String? lastTreatmentDate;
+  final String? triggerDate;
   final String? nextDueDate;
   final int? daysUntilDue;
+  final String? paddockLabel;
+  final String? seasonLabel;
+  final String? seasonStartDate;
+  final String? seasonEndDate;
   final bool deferred;
   final String? deferredUntil;
   final bool acknowledged;
@@ -61,12 +73,14 @@ class ParasiteCueRow {
   final String? targetNote;
 
   String get displayLabel => groupCode ?? groupName ?? groupId;
+  String get effectiveTrigger => triggerSource ?? cueType;
 
   factory ParasiteCueRow.fromJson(Map<String, dynamic> json) {
     final hint = json['rotationHint'];
     return ParasiteCueRow(
       cueKey: json['cueKey'] as String,
       cueType: json['cueType'] as String,
+      triggerSource: json['triggerSource'] as String?,
       state: json['state'] as String,
       groupId: json['groupId'] as String,
       groupCode: json['groupCode'] as String?,
@@ -74,8 +88,13 @@ class ParasiteCueRow {
       visitId: json['visitId'] as String?,
       intervalDays: (json['intervalDays'] as num?)?.toInt(),
       lastTreatmentDate: json['lastTreatmentDate'] as String?,
+      triggerDate: json['triggerDate'] as String?,
       nextDueDate: json['nextDueDate'] as String?,
       daysUntilDue: (json['daysUntilDue'] as num?)?.toInt(),
+      paddockLabel: json['paddockLabel'] as String?,
+      seasonLabel: json['seasonLabel'] as String?,
+      seasonStartDate: json['seasonStartDate'] as String?,
+      seasonEndDate: json['seasonEndDate'] as String?,
       deferred: json['deferred'] as bool? ?? false,
       deferredUntil: json['deferredUntil'] as String?,
       acknowledged: json['acknowledged'] as bool? ?? false,
