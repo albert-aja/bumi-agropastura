@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { renderToString } from 'react-dom/server'
 import TraceDrawer, { TraceBody } from './TraceDrawer'
 import type { RunDetail } from '../types/api'
+import { t } from '../i18n'
+import type { MenuAccessContext } from '../lib/menuRegistry'
+import { PassportAccessContext } from '../lib/passportAccess'
 
 const run: RunDetail = {
   runId: 'r1', moduleKey: 'water_balance', moduleVersion: 2, subjectType: 'zone', subjectId: 'z1',
@@ -47,5 +50,27 @@ describe('TraceDrawer', () => {
     expect(html).toContain('overlay-side')
     expect(html).toContain('role="dialog"')
     expect(html).toContain('Calculation trace')
+  })
+})
+
+describe('TraceBody passport link', () => {
+  const run: RunDetail = {
+    runId: 'r1', moduleKey: 'water.balance', moduleVersion: 1, subjectType: 'zone', subjectId: 'z1', calcDate: '2027-01-01',
+    status: 'ok', outputs: {}, activeFlags: {}, completeness: {}, traceVersion: 1, traceSteps: [], inputRefs: [], unconfirmedValues: false,
+  }
+  const access: MenuAccessContext = { role: 'owner', scopes: ['all'], modules: { crop_plantation: true }, activeFarmId: 'f1' }
+  const render = (over: Partial<RunDetail>, ctx: MenuAccessContext = access) => renderToString(
+    <PassportAccessContext.Provider value={() => ctx}>
+      <TraceBody run={{ ...run, ...over }} farmId="f1" locale="en" />
+    </PassportAccessContext.Provider>,
+  )
+
+  it('links a supported subject', () => {
+    expect(render({})).toContain(t('en', 'passport.open'))
+  })
+  it('omits the link for a farm-wide subject, a missing id, or a switched-off module', () => {
+    expect(render({ subjectType: 'farm' })).not.toContain(t('en', 'passport.open'))
+    expect(render({ subjectId: '' })).not.toContain(t('en', 'passport.open'))
+    expect(render({}, { ...access, modules: {} })).not.toContain(t('en', 'passport.open'))
   })
 })

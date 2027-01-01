@@ -2,7 +2,7 @@ import { t, type Locale } from '../i18n'
 import { fmtNum } from '../lib/locale'
 import type { CostingBatchAnalysis } from '../types/api'
 import { Traceable } from './TraceDrawer'
-import { Badge, Card, SectionHeader } from './ui'
+import { Badge, Card, SectionHeader, TableCard } from './ui'
 
 export function BatchCostingCard({ farmId, analysis, locale }: {
   farmId: string
@@ -63,6 +63,63 @@ export function BatchCostingCard({ farmId, analysis, locale }: {
             <div className="kpi-label">{t(locale, 'costing.margin')}</div>
             <div>{money(analysis.marginAmount)}</div>
           </div>
+        </div>
+      )}
+
+      {analysis.sharedSpaceSplits && analysis.sharedSpaceSplits.length > 0 && (
+        <div className="mt-4 space-y-3 border-t pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-sm font-semibold">{t(locale, 'sharedSpace.heading')}</h4>
+            {analysis.allocationBasis && (
+              <Badge tone="flag">{t(locale, `sharedSpace.basis.${analysis.allocationBasis}` as never)}</Badge>
+            )}
+          </div>
+          {analysis.sharedSpaceSplits.map((sp) => (
+            <div key={sp.ruleId} className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="font-semibold">{sp.ruleName}</span>
+                <Badge tone="flag">{t(locale, `sharedSpace.spaceType.${sp.spaceType}` as never)}</Badge>
+                {sp.isEstimated && <Badge tone="warn">{t(locale, 'sharedSpace.estimated')}</Badge>}
+                {sp.incomplete && <Badge tone="warn">{t(locale, 'sharedSpace.incomplete')}</Badge>}
+                <span className="muted">
+                  {t(locale, 'sharedSpace.poolCost')}:{' '}
+                  <Traceable farmId={farmId} runId={sp.runId} locale={locale}>
+                    {money(sp.poolCostIdr)}
+                  </Traceable>
+                </span>
+              </div>
+              <TableCard>
+                <thead>
+                  <tr>
+                    <th>{t(locale, 'sharedSpace.colLayer')}</th>
+                    <th>{t(locale, 'sharedSpace.colSubject')}</th>
+                    <th>{t(locale, 'sharedSpace.colBasis')}</th>
+                    <th>{t(locale, 'sharedSpace.colShare')}</th>
+                    <th>{t(locale, 'sharedSpace.colAllocated')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sp.layers.map((l) => (
+                    <tr key={l.id}>
+                      <td className="font-medium">{l.layerLabel}</td>
+                      <td className="muted text-xs">{l.subjectLabel}</td>
+                      <td>
+                        {l.missingBasis
+                          ? <Badge tone="warn">{t(locale, 'sharedSpace.missingBasis')}</Badge>
+                          : l.weightPct != null
+                            ? `${fmtNum(l.weightPct, locale)}%`
+                            : l.basisValue == null
+                              ? '—'
+                              : `${fmtNum(l.basisValue, locale)} ${l.basisUnit ?? ''}`}
+                      </td>
+                      <td>{l.sharePct == null ? '—' : `${fmtNum(l.sharePct, locale)}%`}</td>
+                      <td>{money(l.allocatedCostIdr)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </TableCard>
+            </div>
+          ))}
         </div>
       )}
     </Card>

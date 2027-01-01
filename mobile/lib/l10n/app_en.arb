@@ -2323,6 +2323,27 @@
       "label": { "type": "String" }
     }
   },
+  "nfcWriteAction": "Write NFC tag",
+  "nfcWritePrompt": "Hold a blank NFC tag near the phone for {label}.",
+  "@nfcWritePrompt": {
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+  "nfcWriteSuccess": "NFC tag written for {label}.",
+  "@nfcWriteSuccess": {
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+  "nfcWriteReadOnly": "This NFC tag is read-only.",
+  "nfcWriteTooSmall": "This NFC tag does not have enough space.",
+  "nfcWriteUnavailable": "NFC is not available on this phone.",
+  "nfcWriteCancelled": "NFC write timed out or was cancelled.",
+  "nfcWriteFailed": "Could not write to this NFC tag.",
+  "repeatLastEntry": "Repeat last entry",
+  "gloveModeTitle": "High-contrast glove mode",
+  "gloveModeSubtitle": "Larger buttons and high-contrast colors for bright outdoor work.",
   "gateTitle": "Gate check-in",
   "gateAdvisory": "A record only. It does not control a gate and does not diagnose any disease.",
   "gateScanPass": "Scan pass or plate",

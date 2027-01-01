@@ -6486,6 +6486,44 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get nfcWriteAction => 'Tulis tag NFC';
+
+  @override
+  String nfcWritePrompt(String label) {
+    return 'Tempelkan tag NFC kosong ke ponsel untuk $label.';
+  }
+
+  @override
+  String nfcWriteSuccess(String label) {
+    return 'Tag NFC berhasil ditulis untuk $label.';
+  }
+
+  @override
+  String get nfcWriteReadOnly => 'Tag NFC ini hanya dapat dibaca.';
+
+  @override
+  String get nfcWriteTooSmall => 'Kapasitas tag NFC ini tidak mencukupi.';
+
+  @override
+  String get nfcWriteUnavailable => 'NFC tidak tersedia di ponsel ini.';
+
+  @override
+  String get nfcWriteCancelled => 'Penulisan NFC habis waktu atau dibatalkan.';
+
+  @override
+  String get nfcWriteFailed => 'Gagal menulis ke tag NFC ini.';
+
+  @override
+  String get repeatLastEntry => 'Ulangi isian terakhir';
+
+  @override
+  String get gloveModeTitle => 'Mode sarung tangan kontras tinggi';
+
+  @override
+  String get gloveModeSubtitle =>
+      'Tombol lebih besar dan warna kontras tinggi untuk kerja di luar ruangan.';
+
+  @override
   String get gateTitle => 'Catat tamu gerbang';
 
   @override

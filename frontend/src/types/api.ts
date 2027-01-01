@@ -4146,6 +4146,57 @@ export interface CostingBatchAnalysis {
   incomplete: boolean
   missing: string[]
   placeholder: boolean
+  allocationBasis?: string | null
+  isEstimated?: boolean | null
+  sharedSpaceSplits?: SharedSpaceSplit[]
+}
+
+export interface SharedSpaceLayer {
+  id: string
+  layerLabel: string
+  subjectType: 'batch' | 'herd' | 'aqua_cohort'
+  subjectId: string
+  subjectLabel: string
+  weightPct: number | null
+  basisValue: number | null
+  basisUnit: string | null
+  sharePct: number | null
+  allocatedCostIdr: number | null
+  missingBasis: boolean
+}
+
+export interface SharedSpaceRule {
+  id: string
+  farmId: string
+  spaceType: 'silvopasture' | 'mina_padi' | 'polyculture_pond' | 'other'
+  spaceRefType: 'block' | 'zone' | 'water_unit' | 'hierarchy_node'
+  spaceRefId: string
+  name: string
+  allocationBasis: 'area_share' | 'biomass_share' | 'head_share' | 'weight_pct'
+  effectiveFrom: string
+  effectiveTo: string | null
+  notes: string | null
+  active: boolean
+  layers: SharedSpaceLayer[]
+}
+
+export interface SharedSpaceSplit {
+  ruleId: string
+  ruleName: string
+  spaceType: string
+  spaceRefType: string
+  spaceRefId: string
+  allocationBasis: string
+  from: string
+  to: string
+  currency: string
+  poolCostIdr: number | null
+  allocatedTotalIdr: number | null
+  isEstimated: boolean
+  incomplete: boolean
+  missing: string[]
+  layers: SharedSpaceLayer[]
+  runId: string | null
 }
 
 export interface AllocationPolicy {
@@ -4154,6 +4205,46 @@ export interface AllocationPolicy {
   livestockBasis: string
   overheadSplit: string
   currency: string
+}
+
+export interface ParamDiffItem {
+  param: string
+  current: unknown
+  proposed: unknown
+  delta: number | null
+  deltaPct: number | null
+  unit: string | null
+}
+
+export interface CalibrationProposal {
+  id: string
+  organizationId: string
+  farmId: string | null
+  domain: 'crop' | 'soil' | 'species' | 'aqua'
+  profileId: string
+  profileCode: string
+  profileName: string
+  baseVersionId: string
+  baseVersionNo: number
+  moduleKey: string
+  sourceRunId: string | null
+  sampleCount: number
+  minSampleThreshold: number
+  meanError: number | null
+  meanErrorPct: number | null
+  divergenceThresholdPct: number
+  currentParams: Record<string, unknown>
+  proposedParams: Record<string, unknown>
+  diffSummary: ParamDiffItem[]
+  confidenceNote: string
+  isPlaceholder: boolean
+  status: 'pending' | 'approved' | 'dismissed'
+  mintedVersionId: string | null
+  mintedVersionNo: number | null
+  decisionNote: string | null
+  decidedBy: string | null
+  decidedAt: string | null
+  createdAt: string
 }
 
 export type AttachmentSubjectType =

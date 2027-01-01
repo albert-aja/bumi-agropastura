@@ -3,6 +3,7 @@ import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import type { OrgProfileDomain, OrgProfileSummary } from '../types/api'
 import { Badge, Button, Card, EmptyState, Notice, SectionHeader, SegmentedTabs, SkeletonLoader, TableCard } from './ui'
+import { CalibrationProposalsCard } from './CalibrationProposalsCard'
 
 const DOMAINS: OrgProfileDomain[] = ['crop', 'soil', 'species']
 
@@ -267,6 +268,7 @@ export default function ProfilesPanel({
           setNotice(t(locale, 'profiles.published'))
         })}
       />
+      <CalibrationProposalsCard organizationId={organizationId} locale={locale} />
       <Card className="space-y-3 mx-4 mb-4">
         <SectionHeader title={t(locale, 'cropProtection.addProductTitle')} />
         <CropProtectionCreateForm organizationId={organizationId} locale={locale} />

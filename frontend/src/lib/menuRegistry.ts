@@ -6,6 +6,7 @@ export const VIEWS = [
   'Alerts',
   'Losses',
   'Morning',
+  'Calendar',
   'Zones',
   'Compare',
   'Irrigation',
@@ -155,6 +156,7 @@ export const MENU_REGISTRY: readonly MenuItemSpec[] = [
   { id: 'Alerts', group: 'today', labelKey: 'nav.alerts', minRole: 'field_operator' },
   { id: 'Losses', group: 'today', labelKey: 'nav.losses', minRole: 'supervisor', scopes: ['livestock', 'aquaculture', 'crop', 'inventory', 'sensors'], singleFarm: true },
   { id: 'Morning', group: 'today', labelKey: 'nav.morning', minRole: 'field_operator', scopes: ['water'], singleFarm: true },
+  { id: 'Calendar', group: 'today', labelKey: 'nav.calendar', minRole: 'field_operator', singleFarm: true },
 
   // Group: land_water
   { id: 'Zones', group: 'land_water', labelKey: 'nav.zones', minRole: 'field_operator', specialists: ['agronomist'], scopes: ['water', 'crop'] },

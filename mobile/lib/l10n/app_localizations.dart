@@ -11570,6 +11570,72 @@ abstract class AppLocalizations {
   /// **'Season: {label}'**
   String parasiteSeasonDetail(String label);
 
+  /// No description provided for @nfcWriteAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Write NFC tag'**
+  String get nfcWriteAction;
+
+  /// No description provided for @nfcWritePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold a blank NFC tag near the phone for {label}.'**
+  String nfcWritePrompt(String label);
+
+  /// No description provided for @nfcWriteSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'NFC tag written for {label}.'**
+  String nfcWriteSuccess(String label);
+
+  /// No description provided for @nfcWriteReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This NFC tag is read-only.'**
+  String get nfcWriteReadOnly;
+
+  /// No description provided for @nfcWriteTooSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'This NFC tag does not have enough space.'**
+  String get nfcWriteTooSmall;
+
+  /// No description provided for @nfcWriteUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'NFC is not available on this phone.'**
+  String get nfcWriteUnavailable;
+
+  /// No description provided for @nfcWriteCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'NFC write timed out or was cancelled.'**
+  String get nfcWriteCancelled;
+
+  /// No description provided for @nfcWriteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not write to this NFC tag.'**
+  String get nfcWriteFailed;
+
+  /// No description provided for @repeatLastEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat last entry'**
+  String get repeatLastEntry;
+
+  /// No description provided for @gloveModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'High-contrast glove mode'**
+  String get gloveModeTitle;
+
+  /// No description provided for @gloveModeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Larger buttons and high-contrast colors for bright outdoor work.'**
+  String get gloveModeSubtitle;
+
   /// No description provided for @gateTitle.
   ///
   /// In en, this message translates to:

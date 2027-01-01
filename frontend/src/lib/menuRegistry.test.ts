@@ -37,9 +37,9 @@ const fullAccess = (overrides: Partial<MenuAccessContext> = {}): MenuAccessConte
 })
 
 describe('menuRegistry', () => {
-  it('covers all 36 views with unique IDs, valid groups, valid minRole, and EN/ID label keys', () => {
-    expect(VIEWS.length).toBe(36)
-    expect(MENU_REGISTRY.length).toBe(36)
+  it('covers all 37 views with unique IDs, valid groups, valid minRole, and EN/ID label keys', () => {
+    expect(VIEWS.length).toBe(37)
+    expect(MENU_REGISTRY.length).toBe(37)
 
     const seen = new Set<ViewId>()
     const validGroups = new Set(MENU_GROUP_ORDER)
@@ -115,7 +115,7 @@ describe('menuRegistry', () => {
     expect(cropVisible.has('Map')).toBe(false)
 
     const allScope = fullAccess({ role: 'owner', scopes: ['all'] })
-    expect(getVisibleMenuItems(allScope).length).toBe(36)
+    expect(getVisibleMenuItems(allScope).length).toBe(37)
   })
 
   it('enforces minRole so lower roles cannot see manager+ or supervisor+ views', () => {

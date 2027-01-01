@@ -215,9 +215,9 @@ class BumiMobileApp extends ConsumerWidget {
       locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: bumiLocalizationsDelegates,
-      theme: buildAppTheme(),
+      theme: ref.watch(gloveModeProvider) ? BumiTheme.highContrast() : buildAppTheme(),
       darkTheme: buildAppTheme(Brightness.dark),
-      themeMode: ref.watch(themeModeProvider),
+      themeMode: ref.watch(gloveModeProvider) ? ThemeMode.light : ref.watch(themeModeProvider),
       routerConfig: router,
       scaffoldMessengerKey: _messengerKey,
       builder: (_, child) => PushListener(

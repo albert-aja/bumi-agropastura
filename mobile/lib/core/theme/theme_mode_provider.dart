@@ -47,3 +47,47 @@ final themeModeProvider = StateNotifierProvider<ThemeModeController, ThemeMode>(
     );
   },
 );
+
+/// Persisted high-contrast one-hand glove mode toggle for bright outdoor work.
+class GloveModeController extends StateNotifier<bool> {
+  GloveModeController(this._read, this._write) : super(false) {
+    _load();
+  }
+
+  static const storageKey = 'glove_mode';
+
+  final Future<String?> Function() _read;
+  final Future<void> Function(String) _write;
+  bool _chosen = false;
+
+  Future<void> _load() async {
+    try {
+      final saved = await _read();
+      if (saved != null && !_chosen && mounted) {
+        state = saved == 'true';
+      }
+    } catch (_) {
+      // Unreadable storage keeps default mode off.
+    }
+  }
+
+  Future<void> set(bool enabled) async {
+    _chosen = true;
+    state = enabled;
+    try {
+      await _write(enabled ? 'true' : 'false');
+    } catch (_) {
+      // Still applies for the current session.
+    }
+  }
+}
+
+final gloveModeProvider = StateNotifierProvider<GloveModeController, bool>(
+  (ref) {
+    final store = ref.watch(secureStoreProvider);
+    return GloveModeController(
+      () => store.read(GloveModeController.storageKey),
+      (value) => store.write(GloveModeController.storageKey, value),
+    );
+  },
+);
