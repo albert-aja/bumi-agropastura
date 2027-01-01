@@ -1823,6 +1823,33 @@
         }
       }
     },
+    "/api/v1/organizations/{organizationId}/demo-farm" : {
+      "post" : {
+        "tags" : [ "setup-controller" ],
+        "operationId" : "provisionDemoFarm",
+        "parameters" : [ {
+          "name" : "organizationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DemoFarmResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/organizations/{organizationId}/crop-protection-products" : {
       "get" : {
         "tags" : [ "crop-protection-controller" ],
@@ -16911,6 +16938,33 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/batches/activate-due" : {
+      "post" : {
+        "tags" : [ "setup-controller" ],
+        "operationId" : "activateDueBatches",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BatchActivationResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/backup-power/links" : {
       "post" : {
         "tags" : [ "backup-power-controller" ],
@@ -18699,6 +18753,96 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/zones/{zoneId}" : {
+      "patch" : {
+        "tags" : [ "setup-controller" ],
+        "operationId" : "updateZone",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "zoneId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AssetUpdateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AssetLifecycleDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/water-lines/{lineId}" : {
+      "patch" : {
+        "tags" : [ "setup-controller" ],
+        "operationId" : "updateWaterLine",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "lineId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AssetUpdateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AssetLifecycleDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/tanks/{id}" : {
       "patch" : {
         "tags" : [ "place-controller" ],
@@ -19479,6 +19623,51 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/blocks/{blockId}" : {
+      "patch" : {
+        "tags" : [ "setup-controller" ],
+        "operationId" : "updateBlock",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "blockId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AssetUpdateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AssetLifecycleDto"
+                }
+              }
+            }
           }
         }
       }
@@ -22245,6 +22434,96 @@
                   "type" : "array",
                   "items" : {
                     "$ref" : "#/components/schemas/BlockDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/lifecycle/zones" : {
+      "get" : {
+        "tags" : [ "setup-controller" ],
+        "operationId" : "listLifecycleZones",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AssetLifecycleDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/lifecycle/water-lines" : {
+      "get" : {
+        "tags" : [ "setup-controller" ],
+        "operationId" : "listLifecycleWaterLines",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AssetLifecycleDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/lifecycle/blocks" : {
+      "get" : {
+        "tags" : [ "setup-controller" ],
+        "operationId" : "listBlocks",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AssetLifecycleDto"
                   }
                 }
               }
@@ -28196,6 +28475,29 @@
           },
           "errorMessage" : {
             "type" : "string"
+          }
+        }
+      },
+      "DemoFarmResultDto" : {
+        "type" : "object",
+        "properties" : {
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "zonesCreated" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "batchesCreated" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -42317,6 +42619,37 @@
           }
         }
       },
+      "BatchActivationResultDto" : {
+        "type" : "object",
+        "properties" : {
+          "farmDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "activatedCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skippedConflictCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "activatedBatchIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "skippedBatchIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          }
+        }
+      },
       "GeneratorAssetLinkRequest" : {
         "required" : [ "assetId", "assetType", "generatorEquipmentId" ],
         "type" : "object",
@@ -43807,6 +44140,41 @@
           },
           "displayName" : {
             "type" : "string"
+          }
+        }
+      },
+      "AssetUpdateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "retired" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "AssetLifecycleDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "isActive" : {
+            "type" : "boolean"
+          },
+          "retiredAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },
@@ -47903,6 +48271,10 @@
             "format" : "int32"
           },
           "incubationDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "weaningAgeDays" : {
             "type" : "integer",
             "format" : "int32"
           }
