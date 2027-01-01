@@ -5464,6 +5464,38 @@ export interface SpeciesProfileOption {
   weaningAgeDays?: number | null
 }
 
+export interface ColonyInspection {
+  id: string
+  inspectedOn: string
+  queenSeen: boolean | null
+  brood: 'none' | 'low' | 'normal' | 'high' | null
+  stores: 'none' | 'low' | 'normal' | 'high' | null
+  temperament: 'calm' | 'nervous' | 'aggressive' | null
+  pestNote: string | null
+  note: string | null
+}
+
+export interface Colony {
+  id: string
+  groupId: string
+  tag: string
+  status: 'active' | 'sold' | 'dead' | 'culled' | 'moved'
+  parentColonyId: string | null
+  parentTag: string | null
+  startedOn: string | null
+  /** null: nothing recorded in the period, or part of it was not weighed in kilograms */
+  honeyKg: number | null
+  lastHarvestOn: string | null
+  lastInspection: ColonyInspection | null
+}
+
+export interface ColonyList {
+  from: string
+  to: string
+  herds: { id: string; code: string; name: string; colonyCount: number }[]
+  colonies: Colony[]
+}
+
 export interface HerdProfileAssignment {
   id: string
   groupId: string

@@ -1349,3 +1349,53 @@ select n.farm_id, 'crop_batch', b.id, 'nursery_batch', n.id, 'DEV DEMO transplan
          where farm_id = 'c0000000-0000-0000-0000-000000000001' order by sown_on, id limit 1) n
   join lateral (select id from batches where farm_id = n.farm_id order by start_date, id limit 1) b on true
  where not exists (select 1 from cohort_lineage_links where note = 'DEV DEMO transplant');
+
+-- ---------------------------------------------------------------------
+-- Bee colonies (161): a stingless bee herd with two first hives, a third
+-- one split from the first, honey of one hive and two inspections
+-- ---------------------------------------------------------------------
+insert into animal_groups (id, farm_id, code, name, species, pen_id, initial_head)
+select '99000000-0000-0000-0000-000000001610', p.farm_id, 'BEE-DEMO', 'DEV DEMO stingless bee yard', 'bee', p.id, 2
+  from livestock_pens p
+ where p.farm_id = 'c0000000-0000-0000-0000-000000000001' and not p.is_quarantine
+ order by p.code limit 1
+on conflict do nothing;
+
+insert into herd_profile_assignments (farm_id, group_id, species_profile_version_id, effective_from, created_by)
+select g.farm_id, g.id, v.id, current_date - 200, 'b0000000-0000-0000-0000-000000000003'
+  from animal_groups g
+  join species_profiles p on p.code = 'BEE_TRIGONA'
+  join species_profile_versions v on v.species_profile_id = p.id and v.version = 1
+ where g.id = '99000000-0000-0000-0000-000000001610'
+   and not exists (select 1 from herd_profile_assignments a where a.group_id = g.id);
+
+insert into lvs_animals (id, organization_id, farm_id, group_id, tag, sex, birth_date, parent_colony_id, created_by)
+select v.id::uuid, 'a0000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001',
+       '99000000-0000-0000-0000-000000001610', v.tag, 'unknown', current_date - v.age, v.parent::uuid,
+       'b0000000-0000-0000-0000-000000000003'
+  from (values ('99000000-0000-0000-0000-000000001611', 'HIVE-01', 180, null),
+               ('99000000-0000-0000-0000-000000001612', 'HIVE-02', 180, null),
+               ('99000000-0000-0000-0000-000000001613', 'HIVE-03', 30, '99000000-0000-0000-0000-000000001611')
+       ) as v(id, tag, age, parent)
+on conflict do nothing;
+
+insert into livestock_events (id, farm_id, group_id, event_type, head, quantity, uom, product, animal_id, note,
+                              observed_at, recorded_by) values
+    ('99000000-0000-0000-0000-000000001614', 'c0000000-0000-0000-0000-000000000001',
+     '99000000-0000-0000-0000-000000001610', 'birth', 1, null, null, null, '99000000-0000-0000-0000-000000001613',
+     'DEV DEMO split from HIVE-01', now() - interval '30 days', 'b0000000-0000-0000-0000-000000000003'),
+    ('99000000-0000-0000-0000-000000001615', 'c0000000-0000-0000-0000-000000000001',
+     '99000000-0000-0000-0000-000000001610', 'output', null, 0.4, 'kg', 'honey',
+     '99000000-0000-0000-0000-000000001611', 'DEV DEMO honey', now() - interval '12 days',
+     'b0000000-0000-0000-0000-000000000003')
+on conflict (id) do nothing;
+
+insert into colony_inspections (id, farm_id, colony_id, inspected_on, queen_seen, brood, stores, temperament,
+                                pest_note, recorded_by) values
+    ('99000000-0000-0000-0000-000000001616', 'c0000000-0000-0000-0000-000000000001',
+     '99000000-0000-0000-0000-000000001611', current_date - 10, true, 'high', 'normal', 'calm', null,
+     'b0000000-0000-0000-0000-000000000003'),
+    ('99000000-0000-0000-0000-000000001617', 'c0000000-0000-0000-0000-000000000001',
+     '99000000-0000-0000-0000-000000001613', current_date - 5, null, 'low', 'low', 'nervous', 'DEV DEMO phorid flies',
+     'b0000000-0000-0000-0000-000000000003')
+on conflict do nothing;

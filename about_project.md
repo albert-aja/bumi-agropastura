@@ -665,6 +665,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `158` | `158_retire_bioconversion_113.sql` | Makes the four `113` bioconversion tables read-only history: a statement trigger refuses every insert, update, and delete. |
 | `159` | `159_access_change_log.sql` | Append-only `access_change_logs` of module switches and team, farm access and invitation changes, written only by triggers ([§2.4](#s-2-4)). |
 | `160` | `160_cohort_lineage.sql` | Append-only `cohort_lineage_links` (parent and child cohort, `link` or `unlink`), view `current_cohort_lineage`, SELECT-only RLS; runs `call public.apply_api_policies();`. |
+| `161` | `161_bee_colonies.sql` | Adds nullable `lvs_animals.parent_colony_id` (the hive a split came from) and append-only `colony_inspections`, readable by farm members and vets with livestock scope; runs `call public.apply_api_policies();`. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -1806,6 +1807,26 @@ A cohort can name the cohorts it came from, such as a herd bred from another her
 - **Returned for each cohort:** code, its own pinned profile version, start date, and the codes of trace lots made from it (animal groups and crop batches). A value that is not known is `null`.
 - **Web:** the herd asset passport shows an "Origin & offspring" section with "Came from" and "Gave rise to". There is no screen for adding a link, and no mobile screen.
 - **Not included:** cost is not carried from parent to child.
+
+</details>
+
+<a id="s-2-78"></a>
+
+#### §2.78 Bee Colonies
+
+A bee herd can be managed hive by hive. A supervisor splits a hive into a new one, anyone in the field records what an inspection showed, and honey is credited to the hive it was taken from.
+
+<details>
+<summary>Technical detail</summary>
+
+- **A hive is a registered animal:** each hive is a row of `lvs_animals`, and its tag is the hive's name. The herd's head count is the number of hives. This applies to any herd whose assigned species profile has `tracking_mode = 'colony'`, not to a fixed species.
+- **Split:** adds a hive with `parent_colony_id` set and one `birth` event for one head, in one transaction under the herd lock. It is refused for a hive that is no longer active, for a date before the hive started, and for a name that an active animal on the farm already has. A hive without a start date cannot be split before the day it was registered.
+- **Inspections:** `colony_inspections` (`161`) is append-only and holds queen seen, brood, food stores, temperament, pests, and a note. Every finding is optional, but at least one is needed. A wrong inspection is corrected by a later row that names it, and each row can be corrected once.
+- **Honey per hive:** a honey or beeswax `output` event can name a hive in `animal_id`, and the hive stays active. The herd's quarantine and withdrawal rules still apply, and the production lot is made as before. The weight is `null` when nothing was recorded in the period or when part of it was not recorded in kilograms. Honey and inspections dated before the hive started are refused.
+- **Lost or merged hives** use the existing head events for a death or a cull. A hive that comes back on the same farm after a rejected loss keeps its parent, honey, and inspections.
+- **API:** `GET /api/v1/farms/{farmId}/colonies?from=&to=` (`field_operator` or vet; the last year by default), `POST .../colonies/{colonyId}/split` (`supervisor`), and `POST .../colonies/{colonyId}/inspections` (`field_operator`). Both writes need an `Idempotency-Key`. Honey uses the herd event route.
+- **Web:** Livestock has a "Bee colonies" tab. Hives are first registered with the animal form under Operations. The web form does not correct inspections.
+- **Not included:** there is no phone screen for hives.
 
 </details>
 

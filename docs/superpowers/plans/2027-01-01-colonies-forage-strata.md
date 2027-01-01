@@ -16,7 +16,7 @@
 
 | Part | For a farmer | What exists today | What is missing |
 |---|---|---|---|
-| A. Colonies | "Hive 3 gave 400 g of honey. Hive 5 split into two." | Herds of species `bee`, counted by colony; honey output events; individual animals with a tag (`lvs_animals`); events can name one animal (`livestock_events.animal_id`) | Splitting a hive, hive inspections, a list with honey per hive |
+| A. Colonies | "Hive 3 gave 400 g of honey. Hive 5 split into two." | Herds of species `bee`, counted by colony; honey output events for the whole herd; individual animals with a tag (`lvs_animals`) | Splitting a hive, hive inspections, honey that names its hive, a list with honey per hive |
 | B. Forage | "This paddock feeds 20 goats for 9 more days." | Paddock entry and exit, rest days, grass left at exit (`lvs_grazing.residual_forage_kg_dm_ha`), paddock area (`blocks.area_m2`) | Measuring grass at any time, the herd's daily need, days left |
 | C. Strata | "Coconut on top, cocoa below, ginger on the ground." | Polyculture ponds with slots (`aqua_cohorts.sub_slot_key`); cost rules for shared space (`153`); an unused `batches.subarea_key` | A named layer, a way to plant a second crop, harvest per layer |
 
@@ -24,7 +24,7 @@
 
 | # | Question | Proposal | Why |
 |---|---|---|---|
-| D1 | New hive table, or reuse registered animals? | Reuse `lvs_animals`: one row per hive, `tag` is the hive name, `sex` is `unknown` | Honey, loss and movement events already work per animal. A second registry would let two head counts disagree. |
+| D1 | New hive table, or reuse registered animals? | Reuse `lvs_animals`: one row per hive, `tag` is the hive name, `sex` is `unknown` | Loss and movement events already work per animal, and honey can with a small change to the event rules. A second registry would let two head counts disagree. |
 | D2 | How is a lost or merged hive recorded? | With today's head events: `death` for died or absconded, `cull` for merged into another hive, with the reason text | No new event types and the head count stays right. |
 | D3 | Where does the herd's grass need come from? | Entered by the manager per herd: kilograms of dry matter per head per day | The app has no verified intake figure per species. A missing value shows `—`. |
 | D4 | Does grass growth count in days left? | No. Days left uses only measured grass | A growth rate would be a guess. The result is on the safe side. |
@@ -98,7 +98,8 @@
 - Consumes: `ColonyDto` and the split route from Task A1.
 - Produces: append-only table `colony_inspections (id, farm_id, colony_id, inspected_on date, queen_seen boolean null, brood text null, stores text null, temperament text null, pest_note text null, note text null, corrects_id uuid null, recorded_by, created_at)`. `brood` and `stores` accept `none`, `low`, `normal`, `high`. `temperament` accepts `calm`, `nervous`, `aggressive`.
 - Produces: `POST /farms/{farmId}/colonies/{colonyId}/inspections` with body `InspectionRequest(LocalDate inspectedOn, Boolean queenSeen, String brood, String stores, String temperament, String pestNote, String note, UUID correctsId)`.
-- Produces: `GET /farms/{farmId}/livestock/groups/{groupId}/colonies?from=&to=` returning `List<ColonyRowDto(ColonyDto colony, BigDecimal honeyKg, LocalDate lastHarvestOn, InspectionDto lastInspection)>`.
+- Produces: `GET /farms/{farmId}/colonies?from=&to=` returning `ColonyListDto(from, to, List<ColonyHerdDto> herds, List<ColonyRowDto> colonies)`. It covers every colony-tracked herd, so the web needs no species check.
+- Changes: a honey or beeswax `output` event may name a hive in `animalId`. Before, naming an animal always meant it died or was sold.
 
 - [ ] **Step 1: Write the failing tests**
 
