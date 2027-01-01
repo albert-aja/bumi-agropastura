@@ -150,9 +150,43 @@ th { background: var(--c-line); }
 /* QR labels */
 .label-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 12px; }
 .label-sheet { display: flex; flex-wrap: wrap; gap: 4mm; margin-top: 16px; }
-.qr-label { width: 50mm; margin: 0; padding: 3mm; border: 1px solid var(--c-line); text-align: center; background: var(--c-card); color: var(--c-ink); break-inside: avoid; }
+.qr-label { width: 50mm; margin: 0; padding: 3mm; border: 1px solid var(--c-line); text-align: center; background: var(--c-card); color: var(--c-ink); break-inside: avoid; box-sizing: border-box; }
 .qr-label img { width: 40mm; height: 40mm; image-rendering: pixelated; }
 .qr-label figcaption { display: flex; flex-direction: column; font-size: 0.75rem; overflow-wrap: anywhere; }
+.label-sheet--a4-24 { display: grid; grid-template-columns: repeat(3, 63.5mm); gap: 0; }
+.label-sheet--a4-24 .qr-label { width: 63.5mm; height: 33.9mm; display: flex; align-items: center; gap: 2mm; padding: 2mm; text-align: left; }
+.label-sheet--a4-24 .qr-label img { width: 26mm; height: 26mm; flex-shrink: 0; }
+.label-sheet--a4-12 { display: grid; grid-template-columns: repeat(3, 63.5mm); gap: 0; }
+.label-sheet--a4-12 .qr-label { width: 63.5mm; height: 72mm; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3mm; }
+.label-sheet--a4-12 .qr-label img { width: 44mm; height: 44mm; }
+.label-sheet--thermal-50x30 { display: flex; flex-direction: column; gap: 2mm; }
+.label-sheet--thermal-50x30 .qr-label { width: 50mm; height: 30mm; display: flex; align-items: center; gap: 2mm; padding: 1.5mm; text-align: left; page-break-after: always; }
+.label-sheet--thermal-50x30 .qr-label img { width: 24mm; height: 24mm; flex-shrink: 0; }
+.label-sheet--thermal-40x40 { display: flex; flex-direction: column; gap: 2mm; }
+.label-sheet--thermal-40x40 .qr-label { width: 40mm; height: 40mm; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1.5mm; page-break-after: always; }
+.label-sheet--thermal-40x40 .qr-label img { width: 26mm; height: 26mm; }
+
+/* Quick search active row */
+.quick-search-results button.is-active { background: var(--c-brandSoft); outline: 1px solid var(--c-brand); }
+
+/* Unified monthly operations calendar */
+.ops-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.ops-calendar-weekday { font-size: 0.75rem; font-weight: 700; color: var(--c-muted); text-align: center; padding: 4px; }
+.ops-calendar-cell { min-height: 88px; border: 1px solid var(--c-line); border-radius: 8px; padding: 6px; background: var(--c-card); color: var(--c-ink); display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; cursor: pointer; }
+.ops-calendar-cell--empty { background: transparent; border-style: dashed; opacity: 0.4; cursor: default; }
+.ops-calendar-cell.is-today { border-color: var(--c-brand); }
+.ops-calendar-cell.is-selected { box-shadow: inset 0 0 0 2px var(--c-brand); }
+.ops-calendar-day { font-weight: 700; font-size: 0.85rem; }
+.ops-calendar-dots { display: flex; flex-direction: column; gap: 2px; width: 100%; overflow: hidden; }
+.ops-calendar-dots > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Office wallboard mode */
+.wallboard-overlay { position: fixed; inset: 0; z-index: 90; background: var(--c-page); color: var(--c-ink); padding: 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; }
+.wallboard-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--c-line); padding-bottom: 12px; }
+.wallboard-title { margin: 0; font-size: 1.75rem; }
+.wallboard-clock { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.wallboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.wallboard-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--c-line); }
 
 @media print {
   header, .no-print { display: none !important; }

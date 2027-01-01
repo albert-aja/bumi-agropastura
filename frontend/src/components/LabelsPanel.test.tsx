@@ -39,4 +39,11 @@ describe('QR labels', () => {
     const idHtml = renderToString(<LabelSheet type="pen" locale="id" labels={[{ id, title: 'North Barn', code: 'PEN-1' }]} />)
     expect(idHtml).toContain('Kandang')
   })
+  it('applies sticker-sheet preset class for A4 and thermal rolls', () => {
+    const a4 = renderToString(<LabelSheet type="zone" locale="en" preset="a4_24" labels={[{ id, title: 'Block A', code: 'A1' }]} />)
+    expect(a4).toContain('label-sheet--a4-24')
+    expect(a4).toContain('data-preset="a4_24"')
+    const thermal = renderToString(<LabelSheet type="zone" locale="en" preset="thermal_50x30" labels={[{ id, title: 'Block A', code: 'A1' }]} />)
+    expect(thermal).toContain('label-sheet--thermal-50x30')
+  })
 })

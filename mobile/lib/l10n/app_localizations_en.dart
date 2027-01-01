@@ -6456,4 +6456,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String parasiteSeasonDetail(String label) {
     return 'Season: $label';
   }
+
+  @override
+  String get nfcWriteAction => 'Write NFC tag';
+
+  @override
+  String nfcWritePrompt(String label) {
+    return 'Hold a blank NFC tag near the phone for $label.';
+  }
+
+  @override
+  String nfcWriteSuccess(String label) {
+    return 'NFC tag written for $label.';
+  }
+
+  @override
+  String get nfcWriteReadOnly => 'This NFC tag is read-only.';
+
+  @override
+  String get nfcWriteTooSmall => 'This NFC tag does not have enough space.';
+
+  @override
+  String get nfcWriteUnavailable => 'NFC is not available on this phone.';
+
+  @override
+  String get nfcWriteCancelled => 'NFC write timed out or was cancelled.';
+
+  @override
+  String get nfcWriteFailed => 'Could not write to this NFC tag.';
+
+  @override
+  String get repeatLastEntry => 'Repeat last entry';
+
+  @override
+  String get gloveModeTitle => 'High-contrast glove mode';
+
+  @override
+  String get gloveModeSubtitle =>
+      'Larger buttons and high-contrast colors for bright outdoor work.';
 }

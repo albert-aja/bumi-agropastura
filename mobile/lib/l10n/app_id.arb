@@ -2162,5 +2162,26 @@
     "placeholders": {
       "label": { "type": "String" }
     }
-  }
+  },
+  "nfcWriteAction": "Tulis tag NFC",
+  "nfcWritePrompt": "Tempelkan tag NFC kosong ke ponsel untuk {label}.",
+  "@nfcWritePrompt": {
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+  "nfcWriteSuccess": "Tag NFC berhasil ditulis untuk {label}.",
+  "@nfcWriteSuccess": {
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+  "nfcWriteReadOnly": "Tag NFC ini hanya dapat dibaca.",
+  "nfcWriteTooSmall": "Kapasitas tag NFC ini tidak mencukupi.",
+  "nfcWriteUnavailable": "NFC tidak tersedia di ponsel ini.",
+  "nfcWriteCancelled": "Penulisan NFC habis waktu atau dibatalkan.",
+  "nfcWriteFailed": "Gagal menulis ke tag NFC ini.",
+  "repeatLastEntry": "Ulangi isian terakhir",
+  "gloveModeTitle": "Mode sarung tangan kontras tinggi",
+  "gloveModeSubtitle": "Tombol lebih besar dan warna kontras tinggi untuk kerja di luar ruangan."
 }

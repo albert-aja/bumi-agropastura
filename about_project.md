@@ -2167,6 +2167,30 @@ Adds an optional mode-of-action (`MoA`) group to both the crop-protection produc
 
 ---
 
+<a id="s-2-70"></a>
+
+### §2.70 Web Productivity & Mobile Field Ergonomics
+
+Improves daily office workflows on Web (monthly operations calendar, create/quick actions from `Ctrl+K`, shareable saved zone filter views, office wallboard mode, and QR sticker-sheet presets) and outdoor field usability on Mobile (supervisor NDEF NFC tag writing, one-tap repeat-last-entry storage/button, and high-contrast one-hand glove mode). Zero database schema or backend API contract changes are introduced.
+
+<details><summary>Technical detail</summary>
+
+- **Web Productivity:**
+  - **QR Sticker-Sheet Presets (`frontend/src/lib/labels.ts`, `LabelsPanel.tsx`, `style.css`):** Adds preset layouts for free grid (50 × 50 mm), A4 24-up (63.5 × 33.9 mm), A4 12-up (63.5 × 72 mm), thermal roll 50 × 30 mm, and thermal roll 40 × 40 mm, plus visible select-all / clear-all controls.
+  - **Create/Quick Actions in `Ctrl+K` (`QuickSearch.tsx`, `App.tsx`):** Surfaces role- and module-aware quick actions (open monthly calendar, launch office wallboard, print QR labels, log zone event, plan irrigation) when the palette opens or matches the query, with `ArrowUp`/`ArrowDown`/`Enter` keyboard navigation.
+  - **Shareable Saved Filter Views (`frontend/src/lib/savedFilters.ts`, `ZoneList.tsx`):** Persists named zone filter presets (`query`, `status`, `alertsOnly`) in `localStorage` and round-trips active filters through the `?zf=` URL query parameter with a one-click copy share link button.
+  - **Unified Monthly Operations Calendar (`OperationsCalendar.tsx`, `menuRegistry.ts`, `AppShell.tsx`):** Adds the `Calendar` view in the `today` navigation group, aggregating real work orders, irrigation plans, and vaccination-due rows per farm (gracefully scoped by enabled modules) with month navigation and a day-detail panel.
+  - **Office Wallboard Mode (`WallboardMode.tsx`, `App.tsx`):** Full-screen live status overlay using semantic CSS tokens (`--c-page`, `--c-card`, `--c-line`, `--c-ink`), displaying KPI summary, open alerts, stressed/critical zones, live clock, 60-second auto-refresh toggle, pause/resume, and `Esc` exit. Missing device or alert states render as `—`.
+- **Mobile Field Ergonomics:**
+  - **Supervisor NDEF NFC Tag Writer (`nfc_reader.dart`, `scan_screen.dart`):** Adds `encodeNdefUriRecord` (NFC Forum Well-Known `RTD_URI` with prefix compression) and `NfcReader.writeUri` returning `NfcWriteResult` (`written`, `unavailable`, `readOnly`, `tooSmall`, `cancelled`, `failed`). Exposed from `ScanScreen` only when NFC hardware is available and the active farm role is `owner`, `manager`, or `supervisor`. Preserves `bumi://v1/{type}/{id}` round-trip compatibility.
+  - **One-Tap Repeat Last Entry (`form_draft_store.dart`, `bumi_repeat_entry_button.dart`):** Adds per-user `LastEntryStore` inside the encrypted `LocalDatabase` (stripped of timestamps, idempotency keys, and photo paths; `null` numeric values preserved verbatim) plus a `>= 48dp` `BumiRepeatEntryButton` widget.
+  - **High-Contrast One-Hand Glove Mode (`app_colors.dart`, `app_theme.dart`, `theme_mode_provider.dart`, `bumi_glove_mode_tile.dart`, `app.dart`):** Adds `AppColors.highContrast`, `BumiTheme.highContrast()` (`>= 56dp` button targets and `2px` strong borders), persisted `gloveModeProvider`, and a toggle row wired into `MaterialApp`.
+- **Localization:** 100% EN/ID key parity added in `frontend/src/i18n/{en,id}.ts` and `mobile/lib/l10n/app_{en,id}.arb`.
+
+</details>
+
+---
+
 <a id="s-3"></a>
 
 ## 3. Open Risks & Known Gaps
@@ -2301,5 +2325,5 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 - [ ] 💡 **EUDR plot and land-legality export** `M`: for each dispatched lot, bundle origin-block GeoJSON with six-decimal WGS84 coordinates, a polygon validity check for plots over 4 ha, and land-title type (`HGU`, `SHM`, `SKT`, `STDB`). Topology checks (`GeoMath.java:81`) and GeoJSON export (`GisController.java:237`) can be reused; land-title fields do not exist. The certification packs below stay separate.
 - [x] **Time-limited specialist access** *(implemented via `123_specialist_roles_and_expiry.sql`)*: optional `farm_memberships.expires_at` plus parallel `vet` and `agronomist` roles enforced in both `FarmAccessGuard` and PostgreSQL RLS. (Read-only auditor role remains an open enhancement.)
 - [ ] 💡 **Certification audit packs, carbon/circularity ledger & agrifinance dossiers** `M`: one-click auditor evidence bundles for ISPO, RSPO, IndoGAP, Halal, and NKV (lot genealogy, PHI/withdrawal logs, vaccinations, CoAs, land/permit document store with expiry reminders, workplace safety incident logs); biogas and organic-fertilizer emissions/circularity summary; and read-only yield/herd/weather export dossiers for KUR or parametric weather insurance claims (export records only; zero lending or banking).
-- [ ] 💡 **Web productivity & mobile field ergonomics** `M`: unified monthly operations calendar, create-from-`Ctrl+K` quick actions, shareable saved filter views, office wallboard mode, bulk Excel onboarding import with preview, one-click training demo farm, non-destructive block/zone/line rename & retirement UI, auto-activation of scheduled `planned` batches, supervisor NDEF NFC tag writer on mobile, one-tap *"Repeat yesterday's entry"*, offline voice notes, high-contrast one-hand glove mode, multi-crew shared-phone PIN switching, camera/RFID ear-tag scanning, and common sticker-sheet sizes for QR labels.
+- [ ] 💡 **Web productivity & mobile field ergonomics (remaining)** `M`: bulk Excel onboarding import with preview, one-click training demo farm, non-destructive block/zone/line rename & retirement UI, auto-activation of scheduled `planned` batches, offline voice notes, multi-crew shared-phone PIN switching, and camera/RFID ear-tag scanning. (Monthly calendar, `Ctrl+K` quick actions, saved filter views, office wallboard mode, QR sticker-sheet presets, supervisor NFC tag writer, repeat-last-entry store/button, and high-contrast glove mode are documented in [§2.70](#s-2-70).)
 - [ ] 💡 **External accounting connectors, WhatsApp/Telegram bot, CV hook & read-only partner API** `L`: idempotent journal/invoice connectors for Accurate Online, Mekari Jurnal, and Odoo (accounting export only; zero payment execution); inbound/outbound WhatsApp & Telegram daily digests; confidence-tagged draft observations from external drone/barn cameras requiring human confirmation; read-only rate-limited partner API keys; and citation-backed plain-language search over stored farm records (*Ask your farm*).
