@@ -238,12 +238,14 @@ public class RoleDashboardService {
             });
         }
 
+        Map<UUID, Integer> criticalByFarm = criticalAlertCounts(orgFarmIds);
+
         for (Farm f : orgFarms) {
             int[] lc = lotsCountByFarm.getOrDefault(f.getId(), new int[]{0, 0});
             int lotsN = lc[0];
             BigDecimal lotsKg = lotsKgByFarm.getOrDefault(f.getId(), BigDecimal.ZERO.setScale(2));
             int qLots = lc[1];
-            int[] alerts = alertCounts(f.getId());
+            int critical = criticalByFarm.getOrDefault(f.getId(), 0);
             int heatPens = (int) penHeatCards(f).stream().filter(PenHeatCardDto::heatAlertActive).count();
 
             BigDecimal income = null, knownCost = null, exactCost = null, margin = null;
@@ -273,14 +275,14 @@ public class RoleDashboardService {
             totalWeight = totalWeight.add(lotsKg);
             totalQuarantined += qLots;
             totalOverBudget += overBudget;
-            totalCritical += alerts[0];
+            totalCritical += critical;
             totalHeatPens += heatPens;
 
             rows.add(new OwnerFarmRowDto(
                     f.getId(), f.getCode(), f.getName(),
                     lotsN, lotsKg, qLots,
                     income, knownCost, exactCost, margin,
-                    inc, reasons, overBudget, alerts[0], heatPens));
+                    inc, reasons, overBudget, critical, heatPens));
         }
 
         BigDecimal orgTotalCost = (!agEnabled || anyIncomplete) ? null : scale2(totalKnownCost);
@@ -357,6 +359,24 @@ public class RoleDashboardService {
             }
         }
         return new int[]{critical, warning, info};
+    }
+
+    /** Open or acknowledged critical alerts per farm; a farm with none has no entry. */
+    private Map<UUID, Integer> criticalAlertCounts(UUID[] farmIds) {
+        Map<UUID, Integer> out = new HashMap<>();
+        jdbc.query(con -> {
+            var ps = con.prepareStatement("""
+                    select farm_id, count(*) as n
+                      from anomaly_alerts
+                     where farm_id = any(?) and severity = 'CRITICAL' and status in ('OPEN', 'ACKNOWLEDGED')
+                     group by farm_id
+                    """);
+            ps.setArray(1, con.createArrayOf("uuid", farmIds));
+            return ps;
+        }, rs -> {
+            out.put(rs.getObject("farm_id", UUID.class), rs.getInt("n"));
+        });
+        return out;
     }
 
     private int count(String sql, Object... args) {
