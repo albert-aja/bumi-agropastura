@@ -254,4 +254,133 @@ class MrpForecastServiceTest {
         assertEquals(1, dto.milestones().size());
         assertEquals("oil_palm_next_round", dto.milestones().get(0).milestoneCode());
     }
+
+    @Test
+    void fertilizer_mappedNpkComputesProductKgCeilSacksOxideConversionAndMasksCost() {
+        UUID ureaId = UUID.randomUUID();
+        UUID sp36Id = UUID.randomUUID();
+        UUID mopId = UUID.randomUUID();
+
+        List<NutrientGap> gaps = List.of(
+                // 46 kg N, 43.64 kg P2O5 (= 19.0445 kg elem P), 60 kg K2O (= 49.806 kg elem K)
+                new NutrientGap("Block A", "2027-Q1", AS_OF.plusDays(10), AS_OF.plusDays(100),
+                        "oxide", new BigDecimal("46"), new BigDecimal("43.64"), new BigDecimal("60"))
+        );
+
+        Map<String, NutrientItemMapping> mappings = Map.of(
+                // Urea 46% N, 50 kg sacks -> 100 kg needed (2 sacks)
+                "N", new NutrientItemMapping("N", ureaId, "UREA", "Urea 46%", "kg",
+                        new BigDecimal("46.0"), "element", new BigDecimal("50"), null),
+                // SP-36 36% P2O5 (oxide) -> elem % = 36 * 0.4364 = 15.7104% P; sack weight null -> sacks null
+                "P", new NutrientItemMapping("P", sp36Id, "SP36", "SP-36", "kg",
+                        new BigDecimal("36.0"), "oxide", null, null),
+                // MOP 60% K2O (oxide) -> elem % = 60 * 0.8301 = 49.806% K -> 100 kg product; 50 kg sacks
+                "K", new NutrientItemMapping("K", mopId, "MOP", "MOP KCl", "kg",
+                        new BigDecimal("60.0"), "oxide", new BigDecimal("50"), null)
+        );
+
+        Map<UUID, StockSnapshot> stock = Map.of(
+                ureaId, new StockSnapshot(ureaId, "UREA", "Urea 46%", "kg",
+                        new BigDecimal("20.00"), new BigDecimal("10.00"), new BigDecimal("3000")),
+                sp36Id, new StockSnapshot(sp36Id, "SP36", "SP-36", "kg",
+                        new BigDecimal("0.00"), BigDecimal.ZERO, new BigDecimal("3500")),
+                mopId, new StockSnapshot(mopId, "MOP", "MOP KCl", "kg",
+                        new BigDecimal("120.00"), BigDecimal.ZERO, new BigDecimal("4500"))
+        );
+
+        // Manager (exposeCost = true)
+        List<MrpDemandLineDto> mgr = MrpForecastService.projectFertilizer(gaps, AS_OF, mappings, stock, true);
+        assertEquals(3, mgr.size());
+
+        MrpDemandLineDto n = mgr.stream().filter(l -> "N".equals(l.nutrientCode())).findFirst().orElseThrow();
+        assertEquals("shortfall", n.status());
+        assertEquals(ureaId, n.itemId());
+        assertEquals(new BigDecimal("100.00"), n.projectedDemandQty());
+        assertEquals(new BigDecimal("20.00"), n.availableStockQty());
+        assertEquals(new BigDecimal("10.00"), n.heldStockQty());
+        assertEquals(new BigDecimal("80.00"), n.shortfallQty());
+        assertEquals(new BigDecimal("2"), n.projectedSacks());
+        // shortfall 80 kg / 50 kg sack = 1.6 -> ceil = 2 sacks
+        assertEquals(new BigDecimal("2"), n.shortfallSacks());
+        assertEquals(new BigDecimal("240000"), n.estimatedShortfallCost());
+
+        // P2O5 demand / P2O5 % = 43.64 / 0.36 = 121.22 kg SP-36; null sack weight -> sacks stay null
+        MrpDemandLineDto p = mgr.stream().filter(l -> "P".equals(l.nutrientCode())).findFirst().orElseThrow();
+        assertEquals("shortfall", p.status());
+        assertEquals(new BigDecimal("121.22"), p.projectedDemandQty());
+        assertNull(p.projectedSacks());
+        assertNull(p.availableSacks());
+        assertNull(p.shortfallSacks());
+
+        // K2O demand / K2O % = 60 / 0.60 = 100.00 kg MOP; 120 kg available -> ok, 0 shortfall sacks
+        MrpDemandLineDto k = mgr.stream().filter(l -> "K".equals(l.nutrientCode())).findFirst().orElseThrow();
+        assertEquals("ok", k.status());
+        assertEquals(new BigDecimal("100.00"), k.projectedDemandQty());
+        assertEquals(new BigDecimal("0.00"), k.shortfallQty());
+        assertEquals(new BigDecimal("2"), k.projectedSacks());
+        assertEquals(BigDecimal.ZERO, k.shortfallSacks());
+        assertNull(k.estimatedShortfallCost());
+
+        // Supervisor (exposeCost = false): shortfall cost MUST be null
+        List<MrpDemandLineDto> sup = MrpForecastService.projectFertilizer(gaps, AS_OF, mappings, stock, false);
+        MrpDemandLineDto nSup = sup.stream().filter(l -> "N".equals(l.nutrientCode())).findFirst().orElseThrow();
+        assertNull(nSup.estimatedShortfallCost());
+    }
+
+    @Test
+    void fertilizer_zeroOrNullMappedPctStaysInsufficientDataNeverInfinity() {
+        UUID badItemId = UUID.randomUUID();
+        List<NutrientGap> gaps = List.of(
+                new NutrientGap("Block A", "2027-Q1", AS_OF, AS_OF.plusDays(60),
+                        "element", new BigDecimal("50"), new BigDecimal("20"), BigDecimal.ZERO)
+        );
+        Map<String, NutrientItemMapping> mappings = Map.of(
+                "N", new NutrientItemMapping("N", badItemId, "ZERO", "Zero N", "kg",
+                        BigDecimal.ZERO, "element", new BigDecimal("50"), null),
+                "P", new NutrientItemMapping("P", badItemId, "NULL", "Null P", "kg",
+                        null, "element", new BigDecimal("50"), null)
+        );
+
+        List<MrpDemandLineDto> lines = MrpForecastService.projectFertilizer(gaps, AS_OF, mappings, Map.of(), true);
+        assertEquals(2, lines.size());
+        for (MrpDemandLineDto l : lines) {
+            assertEquals("insufficient_data", l.status());
+            assertNull(l.projectedDemandQty());
+            assertNull(l.shortfallQty());
+            assertNull(l.projectedSacks());
+            assertNull(l.shortfallSacks());
+        }
+    }
+
+    @Test
+    void upsertNutrientItemMapping_rejectsCrossOrgOrMissingPct() {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        ModuleConfigService modules = mock(ModuleConfigService.class);
+        VaccinationService vaccinations = mock(VaccinationService.class);
+        MilestoneEstimatorService milestones = mock(MilestoneEstimatorService.class);
+        MrpForecastService service = new MrpForecastService(jdbc, modules, vaccinations,
+                mock(com.bumi.agropastura.livestock.RationStageReader.class), milestones);
+
+        UUID orgId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID foreignItemId = UUID.randomUUID();
+
+        // Cross-org item returns empty list -> 400
+        when(jdbc.query(anyString(), any(org.springframework.jdbc.core.RowMapper.class), eq(foreignItemId), eq(orgId)))
+                .thenReturn(List.of());
+        org.springframework.web.server.ResponseStatusException ex1 = assertThrows(
+                org.springframework.web.server.ResponseStatusException.class,
+                () -> service.upsertNutrientItemMapping(orgId, userId, "N",
+                        new MrpForecastDtos.NutrientItemMappingRequest(foreignItemId, new BigDecimal("50"))));
+        assertEquals(400, ex1.getStatusCode().value());
+
+        // Zero percentage -> 400
+        when(jdbc.query(anyString(), any(org.springframework.jdbc.core.RowMapper.class), eq(foreignItemId), eq(orgId)))
+                .thenReturn(List.of(BigDecimal.ZERO));
+        org.springframework.web.server.ResponseStatusException ex2 = assertThrows(
+                org.springframework.web.server.ResponseStatusException.class,
+                () -> service.upsertNutrientItemMapping(orgId, userId, "P",
+                        new MrpForecastDtos.NutrientItemMappingRequest(foreignItemId, new BigDecimal("50"))));
+        assertEquals(400, ex2.getStatusCode().value());
+    }
 }

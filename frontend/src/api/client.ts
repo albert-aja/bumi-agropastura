@@ -14,7 +14,7 @@ import type {
 import type { BiogasRate, BiogasValuation, ManureSpread, BiogasSummary, Digester, GasLog, ManureLot, CropObservation, CropStageTimeline, FertAvailability, FertBatch, HarvestReport, IrrigationEvent, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, IrrigationPlanRejectRequest, IrrigationPlanReplaceRequest, NutrientCredit, ZoneAttribute, BlockBalance, BlockHold, FertPolicyOverview, NutrientEntry, PlanCoverage } from '../types/api'
 import type {
   CommodityBenchmarks,
-  InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, MrpForecast, TransferSummary, AuditEvidencePack, PestScoutingRecord, VetFollowUp, VetVisit, NurseryBatch, PlantationStand, PlantationSummary, ReplantingPlan, HarvestPlan, ProductionCurve, TargetWeightPlan, PaddockRest,
+  InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, MrpForecast, NutrientItemMappingsResponse, TransferSummary, AuditEvidencePack, PestScoutingRecord, VetFollowUp, VetVisit, NurseryBatch, PlantationStand, PlantationSummary, ReplantingPlan, HarvestPlan, ProductionCurve, TargetWeightPlan, PaddockRest,
   Alert,
   AuditLogPage,
   ComplianceConflictsResponse,
@@ -606,6 +606,34 @@ export const api = {
     request<InvCostSummary>(`/farms/${farmId}/inventory/cost-summary?from=${from}&to=${to}`),
   invMrpForecast: (farmId: string, horizonDays = 90) =>
     request<MrpForecast>(`/farms/${farmId}/inventory/mrp-forecast?horizonDays=${horizonDays}`),
+  invNutrientItemMappings: (farmId: string) =>
+    request<NutrientItemMappingsResponse>(`/farms/${farmId}/inventory/nutrient-item-mappings`),
+  invSetNutrientItemMapping: (
+    farmId: string,
+    nutrientCode: 'N' | 'P' | 'K',
+    body: { invItemId: string; sackWeightKg: number | null },
+    idempotencyKey?: string,
+  ) =>
+    request<NutrientItemMappingsResponse>(
+      `/farms/${farmId}/inventory/nutrient-item-mappings/${nutrientCode}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(body),
+        headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+      },
+    ),
+  invDeleteNutrientItemMapping: (
+    farmId: string,
+    nutrientCode: 'N' | 'P' | 'K',
+    idempotencyKey?: string,
+  ) =>
+    request<NutrientItemMappingsResponse>(
+      `/farms/${farmId}/inventory/nutrient-item-mappings/${nutrientCode}`,
+      {
+        method: 'DELETE',
+        headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+      },
+    ),
   aquaProfiles: (farmId: string) => request<AquaProfile[]>(`/farms/${farmId}/aquaculture/aqua-profiles`),
   aquaProfileVersions: (farmId: string, profileId: string) =>
     request<AquaProfile[]>(`/farms/${farmId}/aquaculture/aqua-profiles/${profileId}/versions`),

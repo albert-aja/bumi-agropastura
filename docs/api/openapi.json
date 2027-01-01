@@ -806,6 +806,96 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/inventory/nutrient-item-mappings/{nutrientCode}" : {
+      "put" : {
+        "tags" : [ "inventory-controller" ],
+        "operationId" : "upsertNutrientItemMapping",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "nutrientCode",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NutrientItemMappingRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NutrientItemMappingsResponseDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "inventory-controller" ],
+        "operationId" : "deleteNutrientItemMapping",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "nutrientCode",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NutrientItemMappingsResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/harvest-settings" : {
       "get" : {
         "tags" : [ "harvest-controller" ],
@@ -21508,6 +21598,33 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/inventory/nutrient-item-mappings" : {
+      "get" : {
+        "tags" : [ "inventory-controller" ],
+        "operationId" : "nutrientItemMappings",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NutrientItemMappingsResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/inventory/mrp-forecast" : {
       "get" : {
         "tags" : [ "inventory-controller" ],
@@ -26367,6 +26484,102 @@
           },
           "lostReason" : {
             "type" : "string"
+          }
+        }
+      },
+      "NutrientItemMappingRequest" : {
+        "required" : [ "invItemId" ],
+        "type" : "object",
+        "properties" : {
+          "invItemId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sackWeightKg" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : true,
+            "type" : "number"
+          }
+        }
+      },
+      "EligibleNutrientItemDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "uomCode" : {
+            "type" : "string"
+          },
+          "nPct" : {
+            "type" : "number"
+          },
+          "pPct" : {
+            "type" : "number"
+          },
+          "kPct" : {
+            "type" : "number"
+          },
+          "pkUnit" : {
+            "type" : "string"
+          }
+        }
+      },
+      "NutrientItemMappingDto" : {
+        "type" : "object",
+        "properties" : {
+          "nutrientCode" : {
+            "type" : "string"
+          },
+          "invItemId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "itemCode" : {
+            "type" : "string"
+          },
+          "itemName" : {
+            "type" : "string"
+          },
+          "uomCode" : {
+            "type" : "string"
+          },
+          "nutrientPct" : {
+            "type" : "number"
+          },
+          "pkUnit" : {
+            "type" : "string"
+          },
+          "sackWeightKg" : {
+            "type" : "number"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "NutrientItemMappingsResponseDto" : {
+        "type" : "object",
+        "properties" : {
+          "mappings" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/NutrientItemMappingDto"
+            }
+          },
+          "eligibleItems" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EligibleNutrientItemDto"
+            }
           }
         }
       },
@@ -46808,6 +47021,21 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "nutrientCode" : {
+            "type" : "string"
+          },
+          "sackWeightKg" : {
+            "type" : "number"
+          },
+          "projectedSacks" : {
+            "type" : "number"
+          },
+          "availableSacks" : {
+            "type" : "number"
+          },
+          "shortfallSacks" : {
+            "type" : "number"
           }
         }
       },

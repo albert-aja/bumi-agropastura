@@ -258,6 +258,9 @@ class ContractTest {
         pairs.put("InvCostSummary", com.bumi.agropastura.inventory.InventoryDtos.InventoryCostSummaryDto.class);
         pairs.put("MrpForecast", com.bumi.agropastura.inventory.MrpForecastDtos.MrpForecastDto.class);
         pairs.put("MrpDemandLine", com.bumi.agropastura.inventory.MrpForecastDtos.MrpDemandLineDto.class);
+        pairs.put("NutrientItemMapping", com.bumi.agropastura.inventory.MrpForecastDtos.NutrientItemMappingDto.class);
+        pairs.put("EligibleNutrientItem", com.bumi.agropastura.inventory.MrpForecastDtos.EligibleNutrientItemDto.class);
+        pairs.put("NutrientItemMappingsResponse", com.bumi.agropastura.inventory.MrpForecastDtos.NutrientItemMappingsResponseDto.class);
         pairs.put("CareCue", com.bumi.agropastura.care.CareCueDto.class);
         pairs.put("CareCueList", com.bumi.agropastura.care.CareCueDtos.CareCueListDto.class);
         pairs.put("InternalTransfer", com.bumi.agropastura.transfers.TransferDtos.TransferDto.class);

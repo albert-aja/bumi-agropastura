@@ -4,8 +4,18 @@ import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import { downloadCsv, type CsvRow } from '../lib/csv'
 import { fmtDate, fmtNum } from '../lib/locale'
-import type { MilestoneEstimate, MrpDemandLine, MrpForecast } from '../types/api'
+import type {
+  EligibleNutrientItem,
+  MilestoneEstimate,
+  MrpDemandLine,
+  MrpForecast,
+  NutrientItemMapping,
+  NutrientItemMappingsResponse,
+} from '../types/api'
 import { Badge, Button, EmptyState, KpiCard, MilestoneList, Notice, TableCard } from './ui'
+
+type NutrientCode = 'N' | 'P' | 'K'
+const NUTRIENTS: NutrientCode[] = ['N', 'P', 'K']
 
 type Horizon = 30 | 90 | 180
 type CategoryFilter = 'all' | MrpDemandLine['category']
@@ -34,6 +44,180 @@ function fmtCost(value: number | null, locale: Locale): string {
   return `Rp ${fmtNum(value, locale)}`
 }
 
+function fmtSacks(value: number | null | undefined, locale: Locale): string {
+  if (value === null || value === undefined) return '—'
+  return t(locale, 'mrp.sacksUnit', { n: fmtNum(value, locale) })
+}
+
+function nutrientPctFor(item: EligibleNutrientItem, code: NutrientCode): number | null {
+  if (code === 'N') return item.nPct
+  if (code === 'P') return item.pPct
+  return item.kPct
+}
+
+function formatEligibleOption(item: EligibleNutrientItem, code: NutrientCode, locale: Locale): string {
+  const pct = nutrientPctFor(item, code)
+  const unitLabel = code === 'N' ? 'N' : item.pkUnit === 'oxide' ? (code === 'P' ? 'P2O5' : 'K2O') : code
+  const pctStr = pct !== null && pct > 0 ? `${fmtNum(pct, locale)}% ${unitLabel}` : '—'
+  return `${item.name} (${item.code}) — ${pctStr}`
+}
+
+export function NutrientMappingSection({
+  data,
+  canEdit,
+  locale,
+  savingNutrient = null,
+  statusMsg = '',
+  errMsg = '',
+  onSave,
+  onClear,
+}: {
+  data: NutrientItemMappingsResponse | null
+  canEdit: boolean
+  locale: Locale
+  savingNutrient?: NutrientCode | null
+  statusMsg?: string
+  errMsg?: string
+  onSave: (code: NutrientCode, invItemId: string, sackWeightKg: number | null) => void
+  onClear: (code: NutrientCode) => void
+}) {
+  const existingByCode = useMemo(() => {
+    const map = new Map<NutrientCode, NutrientItemMapping>()
+    for (const m of data?.mappings ?? []) {
+      if (m.nutrientCode === 'N' || m.nutrientCode === 'P' || m.nutrientCode === 'K') {
+        map.set(m.nutrientCode, m)
+      }
+    }
+    return map
+  }, [data])
+
+  const [draftItem, setDraftItem] = useState<Record<NutrientCode, string>>({ N: '', P: '', K: '' })
+  const [draftSack, setDraftSack] = useState<Record<NutrientCode, string>>({ N: '', P: '', K: '' })
+  const [localErr, setLocalErr] = useState('')
+
+  useEffect(() => {
+    setDraftItem({
+      N: existingByCode.get('N')?.invItemId ?? '',
+      P: existingByCode.get('P')?.invItemId ?? '',
+      K: existingByCode.get('K')?.invItemId ?? '',
+    })
+    setDraftSack({
+      N: existingByCode.get('N')?.sackWeightKg != null ? String(existingByCode.get('N')?.sackWeightKg) : '',
+      P: existingByCode.get('P')?.sackWeightKg != null ? String(existingByCode.get('P')?.sackWeightKg) : '',
+      K: existingByCode.get('K')?.sackWeightKg != null ? String(existingByCode.get('K')?.sackWeightKg) : '',
+    })
+  }, [existingByCode])
+
+  const eligible = data?.eligibleItems ?? []
+
+  return (
+    <details className="card p-3">
+      <summary className="cursor-pointer select-none text-sm font-semibold">
+        {t(locale, 'mrp.mappingTitle')}
+      </summary>
+      <div className="mt-3 space-y-2.5">
+        <p className="muted text-xs">{t(locale, 'mrp.mappingSubtitle')}</p>
+        {!canEdit && <p className="muted text-xs">{t(locale, 'mrp.mappingReadOnly')}</p>}
+        {localErr && <Notice tone="error">{localErr}</Notice>}
+        {errMsg && <Notice tone="error">{errMsg}</Notice>}
+        {statusMsg && <p className="text-xs font-medium">{statusMsg}</p>}
+        {eligible.length === 0 && (
+          <p className="muted text-xs">{t(locale, 'mrp.mappingNoEligible')}</p>
+        )}
+        <div className="space-y-2">
+          {NUTRIENTS.map((code) => {
+            const current = existingByCode.get(code) ?? null
+            const options = eligible.filter((it) => {
+              const p = nutrientPctFor(it, code)
+              return p !== null && p > 0
+            })
+            const selectedItemId = draftItem[code]
+            const busy = savingNutrient === code
+
+            if (!canEdit) {
+              return (
+                <div key={code} className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] pb-2 text-xs last:border-b-0 last:pb-0">
+                  <span className="font-medium">{t(locale, `mrp.nutrient.${code}`)}</span>
+                  <span className="muted tabular-nums">
+                    {current
+                      ? `${current.itemName} (${current.itemCode}) · ${current.sackWeightKg != null ? `${fmtNum(current.sackWeightKg, locale)} kg` : '—'}`
+                      : t(locale, 'mrp.mappingUnmapped')}
+                  </span>
+                </div>
+              )
+            }
+
+            return (
+              <div key={code} className="grid grid-cols-1 gap-2 border-b border-[var(--line)] pb-2 sm:grid-cols-[120px_1fr_130px_auto] sm:items-center last:border-b-0 last:pb-0">
+                <span className="text-xs font-medium">{t(locale, `mrp.nutrient.${code}`)}</span>
+                <select
+                  aria-label={`${t(locale, `mrp.nutrient.${code}`)} ${t(locale, 'mrp.mappingItem')}`}
+                  value={selectedItemId}
+                  onChange={(e) => setDraftItem((d) => ({ ...d, [code]: e.target.value }))}
+                  disabled={busy}
+                  className="text-xs"
+                >
+                  <option value="">{t(locale, 'mrp.mappingUnmapped')}</option>
+                  {options.map((it) => (
+                    <option key={it.id} value={it.id}>
+                      {formatEligibleOption(it, code, locale)}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  aria-label={`${t(locale, `mrp.nutrient.${code}`)} ${t(locale, 'mrp.mappingSackKg')}`}
+                  placeholder={t(locale, 'mrp.mappingSackPlaceholder')}
+                  value={draftSack[code]}
+                  onChange={(e) => setDraftSack((d) => ({ ...d, [code]: e.target.value }))}
+                  disabled={busy}
+                  className="text-xs tabular-nums"
+                />
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    variant="primary"
+                    disabled={busy || !selectedItemId}
+                    onClick={() => {
+                      setLocalErr('')
+                      const raw = draftSack[code].trim()
+                      let weight: number | null = null
+                      if (raw !== '') {
+                        const parsed = Number(raw)
+                        if (!Number.isFinite(parsed) || parsed <= 0) {
+                          setLocalErr(t(locale, 'mrp.mappingInvalidSack'))
+                          return
+                        }
+                        weight = parsed
+                      }
+                      onSave(code, selectedItemId, weight)
+                    }}
+                  >
+                    {t(locale, 'mrp.mappingSave')}
+                  </Button>
+                  {current && (
+                    <Button
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={() => {
+                        setLocalErr('')
+                        onClear(code)
+                      }}
+                    >
+                      {t(locale, 'mrp.mappingClear')}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </details>
+  )
+}
+
 export function buildMrpCsvRows(lines: MrpDemandLine[], locale: Locale, showCost: boolean): CsvRow[] {
   return lines.map((l) => {
     const base: CsvRow = {
@@ -41,9 +225,11 @@ export function buildMrpCsvRows(lines: MrpDemandLine[], locale: Locale, showCost
       category: t(locale, `mrp.cat.${l.category}`),
       [t(locale, 'mrp.colDemand')]: l.projectedDemandQty,
       unit: l.unit,
+      [t(locale, 'mrp.colSacks')]: l.projectedSacks ?? null,
       [t(locale, 'mrp.colAvailable')]: l.availableStockQty,
       held: l.heldStockQty,
       [t(locale, 'mrp.colShortfall')]: l.shortfallQty,
+      shortfall_sacks: l.shortfallSacks ?? null,
       [t(locale, 'mrp.colDos')]: l.daysOfSupply,
       [t(locale, 'mrp.colNeedDate')]: l.earliestNeedDate,
       [t(locale, 'mrp.colStatus')]: t(locale, `mrp.status.${l.status}`),
@@ -214,6 +400,7 @@ export function MrpForecastView({
                 <tr>
                   <th>{t(locale, 'mrp.colItem')}</th>
                   <th>{t(locale, 'mrp.colDemand')}</th>
+                  <th>{t(locale, 'mrp.colSacks')}</th>
                   <th>{t(locale, 'mrp.colAvailable')}</th>
                   <th>{t(locale, 'mrp.colShortfall')}</th>
                   <th>{t(locale, 'mrp.colDos')}</th>
@@ -234,6 +421,14 @@ export function MrpForecastView({
                       </div>
                     </td>
                     <td className="tabular-nums">{fmtQty(l.projectedDemandQty, l.unit, locale)}</td>
+                    <td className="tabular-nums">
+                      <div>{fmtSacks(l.projectedSacks, locale)}</div>
+                      {l.shortfallSacks != null && l.shortfallSacks > 0 && (
+                        <div className="inv-warn text-xs font-semibold">
+                          {t(locale, 'mrp.colShortfall')}: {fmtSacks(l.shortfallSacks, locale)}
+                        </div>
+                      )}
+                    </td>
                     <td className="tabular-nums">
                       <div>{fmtQty(l.availableStockQty, l.unit, locale)}</div>
                       {l.heldStockQty > 0 && (
@@ -271,6 +466,10 @@ export function MrpForecastView({
                   <div>
                     <dt className="muted">{t(locale, 'mrp.colDemand')}</dt>
                     <dd className="tabular-nums font-medium">{fmtQty(l.projectedDemandQty, l.unit, locale)}</dd>
+                  </div>
+                  <div>
+                    <dt className="muted">{t(locale, 'mrp.colSacks')}</dt>
+                    <dd className="tabular-nums">{fmtSacks(l.projectedSacks, locale)}</dd>
                   </div>
                   <div>
                     <dt className="muted">{t(locale, 'mrp.colAvailable')}</dt>
@@ -345,11 +544,13 @@ export function MrpForecastView({
 export default function MrpForecastPanel({
   farmId,
   canViewCost,
+  canEditMappings = false,
   locale,
   refreshKey = 0,
 }: {
   farmId: string
   canViewCost: boolean
+  canEditMappings?: boolean
   locale: Locale
   refreshKey?: number
 }) {
@@ -357,6 +558,11 @@ export default function MrpForecastPanel({
   const [category, setCategory] = useState<CategoryFilter>('all')
   const [shortfallsOnly, setShortfallsOnly] = useState(false)
   const [data, setData] = useState<MrpForecast | null>(null)
+  const [mappingsData, setMappingsData] = useState<NutrientItemMappingsResponse | null>(null)
+  const [savingNutrient, setSavingNutrient] = useState<NutrientCode | null>(null)
+  const [mappingStatus, setMappingStatus] = useState('')
+  const [mappingErr, setMappingErr] = useState('')
+  const [mappingVersion, setMappingVersion] = useState(0)
   const [loading, setLoading] = useState(false)
   const [err, setErr] = useState('')
 
@@ -370,21 +576,70 @@ export default function MrpForecastPanel({
       .catch((e) => { if (active) setErr(e instanceof Error ? e.message : String(e)) })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [farmId, horizon, refreshKey])
+  }, [farmId, horizon, refreshKey, mappingVersion])
+
+  useEffect(() => {
+    if (!farmId) return
+    let active = true
+    api.invNutrientItemMappings(farmId)
+      .then((res) => { if (active) setMappingsData(res) })
+      .catch((e) => { if (active) setMappingErr(e instanceof Error ? e.message : String(e)) })
+    return () => { active = false }
+  }, [farmId, refreshKey])
+
+  const handleSaveMapping = (code: NutrientCode, invItemId: string, sackWeightKg: number | null) => {
+    setSavingNutrient(code)
+    setMappingStatus('')
+    setMappingErr('')
+    api.invSetNutrientItemMapping(farmId, code, { invItemId, sackWeightKg }, crypto.randomUUID())
+      .then((res) => {
+        setMappingsData(res)
+        setMappingStatus(t(locale, 'mrp.mappingSaved'))
+        setMappingVersion((v) => v + 1)
+      })
+      .catch((e) => setMappingErr(e instanceof Error ? e.message : String(e)))
+      .finally(() => setSavingNutrient(null))
+  }
+
+  const handleClearMapping = (code: NutrientCode) => {
+    setSavingNutrient(code)
+    setMappingStatus('')
+    setMappingErr('')
+    api.invDeleteNutrientItemMapping(farmId, code, crypto.randomUUID())
+      .then((res) => {
+        setMappingsData(res)
+        setMappingStatus(t(locale, 'mrp.mappingCleared'))
+        setMappingVersion((v) => v + 1)
+      })
+      .catch((e) => setMappingErr(e instanceof Error ? e.message : String(e)))
+      .finally(() => setSavingNutrient(null))
+  }
 
   return (
-    <MrpForecastView
-      data={data}
-      horizon={horizon}
-      category={category}
-      shortfallsOnly={shortfallsOnly}
-      loading={loading}
-      err={err}
-      canViewCost={canViewCost}
-      locale={locale}
-      onHorizon={setHorizon}
-      onCategory={setCategory}
-      onShortfallsOnly={setShortfallsOnly}
-    />
+    <div className="space-y-4">
+      <NutrientMappingSection
+        data={mappingsData}
+        canEdit={canEditMappings}
+        locale={locale}
+        savingNutrient={savingNutrient}
+        statusMsg={mappingStatus}
+        errMsg={mappingErr}
+        onSave={handleSaveMapping}
+        onClear={handleClearMapping}
+      />
+      <MrpForecastView
+        data={data}
+        horizon={horizon}
+        category={category}
+        shortfallsOnly={shortfallsOnly}
+        loading={loading}
+        err={err}
+        canViewCost={canViewCost}
+        locale={locale}
+        onHorizon={setHorizon}
+        onCategory={setCategory}
+        onShortfallsOnly={setShortfallsOnly}
+      />
+    </div>
   )
 }
