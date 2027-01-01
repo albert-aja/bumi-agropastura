@@ -30978,6 +30978,19 @@
             "maxLength" : 2000,
             "minLength" : 0,
             "type" : "string"
+          },
+          "confirmManualAdjustment" : {
+            "type" : "boolean"
+          },
+          "replacementTag" : {
+            "maxLength" : 64,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "replacementRfid" : {
+            "maxLength" : 64,
+            "minLength" : 0,
+            "type" : "string"
           }
         }
       },
@@ -31066,6 +31079,16 @@
             "$ref" : "#/components/schemas/LossDecisionDto"
           },
           "selfSigned" : {
+            "type" : "boolean"
+          },
+          "eventKind" : {
+            "type" : "string"
+          },
+          "manualHeadsAdded" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tagInUse" : {
             "type" : "boolean"
           }
         }

@@ -172,6 +172,12 @@ public class HerdLedger {
      */
     public UUID insertLinkedAnimal(UUID oldAnimalId, UUID farmId, UUID groupId, String newTag,
                                    Timestamp since, UUID user) {
+        return insertLinkedAnimal(oldAnimalId, farmId, groupId, newTag, false, null, since, user);
+    }
+
+    /** With {@code newRfidGiven}, the new row takes {@code newRfid} (null for none) instead of the old RFID. */
+    public UUID insertLinkedAnimal(UUID oldAnimalId, UUID farmId, UUID groupId, String newTag,
+                                   boolean newRfidGiven, String newRfid, Timestamp since, UUID user) {
         record Old(UUID orgId, String tag, String rfid, String sex, LocalDate birthDate,
                    UUID damId, UUID sireId, String status) {
         }
@@ -190,6 +196,7 @@ public class HerdLedger {
             throw new ConflictException("cannot link from an active animal record");
         }
         String tag = (newTag == null || newTag.isBlank()) ? old.tag() : newTag.trim();
+        String rfid = newRfidGiven ? newRfid : old.rfid();
         Integer taken = jdbc.queryForObject(
                 "select count(*) from lvs_animals where farm_id = ? and tag = ? and status = 'active'",
                 Integer.class, farmId, tag);
@@ -201,7 +208,7 @@ public class HerdLedger {
                     "insert into lvs_animals (organization_id, farm_id, group_id, tag, rfid, sex, birth_date,"
                             + " dam_id, sire_id, status, previous_id, created_by, created_at)"
                             + " values (?,?,?,?,?,?,?,?,?,'active',?,?,?) returning id",
-                    UUID.class, old.orgId(), farmId, groupId, tag, old.rfid(), old.sex(), old.birthDate(),
+                    UUID.class, old.orgId(), farmId, groupId, tag, rfid, old.sex(), old.birthDate(),
                     old.damId(), old.sireId(), oldAnimalId, user, since);
         } catch (DuplicateKeyException e) {
             throw new ConflictException("tag or RFID already active on this farm: " + tag);

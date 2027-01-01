@@ -112,7 +112,7 @@ class HarvestReviewTest extends FieldModulesTestBase {
         assertNull(liveAlertOrNull("HARVEST_NOT_COLLECTED", CORN01));
 
         UUID flagged = jdbc.queryForObject("select id from loss_reviews where subject_id = ?", UUID.class, CORN01);
-        decisions.decide(FARM, flagged, new LossDecisionRequest("rejected", "bunches are still there", null), SUPERVISOR);
+        decisions.decide(FARM, flagged, new LossDecisionRequest("rejected", "bunches are still there", null, null, null, null), SUPERVISOR);
         drain();
         AnomalyAlert back = liveAlert("HARVEST_NOT_COLLECTED", CORN01);
         assertEquals(10.0, ((Number) back.getDetails().get("overdueBunches")).doubleValue(), 0.01);

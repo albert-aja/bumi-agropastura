@@ -6248,6 +6248,12 @@ export interface LossReview {
   status: LossStatus
   decision: LossDecision | null
   selfSigned: boolean
+  /** death, cull or trip for a cattle loss; null for the other types */
+  eventKind: 'death' | 'cull' | 'trip' | null
+  /** heads added by manual adjustment since a pending cattle loss */
+  manualHeadsAdded: number
+  /** the removed animal's tag or RFID is on another active animal */
+  tagInUse: boolean
 }
 
 export interface CareCue {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { api } from '../api/client'
+import { api, ApiError } from '../api/client'
 import { t, type Locale } from '../i18n'
 import { createLatest } from '../lib/loads'
 import { fmtDate, fmtNum } from '../lib/locale'
@@ -16,10 +16,20 @@ const PHOTO_SUBJECT: Record<LossType, LossPhotoSubject> = {
 }
 const MAX_PHOTOS = 5
 type Verdict = 'approved' | 'rejected'
+export interface Replacement { replacementTag: string; replacementRfid: string }
+const NO_REPLACEMENT: Replacement = { replacementTag: '', replacementRfid: '' }
+const ERROR_KEYS: Record<string, string> = {
+  MANUAL_ADJUSTMENT_SINCE_LOSS: 'loss.error.manualAdjustment',
+  ANIMAL_TAG_IN_USE: 'loss.error.tagInUse',
+}
 
 /** The i18n key of what is still missing, or null when the decision can be sent. */
-export function decisionBlocker(verdict: Verdict, review: LossReview, note: string, reason: string): string | null {
-  if (verdict === 'rejected') return note.trim() ? null : 'loss.needNote'
+export function decisionBlocker(verdict: Verdict, review: LossReview, note: string, reason: string,
+  replacementTag = ''): string | null {
+  if (verdict === 'rejected') {
+    if (!note.trim()) return 'loss.needNote'
+    return review.tagInUse && !replacementTag.trim() ? 'loss.needTag' : null
+  }
   return review.photos.length > 0 || reason.trim() ? null : 'loss.needReason'
 }
 
@@ -27,7 +37,7 @@ interface ListProps {
   farmId: string
   locale: Locale
   busy: boolean
-  onDecide: (review: LossReview, verdict: Verdict, note: string, reason: string) => void
+  onDecide: (review: LossReview, verdict: Verdict, note: string, reason: string, replacement: Replacement) => void
   onChanged: () => void
 }
 
@@ -35,19 +45,24 @@ function LossCard({ farmId, review, locale, busy, onDecide, onChanged }: ListPro
   const [note, setNote] = useState('')
   const [reason, setReason] = useState('')
   const [missing, setMissing] = useState('')
+  const [replacement, setReplacement] = useState(NO_REPLACEMENT)
   const pending = review.status === 'pending'
   const decision = review.decision
 
   const decide = (verdict: Verdict) => {
-    const blocker = decisionBlocker(verdict, review, note, reason)
+    const blocker = decisionBlocker(verdict, review, note, reason, replacement.replacementTag)
     setMissing(blocker ?? '')
-    if (!blocker) onDecide(review, verdict, note.trim(), review.photos.length > 0 ? '' : reason.trim())
+    if (!blocker) {
+      onDecide(review, verdict, note.trim(), review.photos.length > 0 ? '' : reason.trim(),
+        review.tagInUse ? replacement : NO_REPLACEMENT)
+    }
   }
 
   return (
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <SectionHeader title={`${t(locale, `loss.type.${review.lossType}`)} · ${review.subjectLabel ?? '—'}`} />
+        <SectionHeader title={`${t(locale, review.eventKind === 'cull' || review.eventKind === 'trip'
+          ? `loss.kind.${review.eventKind}` : `loss.type.${review.lossType}`)} · ${review.subjectLabel ?? '—'}`} />
         <LossStatusBadge status={review.status} locale={locale} />
       </div>
       <p>
@@ -75,6 +90,22 @@ function LossCard({ farmId, review, locale, busy, onDecide, onChanged }: ListPro
           <label className="block">{t(locale, 'loss.note')}
             <textarea maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
           </label>
+          {review.manualHeadsAdded > 0 && (
+            <Notice tone="warn">{t(locale, 'loss.manualAdded', { count: String(review.manualHeadsAdded) })}</Notice>
+          )}
+          {review.tagInUse && (
+            <>
+              <Notice tone="warn">{t(locale, 'loss.tagInUse')}</Notice>
+              <label className="block">{t(locale, 'loss.replacementTag')}
+                <input maxLength={64} value={replacement.replacementTag}
+                  onChange={(e) => setReplacement({ ...replacement, replacementTag: e.target.value })} />
+              </label>
+              <label className="block">{t(locale, 'loss.replacementRfid')}
+                <input maxLength={64} value={replacement.replacementRfid}
+                  onChange={(e) => setReplacement({ ...replacement, replacementRfid: e.target.value })} />
+              </label>
+            </>
+          )}
           {missing && <Notice tone="error">{t(locale, missing)}</Notice>}
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" disabled={busy} onClick={() => decide('approved')}>{t(locale, 'loss.approve')}</Button>
@@ -124,15 +155,25 @@ export default function LossReviewPanel({ farmId, locale }: { farmId: string; lo
 
   useEffect(() => { void load() }, [load])
 
-  const decide = async (review: LossReview, verdict: Verdict, note: string, reason: string) => {
-    if (verdict === 'rejected' && review.lossType === 'cattle_death' && !(await ask(t(locale, 'loss.confirmRejectCattle')))) return
+  const decide = async (review: LossReview, verdict: Verdict, note: string, reason: string, replacement: Replacement) => {
+    const addsHeads = verdict === 'rejected' && review.lossType === 'cattle_death'
+    const doubled = addsHeads && review.manualHeadsAdded > 0
+    if (addsHeads && !(await ask(doubled
+      ? t(locale, 'loss.confirmRejectManual', { count: String(review.manualHeadsAdded) })
+      : t(locale, 'loss.confirmRejectCattle')))) return
     setBusy(true)
     setError('')
     try {
       await api.decideLoss(farmId, review.id,
-        { decision: verdict, note: note || null, noPhotoReason: reason || null }, makeIdempotencyKey())
+        {
+          decision: verdict, note: note || null, noPhotoReason: reason || null,
+          confirmManualAdjustment: doubled || null,
+          replacementTag: replacement.replacementTag.trim() || null,
+          replacementRfid: replacement.replacementRfid.trim() || null,
+        }, makeIdempotencyKey())
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      const key = e instanceof ApiError && e.code ? ERROR_KEYS[e.code] : undefined
+      setError(key ? t(locale, key) : e instanceof Error ? e.message : String(e))
     } finally {
       await load()
       setBusy(false)

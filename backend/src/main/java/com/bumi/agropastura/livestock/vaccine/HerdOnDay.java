@@ -25,7 +25,9 @@ class HerdOnDay {
     private static final String REMOVAL =
             "((e.event_type in ('mortality', 'sale', 'cull') or coalesce(e.product, '') = 'live_animal'"
                     + " or (e.event_type = 'transfer_out' and e.trip_id is not null))"
-                    + " and not " + LossReviewService.rejected(LossType.CATTLE_DEATH, "e") + ")";
+                    // a rejected trip death still left the herd with the trip; only its adjustment gives the head back
+                    + " and (e.event_type = 'transfer_out' or not "
+                    + LossReviewService.rejected(LossType.CATTLE_DEATH, "e") + "))";
     private static final String LEAVING = "(e.event_type = 'transfer_out' or " + REMOVAL + ")";
 
     private final JdbcTemplate jdbc;
