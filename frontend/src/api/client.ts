@@ -236,7 +236,8 @@ async function exchangeText(path: string, init: RequestInit, token: string | nul
     if (!res.ok) throw await toApiError(res)
     return await res.text()
   } catch (e) {
-    if (e instanceof Error && e.name === 'AbortError') {
+    // our own limit aborts (AbortError); a caller's AbortSignal.timeout says TimeoutError; any other abort is the caller's
+    if (e instanceof Error && (e.name === 'TimeoutError' || (e.name === 'AbortError' && !init.signal))) {
       const err = new Error(t(loadStoredLocale() ?? 'en', 'ui.timeout'))
       err.name = 'TimeoutError'
       throw err

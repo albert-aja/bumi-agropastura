@@ -17,11 +17,17 @@ import com.bumi.agropastura.service.FaunaAnalyticsService;
 import com.bumi.agropastura.service.ModuleConfigService;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.PreparedStatementCreator;
+import org.springframework.jdbc.core.RowCallbackHandler;
 
 import java.math.BigDecimal;
+import java.sql.Connection;
 import java.sql.Date;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.Timestamp;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -51,6 +57,31 @@ class RoleDashboardOwnerBatchTest {
         f.setCode(code);
         f.setName(name);
         return f;
+    }
+
+    /** Answers the grouped reads with the rows of the first table named in their SQL, and records that SQL. */
+    private List<String> groupedQueries(Map<String, List<Map<String, Object>>> rowsByTable) {
+        List<String> seen = new ArrayList<>();
+        doAnswer(call -> {
+            Connection con = mock(Connection.class);
+            when(con.prepareStatement(anyString())).thenAnswer(prepare -> {
+                seen.add(prepare.getArgument(0));
+                return mock(PreparedStatement.class);
+            });
+            call.<PreparedStatementCreator>getArgument(0).createPreparedStatement(con);
+            String sql = seen.get(seen.size() - 1);
+            List<Map<String, Object>> rows = rowsByTable.entrySet().stream()
+                    .filter(e -> sql.contains(e.getKey())).map(Map.Entry::getValue).findFirst().orElseThrow();
+            for (Map<String, Object> row : rows) {
+                ResultSet rs = mock(ResultSet.class);
+                when(rs.getObject("farm_id", UUID.class)).thenReturn((UUID) row.get("farm_id"));
+                when(rs.getInt(anyString())).thenAnswer(c -> row.get(c.<String>getArgument(0)));
+                when(rs.getBigDecimal("kg")).thenReturn((BigDecimal) row.get("kg"));
+                call.<RowCallbackHandler>getArgument(1).processRow(rs);
+            }
+            return null;
+        }).when(jdbc).query(any(PreparedStatementCreator.class), any(RowCallbackHandler.class));
+        return seen;
     }
 
     @Test
@@ -86,16 +117,12 @@ class RoleDashboardOwnerBatchTest {
         when(finance.farmFinanceBundle(f2.getId(), orgId, from, to, policy))
                 .thenReturn(new FarmFinanceBundle(m2, List.of(), 0));
 
-        when(jdbc.queryForMap(contains("from trace_lots"), any(Date.class), any(Date.class),
-                any(Date.class), any(Date.class), eq(f1.getId())))
-                .thenReturn(Map.of("n", 3, "kg", new BigDecimal("120.50"), "q_n", 1));
-        when(jdbc.queryForMap(contains("from trace_lots"), any(Date.class), any(Date.class),
-                any(Date.class), any(Date.class), eq(f2.getId())))
-                .thenReturn(Map.of("n", 2, "kg", new BigDecimal("79.50"), "q_n", 0));
-        when(jdbc.queryForList(contains("from anomaly_alerts"), eq(f1.getId())))
-                .thenReturn(List.of(Map.of("severity", "CRITICAL", "n", 2)));
-        when(jdbc.queryForList(contains("from anomaly_alerts"), eq(f2.getId())))
-                .thenReturn(List.of(Map.of("severity", "WARNING", "n", 4)));
+        List<String> grouped = groupedQueries(
+                Map.of("from trace_lots", List.of(
+                                Map.of("farm_id", f1.getId(), "n", 3, "kg", new BigDecimal("120.50"), "q_n", 1),
+                                Map.of("farm_id", f2.getId(), "n", 2, "kg", new BigDecimal("79.50"), "q_n", 0)),
+                        "from anomaly_alerts", List.of(
+                                Map.of("farm_id", f1.getId(), "n", 2))));
 
         PenAnalyticsDto hotPen = new PenAnalyticsDto(
                 UUID.randomUUID(), "P1", "Pen 1", new BigDecimal("50"),
@@ -130,9 +157,9 @@ class RoleDashboardOwnerBatchTest {
         verify(fauna, times(1)).analytics(f1);
         verify(fauna, times(1)).analytics(f2);
         verify(fauna, never()).analytics(any(UUID.class));
-        // One combined trace_lots query per farm (2 total, not 4)
-        verify(jdbc, times(2)).queryForMap(contains("from trace_lots"), any(Date.class), any(Date.class),
-                any(Date.class), any(Date.class), any(UUID.class));
+        // Trace lots and critical alerts are each read once for the whole organization
+        assertEquals(2, grouped.size());
+        verify(jdbc, never()).queryForList(contains("from anomaly_alerts"), any(UUID.class));
     }
 
     @Test

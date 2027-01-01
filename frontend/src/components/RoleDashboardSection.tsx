@@ -9,6 +9,7 @@ import { AlertTriangle, BellRing, ClipboardList, Coins, PackageCheck, Thermomete
 import { Badge, Button, Card, EmptyState, KpiCard, Notice, SectionHeader, SegmentedTabs, TableCard } from './ui'
 import { farmTodayIso } from '../lib/farmDate'
 import { addDays } from '../lib/dates'
+import { createLatest } from '../lib/loads'
 
 export type RoleDashTab = 'owner' | 'manager' | 'supervisor'
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -234,21 +235,28 @@ export default function RoleDashboardSection({ farms, locale }: { farms: Farm[];
 
   const activeTab = allowed.includes(tab) ? tab : allowed[0]
 
+  // a refresh of the farms or a new date starts another load while an older one may still be on its way
+  const [requests] = useState(createLatest)
+
   const load = useCallback(async () => {
     if (!farm || !activeTab) return
+    const isLatest = requests.next()
     setError('')
     try {
       if (activeTab === 'owner' && atLeast(farm.role, 'owner')) {
-        setOwner(await api.ownerDashboard(farm.id, from, to))
+        const answer = await api.ownerDashboard(farm.id, from, to)
+        if (isLatest()) setOwner(answer)
       } else if (activeTab === 'manager' && atLeast(farm.role, 'manager')) {
-        setManager(await api.managerDashboard(farm.id, from, to))
+        const answer = await api.managerDashboard(farm.id, from, to)
+        if (isLatest()) setManager(answer)
       } else if (activeTab === 'supervisor' && atLeast(farm.role, 'supervisor')) {
-        setSupervisor(await api.supervisorDashboard(farm.id, day))
+        const answer = await api.supervisorDashboard(farm.id, day)
+        if (isLatest()) setSupervisor(answer)
       }
     } catch (e) {
-      setError(message(e))
+      if (isLatest()) setError(message(e))
     }
-  }, [farm, activeTab, from, to, day])
+  }, [farm, activeTab, from, to, day, requests])
 
   useEffect(() => { void load() }, [load])
 

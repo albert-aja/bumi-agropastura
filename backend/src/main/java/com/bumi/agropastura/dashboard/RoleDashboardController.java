@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -62,7 +63,12 @@ public class RoleDashboardController {
         return dashboards.manager(farmId, farm.getOrganizationId(), start, end);
     }
 
+    /**
+     * One read transaction for the guard and every farm: one connection, so the tenant context is set once instead of
+     * around each of the many queries, which is what kept this page over the web client's timeout.
+     */
     @GetMapping("/owner")
+    @Transactional(readOnly = true)
     public OwnerDashboardDto owner(
             Authentication auth, @PathVariable UUID farmId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
