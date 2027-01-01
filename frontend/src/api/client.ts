@@ -351,7 +351,7 @@ export const api = {
   saveLossRule: (organizationId: string, rule: LossRule) =>
     request<LossRule>(`/organizations/${organizationId}/loss-rules`, { method: 'PUT', body: JSON.stringify(rule) }),
   lossReviews: (farmId: string, status?: string) =>
-    request<LossReview[]>(`/farms/${farmId}/loss-reviews${status ? `?status=${status}` : ''}`),
+    request<LossReview[]>(`/farms/${farmId}/loss-reviews${status ? '?status=' + status : ''}`),
   decideLoss: (farmId: string, id: string, body: { decision: string; note: string | null; noPhotoReason: string | null }, key: string) =>
     post<LossReview>(`/farms/${farmId}/loss-reviews/${id}/decision`, body, { 'Idempotency-Key': key }),
   addColdLotMovement: (farmId: string, lotId: string, body: unknown, key: string) =>
@@ -634,6 +634,18 @@ export const api = {
     request<CohortEvent[]>(`/farms/${farmId}/aquaculture/cohorts/${cohortId}/events`),
   aquaCohortPerformance: (farmId: string, cohortId: string) =>
     request<import('../types/api').CohortPerformance>(`/farms/${farmId}/aquaculture/cohorts/${cohortId}/performance`),
+  cycleTargets: (farmId: string, type: import('../types/api').CycleType, subjectId: string) =>
+    request<import('../types/api').CycleTargetsState>(`/farms/${farmId}/cycles/${type}/${subjectId}/targets`),
+  saveCycleTargets: (farmId: string, type: import('../types/api').CycleType, subjectId: string,
+    body: import('../types/api').CycleTargets) =>
+    request<import('../types/api').CycleTargetsState>(`/farms/${farmId}/cycles/${type}/${subjectId}/targets`,
+      { method: 'PUT', body: JSON.stringify(body) }),
+  cycleScorecards: (farmId: string, type: import('../types/api').CycleType, subjectId: string) =>
+    request<import('../types/api').CycleScorecard[]>(`/farms/${farmId}/cycles/${type}/${subjectId}/scorecards`),
+  reviseCycleScorecard: (farmId: string, type: import('../types/api').CycleType, subjectId: string,
+    reason: string | null, key: string) =>
+    post<import('../types/api').CycleScorecard>(`/farms/${farmId}/cycles/${type}/${subjectId}/scorecards`,
+      { reason }, { 'Idempotency-Key': key }),
   aquaCohortGrowth: (farmId: string, cohortId: string) =>
     request<import('../types/api').AquaGrowth>(`/farms/${farmId}/aquaculture/cohorts/${cohortId}/growth`),
   addCohortEvent: (farmId: string, cohortId: string, body: unknown, key: string) =>

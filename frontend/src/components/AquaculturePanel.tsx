@@ -8,6 +8,8 @@ import { makeIdempotencyKey } from '../lib/wizard'
 import type { AquaCohort, AquaProfile, AquaUnsettledFeedingsResponse, CohortEvent, Farm, InvItem, WaterReading, WaterUnit } from '../types/api'
 import { AquaStockBadge, AquaUnsettledFeedingsView } from './aquaculture/AquaUnsettledFeedings'
 import CohortPerformanceCard from './aquaculture/CohortPerformance'
+import CycleScorecard from './cycles/CycleScorecard'
+import CycleTargetsForm from './cycles/CycleTargetsForm'
 import PondPrepLogSection from './aquaculture/PondPrepLogSection'
 import AquaHealthVisitsSection from './aquaculture/AquaHealthVisitsSection'
 import ProfileLimits from './aquaculture/ProfileLimits'
@@ -116,7 +118,12 @@ export function waterValueStatus(
   return 'ok'
 }
 
-export default function AquaculturePanel({ farm, locale }: { farm: Farm; locale: Locale }) {
+export default function AquaculturePanel({ farm, locale, costEnabled = false }: {
+  farm: Farm
+  locale: Locale
+  /** The business module is on; cost targets also need a manager. */
+  costEnabled?: boolean
+}) {
   const [tab, setTab] = useState<Tab>('units')
   const [units, setUnits] = useState<WaterUnit[]>([])
   const [cohorts, setCohorts] = useState<AquaCohort[]>([])
@@ -163,7 +170,7 @@ export default function AquaculturePanel({ farm, locale }: { farm: Farm; locale:
       {tab === 'water' && <WaterTab farm={farm} locale={locale} units={units} cohorts={cohorts} profiles={profiles} onError={setErr} />}
       {tab === 'prep' && <PondPrepLogSection farm={farm} locale={locale} units={units} cohorts={cohorts} onError={setErr} />}
       {tab === 'health' && <AquaHealthVisitsSection farm={farm} locale={locale} units={units} cohorts={cohorts} onError={setErr} />}
-      {tab === 'events' && <EventsTab farm={farm} locale={locale} cohorts={cohorts} canManage={canManage} run={run} onError={setErr} />}
+      {tab === 'events' && <EventsTab farm={farm} locale={locale} cohorts={cohorts} canManage={canManage} canSeeCost={costEnabled && atLeast(farm.role, 'manager')} run={run} onError={setErr} />}
       {tab === 'profiles' && <ProfileLimits farm={farm} locale={locale} profiles={profiles} onChanged={load} />}
     </div>
   )
@@ -503,8 +510,9 @@ function WaterTab({ farm, locale, units, cohorts, profiles, onError }: {
   )
 }
 
-function EventsTab({ farm, locale, cohorts, canManage, run, onError }: {
-  farm: Farm; locale: Locale; cohorts: AquaCohort[]; canManage: boolean; run: Run; onError: (e: string) => void
+function EventsTab({ farm, locale, cohorts, canManage, canSeeCost, run, onError }: {
+  farm: Farm; locale: Locale; cohorts: AquaCohort[]; canManage: boolean
+  canSeeCost: boolean; run: Run; onError: (e: string) => void
 }) {
   const latestLoad = useMemo(() => createLatest(), [])
   const [cohortId, setCohortId] = useState('')
@@ -706,6 +714,14 @@ function EventsTab({ farm, locale, cohorts, canManage, run, onError }: {
           growth={growth}
           locale={locale}
         />
+      )}
+      {cohort && cohort.status !== 'cancelled' && (
+        // remounted when the cohort closes, so the targets lock without a reload
+        <CycleTargetsForm key={`${cohort.id}:${cohort.status}`} farmId={farm.id} type="aqua_cohort" subjectId={cohort.id}
+          locale={locale} canEdit={canManage} canSeeCost={canSeeCost} />
+      )}
+      {cohort?.status === 'harvested' && (
+        <CycleScorecard farmId={farm.id} type="aqua_cohort" subjectId={cohort.id} locale={locale} canRevise={canManage} />
       )}
       {canManage && (
         <AquaUnsettledFeedingsView

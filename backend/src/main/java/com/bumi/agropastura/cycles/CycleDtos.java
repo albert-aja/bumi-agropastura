@@ -5,8 +5,13 @@ import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 public final class CycleDtos {
 
@@ -33,4 +38,22 @@ public final class CycleDtos {
      * {@code locked} is true once the cycle is closed.
      */
     public record CycleTargetsDto(CycleTargets current, CycleTargets suggested, boolean locked) {}
+
+    /**
+     * One plan-against-result row. {@code verdict} is {@code better}, {@code worse}, {@code on_target} or null;
+     * {@code missing} says why there is no result.
+     */
+    public record Metric(String key, BigDecimal planned, BigDecimal actual, BigDecimal diff, String verdict,
+                         List<String> missing) {}
+
+    public record TopAlert(String code, String severity, int occurrences, LocalDate firstSeen, LocalDate lastSeen) {}
+
+    /** {@code automatic} is true for the revision made when the cycle closed. */
+    public record ScorecardDto(UUID id, String subjectType, UUID subjectId, String label, int revision, String reason,
+                               LocalDate startedOn, LocalDate endedOn, List<Metric> metrics, List<TopAlert> alerts,
+                               List<String> notes,
+                               @JsonInclude(JsonInclude.Include.NON_NULL) Map<String, Object> costBreakdown,
+                               boolean automatic, OffsetDateTime createdAt) {}
+
+    public record ReviseRequest(@Size(max = 1000) String reason) {}
 }

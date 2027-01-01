@@ -12424,6 +12424,108 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/cycles/{type}/{subjectId}/scorecards" : {
+      "get" : {
+        "tags" : [ "cycle-controller" ],
+        "operationId" : "scorecards_1",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "type",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "subjectId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ScorecardDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "cycle-controller" ],
+        "operationId" : "revise",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "type",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "subjectId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReviseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ScorecardDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/crop-observations" : {
       "get" : {
         "tags" : [ "core-ops-controller" ],
@@ -36379,6 +36481,130 @@
           }
         }
       },
+      "ReviseRequest" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "Metric" : {
+        "type" : "object",
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "planned" : {
+            "type" : "number"
+          },
+          "actual" : {
+            "type" : "number"
+          },
+          "diff" : {
+            "type" : "number"
+          },
+          "verdict" : {
+            "type" : "string"
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "ScorecardDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "subjectType" : {
+            "type" : "string"
+          },
+          "subjectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "revision" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "startedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "endedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "metrics" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Metric"
+            }
+          },
+          "alerts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TopAlert"
+            }
+          },
+          "notes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "costBreakdown" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "object"
+            }
+          },
+          "automatic" : {
+            "type" : "boolean"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "TopAlert" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "severity" : {
+            "type" : "string"
+          },
+          "occurrences" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "firstSeen" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "lastSeen" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
       "ObservationRequest" : {
         "required" : [ "id", "observedAt", "zoneId" ],
         "type" : "object",
@@ -43340,46 +43566,6 @@
           },
           "toBaseFactor" : {
             "type" : "number"
-          }
-        }
-      },
-      "ScorecardDto" : {
-        "type" : "object",
-        "properties" : {
-          "supplierId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "supplierName" : {
-            "type" : "string"
-          },
-          "finishedOrders" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "medianLeadDays" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "onTimePct" : {
-            "type" : "number"
-          },
-          "onTimeSample" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "fillPct" : {
-            "type" : "number"
-          },
-          "rejectedLinePct" : {
-            "type" : "number"
-          },
-          "overdueOpenOrders" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "enoughData" : {
-            "type" : "boolean"
           }
         }
       },
