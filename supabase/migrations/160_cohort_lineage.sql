@@ -1,5 +1,5 @@
 -- =====================================================================
--- 159_cohort_lineage.sql
+-- 160_cohort_lineage.sql
 -- Which cohorts a cohort came from. Append-only: a wrong link is
 -- withdrawn by a later 'unlink' row, and the newest row per pair counts.
 -- The two ids are polymorphic, so the service checks they exist on the

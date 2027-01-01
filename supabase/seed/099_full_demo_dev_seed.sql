@@ -1321,7 +1321,7 @@ select farm_id, id, checked_in_at + interval '45 minutes', recorded_by, 'web'
 on conflict (gate_log_id) do nothing;
 
 -- ---------------------------------------------------------------------
--- Cohort lineage (159): the demo nursery batch supplied a demo field batch
+-- Cohort lineage (160): the demo nursery batch supplied a demo field batch
 -- ---------------------------------------------------------------------
 insert into cohort_lineage_links (farm_id, child_type, child_id, parent_type, parent_id, note, recorded_by)
 select n.farm_id, 'crop_batch', b.id, 'nursery_batch', n.id, 'DEV DEMO transplant',

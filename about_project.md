@@ -663,7 +663,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `156` | `156_asset_soft_retire.sql` | Non-destructive `is_active` and `retired_at` columns on `blocks`, `zones` (`retired_at` only), and `irrigation_lines`, plus partial index `ix_batches_planned_start` for scheduled auto-activation of `planned` crop batches ([§2.74](#s-2-74)). |
 | `157` | `157_bioconversion_feed_stock.sql` | Substrate-feed stock draw: append-only `bioconversion_feed_stock_entries` (one outcome per event) and `bioconversion_feed_ledger_links` to the `inv_ledger` issue lines, SELECT-only RLS; runs `call public.apply_api_policies();`. |
 | `158` | `158_retire_bioconversion_113.sql` | Makes the four `113` bioconversion tables read-only history: a statement trigger refuses every insert, update, and delete. |
-| `159` | `159_cohort_lineage.sql` | Append-only `cohort_lineage_links` (parent and child cohort, `link` or `unlink`), view `current_cohort_lineage`, SELECT-only RLS; runs `call public.apply_api_policies();`. |
+| `160` | `160_cohort_lineage.sql` | Append-only `cohort_lineage_links` (parent and child cohort, `link` or `unlink`), view `current_cohort_lineage`, SELECT-only RLS; runs `call public.apply_api_policies();`. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -1799,7 +1799,7 @@ A cohort can name the cohorts it came from, such as a herd bred from another her
 <summary>Technical detail</summary>
 
 - **Kinds:** animal groups, aquaculture cohorts, crop batches, nursery batches, and bioconversion batches. A parent must be the same kind as its child, except that a nursery batch can be the parent of a crop batch. A cohort can have several parents.
-- **History:** `cohort_lineage_links` (`159`) is append-only. A wrong link is withdrawn with an `unlink` row, and the newest row per pair counts. Self-links are refused, and so is any link that would make the lineage circular.
+- **History:** `cohort_lineage_links` (`160`) is append-only. A wrong link is withdrawn with an `unlink` row, and the newest row per pair counts. Self-links are refused, and so is any link that would make the lineage circular.
 - **API:** `GET /api/v1/farms/{farmId}/lineage/{type}/{id}` returns the direct parents and children (`field_operator`). `POST .../lineage` and `.../lineage/unlink` need `supervisor` or above and an `Idempotency-Key`. Both ends need the cohort kind's farm scope and organization module.
 - **Returned for each cohort:** code, its own pinned profile version, start date, and the codes of trace lots made from it (animal groups and crop batches). A value that is not known is `null`.
 - **Web:** the herd asset passport shows an "Origin & offspring" section with "Came from" and "Gave rise to". There is no screen for adding a link, and no mobile screen.
