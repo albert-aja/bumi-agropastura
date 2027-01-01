@@ -81,4 +81,95 @@ describe('BatchCostingCard', () => {
     expect(html).toContain('Belum lengkap')
     expect(html).toContain('stock_cost')
   })
+
+  it('renders shared-space polyculture split breakdown and missing basis badges', () => {
+    const html = renderToStaticMarkup(
+      <BatchCostingCard
+        farmId="f1"
+        locale="en"
+        analysis={{
+          subjectType: 'aqua_cohort',
+          subjectId: 'c1',
+          from: '2026-12-01',
+          to: '2026-12-28',
+          runId: 'run-sp',
+          stockCost: 500000,
+          laborCost: 0,
+          equipmentCost: 0,
+          internalTransfersCost: 0,
+          coldStorageCost: 0,
+          directExpensesCost: 0,
+          overheadCost: 0,
+          totalCost: 500000,
+          outputKg: 100,
+          unitCostPerKg: 5000,
+          breakevenPricePerKg: 5000,
+          primaryRevenue: 700000,
+          byProductRevenue: 0,
+          marginAmount: 200000,
+          marginPct: 28.57,
+          currency: 'IDR',
+          flags: [],
+          incomplete: false,
+          missing: [],
+          placeholder: false,
+          allocationBasis: 'biomass_share',
+          isEstimated: true,
+          sharedSpaceSplits: [
+            {
+              ruleId: 'r1',
+              ruleName: 'Pond A Polyculture',
+              spaceType: 'polyculture_pond',
+              spaceRefType: 'water_unit',
+              spaceRefId: 'wu1',
+              allocationBasis: 'biomass_share',
+              from: '2026-12-01',
+              to: '2026-12-28',
+              currency: 'IDR',
+              poolCostIdr: 500000,
+              allocatedTotalIdr: 500000,
+              isEstimated: true,
+              incomplete: false,
+              missing: [],
+              runId: 'run-sp',
+              layers: [
+                {
+                  id: 'l1',
+                  layerLabel: 'Tilapia',
+                  subjectType: 'aqua_cohort',
+                  subjectId: 'c1',
+                  subjectLabel: 'TIL-01',
+                  weightPct: null,
+                  basisValue: 120,
+                  basisUnit: 'kg',
+                  sharePct: 60,
+                  allocatedCostIdr: 300000,
+                  missingBasis: false,
+                },
+                {
+                  id: 'l2',
+                  layerLabel: 'Shrimp',
+                  subjectType: 'aqua_cohort',
+                  subjectId: 'c2',
+                  subjectLabel: 'SHR-01',
+                  weightPct: null,
+                  basisValue: null,
+                  basisUnit: 'kg',
+                  sharePct: null,
+                  allocatedCostIdr: null,
+                  missingBasis: true,
+                },
+              ],
+            },
+          ],
+        }}
+      />,
+    )
+    expect(html).toContain('Shared-space / polyculture cost split')
+    expect(html).toContain('Biomass share')
+    expect(html).toContain('Polyculture pond')
+    expect(html).toContain('Estimated basis')
+    expect(html).toContain('Missing basis')
+    expect(html).toContain('300,000 IDR')
+  })
 })

@@ -32,6 +32,7 @@ public class FinanceController {
     private final ModuleConfigService modules;
     private final FinanceService finance;
     private final CostingBatchService costing;
+    private final SharedSpaceCostService sharedSpaces;
     private final IdempotencyService idempotency;
 
     private record Caller(UUID user, UUID organizationId) {}
@@ -171,5 +172,32 @@ public class FinanceController {
         Caller c = requireFinance(auth, farmId);
         return costing.runForSubject(farmId, subjectType, subjectId, from, to,
                 quotedPricePerKg, targetMarginPct, key, c.user());
+    }
+
+    @GetMapping("/shared-spaces")
+    public List<SharedSpaceCostDtos.SharedSpaceRuleDto> sharedSpaceRules(
+            Authentication auth, @PathVariable UUID farmId) {
+        requireFinance(auth, farmId);
+        return sharedSpaces.listRules(farmId);
+    }
+
+    @PostMapping("/shared-spaces")
+    @ResponseStatus(HttpStatus.CREATED)
+    public SharedSpaceCostDtos.SharedSpaceRuleDto createSharedSpaceRule(
+            Authentication auth, @PathVariable UUID farmId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key,
+            @Valid @RequestBody SharedSpaceCostDtos.SharedSpaceRuleRequest req) {
+        Caller c = requireFinance(auth, farmId);
+        return idempotency.executeAtomic(farmId, c.user(), "POST /finance/shared-spaces", key, req, 201,
+                () -> sharedSpaces.createRule(farmId, req, c.user()), SharedSpaceCostDtos.SharedSpaceRuleDto.class);
+    }
+
+    @GetMapping("/shared-spaces/{ruleId}/split")
+    public SharedSpaceCostDtos.SharedSpaceSplitDto sharedSpaceSplit(
+            Authentication auth, @PathVariable UUID farmId, @PathVariable UUID ruleId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        requireFinance(auth, farmId);
+        return sharedSpaces.splitBreakdown(farmId, ruleId, from, to);
     }
 }

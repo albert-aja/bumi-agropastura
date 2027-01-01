@@ -35,6 +35,36 @@ abstract final class BumiTheme {
 
   static ThemeData dark() => _build(AppColors.dark, Brightness.dark);
 
+  static ThemeData highContrast() {
+    final base = _build(AppColors.highContrast, Brightness.light);
+    final c = AppColors.highContrast;
+    return base.copyWith(
+      filledButtonTheme: FilledButtonThemeData(
+        style: (base.filledButtonTheme.style ?? const ButtonStyle()).copyWith(
+          minimumSize: const WidgetStatePropertyAll(Size(64, 56)),
+          textStyle: const WidgetStatePropertyAll(
+            TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: (base.outlinedButtonTheme.style ?? const ButtonStyle()).copyWith(
+          minimumSize: const WidgetStatePropertyAll(Size(64, 56)),
+          side: WidgetStatePropertyAll(BorderSide(color: c.borderStrong, width: 2)),
+          textStyle: const WidgetStatePropertyAll(
+            TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          ),
+        ),
+      ),
+      cardTheme: base.cardTheme.copyWith(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          side: BorderSide(color: c.borderStrong, width: 2),
+        ),
+      ),
+    );
+  }
+
   static ThemeData _build(AppColors c, Brightness brightness) {
     final scheme = ColorScheme(
       brightness: brightness,

@@ -42,6 +42,15 @@ class _FakeNfcReader implements NfcReader {
     _onTag = null;
   }
 
+  @override
+  Future<NfcWriteResult> writeUri(String uri) async {
+    lastWrittenUri = uri;
+    return writeResult;
+  }
+
+  String? lastWrittenUri;
+  NfcWriteResult writeResult = NfcWriteResult.written;
+
   void emit(String raw) => _onTag?.call(raw);
 }
 

@@ -267,6 +267,31 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                   ],
                 ),
               ),
+            if (_nfcReady &&
+                const {'owner', 'manager', 'supervisor'}.contains(farm?.role))
+              BumiCard(
+                padding: const EdgeInsets.all(14),
+                onTap: () {
+                  Navigator.of(sheet).pop();
+                  unawaited(_writeNfcTag(
+                    'bumi://v1/${target.type}/${target.id}',
+                    result.name,
+                  ));
+                },
+                child: Row(
+                  children: [
+                    Icon(Icons.nfc, color: context.colors.brand),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        l10n.nfcWriteAction,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, color: context.colors.muted),
+                  ],
+                ),
+              ),
             if (target.type == 'manure_lot') _ManureLotCard(id: target.id),
             for (final (action, path) in result.routes)
               BumiCard(
@@ -301,6 +326,29 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     );
     if (path != null) router.pushReplacement(path);
     _handling = false;
+  }
+
+  Future<void> _writeNfcTag(String uri, String label) async {
+    final l10n = AppLocalizations.of(context)!;
+    final reader = _nfc ?? ref.read(nfcReaderProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(SnackBar(content: Text(l10n.nfcWritePrompt(label))));
+    final outcome = await reader!.writeUri(uri);
+    if (!mounted) return;
+    final message = switch (outcome) {
+      NfcWriteResult.written => l10n.nfcWriteSuccess(label),
+      NfcWriteResult.readOnly => l10n.nfcWriteReadOnly,
+      NfcWriteResult.tooSmall => l10n.nfcWriteTooSmall,
+      NfcWriteResult.unavailable => l10n.nfcWriteUnavailable,
+      NfcWriteResult.cancelled => l10n.nfcWriteCancelled,
+      NfcWriteResult.failed => l10n.nfcWriteFailed,
+    };
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+    if (_nfcReady) {
+      await reader.start((raw) {
+        if (mounted) unawaited(_found(raw));
+      });
+    }
   }
 
   @override

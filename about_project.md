@@ -7,7 +7,7 @@
 | Part | Scope | Key Sections |
 |---|---|---|
 | [**1. System Overview, Architecture, Formulas & Schema**](#s-1) | Product purpose, invariants, stack, module/scope matrix, biological catalog, verified math, and migrations | [Roles](#s-1-1) · [Invariants](#s-1-2) · [Architecture](#s-1-3) · [Modules & Scopes](#s-1-4) · [Biological Catalog](#s-1-5) · [Formula Reference](#s-1-6) · [Migrations & Seeds](#s-1-7) |
-| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.68`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
+| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.71`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
 | [**3. Open Risks & Known Gaps**](#s-3) | Current scientific sign-offs, operational readiness items, server/UI gaps, open defects, and unverified hardware | [Agronomic Sign-Offs](#s-3-1) · [Operational Readiness](#s-3-2) · [Server/UI Gaps](#s-3-3) · [Known Open Issues](#s-3-4) · [Live Hardware & Services](#s-3-5) |
 | [**4. Todo List & Future Ideas**](#s-4) | Strictly unfinished engineering work, pre-pilot checklists, and unscheduled product ideas (`💡`) | [Pre-Pilot & Sign-Off](#s-4-1) · [Active Engineering Backlog](#s-4-2) · [Future Ideas (`💡`)](#s-4-3) |
 
@@ -677,11 +677,11 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 
 ## 2. Features
 
-Every capability below reflects the live state of `main`, grouped into 10 functional domains (`§2.1`–`§2.68`). Each section begins with a plain-English summary followed by a single expandable technical reference covering database objects, invariants, API routes, and client surfaces.
+Every capability below reflects the live state of `main`, grouped into 10 functional domains (`§2.1`–`§2.71`). Each section begins with a plain-English summary followed by a single expandable technical reference covering database objects, invariants, API routes, and client surfaces.
 
 | Domain | Sections | Focus |
 |---|---|---|
-| [**1. Foundation, Tenancy, Access & Setup**](#domain-1) | [§2.1](#s-2-1)–[§2.4](#s-2-4) | Auth proxy, roles, scopes, module switches, setup wizard, team/invites, settings, profiles, audit log, OpenAPI |
+| [**1. Foundation, Tenancy, Access & Setup**](#domain-1) | [§2.1](#s-2-1)–[§2.4](#s-2-4), [§2.71](#s-2-71) | Auth proxy, roles, scopes, module switches, setup wizard, team/invites, settings, profiles, audit log, OpenAPI |
 | [**2. Core Calculation Platform & Alerts**](#domain-2) | [§2.5](#s-2-5)–[§2.8](#s-2-8), [§2.49](#s-2-49) | Pure engine, Trace v2, config resolution, job queue, late-data cascades, alerts, playbooks, shift handover |
 | [**3. Telemetry, Weather, IoT & Geospatial**](#domain-3) | [§2.9](#s-2-9)–[§2.16](#s-2-16) | 19 device types, ingest, sensor trust, MQTT bridge, simulator, weather, PostGIS map, terrain, satellite, Fire Watch, GPS |
 | [**4. Land, Water & Crops**](#domain-4) | [§2.17](#s-2-17)–[§2.22](#s-2-22) | Water balance `@1`/`@2`, irrigation planner, hydraulics, salinity, agronomy (`GDD`/`VPD`/risk/yield), NPK, PHI, oil palm, hydroponics |
@@ -1708,6 +1708,21 @@ An advisory calibration workflow compares completed cycle outcomes against predi
 
 </details>
 
+<a id="s-2-69"></a>
+
+#### §2.69 Shared-Space / Polyculture Cost Splitting
+
+Co-located operations—such as silvopasture (cattle or poultry under oil palm), *mina padi* (rice and fish), and polyculture ponds—can split shared cost pools across layers using explicit allocation rules (`area_share`, `biomass_share`, `head_share`, or explicit `weight_pct`).
+
+<details>
+<summary>Technical detail</summary>
+
+- **Schema (`153_shared_space_cost_rules.sql`):** `shared_space_cost_rules` and immutable `shared_space_cost_rule_layers` (append-only via `forbid_mutation()`) model multi-layer cost-sharing across `batch`, `herd`, and `aqua_cohort` subjects linked to `block`, `zone`, `water_unit`, or `hierarchy_node` references. RLS restricts both tables to `manager+` (`auth_has_farm_role(farm_id, 'manager')`), writes are revoked from `authenticated`, and API policies are applied via `call public.apply_api_policies();`.
+- **Service & API (`SharedSpaceCostService`, `FinanceController`):** Supports `area_share`, `biomass_share`, `head_share`, and `weight_pct` (weights must sum to `100` within `0.01`). Missing area, biomass, head counts, or zero denominators stay `null` (`incomplete = true`) with explicit missing keys—never coerced to `0`, `NaN`, or `Infinity`. Modeled biomass sets `isEstimated = true`, and remainder rounding ensures complete allocations sum exactly to the pool cost. Exposed at `GET/POST /api/v1/farms/{farmId}/finance/shared-spaces` and `GET .../shared-spaces/{ruleId}/split?from=&to=` (manager+, `ag_business` enabled, `Idempotency-Key` on writes). Non-breaking trailing fields (`allocationBasis`, `isEstimated`, `sharedSpaceSplits`) are attached to `CostingBatchAnalysisDto` without mutating historical `calculation_runs` or `costing.batch@1` rows.
+- **Web UI (EN/ID):** `BatchCostingCard` displays allocation basis, space type, estimated/incomplete badges, per-layer shares and costs, and `Traceable` pool cost linkage.
+
+</details>
+
 
 ---
 
@@ -2036,6 +2051,22 @@ Provides a read-only single-page Asset Passport across backend, web, and mobile 
 
 ---
 
+<a id="s-2-71"></a>
+
+### §2.71 Trace-to-Passport Link & Setup Presets
+
+A calculation trace about a single asset offers **Open passport** for it, and the setup wizard has a **Modules & preset** section with three starter templates that suggest which modules to turn on. Both are web only, and the templates change nothing until an owner confirms.
+
+<details><summary>Technical detail</summary>
+
+- **Passport link (`TraceDrawer.tsx`, `lib/passportAccess.ts`):** shown when the run's subject is a `block`, `zone`, `herd` (also the older names `group` / `animal_group`), `animal`, or `water_unit` and has an ID. Farm-wide and other subjects (`batch`, `herd_pen`, `aqua_cohort`, and so on) get no link. It is hidden when the caller's role, farm scope, or module switches would be refused by `PassportController`.
+- **Templates (`lib/presets.ts`, `components/setup/PresetSection.tsx`):** Oil palm + cattle (`crop_plantation`, `livestock`, `inventory`, `field_ops`), Aquaculture (`aquaculture`, `inventory`), and Horticulture (`crop_plantation`, `horticulture_hydroponics`, `inventory`). The lists are `PLACEHOLDER` suggestions. Starter master data is described in text only; no record is pre-filled. No template touches `water_balance@2`.
+- **Applying:** the table shows current against suggested state, with `—` when the state cannot be read. Only an organization `owner` sees the apply controls, and must review and confirm. Templates only turn modules on, through `PUT /organizations/{organizationId}/modules/{moduleKey}`; other switches stay as they are. The web client sends an `Idempotency-Key`, which this route does not read: setting a switch is already repeatable.
+
+</details>
+
+---
+
 <a id="s-2-54"></a>
 
 ### §2.54 90-Day Pre-Season Input & Demand Forecaster (Agri-MRP Lite)
@@ -2151,6 +2182,30 @@ Adds an optional mode-of-action (`MoA`) group to both the crop-protection produc
   - Shows MoA tags and inline pre-save/post-save advisory warning banners in `CropTreatmentForm.tsx` and adds an optional veterinary stock item selector with live rotation preview in `FieldDataPages.tsx`.
   - Registers `RESISTANCE_ROTATION_WARNING` in `frontend/src/i18n/{en,id}.ts`, `mobile/lib/core/theme/enum_formatter.dart`, and `mobile/lib/l10n/app_{en,id}.arb`.
 - **Contract Parity:** `RotationWarning` and `RotationCheck` are registered in `ContractTest.java` and mirrored in `frontend/src/types/api.ts` and `frontend/src/api/client.ts`.
+
+</details>
+
+---
+
+<a id="s-2-70"></a>
+
+### §2.70 Web Productivity & Mobile Field Ergonomics
+
+Improves daily office workflows on Web (monthly operations calendar, create/quick actions from `Ctrl+K`, shareable saved zone filter views, office wallboard mode, and QR sticker-sheet presets) and outdoor field usability on Mobile (supervisor NDEF NFC tag writing, one-tap repeat-last-entry storage/button, and high-contrast one-hand glove mode). Zero database schema or backend API contract changes are introduced.
+
+<details><summary>Technical detail</summary>
+
+- **Web Productivity:**
+  - **QR Sticker-Sheet Presets (`frontend/src/lib/labels.ts`, `LabelsPanel.tsx`, `style.css`):** Adds preset layouts for free grid (50 × 50 mm), A4 24-up (63.5 × 33.9 mm), A4 12-up (63.5 × 72 mm), thermal roll 50 × 30 mm, and thermal roll 40 × 40 mm, plus visible select-all / clear-all controls.
+  - **Create/Quick Actions in `Ctrl+K` (`QuickSearch.tsx`, `App.tsx`):** Surfaces role- and module-aware quick actions (open monthly calendar, launch office wallboard, print QR labels, log zone event, plan irrigation) when the palette opens or matches the query, with `ArrowUp`/`ArrowDown`/`Enter` keyboard navigation.
+  - **Shareable Saved Filter Views (`frontend/src/lib/savedFilters.ts`, `ZoneList.tsx`):** Persists named zone filter presets (`query`, `status`, `alertsOnly`) in `localStorage` and round-trips active filters through the `?zf=` URL query parameter with a one-click copy share link button.
+  - **Unified Monthly Operations Calendar (`OperationsCalendar.tsx`, `menuRegistry.ts`, `AppShell.tsx`):** Adds the `Calendar` view in the `today` navigation group, aggregating real work orders, irrigation plans, and vaccination-due rows per farm (gracefully scoped by enabled modules) with month navigation and a day-detail panel.
+  - **Office Wallboard Mode (`WallboardMode.tsx`, `App.tsx`):** Full-screen live status overlay using semantic CSS tokens (`--c-page`, `--c-card`, `--c-line`, `--c-ink`), displaying KPI summary, open alerts, stressed/critical zones, live clock, 60-second auto-refresh toggle, pause/resume, and `Esc` exit. Missing device or alert states render as `—`.
+- **Mobile Field Ergonomics:**
+  - **Supervisor NDEF NFC Tag Writer (`nfc_reader.dart`, `scan_screen.dart`):** Adds `encodeNdefUriRecord` (NFC Forum Well-Known `RTD_URI` with prefix compression) and `NfcReader.writeUri` returning `NfcWriteResult` (`written`, `unavailable`, `readOnly`, `tooSmall`, `cancelled`, `failed`). Exposed from `ScanScreen` only when NFC hardware is available and the active farm role is `owner`, `manager`, or `supervisor`. Preserves `bumi://v1/{type}/{id}` round-trip compatibility.
+  - **One-Tap Repeat Last Entry (`form_draft_store.dart`, `bumi_repeat_entry_button.dart`):** Adds per-user `LastEntryStore` inside the encrypted `LocalDatabase` (stripped of timestamps, idempotency keys, and photo paths; `null` numeric values preserved verbatim) plus a `>= 48dp` `BumiRepeatEntryButton` widget.
+  - **High-Contrast One-Hand Glove Mode (`app_colors.dart`, `app_theme.dart`, `theme_mode_provider.dart`, `bumi_glove_mode_tile.dart`, `app.dart`):** Adds `AppColors.highContrast`, `BumiTheme.highContrast()` (`>= 56dp` button targets and `2px` strong borders), persisted `gloveModeProvider`, and a toggle row wired into `MaterialApp`.
+- **Localization:** 100% EN/ID key parity added in `frontend/src/i18n/{en,id}.ts` and `mobile/lib/l10n/app_{en,id}.arb`.
 
 </details>
 
@@ -2286,10 +2341,8 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 
 #### Commercial, Compliance, Mobile Ergonomics & Ecosystem Ideas
 - [ ] 💡 **More government price sources** `M`: adapters for Bapanas, KKP fish prices (catfish, tilapia, vannamei) and provincial Disbun oil palm TBS/FFB age-band tables on the board in [§2.67](#s-2-67).
-- [ ] 💡 **Trace-to-passport link and setup presets** `S`: passports already open `TraceDrawer`, and alert playbooks already pre-fill work orders with checklist hints. Still missing: a link from `TraceDrawer` back to the passport, and setup templates (*Oil Palm + Cattle*, *Aquaculture*, *Horticulture*) that suggest module switches (`SetupWizard.tsx` has no module step).
 - [ ] 💡 **EUDR plot and land-legality export** `M`: for each dispatched lot, bundle origin-block GeoJSON with six-decimal WGS84 coordinates, a polygon validity check for plots over 4 ha, and land-title type (`HGU`, `SHM`, `SKT`, `STDB`). Topology checks (`GeoMath.java:81`) and GeoJSON export (`GisController.java:237`) can be reused; land-title fields do not exist. The certification packs below stay separate.
 - [x] **Time-limited specialist access** *(implemented via `123_specialist_roles_and_expiry.sql`)*: optional `farm_memberships.expires_at` plus parallel `vet` and `agronomist` roles enforced in both `FarmAccessGuard` and PostgreSQL RLS. (Read-only auditor role remains an open enhancement.)
 - [ ] 💡 **Certification audit packs, carbon/circularity ledger & agrifinance dossiers** `M`: one-click auditor evidence bundles for ISPO, RSPO, IndoGAP, Halal, and NKV (lot genealogy, PHI/withdrawal logs, vaccinations, CoAs, land/permit document store with expiry reminders, workplace safety incident logs); biogas and organic-fertilizer emissions/circularity summary; and read-only yield/herd/weather export dossiers for KUR or parametric weather insurance claims (export records only; zero lending or banking).
-- [ ] 💡 **Shared-space / polyculture cost splitting** `M`: explicit area or biomass cost-allocation rules for silvopasture (cattle under oil palm), *mina padi*, and polyculture ponds. (Advisory self-calibrating profile diffs shipped in [§2.68](#s-2-68).)
-- [ ] 💡 **Web productivity & mobile field ergonomics** `M`: unified monthly operations calendar, create-from-`Ctrl+K` quick actions, shareable saved filter views, office wallboard mode, bulk Excel onboarding import with preview, one-click training demo farm, non-destructive block/zone/line rename & retirement UI, auto-activation of scheduled `planned` batches, supervisor NDEF NFC tag writer on mobile, one-tap *"Repeat yesterday's entry"*, offline voice notes, high-contrast one-hand glove mode, multi-crew shared-phone PIN switching, camera/RFID ear-tag scanning, and common sticker-sheet sizes for QR labels.
+- [ ] 💡 **Web productivity & mobile field ergonomics (remaining)** `M`: bulk Excel onboarding import with preview, one-click training demo farm, non-destructive block/zone/line rename & retirement UI, auto-activation of scheduled `planned` batches, offline voice notes, multi-crew shared-phone PIN switching, and camera/RFID ear-tag scanning. (Monthly calendar, `Ctrl+K` quick actions, saved filter views, office wallboard mode, QR sticker-sheet presets, supervisor NFC tag writer, repeat-last-entry store/button, and high-contrast glove mode are documented in [§2.70](#s-2-70).)
 - [ ] 💡 **External accounting connectors, WhatsApp/Telegram bot, CV hook & read-only partner API** `L`: idempotent journal/invoice connectors for Accurate Online, Mekari Jurnal, and Odoo (accounting export only; zero payment execution); inbound/outbound WhatsApp & Telegram daily digests; confidence-tagged draft observations from external drone/barn cameras requiring human confirmation; read-only rate-limited partner API keys; and citation-backed plain-language search over stored farm records (*Ask your farm*).

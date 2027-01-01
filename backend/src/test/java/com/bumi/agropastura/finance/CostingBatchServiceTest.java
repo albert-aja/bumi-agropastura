@@ -33,7 +33,7 @@ class CostingBatchServiceTest {
         ModuleRunRecorder recorder = mock(ModuleRunRecorder.class);
         ConfigResolver configResolver = mock(ConfigResolver.class);
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
-        CostingBatchService svc = new CostingBatchService(recorder, configResolver, jdbc, new ObjectMapper(), FIXED_CLOCK);
+        CostingBatchService svc = new CostingBatchService(recorder, configResolver, jdbc, new ObjectMapper(), FIXED_CLOCK, mock(SharedSpaceCostService.class));
 
         LocalDate from = LocalDate.of(2026, 4, 1);
         LocalDate to = LocalDate.of(2026, 4, 30);
@@ -69,7 +69,7 @@ class CostingBatchServiceTest {
         ModuleRunRecorder recorder = mock(ModuleRunRecorder.class);
         ConfigResolver configResolver = mock(ConfigResolver.class);
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
-        CostingBatchService svc = new CostingBatchService(recorder, configResolver, jdbc, new ObjectMapper(), FIXED_CLOCK);
+        CostingBatchService svc = new CostingBatchService(recorder, configResolver, jdbc, new ObjectMapper(), FIXED_CLOCK, mock(SharedSpaceCostService.class));
 
         LocalDate asOf = LocalDate.of(2026, 1, 15);
 

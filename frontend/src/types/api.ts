@@ -4147,6 +4147,57 @@ export interface CostingBatchAnalysis {
   incomplete: boolean
   missing: string[]
   placeholder: boolean
+  allocationBasis?: string | null
+  isEstimated?: boolean | null
+  sharedSpaceSplits?: SharedSpaceSplit[]
+}
+
+export interface SharedSpaceLayer {
+  id: string
+  layerLabel: string
+  subjectType: 'batch' | 'herd' | 'aqua_cohort'
+  subjectId: string
+  subjectLabel: string
+  weightPct: number | null
+  basisValue: number | null
+  basisUnit: string | null
+  sharePct: number | null
+  allocatedCostIdr: number | null
+  missingBasis: boolean
+}
+
+export interface SharedSpaceRule {
+  id: string
+  farmId: string
+  spaceType: 'silvopasture' | 'mina_padi' | 'polyculture_pond' | 'other'
+  spaceRefType: 'block' | 'zone' | 'water_unit' | 'hierarchy_node'
+  spaceRefId: string
+  name: string
+  allocationBasis: 'area_share' | 'biomass_share' | 'head_share' | 'weight_pct'
+  effectiveFrom: string
+  effectiveTo: string | null
+  notes: string | null
+  active: boolean
+  layers: SharedSpaceLayer[]
+}
+
+export interface SharedSpaceSplit {
+  ruleId: string
+  ruleName: string
+  spaceType: string
+  spaceRefType: string
+  spaceRefId: string
+  allocationBasis: string
+  from: string
+  to: string
+  currency: string
+  poolCostIdr: number | null
+  allocatedTotalIdr: number | null
+  isEstimated: boolean
+  incomplete: boolean
+  missing: string[]
+  layers: SharedSpaceLayer[]
+  runId: string | null
 }
 
 export interface AllocationPolicy {

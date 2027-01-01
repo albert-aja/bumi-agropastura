@@ -7,7 +7,7 @@ import type { DeviceHealth, Farm, InvItem, SpatialSearchResult, ZoneSummary } fr
 import { Button, FocusTrap, Notice } from './ui'
 
 export type SearchHit = {
-  kind: 'view' | 'farm' | 'zone' | 'device' | 'item' | 'place'
+  kind: 'action' | 'view' | 'farm' | 'zone' | 'device' | 'item' | 'place'
   farmId: string
   id: string
   label: string
@@ -15,22 +15,38 @@ export type SearchHit = {
   center?: [number, number]
 }
 
+export interface QuickActionSpec {
+  id: string
+  label: string
+  detail: string
+}
+
 function contains(value: string | null | undefined, query: string) {
   return (value ?? '').toLocaleLowerCase().includes(query)
 }
 
-export default function QuickSearch({ open, farms, zones, modulesByFarm, navItems = [], locale, onClose, onPick }: {
-  open: boolean; farms: Farm[]; zones: ZoneSummary[]; modulesByFarm?: Record<string, Record<string, boolean>>; navItems?: readonly MenuItemSpec[]; locale: Locale
+export default function QuickSearch({ open, farms, zones, modulesByFarm, navItems = [], actions = [], locale, onClose, onPick }: {
+  open: boolean; farms: Farm[]; zones: ZoneSummary[]; modulesByFarm?: Record<string, Record<string, boolean>>; navItems?: readonly MenuItemSpec[]; actions?: readonly QuickActionSpec[]; locale: Locale
   onClose: () => void; onPick: (hit: SearchHit) => void
 }) {
   const [query, setQuery] = useState('')
   const [remote, setRemote] = useState<SearchHit[]>([])
   const [errors, setErrors] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
+  const [activeIndex, setActiveIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const normalized = query.trim().toLocaleLowerCase()
   const local = useMemo(() => {
-    if (!normalized) return []
+    const actionHits = actions
+      .filter((a) => !normalized || contains(`${a.label} ${a.detail} ${a.id}`, normalized))
+      .map((a): SearchHit => ({
+        kind: 'action',
+        farmId: '',
+        id: a.id,
+        label: a.label,
+        detail: a.detail,
+      }))
+    if (!normalized) return actionHits
     const viewHits = navItems
       .filter((item) => contains(`${t(locale, item.labelKey)} ${item.id}`, normalized))
       .map((item): SearchHit => ({
@@ -44,8 +60,8 @@ export default function QuickSearch({ open, farms, zones, modulesByFarm, navItem
       .map((farm): SearchHit => ({ kind: 'farm', farmId: farm.id, id: farm.id, label: farm.name, detail: farm.code }))
     const zoneHits = zones.filter((zone) => contains(`${zone.code} ${zone.name} ${zone.cropCode}`, normalized))
       .map((zone): SearchHit => ({ kind: 'zone', farmId: zone.farmId, id: zone.id, label: `${zone.code} · ${zone.name}`, detail: zone.farmName }))
-    return [...viewHits, ...zoneHits, ...farmHits]
-  }, [farms, locale, navItems, normalized, zones])
+    return [...actionHits, ...viewHits, ...zoneHits, ...farmHits]
+  }, [actions, farms, locale, navItems, normalized, zones])
 
   useEffect(() => {
     if (!open) return
@@ -106,8 +122,26 @@ export default function QuickSearch({ open, farms, zones, modulesByFarm, navItem
     return () => { current = false; window.clearTimeout(timer) }
   }, [farms, locale, normalized, open, query])
 
+  useEffect(() => {
+    setActiveIndex(0)
+  }, [normalized, remote.length])
+
   if (!open) return null
   const hits = [...local, ...remote].slice(0, 40)
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (hits.length === 0) return
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      setActiveIndex((idx) => (idx + 1) % hits.length)
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault()
+      setActiveIndex((idx) => (idx - 1 + hits.length) % hits.length)
+    } else if (event.key === 'Enter') {
+      event.preventDefault()
+      const chosen = hits[activeIndex] ?? hits[0]
+      if (chosen) onPick(chosen)
+    }
+  }
   return (
     <div className="quick-search-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
       <FocusTrap onClose={onClose} className="quick-search-dialog" role="dialog" aria-modal="true" aria-labelledby="quick-search-title">
@@ -117,13 +151,23 @@ export default function QuickSearch({ open, farms, zones, modulesByFarm, navItem
         </div>
         <input ref={inputRef} type="search" value={query} autoComplete="off"
           placeholder={t(locale, 'quickSearch.placeholder')} aria-label={t(locale, 'quickSearch.heading')}
-          onChange={(event) => setQuery(event.target.value)} />
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={handleKeyDown} />
         {loading && <p role="status">{t(locale, 'common.loading')}</p>}
         {errors.length > 0 && <Notice tone="error">{errors.join(' · ')}</Notice>}
         {normalized && hits.length === 0 && !loading && <p>{t(locale, 'quickSearch.empty')}</p>}
+        {!normalized && actions.length > 0 && (
+          <p className="muted mt-2 mb-1">{t(locale, 'quickSearch.actionsHeading')}</p>
+        )}
         <ul className="quick-search-results">
-          {hits.map((hit) => <li key={`${hit.kind}:${hit.farmId}:${hit.id}`}>
-            <button type="button" onClick={() => onPick(hit)}>
+          {hits.map((hit, idx) => <li key={`${hit.kind}:${hit.farmId}:${hit.id}`}>
+            <button
+              type="button"
+              className={idx === activeIndex ? 'is-active' : undefined}
+              aria-selected={idx === activeIndex}
+              onMouseEnter={() => setActiveIndex(idx)}
+              onClick={() => onPick(hit)}
+            >
               <span><strong>{hit.label}</strong><small>{hit.detail}</small></span>
               <span className="muted">{t(locale, `quickSearch.type.${hit.kind}`)}</span>
             </button>

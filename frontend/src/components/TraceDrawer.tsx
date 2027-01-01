@@ -1,15 +1,20 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
 import { formatEnumLabel } from '../lib/format'
+import { canViewPassport, PassportAccessContext, passportTarget } from '../lib/passportAccess'
 import type { RunDetail } from '../types/api'
+import { PassportButton } from './AssetPassportDrawer'
 import { Flags, TraceSteps } from './TraceViewer'
 import { Badge, Notice, SlideOverDrawer } from './ui'
 
 const scalar = (v: unknown) => v === null || ['number', 'string', 'boolean'].includes(typeof v)
 
-export function TraceBody({ run, locale }: { run: RunDetail; locale: Locale }) {
+export function TraceBody({ run, farmId = '', locale }: { run: RunDetail; farmId?: string; locale: Locale }) {
+  const access = useContext(PassportAccessContext)
+  const target = passportTarget(run)
+  const passport = target && (!access || canViewPassport(target.type, access(farmId))) ? target : null
   const missing = (run.completeness.missing as string[] | undefined) ?? []
   const show = (v: unknown) => (v === null ? '—' : typeof v === 'number' ? String(v) : formatEnumLabel(String(v), locale))
   return (
@@ -18,6 +23,7 @@ export function TraceBody({ run, locale }: { run: RunDetail; locale: Locale }) {
         <strong>{formatEnumLabel(run.moduleKey.replace('.', ' '), locale)}</strong> · v{run.moduleVersion} · {run.calcDate}{' '}
         <Badge tone={run.status}>{formatEnumLabel(run.status, locale)}</Badge>
       </p>
+      {passport && <PassportButton farmId={farmId} assetType={passport.type} assetId={passport.id} locale={locale} />}
       {run.unconfirmedValues && (
         <Notice tone="warn">{t(locale, 'unconfirmed.trace')}</Notice>
       )}
@@ -77,7 +83,7 @@ export default function TraceDrawer({ farmId, runId, locale, onClose }: {
     <SlideOverDrawer title={t(locale, 'trace.drawerTitle')} closeLabel={t(locale, 'common.close')} onClose={onClose}>
       {error && <Notice tone="error">{error}</Notice>}
       {!run && !error && <p className="muted">{t(locale, 'common.loading')}</p>}
-      {run && <TraceBody run={run} locale={locale} />}
+      {run && <TraceBody run={run} farmId={farmId} locale={locale} />}
     </SlideOverDrawer>
   )
 }

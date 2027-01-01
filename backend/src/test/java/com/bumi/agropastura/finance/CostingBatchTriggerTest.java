@@ -179,7 +179,7 @@ class CostingBatchTriggerTest {
     @Test
     void costingBatchService_supportsAllSubjectTypesAndDispatchesExplicitSubject() {
         ModuleRunRecorder recorder = mock(ModuleRunRecorder.class);
-        CostingBatchService service = new CostingBatchService(recorder, null, mock(JdbcTemplate.class), null, clock);
+        CostingBatchService service = new CostingBatchService(recorder, null, mock(JdbcTemplate.class), null, clock, mock(SharedSpaceCostService.class));
 
         assertTrue(service.supports(CostingBatchModule.KEY, "batch"));
         assertTrue(service.supports(CostingBatchModule.KEY, "herd"));

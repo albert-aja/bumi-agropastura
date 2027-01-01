@@ -4,6 +4,8 @@ import { t, type Locale } from '../../i18n'
 import { canOpen, nextStep, type WizardStep } from '../../lib/wizard'
 import type { Farm, SetupOptions, SetupProgress, WaterNetwork, ZoneSummary } from '../../types/api'
 import { Button, Card, Notice } from '../ui'
+import type { Role } from '../../types/api'
+import PresetSection from './PresetSection'
 import { BlocksStep, CropsStep, FarmStep, WaterStep, ZonesStep } from './FarmSteps'
 
 const STEPS: WizardStep[] = ['farm', 'blocks', 'zones', 'crops', 'water']
@@ -20,6 +22,8 @@ function isStepDone(step: WizardStep, farm: Farm | null, progress: SetupProgress
 /** Pure presentational view exported for SSR tests. Opens at the first incomplete step of the farm. */
 export function WizardView({
   organizationId,
+  orgRole,
+  onModulesChanged,
   farm,
   progress,
   options,
@@ -30,6 +34,8 @@ export function WizardView({
   onFinish,
 }: {
   organizationId: string
+  orgRole?: Role
+  onModulesChanged?: () => void
   farm: Farm | null
   progress: SetupProgress | null
   options: SetupOptions
@@ -44,6 +50,7 @@ export function WizardView({
     return nxt === 'done' ? 'water' : nxt
   })()
   const [step, setStep] = useState<WizardStep>(initialStep)
+  const [showPresets, setShowPresets] = useState(false)
   const seededForRef = useRef({ farmId: farm?.id ?? null, seeded: Boolean(farm && progress) })
 
   useEffect(() => {
@@ -78,21 +85,37 @@ export function WizardView({
         {STEPS.map((s, idx) => {
           const allowed = s === 'farm' ? !farm : canOpen(s, farm ? progress : null)
           const done = isStepDone(s, farm, progress)
-          const active = step === s
+          const active = !showPresets && step === s
           return (
             <button
               key={s}
               type="button"
               disabled={!allowed}
               className={`rounded border px-3 py-1.5 text-sm ${active ? 'font-semibold border-current' : 'muted'}`}
-              onClick={() => setStep(s)}
+              onClick={() => { setShowPresets(false); setStep(s) }}
             >
               {idx + 1}. {t(locale, `wizard.step.${s}`)}{done ? ' ✓' : ''}
             </button>
           )
         })}
+        <button
+          type="button"
+          aria-pressed={showPresets}
+          className={`rounded border px-3 py-1.5 text-sm ${showPresets ? 'font-semibold border-current' : 'muted'}`}
+          onClick={() => setShowPresets(true)}
+        >
+          {t(locale, 'preset.tab')}
+        </button>
       </nav>
 
+      {showPresets && (
+        <Card>
+          <PresetSection organizationId={organizationId} orgRole={orgRole} locale={locale} onModulesChanged={onModulesChanged} />
+        </Card>
+      )}
+
+      {/* hidden, not unmounted: a half-filled step form keeps its input */}
+      <div hidden={showPresets}>
       <Card>
         {step === 'farm' && (
           <FarmStep
@@ -145,12 +168,15 @@ export function WizardView({
           />
         )}
       </Card>
+      </div>
     </section>
   )
 }
 
-export default function SetupWizard({ organizationId, farm, locale, onChanged, onFinish }: {
+export default function SetupWizard({ organizationId, orgRole, onModulesChanged, farm, locale, onChanged, onFinish }: {
   organizationId: string
+  orgRole?: Role
+  onModulesChanged?: () => void
   farm: Farm | null
   locale: Locale
   onChanged: (farmId?: string) => void
@@ -191,6 +217,8 @@ export default function SetupWizard({ organizationId, farm, locale, onChanged, o
       {error && <div className="px-6 pt-3"><Notice tone="error">{error}</Notice></div>}
       <WizardView
         organizationId={organizationId}
+        orgRole={orgRole}
+        onModulesChanged={onModulesChanged}
         farm={farm}
         progress={progress}
         options={options}
