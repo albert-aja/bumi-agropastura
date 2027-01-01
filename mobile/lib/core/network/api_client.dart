@@ -564,7 +564,12 @@ class ApiClient implements MutationTransport, UploadTransport, PushApi {
   }
 
   /// Parasite control cues of one farm (see `pullParasiteCues`).
-  Future<List<Map<String, Object?>>> parasiteCues(String farmId) => _list('/farms/$farmId/livestock/parasite-control/cues');
+  Future<List<Map<String, Object?>>> parasiteCues(String farmId) async {
+    final res = await _dio.get<Map<String, dynamic>>('/farms/$farmId/livestock/parasite-control/cues');
+    return [
+      for (final row in res.data?['cues'] as List<dynamic>? ?? const []) Map<String, Object?>.from(row as Map),
+    ];
+  }
 
   /// Care reminders of one farm (see `pullCareCues`).
   Future<Map<String, Object?>> careCues(String farmId) async {
