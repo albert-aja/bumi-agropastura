@@ -6601,6 +6601,166 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/livestock/parasite-control/schedules" : {
+      "get" : {
+        "tags" : [ "parasite-control-controller" ],
+        "operationId" : "listSchedules",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ScheduleDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "parasite-control-controller" ],
+        "operationId" : "saveSchedule_1",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ScheduleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ScheduleDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/livestock/parasite-control/cues/defer" : {
+      "post" : {
+        "tags" : [ "parasite-control-controller" ],
+        "operationId" : "defer",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CueEventRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CueEventDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/livestock/parasite-control/cues/acknowledge" : {
+      "post" : {
+        "tags" : [ "parasite-control-controller" ],
+        "operationId" : "acknowledge",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CueEventRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CueEventDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/livestock/movements" : {
       "post" : {
         "tags" : [ "livestock-controller" ],
@@ -15832,7 +15992,7 @@
     "/api/v1/farms/{farmId}/bioconversion/batches/{batchId}/events" : {
       "get" : {
         "tags" : [ "bioconversion-substrate-controller" ],
-        "operationId" : "listEvents",
+        "operationId" : "listEvents_1",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -17393,7 +17553,7 @@
     "/api/v1/farms/{farmId}/alerts/{id}/acknowledge" : {
       "post" : {
         "tags" : [ "api-controller" ],
-        "operationId" : "acknowledge",
+        "operationId" : "acknowledge_1",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -20840,6 +21000,71 @@
                   "items" : {
                     "$ref" : "#/components/schemas/ProfileOptionDto"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/livestock/parasite-control/events" : {
+      "get" : {
+        "tags" : [ "parasite-control-controller" ],
+        "operationId" : "listEvents",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "groupId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CueEventDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/livestock/parasite-control/cues" : {
+      "get" : {
+        "tags" : [ "parasite-control-controller" ],
+        "operationId" : "listCues",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CueListDto"
                 }
               }
             }
@@ -31919,6 +32144,68 @@
             "maxLength" : 300,
             "minLength" : 0,
             "type" : "string"
+          }
+        }
+      },
+      "CueEventRequest" : {
+        "required" : [ "cueKey", "groupId", "id", "reason" ],
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "groupId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "cueKey" : {
+            "maxLength" : 160,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "deferUntil" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "reason" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "CueEventDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "groupId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "cueKey" : {
+            "type" : "string"
+          },
+          "action" : {
+            "type" : "string"
+          },
+          "deferUntil" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "actedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },
@@ -45878,6 +46165,112 @@
           "incubationDays" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "CueListDto" : {
+        "type" : "object",
+        "properties" : {
+          "asOf" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "timezone" : {
+            "type" : "string"
+          },
+          "cues" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CueRowDto"
+            }
+          }
+        }
+      },
+      "CueRowDto" : {
+        "type" : "object",
+        "properties" : {
+          "cueKey" : {
+            "type" : "string"
+          },
+          "cueType" : {
+            "type" : "string"
+          },
+          "state" : {
+            "type" : "string"
+          },
+          "groupId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "groupCode" : {
+            "type" : "string"
+          },
+          "groupName" : {
+            "type" : "string"
+          },
+          "visitId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "intervalDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dueSoonDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lastTreatmentDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "nextDueDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "daysUntilDue" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "deferred" : {
+            "type" : "boolean"
+          },
+          "deferredUntil" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "acknowledged" : {
+            "type" : "boolean"
+          },
+          "latestAction" : {
+            "type" : "string"
+          },
+          "latestReason" : {
+            "type" : "string"
+          },
+          "rotationHint" : {
+            "$ref" : "#/components/schemas/RotationHintDto"
+          },
+          "targetNote" : {
+            "type" : "string"
+          }
+        }
+      },
+      "RotationHintDto" : {
+        "type" : "object",
+        "properties" : {
+          "lastModeOfActionGroup" : {
+            "type" : "string"
+          },
+          "consecutiveCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "warning" : {
+            "type" : "boolean"
+          },
+          "alertCode" : {
+            "type" : "string"
           }
         }
       },

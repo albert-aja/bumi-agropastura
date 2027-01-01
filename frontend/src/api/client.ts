@@ -1874,4 +1874,55 @@ export const api = {
     request<import('../types/api').AssetPassport>(
       `/farms/${farmId}/passport/${assetType}/${assetId}`,
     ),
+  parasiteControlCues: (farmId: string) =>
+    request<import('../types/api').ParasiteCueList>(
+      `/farms/${farmId}/livestock/parasite-control/cues`,
+    ),
+  parasiteControlSchedules: (farmId: string) =>
+    request<import('../types/api').ParasiteSchedule[]>(
+      `/farms/${farmId}/livestock/parasite-control/schedules`,
+    ),
+  saveParasiteSchedule: (
+    farmId: string,
+    body: {
+      id: string
+      groupId: string
+      enabled: boolean
+      intervalDays: number | null
+      dueSoonDays?: number
+      targetNote?: string | null
+    },
+    idempotencyKey?: string,
+  ) =>
+    post<import('../types/api').ParasiteSchedule>(
+      `/farms/${farmId}/livestock/parasite-control/schedules`,
+      body,
+      idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    ),
+  parasiteControlEvents: (farmId: string, groupId?: string) => {
+    const q = groupId ? `?groupId=${encodeURIComponent(groupId)}` : ''
+    return request<import('../types/api').ParasiteCueEvent[]>(
+      `/farms/${farmId}/livestock/parasite-control/events${q}`,
+    )
+  },
+  acknowledgeParasiteCue: (
+    farmId: string,
+    body: { id: string; groupId: string; cueKey: string; reason: string },
+    idempotencyKey?: string,
+  ) =>
+    post<import('../types/api').ParasiteCueEvent>(
+      `/farms/${farmId}/livestock/parasite-control/cues/acknowledge`,
+      body,
+      idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    ),
+  deferParasiteCue: (
+    farmId: string,
+    body: { id: string; groupId: string; cueKey: string; deferUntil: string; reason: string },
+    idempotencyKey?: string,
+  ) =>
+    post<import('../types/api').ParasiteCueEvent>(
+      `/farms/${farmId}/livestock/parasite-control/cues/defer`,
+      body,
+      idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    ),
 }

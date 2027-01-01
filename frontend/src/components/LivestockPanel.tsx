@@ -8,12 +8,13 @@ import { Badge, Button, Card, EmptyState, Notice, SegmentedTabs, TableCard } fro
 import HerdIntelligence from './HerdIntelligence'
 import LivestockOperations from './LivestockOperations'
 import VaccinationPanel from './livestock/VaccinationPanel'
+import ParasiteControlPanel from './livestock/ParasiteControlPanel'
 import TripsPanel from './livestock/TripsPanel'
 import ManurePanel from './ManurePanel'
 import VetVisitsSection from './VetVisitsSection'
 import LivestockInsightsCard from './LivestockInsightsCard'
 
-type LivestockTab = 'herds' | 'pens' | 'insights' | 'vaccination' | 'trips' | 'operations' | 'qurban' | 'manure' | 'vetVisits'
+type LivestockTab = 'herds' | 'pens' | 'insights' | 'vaccination' | 'parasiteControl' | 'trips' | 'operations' | 'qurban' | 'manure' | 'vetVisits'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -111,6 +112,7 @@ export default function LivestockPanel({
         { id: 'pens', label: t(locale, 'herd.tabPens') },
         { id: 'insights', label: t(locale, 'lvsInsights.tab') },
         { id: 'vaccination', label: t(locale, 'vaccine.heading') },
+        { id: 'parasiteControl', label: t(locale, 'parasite.tab') },
         { id: 'trips', label: t(locale, 'trip.tab') },
         { id: 'operations', label: t(locale, 'livestock.operations') },
         { id: 'qurban', label: t(locale, 'qurban.heading') },
@@ -121,6 +123,7 @@ export default function LivestockPanel({
     {/* hidden, not removed: an open shot form and its retry id must survive a look at another tab */}
     <div hidden={tab !== 'vaccination'}><VaccinationPanel farm={farm} locale={locale} refresh={vaccinationVisits} /></div>
     {tab === 'vaccination' ? null
+      : tab === 'parasiteControl' ? <ParasiteControlPanel farm={farm} locale={locale} />
       : tab === 'trips' ? <TripsPanel farm={farm} locale={locale} />
       : tab === 'herds' || tab === 'pens' ? <HerdIntelligence farm={farm} tab={tab} locale={locale} />
       : tab === 'insights' ? <LivestockInsightsCard farm={farm} locale={locale} />
