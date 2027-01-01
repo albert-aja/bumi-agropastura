@@ -21,6 +21,9 @@ abstract final class Photos {
   static const landFire = 'assets/photos/land-fire.jpg';
   static const sacks = 'assets/photos/warehouse-sacks.jpg';
   static const sensor = 'assets/photos/field-sensor.jpg';
+  static const fishPonds = 'assets/photos/fish-ponds.jpg';
+  static const mango = 'assets/photos/mango-harvest.jpg';
+  static const repair = 'assets/photos/tractor-repair.jpg';
 }
 
 /// A short decorative photo at the top of a screen.

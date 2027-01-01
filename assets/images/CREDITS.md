@@ -36,3 +36,11 @@ The id gets the original back: `unsplash.com/photos/<id>`.
 | fields-aerial.jpg | Inés Álvarez Fdez | OTdmEW5HArg |
 | drone-spraying.jpg | DRONE EFT | nMDwrS1NsIE |
 | farmer-paddy.jpg | Deny Napitupulu | Wft59e9QNhc |
+
+Added 1 January 2027: 1400 px copies from pexels.com (Pexels License, free to use, no credit required).
+
+| File | Pexels id | Page |
+|---|---|---|
+| fish-ponds.jpg | 12349154 | pexels.com/photo/12349154/ |
+| mango-harvest.jpg | 39706569 | pexels.com/photo/39706569/ |
+| tractor-repair.jpg | 9349146 | pexels.com/photo/9349146/ |

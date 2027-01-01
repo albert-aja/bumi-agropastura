@@ -25,3 +25,11 @@ Added 26 December 2026: 900 px copies of `assets/images/` (unsplash.com, Unsplas
 | land-fire.jpg | Emma Renly | Zzgh5vZpSjk |
 | warehouse-sacks.jpg | Julian Andres Carmona Serrato | c9AuglIqhes |
 | field-sensor.jpg | Benjamin Sadjak | lQOGsCInJAI |
+
+Added 1 January 2027: 900 px copies from pexels.com (Pexels License, free to use, no credit required).
+
+| File | Pexels id | Page |
+|---|---|---|
+| fish-ponds.jpg | 12349154 | pexels.com/photo/12349154/ |
+| mango-harvest.jpg | 39706569 | pexels.com/photo/39706569/ |
+| tractor-repair.jpg | 9349146 | pexels.com/photo/9349146/ |

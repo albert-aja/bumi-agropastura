@@ -1,5 +1,8 @@
 import seedlings from './assets/corn-seedlings.jpg'
 import compost from './assets/compost-hands.jpg'
+import fishPonds from './assets/fish-ponds.jpg'
+import mangoHarvest from './assets/mango-harvest.jpg'
+import tractorRepair from './assets/tractor-repair.jpg'
 import sensorMast from './assets/field-sensor.jpg'
 import goats from './assets/goats-pen.jpg'
 import landFire from './assets/land-fire.jpg'
@@ -120,6 +123,7 @@ const DEVICE_RELOAD_MS = 5 * 60 * 1000
 const PAGE_PHOTOS: Record<string, string> = {
   Palm: palmRoad, Livestock: goats, Fire: landFire,
   Inventory: sacks, Fertilizer: compost, Sensors: sensorMast,
+  Aquaculture: fishPonds, Harvest: mangoHarvest, Work: tractorRepair,
 }
 
 export default function App({ startLocale = loadStoredLocale() ?? 'en' }: { startLocale?: Locale }) {

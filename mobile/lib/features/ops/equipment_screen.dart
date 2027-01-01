@@ -265,7 +265,7 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen> {
           padding: const EdgeInsets.all(AppSpace.screen),
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            const PhotoStrip(Photos.tractor),
+            const PhotoStrip(Photos.repair),
             TextField(
               decoration: InputDecoration(
                 labelText: l10n.equipmentSearch,

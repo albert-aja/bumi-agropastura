@@ -149,7 +149,7 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
           ], tone: Tone.warning),
         ],
         if (showAquaculture) ...[
-          _section(context, l10n.aquaTitle, Photos.fields),
+          _section(context, l10n.aquaTitle, Photos.fishPonds),
           _grid(context, [
             open(Icons.waves_outlined, l10n.aquaTitle, '/aquaculture'),
           ], tone: Tone.info),

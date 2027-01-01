@@ -16,3 +16,11 @@ Added 26 December 2026: 1400 px copies of `assets/images/` (unsplash.com, Unspla
 | rain-clouds.jpg | Dave Hoefler | llEjCH71E9o |
 
 `plant-soil.jpg` (sign-in page): 1600 px copy made 31 December 2026 from the 5184 px original kept in git history. Photographer and source were not recorded in the repository.
+
+Added 1 January 2027: 1400 px copies from pexels.com (Pexels License, free to use, no credit required).
+
+| File | Pexels id | Page |
+|---|---|---|
+| fish-ponds.jpg | 12349154 | pexels.com/photo/12349154/ |
+| mango-harvest.jpg | 39706569 | pexels.com/photo/39706569/ |
+| tractor-repair.jpg | 9349146 | pexels.com/photo/9349146/ |
