@@ -53,6 +53,7 @@ describe('SickCareCasesSection', () => {
         groups={[]}
         animals={[]}
         canManage={true}
+        canCreateWorkOrder={true}
         initialCases={[sampleCase]}
       />,
     )
@@ -75,6 +76,7 @@ describe('SickCareCasesSection', () => {
         groups={[]}
         animals={[]}
         canManage={false}
+        canCreateWorkOrder={false}
         initialCases={[sampleCase]}
       />,
     )
@@ -82,5 +84,22 @@ describe('SickCareCasesSection', () => {
     expect(html).not.toContain('Kasus perawatan baru')
     expect(html).not.toContain('Perbarui status')
     expect(html).not.toContain('Buat perintah kerja')
+  })
+
+  it('lets a vet manage cases without offering a work order', () => {
+    const html = renderToStaticMarkup(
+      <SickCareCasesSection
+        farm={{ ...farm, role: 'vet' }}
+        locale="en"
+        groups={[]}
+        animals={[]}
+        canManage={true}
+        canCreateWorkOrder={false}
+        initialCases={[sampleCase]}
+      />,
+    )
+    expect(html).toContain('New care case')
+    expect(html).toContain('Update status')
+    expect(html).not.toContain('Create care work order')
   })
 })

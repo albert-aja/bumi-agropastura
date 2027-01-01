@@ -12,6 +12,7 @@ import '../care/care_cue.dart';
 import '../farm_context/farm_context_provider.dart';
 import 'field_work_actions.dart';
 import 'field_work_state.dart';
+import '../livestock/parasite_control_cue.dart';
 import 'field_work_sync.dart';
 import 'work_models.dart';
 
@@ -94,6 +95,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState>
     final careCases = await db.readDocs(farm.id, 'care_case');
     final lossRules = await db.readDocs(farm.id, 'loss_rule');
     final care = await readCareCues(db, farm.id);
+    final parasiteCues = await readDueParasiteCues(db, farm.id);
     final briefingMeta = await db.readDocs(farm.id, 'briefing_cache');
     final hasBriefingPlans = briefingMeta.any((d) => d['id'] == 'plans');
     final hasBriefingFeed = briefingMeta.any((d) => d['id'] == 'feed_shortfalls');
@@ -143,6 +145,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState>
       herdFed: herdFed,
       careCases: careCases,
       lossRules: lossRules,
+      parasiteCues: parasiteCues,
       careCues: withLocalSprayCues(
         care.cues,
         localSprayCues(

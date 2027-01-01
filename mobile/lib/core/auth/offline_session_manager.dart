@@ -70,21 +70,38 @@ class OfflineSessionManager {
     required DateTime now,
   }) async {
     final previous = await cachedUserId();
-    // A PIN belongs to the person who made it.
-    if (previous != null && previous != userId) await clearPin();
+    final crew = await _readCrew();
+    // A PIN belongs to the person who made it. A crew member gets their own back.
+    if (previous != null && previous != userId) {
+      await clearPin();
+      final own = _entryOf(crew, userId);
+      if (own != null) {
+        await _store.write(_kPinSalt, '${own['salt']}');
+        await _store.write(_kPinHash, '${own['hash']}');
+      }
+    }
     await _store.write(_kUserId, userId);
     await _store.write(_kLastOnlineAuth, now.toUtc().toIso8601String());
+    await _updateCrew(userId, {'lastOnlineAuthAt': now.toUtc().toIso8601String()});
   }
 
   /// A successful exchange with the server restarts the offline window. Does
   /// nothing when nobody is signed in, so offline use never extends it.
   Future<void> recordServerContact(DateTime now) async {
-    if (await cachedUserId() == null) return;
+    final userId = await cachedUserId();
+    if (userId == null) return;
     await _store.write(_kLastOnlineAuth, now.toUtc().toIso8601String());
+    await _updateCrew(userId, {'lastOnlineAuthAt': now.toUtc().toIso8601String()});
   }
 
-  Future<void> saveRefreshToken(String token) async {
-    if (token.isNotEmpty) await _store.write(_kRefreshToken, token);
+  /// Keeps [token] for [userId] (the signed-in person when not named). An answer that
+  /// arrives after a crew switch updates its owner and never the person who took over.
+  Future<void> saveRefreshToken(String token, {String? userId}) async {
+    if (token.isEmpty) return;
+    final current = await cachedUserId();
+    final owner = userId ?? current;
+    if (owner != null) await _updateCrew(owner, {'refreshToken': token});
+    if (owner == current) await _store.write(_kRefreshToken, token);
   }
 
   Future<String?> readRefreshToken() async {
@@ -154,6 +171,8 @@ class OfflineSessionManager {
     final fails = (int.tryParse(await _store.read(_kPinFails) ?? '') ?? 0) + 1;
     if (fails >= maxPinAttempts) {
       await clearPin();
+      final userId = await cachedUserId();
+      if (userId != null) await removeCrewProfile(userId);
     } else {
       await _store.write(_kPinFails, '$fails');
     }
@@ -179,8 +198,12 @@ class OfflineSessionManager {
     // The database key must outlive sign-out: the file stays on the phone and
     // is emptied, not deleted, so it still has to be opened next time.
     final dbKey = await _store.read(dbKeyName);
+    // Signing out is one person leaving: the rest of the crew can still switch in.
+    final leaving = await cachedUserId();
+    final others = [for (final e in await _readCrew()) if (e['userId'] != leaving) e];
     await _store.deleteAll();
     if (dbKey != null && dbKey.isNotEmpty) await _store.write(dbKeyName, dbKey);
+    if (others.isNotEmpty) await _writeCrew(others);
   }
 
   static const _kPbkdf2 = 'pbkdf2-sha256\$';
@@ -235,6 +258,40 @@ class OfflineSessionManager {
     return t.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
   }
 
+  Future<List<Map<String, Object?>>> _readCrew() async {
+    final raw = await _store.read(_kCrewProfiles);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      return [
+        for (final item in jsonDecode(raw) as List)
+          if (item is Map) Map<String, Object?>.from(item),
+      ];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> _writeCrew(List<Map<String, Object?>> crew) =>
+      _store.write(_kCrewProfiles, jsonEncode(crew));
+
+  static Map<String, Object?>? _entryOf(List<Map<String, Object?>> crew, String userId) =>
+      crew.where((e) => e['userId'] == userId).firstOrNull;
+
+  /// Changes a registered profile; does nothing for a person without one.
+  Future<void> _updateCrew(String userId, Map<String, Object?> changes) async {
+    final crew = await _readCrew();
+    final entry = _entryOf(crew, userId);
+    if (entry == null) return;
+    entry.addAll(changes);
+    await _writeCrew(crew);
+  }
+
+  Future<void> _putCrew(Map<String, Object?> entry) async => _writeCrew([
+    for (final e in await _readCrew())
+      if (e['userId'] != entry['userId']) e,
+    entry,
+  ]);
+
   /// Registers or updates a crew member's isolated PIN entry for shared-phone
   /// shift switching without touching any user's queued offline mutations.
   Future<void> registerCrewProfile({
@@ -248,87 +305,94 @@ class OfflineSessionManager {
     }
     final rnd = Random.secure();
     final salt = base64UrlEncode(List<int>.generate(16, (_) => rnd.nextInt(256)));
-    final hash = await _hashPin(pin.trim(), salt, pinIterations);
-    final raw = await _store.read(_kCrewProfiles);
-    final list = <Map<String, Object?>>[];
-    if (raw != null && raw.isNotEmpty) {
-      try {
-        for (final item in jsonDecode(raw) as List) {
-          if (item is Map && item['userId'] != userId) {
-            list.add(Map<String, Object?>.from(item));
-          }
-        }
-      } catch (_) {}
-    }
-    list.add({
+    await _putCrew({
       'userId': userId,
       'displayName': displayName.trim().isEmpty ? userId : displayName.trim(),
       'salt': salt,
-      'hash': hash,
+      'hash': await _hashPin(pin.trim(), salt, pinIterations),
       'lastOnlineAuthAt': now.toUtc().toIso8601String(),
     });
-    await _store.write(_kCrewProfiles, jsonEncode(list));
   }
+
+  /// Puts the signed-in person on the crew list with their Shift PIN, token and farms, so
+  /// someone else can hand the phone back to them. Does nothing without a PIN.
+  Future<void> syncCrewProfile({
+    required String userId,
+    required String displayName,
+    required List<Map<String, Object?>> farms,
+  }) async {
+    if (await cachedUserId() != userId || !await hasPin()) return;
+    await _putCrew({
+      'userId': userId,
+      'displayName': displayName.trim().isEmpty ? userId : displayName.trim(),
+      'salt': await _store.read(_kPinSalt),
+      'hash': await _store.read(_kPinHash),
+      // the window runs from the last real sign-in, never from setting the PIN
+      'lastOnlineAuthAt': await _store.read(_kLastOnlineAuth),
+      'refreshToken': await readRefreshToken(),
+      'farms': farms,
+    });
+  }
+
+  Future<void> removeCrewProfile(String userId) async => _writeCrew([
+    for (final e in await _readCrew())
+      if (e['userId'] != userId) e,
+  ]);
+
+  /// The farms, roles and scopes this person had when the server last told.
+  Future<List<Map<String, Object?>>> crewFarms(String userId) async => [
+    for (final f in (_entryOf(await _readCrew(), userId)?['farms'] as List? ?? const []))
+      Map<String, Object?>.from(f as Map),
+  ];
 
   /// Lists crew profiles registered on this shared device (never exposes hashes).
-  Future<List<CrewProfile>> listCrewProfiles() async {
-    final raw = await _store.read(_kCrewProfiles);
-    if (raw == null || raw.isEmpty) return const [];
-    try {
-      return (jsonDecode(raw) as List)
-          .whereType<Map>()
-          .map((m) => CrewProfile(
-                userId: '${m['userId'] ?? ''}',
-                displayName: '${m['displayName'] ?? ''}',
-                lastOnlineAuthAt:
-                    DateTime.tryParse('${m['lastOnlineAuthAt'] ?? ''}') ??
-                        DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
-              ))
-          .where((p) => p.userId.isNotEmpty)
-          .toList();
-    } catch (_) {
-      return const [];
-    }
-  }
+  Future<List<CrewProfile>> listCrewProfiles() async => [
+    for (final m in await _readCrew())
+      if ('${m['userId'] ?? ''}'.isNotEmpty)
+        CrewProfile(
+          userId: '${m['userId']}',
+          displayName: '${m['displayName'] ?? ''}',
+          lastOnlineAuthAt: DateTime.tryParse('${m['lastOnlineAuthAt'] ?? ''}') ??
+              DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+        ),
+  ];
 
-  /// Verifies [pin] strictly against [userId]'s own salted hash and switches
-  /// the active cached user id inside the grace window. Never wipes any user's
-  /// unsynced queue or exposes another user's cached records.
-  Future<bool> switchCrewWithPin(
-    String userId,
-    String pin,
-    DateTime now,
-  ) async {
+  /// Verifies [pin] strictly against [userId]'s own salted hash and hands the phone to
+  /// them inside their own grace window. Never touches anyone's unsynced queue. Too many
+  /// wrong tries remove the profile, which then needs a new online sign-in.
+  Future<bool> switchCrewWithPin(String userId, String pin, DateTime now) async {
     if (!isValidPinEntry(pin)) return false;
-    final raw = await _store.read(_kCrewProfiles);
-    if (raw == null || raw.isEmpty) return false;
-    Map<String, Object?>? entry;
-    try {
-      for (final item in jsonDecode(raw) as List) {
-        if (item is Map && item['userId'] == userId) {
-          entry = Map<String, Object?>.from(item);
-          break;
-        }
-      }
-    } catch (_) {
-      return false;
-    }
+    final entry = _entryOf(await _readCrew(), userId);
     if (entry == null) return false;
     final lastAuth = DateTime.tryParse('${entry['lastOnlineAuthAt'] ?? ''}');
     if (lastAuth == null) return false;
-    final diff = now.toUtc().difference(lastAuth.toUtc());
-    if (diff.isNegative || diff > Duration(hours: _graceHours)) return false;
+    final age = now.toUtc().difference(lastAuth.toUtc());
+    if (age.isNegative || age > Duration(hours: _graceHours)) return false;
 
     final salt = '${entry['salt'] ?? ''}';
-    final storedHash = '${entry['hash'] ?? ''}';
-    if (salt.isEmpty || storedHash.isEmpty) return false;
-    if (!await _matches(pin.trim(), salt, storedHash)) return false;
+    final hash = '${entry['hash'] ?? ''}';
+    if (salt.isEmpty || hash.isEmpty) return false;
+    if (!await _matches(pin.trim(), salt, hash)) {
+      final fails = (entry['fails'] as int? ?? 0) + 1;
+      if (fails >= maxPinAttempts) {
+        await removeCrewProfile(userId);
+        if (await cachedUserId() == userId) await clearPin();
+      } else {
+        await _updateCrew(userId, {'fails': fails});
+      }
+      return false;
+    }
 
+    await _updateCrew(userId, {'fails': 0});
     await _store.write(_kUserId, userId);
     await _store.write(_kLastOnlineAuth, lastAuth.toUtc().toIso8601String());
     await _store.write(_kPinSalt, salt);
-    await _store.write(_kPinHash, storedHash);
+    await _store.write(_kPinHash, hash);
     await _store.write(_kPinFails, '0');
+    // empty when they have none: the previous person's token must never stay
+    await _store.write(_kRefreshToken, '${entry['refreshToken'] ?? ''}');
+    // the phone's fingerprint is not tied to one person
+    await _store.write(_kBiometric, '');
     return true;
   }
 }

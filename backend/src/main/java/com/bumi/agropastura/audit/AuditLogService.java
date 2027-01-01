@@ -21,7 +21,8 @@ import java.util.UUID;
 /**
  * Read-only, append-only audit stream unioned from existing history tables:
  * alert_transitions, fertilizer_lot_transitions, inv_ledger, inv_lot_hold_events,
- * aqua_cohort_profile_changes, and loss_decisions. Also exposes latest zone diagnostics for
+ * aqua_cohort_profile_changes, loss_decisions, calculation_runs, irrigation_plans decisions and
+ * access_change_logs (module and team changes). Also exposes latest zone diagnostics for
  * flora.salinity@1, hydraulics.line@1, and hydraulics.capacity@1.
  */
 @Service
@@ -34,7 +35,11 @@ public class AuditLogService {
             "inventory_ledger",
             "lot_hold",
             "aqua_profile_change",
-            "loss_decision");
+            "loss_decision",
+            "calculation_run",
+            "irrigation_approval",
+            "module_change",
+            "team_change");
 
     private static final String BASE_UNION = """
             select t.id,
@@ -126,7 +131,84 @@ public class AuditLogService {
               from loss_decisions ld
               join loss_reviews lr on lr.id = ld.review_id
              where ld.farm_id = ?
+            union all
+            select cr.id,
+                   'calculation_run' as entity_type,
+                   cr.id as entity_id,
+                   cr.status as action,
+                   null::text as from_value,
+                   cr.status as to_value,
+                   cr.requested_by as actor_user_id,
+                   case when cr.requested_by is null then 'system' else 'user' end as actor_type,
+                   cr.error_detail as reason,
+                   cr.module as detail,
+                   cr.finished_at as occurred_at
+              from calculation_runs cr
+             where cr.farm_id = ?
+            union all
+            select md5(p.id::text || 'approved')::uuid,
+                   'irrigation_approval' as entity_type,
+                   p.id as entity_id,
+                   'approved' as action,
+                   null::text as from_value,
+                   'approved' as to_value,
+                   p.approved_by as actor_user_id,
+                   'user' as actor_type,
+                   null::text as reason,
+                   z.code as detail,
+                   p.approved_at as occurred_at
+              from irrigation_plans p
+              left join zones z on z.id = p.zone_id
+             where p.farm_id = ? and p.approved_at is not null
+            union all
+            select md5(p.id::text || 'rejected')::uuid,
+                   'irrigation_approval' as entity_type,
+                   p.id as entity_id,
+                   'rejected' as action,
+                   null::text as from_value,
+                   'rejected' as to_value,
+                   p.rejected_by as actor_user_id,
+                   'user' as actor_type,
+                   p.reject_reason as reason,
+                   z.code as detail,
+                   p.rejected_at as occurred_at
+              from irrigation_plans p
+              left join zones z on z.id = p.zone_id
+             where p.farm_id = ? and p.rejected_at is not null
+            union all
+            select md5(p.id::text || 'cancelled')::uuid,
+                   'irrigation_approval' as entity_type,
+                   p.id as entity_id,
+                   'cancelled' as action,
+                   null::text as from_value,
+                   'cancelled' as to_value,
+                   p.cancelled_by as actor_user_id,
+                   'user' as actor_type,
+                   p.cancel_reason as reason,
+                   z.code as detail,
+                   p.cancelled_at as occurred_at
+              from irrigation_plans p
+              left join zones z on z.id = p.zone_id
+             where p.farm_id = ? and p.cancelled_at is not null
+            union all
+            select ch.id,
+                   ch.entry_type as entity_type,
+                   ch.subject_id as entity_id,
+                   ch.action,
+                   ch.old_value as from_value,
+                   ch.new_value as to_value,
+                   ch.actor_user_id,
+                   case when ch.actor_user_id is null then 'system' else 'user' end as actor_type,
+                   null::text as reason,
+                   ch.subject as detail,
+                   ch.created_at as occurred_at
+              from access_change_logs ch
+             where ch.farm_id = ?
+                or (ch.farm_id is null and ch.organization_id = (select organization_id from farms where id = ?))
             """;
+
+    /** The number of farm id placeholders in {@link #BASE_UNION}. */
+    private static final int FARM_BINDS = 12;
 
     private final JdbcTemplate jdbc;
 
@@ -136,8 +218,7 @@ public class AuditLogService {
         int safeOffset = Math.max(0, offset);
 
         List<Object> params = new ArrayList<>();
-        // 6 farm_id binds for BASE_UNION
-        for (int i = 0; i < 6; i++) params.add(farmId);
+        for (int i = 0; i < FARM_BINDS; i++) params.add(farmId);
 
         StringBuilder where = new StringBuilder(" where 1=1");
         if (from != null) {

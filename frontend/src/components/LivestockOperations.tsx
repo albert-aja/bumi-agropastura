@@ -579,7 +579,8 @@ export default function LivestockOperations({ farm, locale }: { farm: Farm; loca
         locale={locale}
         groups={groups.filter((g) => !g.closedOn)}
         animals={animals}
-        canManage={canManage}
+        canManage={canManage || farm.role === 'vet'}
+        canCreateWorkOrder={canManage}
       />
     </section>
   )

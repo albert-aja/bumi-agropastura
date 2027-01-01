@@ -13,6 +13,7 @@ import '../../core/sync/sync_engine.dart';
 import '../farm_context/farm_context_provider.dart';
 import '../ops/ops_forms.dart';
 import 'field_capture.dart';
+import '../livestock/parasite_control_cue.dart';
 import 'field_work_state.dart';
 
 /// Everything a screen can queue. A mixin, not an extension, so a test fake can still replace a method.
@@ -334,6 +335,18 @@ mixin FieldWorkActions on StateNotifier<FieldWorkState> {
   );
 
   /// Queues a new work order created by a supervisor+.
+  /// Notes that a parasite cue was read. The server creates no treatment and moves no stock.
+  Future<void> acknowledgeParasiteCue(ParasiteCueRow cue, String reason) {
+    final id = uuid.v4();
+    return enqueue(
+      parasiteAckType,
+      '${cue.groupId}:${cue.cueKey}',
+      '/livestock/parasite-control/cues/acknowledge',
+      {'id': id, 'groupId': cue.groupId, 'cueKey': cue.cueKey, 'reason': reason},
+      recordId: id,
+    );
+  }
+
   Future<void> createWorkOrder(Map<String, Object?> body) => enqueue(
     workOrderCreateType,
     'work_order:new',

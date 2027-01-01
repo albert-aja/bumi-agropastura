@@ -97,8 +97,48 @@ class AuditLogApiTest {
         mvc.perform(get("/api/v1/farms/" + farmA + "/audit-log")
                         .with(jwt().jwt(j -> j.subject(managerA.toString()))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.total").value(2))
-                .andExpect(jsonPath("$.items.length()").value(2));
+                // two alert transitions, three org members and one farm access from the fixtures
+                .andExpect(jsonPath("$.total").value(6))
+                .andExpect(jsonPath("$.items.length()").value(6));
+    }
+
+    @Test
+    void showsCalculationRunsIrrigationApprovalsAndModuleAndTeamChanges() throws Exception {
+        jdbc.update("insert into calculation_runs (farm_id, zone_id, calc_date, module, calc_config_version_id,"
+                + " idempotency_key, status) select ?, ?, current_date, 'water_balance', id, 'audit-run', 'completed'"
+                + " from calc_config_versions limit 1", farmA, zoneA);
+        jdbc.update("insert into irrigation_plans (farm_id, zone_id, plan_date, planned_depth_mm, status,"
+                + " approved_by, approved_at) values (?, ?, current_date, 12, 'planned', ?, now())",
+                farmA, zoneA, managerA);
+        jdbc.update("insert into org_module_configs (organization_id, module_key, enabled) values (?, 'aquaculture', false)"
+                + " on conflict (organization_id, module_key) do update set enabled = false", orgA);
+        jdbc.update("update org_module_configs set enabled = true, updated_by = ?"
+                + " where organization_id = ? and module_key = 'aquaculture'", managerA, orgA);
+        // the same state again is not a change
+        jdbc.update("update org_module_configs set enabled = true where organization_id = ? and module_key = 'aquaculture'", orgA);
+        jdbc.update("update farm_memberships set scopes = array['crop'] where farm_id = ? and user_id = ?", farmA, operatorA);
+
+        expectOne("calculation_run", "completed", "water_balance");
+        expectOne("irrigation_approval", "approved", "ZA-1");
+        expectOne("module_change", "enabled", "aquaculture");
+        expectOne("team_change", "access_changed", operatorA.toString());
+
+        // another organization sees only its own member
+        mvc.perform(get("/api/v1/farms/" + farmB + "/audit-log")
+                        .with(jwt().jwt(j -> j.subject(outsiderB.toString()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].detail").value(outsiderB.toString()));
+    }
+
+    private void expectOne(String entityType, String action, String detail) throws Exception {
+        mvc.perform(get("/api/v1/farms/" + farmA + "/audit-log")
+                        .param("entityType", entityType)
+                        .param("action", action)
+                        .with(jwt().jwt(j -> j.subject(managerA.toString()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].detail").value(detail));
     }
 
     @Test

@@ -28,6 +28,8 @@ export interface SickCareCasesSectionProps {
   groups: AnimalGroup[]
   animals: LivestockAnimal[]
   canManage: boolean
+  /** Work orders are for supervisors: a vet manages cases without them. */
+  canCreateWorkOrder: boolean
   initialCases?: CareCase[]
 }
 
@@ -37,6 +39,7 @@ export default function SickCareCasesSection({
   groups,
   animals,
   canManage,
+  canCreateWorkOrder,
   initialCases,
 }: SickCareCasesSectionProps) {
   const [cases, setCases] = useState<CareCase[]>(initialCases ?? [])
@@ -97,7 +100,7 @@ export default function SickCareCasesSection({
     setIsolationRequired(false)
     setVetVisitId('')
     setQuarantineHoldId('')
-    setCreateWo(true)
+    setCreateWo(canCreateWorkOrder)
     setSteps([{ label: '', required: true, watchOut: '' }])
     setError('')
     setNewOpen(true)
@@ -295,7 +298,7 @@ export default function SickCareCasesSection({
                           {t(locale, 'careCases.updateStatus')}
                         </Button>
                       )}
-                      {canManage && !c.workOrderId && (c.status === 'active' || c.status === 'recovering') && (
+                      {canCreateWorkOrder && !c.workOrderId && (c.status === 'active' || c.status === 'recovering') && (
                         <Button
                           className="btn-sm"
                           icon={ClipboardPlus}
@@ -397,14 +400,14 @@ export default function SickCareCasesSection({
             <span>{t(locale, 'careCases.quarantineHoldId')}</span>
             <input type="text" value={quarantineHoldId} onChange={(e) => setQuarantineHoldId(e.target.value)} />
           </label>
-          <label className="flex items-center gap-2 text-sm">
+          {canCreateWorkOrder && <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
               checked={createWo}
               onChange={(e) => setCreateWo(e.target.checked)}
             />
             <span>{t(locale, 'careCases.createWoToggle')}</span>
-          </label>
+          </label>}
           {createWo && (
             <div className="flex flex-col gap-2 rounded-[10px] border border-line p-3">
               {steps.map((step, idx) => (

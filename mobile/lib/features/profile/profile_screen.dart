@@ -23,6 +23,7 @@ import '../auth/offline_pin_tile.dart';
 import '../notifications/push_widgets.dart';
 import '../farm_context/farm_compare_screen.dart';
 import '../farm_context/farm_context_provider.dart';
+import '../farm_context/role_label.dart';
 import '../field_coach/drills/drill_data.dart';
 import '../field_coach/drills/drill_engine.dart';
 import '../field_coach/drills/drill_progress_store.dart';
@@ -30,17 +31,11 @@ import '../shell/mobile_shell.dart';
 import '../work/conflict_compare.dart';
 import '../work/field_work_controller.dart';
 import 'display_name_card.dart';
+import '../livestock/parasite_control_cue.dart';
 
 /// Dedicated Profile, Sync Queue & Offline Status screen (Tab 4).
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
-
-  String _roleLabel(AppLocalizations l10n, String role) => switch (role) {
-    'owner' => l10n.roleOwner,
-    'manager' => l10n.roleManager,
-    'supervisor' => l10n.roleSupervisor,
-    _ => l10n.roleFieldOperator,
-  };
 
   String _recordLabel(AppLocalizations l10n, String type) => switch (type) {
     'work_order_start' => l10n.syncItemStart,
@@ -73,6 +68,7 @@ class ProfileScreen extends ConsumerWidget {
     'aqua_prep_log' => l10n.syncItemAquaPrepLog,
     'aqua_event' => l10n.syncItemAquaEvent,
     'contractor_progress' => l10n.contractorProgressRecord,
+    parasiteAckType => l10n.syncItemParasiteAck,
     'truck_load' || 'mill_ticket' => l10n.harvestMillTicket,
     fieldDrillSharingType => l10n.syncItemDrillSharing,
     fieldDrillBadgesType => l10n.syncItemDrillBadges,
@@ -439,7 +435,7 @@ class ProfileScreen extends ConsumerWidget {
                 children: [
                   if (farm != null)
                     StatusChip(
-                      label: _roleLabel(l10n, farm.role),
+                      label: roleLabel(l10n, farm.role),
                       tone: Tone.brand,
                       icon: Icons.verified_user_outlined,
                     ),
@@ -618,6 +614,11 @@ class ProfileScreen extends ConsumerWidget {
               const SizedBox(height: 12),
               const OfflinePinTile(),
               const BumiGloveModeTile(),
+              TextButton.icon(
+                onPressed: () => context.push('/switch-person'),
+                icon: const Icon(Icons.switch_account_outlined),
+                label: Text(l10n.switchPersonTitle),
+              ),
             ],
           ),
         ),

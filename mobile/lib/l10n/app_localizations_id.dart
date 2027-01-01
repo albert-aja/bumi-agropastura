@@ -133,6 +133,24 @@ class AppLocalizationsId extends AppLocalizations {
       'Belum ada kebun atau unit yang ditugaskan ke akun Anda.';
 
   @override
+  String get switchPersonTitle => 'Ganti orang';
+
+  @override
+  String get switchPersonAdd => 'Tambah orang';
+
+  @override
+  String get switchPersonHint =>
+      'Pilih siapa yang mengambil alih, lalu masukkan PIN Shift mereka sendiri. Catatan Anda yang belum terkirim tidak terlihat orang lain.';
+
+  @override
+  String get switchPersonEmpty =>
+      'Belum ada orang lain di ponsel ini. Tambah orang: mereka masuk sekali dengan koneksi lalu membuat PIN Shift.';
+
+  @override
+  String get switchPersonFailed =>
+      'Tidak bisa berganti. Periksa PIN; orang itu mungkin harus masuk secara online lagi.';
+
+  @override
   String get roleOwner => 'Pemilik';
 
   @override
@@ -6455,6 +6473,12 @@ class AppLocalizationsId extends AppLocalizations {
   String parasiteNextDue(String date) {
     return 'Jadwal berikutnya: $date';
   }
+
+  @override
+  String get syncItemParasiteAck => 'Pengingat parasit diketahui';
+
+  @override
+  String get parasiteAckReason => 'Alasan';
 
   @override
   String get parasiteAcknowledge => 'Konfirmasi';

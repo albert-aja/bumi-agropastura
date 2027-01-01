@@ -15,6 +15,7 @@ import AlertActionDialog from './AlertActionDialog'
 import AlertHistory from './AlertHistory'
 import HealthScoutingSection from './HealthScoutingSection'
 import HorticultureSection from './HorticultureSection'
+import SoilTestSection, { canAddSoilTest } from './SoilTestSection'
 import UnconfirmedNotice from './UnconfirmedNotice'
 import { SprayAdvisory } from './WeatherForecastCard'
 import {
@@ -443,7 +444,7 @@ export function CropsPage({ farm, zones, locale, healthBiosecurityEnabled = true
   const [harvests, setHarvests] = useState<HarvestReport[]>([])
   const [timeline, setTimeline] = useState<CropStageTimeline[]>([])
   const [zoneId, setZoneId] = useState(zones[0]?.id ?? '')
-  const [tab, setTab] = useState<'observations' | 'harvests' | 'stages' | 'scouting' | 'garden'>('observations')
+  const [tab, setTab] = useState<'observations' | 'harvests' | 'stages' | 'scouting' | 'garden' | 'soil'>('observations')
   const [form, setForm] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -511,7 +512,7 @@ export function CropsPage({ farm, zones, locale, healthBiosecurityEnabled = true
 
   return (
     <section className="page">
-      <PageHeader title={t(locale, 'crop.heading')} actions={
+      <PageHeader title={t(locale, 'crop.heading')} actions={tab === 'soil' ? undefined :
         <Button variant="primary" onClick={() => { setValues({}); setForm(true) }}>
           {t(locale, tab === 'harvests' ? 'crop.recordHarvest' : 'crop.recordObservation')}
         </Button>
@@ -523,7 +524,7 @@ export function CropsPage({ farm, zones, locale, healthBiosecurityEnabled = true
           {zones.map((zone) => <option key={zone.id} value={zone.id}>{zone.code} · {zone.name}</option>)}
         </select></label>
         <div className="segmented" role="group" aria-label={t(locale, 'crop.heading')}>
-          {(['observations', 'harvests', 'stages', ...(healthBiosecurityEnabled ? (['scouting'] as const) : []), 'garden'] as const).map((id) => (
+          {(['observations', 'harvests', 'stages', ...(healthBiosecurityEnabled ? (['scouting'] as const) : []), 'garden', ...(canAddSoilTest(farm.role) ? (['soil'] as const) : [])] as const).map((id) => (
             <button key={id} type="button" className={tab === id ? 'on' : ''} aria-pressed={tab === id} onClick={() => setTab(id)}>
               {t(locale, id === 'scouting' ? 'crop.scouting' : `crop.${id}`)}
             </button>
@@ -531,6 +532,7 @@ export function CropsPage({ farm, zones, locale, healthBiosecurityEnabled = true
         </div>
       </div>
       {tab === 'garden' && <HorticultureSection farm={farm} zones={zones} locale={locale} />}
+      {tab === 'soil' && <SoilTestSection key={farm.id} farm={farm} zones={zones} locale={locale} initialZoneId={zoneId} onSaved={onChanged} />}
       {tab === 'observations' && (observations.length === 0 ? <EmptyState>{t(locale, 'crop.noObservations')}</EmptyState> : (
         <TableCard><thead><tr><th>{t(locale, 'ui.date')}</th><th>{t(locale, 'crop.zone')}</th><th>{t(locale, 'crop.ec')}</th><th>{t(locale, 'crop.ph')}</th><th>{t(locale, 'crop.problem')}</th><th>{t(locale, 'crop.note')}</th></tr></thead>
           <tbody>{observations.filter((row) => !zoneId || row.zoneId === zoneId).map((row) => <tr key={row.id}>
@@ -573,7 +575,7 @@ export function CropsPage({ farm, zones, locale, healthBiosecurityEnabled = true
           </TableCard>
         )
       )}
-      {form && (
+      {form && tab !== 'soil' && (
         <Card className="mt-4">
           <SectionHeader title={t(locale, tab === 'harvests' ? 'crop.recordHarvest' : 'crop.recordObservation')} />
           <form className="form-grid" onSubmit={(e) => void saveRecord(e)}>
