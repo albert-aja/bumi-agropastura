@@ -205,7 +205,7 @@ class CareCueBanner extends StatelessWidget {
                         Text(
                           careCueTexts[cue.code]!(l10n, cue),
                           style: _criticalCodes.contains(cue.code)
-                              ? TextStyle(color: context.colors.critical, fontWeight: FontWeight.w600)
+                              ? TextStyle(color: context.colors.criticalDark, fontWeight: FontWeight.w600)
                               : null,
                         ),
                         if (cue.placeholder) const _Placeholder(),
