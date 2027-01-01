@@ -109,6 +109,8 @@ class ContractTest {
         pairs.put("CohortPerformance", com.bumi.agropastura.aquaculture.AquacultureDtos.CohortPerformanceDto.class);
         pairs.put("AquaGrowth", com.bumi.agropastura.aquaculture.AquacultureDtos.AquaGrowthDto.class);
         pairs.put("AquaHealthVisit", com.bumi.agropastura.aquaculture.AquacultureDtos.AquaHealthVisitDto.class);
+        pairs.put("LineageNode", com.bumi.agropastura.lineage.LineageDtos.LineageNodeDto.class);
+        pairs.put("CohortLineage", com.bumi.agropastura.lineage.LineageDtos.CohortLineageDto.class);
         pairs.put("SubstrateProfile", com.bumi.agropastura.bioconversion.BioconversionSubstrateDtos.SubstrateProfileDto.class);
         pairs.put("SubstrateUnit", com.bumi.agropastura.bioconversion.BioconversionSubstrateDtos.SubstrateUnitDto.class);
         pairs.put("BioconversionBatch", com.bumi.agropastura.bioconversion.BioconversionSubstrateDtos.BioconversionBatchDto.class);

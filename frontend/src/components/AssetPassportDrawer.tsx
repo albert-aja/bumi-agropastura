@@ -11,6 +11,7 @@ import type {
   PassportCurvePoint,
 } from '../types/api'
 import { TraceButton } from './TraceDrawer'
+import { LineageSection } from './LineageSection'
 import MotherBadges from './livestock/MotherBadges'
 import { Badge, Button, Card, MilestoneList, Notice, SlideOverDrawer } from './ui'
 
@@ -365,6 +366,9 @@ export default function AssetPassportDrawer({
       {error && <Notice tone="error">{error}</Notice>}
       {!passport && !error && <p className="muted">{t(locale, 'common.loading')}</p>}
       {passport && <AssetPassportBody passport={passport} locale={locale} />}
+      {passport && assetType === 'herd' && (
+        <LineageSection farmId={farmId} type="animal_group" id={assetId} locale={locale} />
+      )}
     </SlideOverDrawer>
   )
 }

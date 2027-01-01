@@ -57,7 +57,7 @@ class SchemaParityTest {
         assertTrue(tableExists("irrigation_plans"));
 
         // D3 columns
-        assertFalse(columnExists("blocks", "is_active"), "blocks has no is_active column");
+        assertTrue(columnExists("blocks", "is_active"));
         assertFalse(columnExists("animal_groups", "head_count"), "animal_groups has no head_count column");
         assertTrue(columnExists("inv_lots", "id"));
         assertFalse(columnExists("inv_lots", "lot_id"), "inv_lots PK is id, not lot_id");
@@ -71,5 +71,13 @@ class SchemaParityTest {
                     String.class, tbl);
             assertEquals("YES", nullable, tbl + ".farm_id should be nullable");
         }
+    }
+
+    @Test
+    void cohortLineageMatchesMigratedSchema() {
+        for (String c : new String[]{"child_type", "child_id", "parent_type", "parent_id", "action"}) {
+            assertTrue(columnExists("cohort_lineage_links", c), c);
+        }
+        assertTrue(tableExists("current_cohort_lineage"));
     }
 }

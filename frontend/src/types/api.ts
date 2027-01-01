@@ -6806,3 +6806,24 @@ export interface DemoFarmResultDto {
   zonesCreated: number
   batchesCreated: number
 }
+
+export type CohortType = 'animal_group' | 'aqua_cohort' | 'crop_batch' | 'nursery_batch' | 'bioconversion_batch'
+
+export interface LineageNode {
+  type: CohortType
+  id: string
+  code: string
+  profileVersionId: string | null
+  startedOn: string | null
+  traceLotCodes: string[] | null
+  note: string | null
+}
+
+export interface CohortLineage {
+  type: CohortType
+  id: string
+  code: string
+  profileVersionId: string | null
+  parents: LineageNode[]
+  children: LineageNode[]
+}
