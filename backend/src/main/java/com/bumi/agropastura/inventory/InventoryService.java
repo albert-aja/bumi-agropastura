@@ -16,6 +16,8 @@ import org.springframework.http.HttpStatus;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -357,13 +359,29 @@ public class InventoryService {
     public PartialIssue issueAvailable(UUID farmId, UUID orgId, UUID user, UUID itemId,
                                        BigDecimal wanted, String referenceType, UUID referenceId,
                                        LocalDate usableOn) {
+        lockItem(orgId, itemId);
+        LocalDate day = usableOn != null ? usableOn : farmToday(farmId);
+        return issueFrom(stockLots(farmId, itemId), farmId, user, itemId, wanted, referenceType, referenceId, day);
+    }
+
+    /**
+     * {@link #issueAvailable} for something that happened on {@code day} and may be entered later: only stock that
+     * had arrived by the end of that day and was not held then can be drawn. Never more than is on hand now.
+     */
+    @Transactional
+    public PartialIssue issueAsOf(UUID farmId, UUID orgId, UUID user, UUID itemId,
+                                  BigDecimal wanted, String referenceType, UUID referenceId, LocalDate day) {
+        lockItem(orgId, itemId);
+        return issueFrom(stockLotsAsOf(farmId, itemId, day), farmId, user, itemId, wanted, referenceType,
+                referenceId, day);
+    }
+
+    private PartialIssue issueFrom(List<LotStock> stock, UUID farmId, UUID user, UUID itemId, BigDecimal wanted,
+                                   String referenceType, UUID referenceId, LocalDate day) {
         if (wanted == null || wanted.signum() <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "quantity must be > 0");
         }
-        lockItem(orgId, itemId);
         requireConsumer(farmId, referenceType, referenceId);
-        LocalDate day = usableOn != null ? usableOn : farmToday(farmId);
-        List<LotStock> stock = stockLots(farmId, itemId);
         BigDecimal free = FefoAllocator.usable(stock, day)
                 .subtract(activeReserved(farmId, itemId, null))
                 .max(BigDecimal.ZERO);
@@ -939,6 +957,80 @@ public class InventoryService {
                 (rs, n) -> new LotStock(rs.getObject("lot_id", UUID.class), rs.getObject("bin_id", UUID.class),
                         rs.getObject("expires_on", LocalDate.class), rs.getBigDecimal("on_hand")),
                 farmId, itemId);
+    }
+
+    /**
+     * A lot's block as it stood before a moment (parameter). A retroactive hold says the lot was unsafe all along, and
+     * a quarantined or voided trace lot keeps no history, so both block whatever the moment.
+     */
+    private static final String BLOCKED_AS_OF = """
+            (coalesce((select h.action = 'hold' from inv_lot_hold_events h
+                        where h.lot_id = lot.id and h.created_at < ?
+                        order by h.created_at desc, h.id desc limit 1), false)
+             or coalesce((select h.action = 'hold' and h.reason_code like 'RETRO%' from inv_lot_hold_events h
+                           where h.lot_id = lot.id
+                           order by h.created_at desc, h.id desc limit 1), false)
+             or exists (
+                 with recursive ancestors(id) as (
+                     select tl.trace_lot_id from inv_lot_trace_links tl where tl.inv_lot_id = lot.id
+                     union
+                     select e.parent_lot_id from trace_lot_edges e join ancestors a on a.id = e.child_lot_id
+                      where e.parent_lot_id is not null
+                 )
+                 select 1 from ancestors a join trace_lots t on t.id = a.id
+                  where t.status in ('quarantined', 'voided')))
+            """;
+
+    /** The end of a day on this farm. */
+    private OffsetDateTime dayEnd(UUID farmId, LocalDate day) {
+        String zone = jdbc.queryForObject("select timezone from farms where id = ?", String.class, farmId);
+        return day.plusDays(1).atStartOfDay(ZoneId.of(zone)).toOffsetDateTime();
+    }
+
+    /** {@link #stockLots} as it stood at the end of {@code day}, cut to what is still on hand. */
+    private List<LotStock> stockLotsAsOf(UUID farmId, UUID itemId, LocalDate day) {
+        OffsetDateTime end = dayEnd(farmId, day);
+        Map<UUID, BigDecimal> hadThen = new HashMap<>();
+        jdbc.query("select lot_id, sum(quantity) had from inv_ledger"
+                        + " where farm_id = ? and item_id = ? and created_at < ? group by lot_id",
+                rs -> {
+                    hadThen.put(rs.getObject("lot_id", UUID.class), rs.getBigDecimal("had"));
+                }, farmId, itemId, end);
+        List<LotStock> now = jdbc.query(
+                "select l.lot_id, l.bin_id, lot.expires_on, sum(l.quantity) on_hand"
+                        + " from inv_ledger l join inv_lots lot on lot.id = l.lot_id"
+                        + " where l.farm_id = ? and l.item_id = ? and not " + BLOCKED_AS_OF
+                        + " group by l.lot_id, l.bin_id, lot.id, lot.expires_on"
+                        + " having sum(l.quantity) > 0"
+                        + " order by l.lot_id, l.bin_id",
+                (rs, n) -> new LotStock(rs.getObject("lot_id", UUID.class), rs.getObject("bin_id", UUID.class),
+                        rs.getObject("expires_on", LocalDate.class), rs.getBigDecimal("on_hand")),
+                farmId, itemId, end);
+        List<LotStock> out = new ArrayList<>();
+        for (LotStock s : now) {
+            // one lot can sit in several bins, so what it had then is shared out between them
+            BigDecimal left = hadThen.getOrDefault(s.lotId(), BigDecimal.ZERO);
+            BigDecimal take = s.onHand().min(left);
+            if (take.signum() <= 0) continue;
+            hadThen.put(s.lotId(), left.subtract(take));
+            out.add(new LotStock(s.lotId(), s.binId(), s.expiresOn(), take));
+        }
+        return out;
+    }
+
+    /** {@link #hasBlockedStock} for {@link #issueAsOf}: stock that had arrived by that day but could not be drawn. */
+    public boolean hasBlockedStockAsOf(UUID farmId, UUID itemId, LocalDate day) {
+        OffsetDateTime end = dayEnd(farmId, day);
+        Integer n = jdbc.queryForObject(
+                "select count(*) from ("
+                        + " select l.lot_id from inv_ledger l join inv_lots lot on lot.id = l.lot_id"
+                        + " where l.farm_id = ? and l.item_id = ? and l.created_at < ?"
+                        + " and (lot.expires_on is null or lot.expires_on >= ?)"
+                        + " and " + BLOCKED_AS_OF
+                        + " group by l.lot_id having sum(l.quantity) > 0"
+                        + ") blocked",
+                Integer.class, farmId, itemId, end, day, end);
+        return n != null && n > 0;
     }
 
     private BigDecimal onHand(UUID farmId, UUID itemId, UUID lotId, UUID binId) {

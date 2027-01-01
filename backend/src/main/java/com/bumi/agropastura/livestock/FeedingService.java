@@ -129,7 +129,8 @@ public class FeedingService {
             return new FeedingDto(eventId, "inventory_off", requestedKg, BigDecimal.ZERO);
         }
 
-        PartialIssue issued = inventory.issueAvailable(
+        // a feeding entered late may only draw what the store could have given that day
+        PartialIssue issued = inventory.issueAsOf(
                 farmId, orgId, user, item.id(), c.quantity(), "herd", c.groupId(), feedingDay);
         BigDecimal issuedKg = issued.issued().multiply(item.toBaseFactor()).setScale(4, RoundingMode.HALF_UP);
         for (UUID ledgerId : issued.ledgerIds()) {
@@ -139,7 +140,7 @@ public class FeedingService {
                     """, farmId, eventId, ledgerId);
         }
         String status = issued.issued().compareTo(c.quantity()) >= 0 ? "posted" : "short";
-        boolean heldPresent = "short".equals(status) && inventory.hasBlockedStock(farmId, item.id(), feedingDay);
+        boolean heldPresent = "short".equals(status) && inventory.hasBlockedStockAsOf(farmId, item.id(), feedingDay);
         insertStockEntry(farmId, eventId, status, item.id(), requestedKg, issuedKg, null, null, heldPresent, user);
         publishEvent(farmId, eventId, c.groupId());
         return new FeedingDto(eventId, status, requestedKg, issuedKg, heldPresent);

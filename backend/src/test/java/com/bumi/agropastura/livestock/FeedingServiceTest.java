@@ -88,6 +88,16 @@ class FeedingServiceTest {
                 new BigDecimal("5000")));
     }
 
+    /** A receipt entered in the past: the ledger is append-only, so its time is set when the row is written. */
+    private void receivedEarlier(Env e, String lot, double qty, LocalDate expiresOn, OffsetDateTime at) {
+        UUID lotId = jdbc.queryForObject("insert into inv_lots (organization_id, farm_id, item_id, lot_code, expires_on,"
+                        + " created_by) values (?, ?, ?, ?, ?, ?) returning id", UUID.class,
+                e.orgId(), e.farmId(), e.itemId(), lot, expiresOn, e.userId());
+        jdbc.update("insert into inv_ledger (farm_id, item_id, lot_id, bin_id, movement_type, quantity, recorded_by,"
+                        + " created_at) values (?, ?, ?, ?, 'receipt', ?, ?, ?)",
+                e.farmId(), e.itemId(), lotId, e.binId(), BigDecimal.valueOf(qty), e.userId(), at);
+    }
+
     private BigDecimal onHand(Env e) {
         return jdbc.queryForObject(
                 "select coalesce(sum(quantity), 0) from inv_ledger where farm_id = ? and item_id = ?",
@@ -160,7 +170,8 @@ class FeedingServiceTest {
     @Transactional
     void lateSync_usesLotGoodOnFeedingDay() {
         Env e = setupEnv(true);
-        receive(e, "L-EXP", 10, LocalDate.now().minusDays(1));
+        // the lot was in the store before the feed day and has expired since
+        receivedEarlier(e, "L-EXP", 10, LocalDate.now().minusDays(1), OffsetDateTime.now(ZoneOffset.UTC).minusDays(5));
 
         FeedingDto dto = feeding.record(e.farmId(), e.orgId(), e.userId(), new FeedingCommand(
                 null, e.groupId(), e.itemId(), null, new BigDecimal("10"), "kg",

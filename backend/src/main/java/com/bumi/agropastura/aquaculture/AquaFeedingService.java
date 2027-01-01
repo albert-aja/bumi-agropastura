@@ -82,7 +82,8 @@ public class AquaFeedingService {
                     null, null, false, user);
             return;
         }
-        PartialIssue issued = inventory.issueAvailable(
+        // a feeding entered late may only draw what the store could have given that day
+        PartialIssue issued = inventory.issueAsOf(
                 farmId, orgId, user, itemId, requested, "aqua_cohort", cohortId, feedingDay);
         BigDecimal issuedKg = issued.issued().setScale(4, RoundingMode.HALF_UP);
         for (UUID ledgerId : issued.ledgerIds()) {
@@ -92,7 +93,7 @@ public class AquaFeedingService {
                     """, farmId, eventId, ledgerId);
         }
         String status = issuedKg.compareTo(requested) >= 0 ? "posted" : "short";
-        boolean heldPresent = "short".equals(status) && inventory.hasBlockedStock(farmId, itemId, feedingDay);
+        boolean heldPresent = "short".equals(status) && inventory.hasBlockedStockAsOf(farmId, itemId, feedingDay);
         insertStockEntry(farmId, eventId, status, itemId, requested, issuedKg, null, null, heldPresent, user);
     }
 
