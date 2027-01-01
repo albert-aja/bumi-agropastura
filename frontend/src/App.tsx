@@ -80,6 +80,7 @@ const MorningRound = lazy(() => import('./components/DailyAndComparison').then((
 const ZoneComparison = lazy(() => import('./components/DailyAndComparison').then((m) => ({ default: m.ZoneComparison })))
 import type { Farm, OrganizationInfo, PassportAssetType, QueueAlert, RunResult, Snapshot, ZoneSummary } from './types/api'
 import AssetPassportDrawer from './components/AssetPassportDrawer'
+import { PassportAccessContext } from './lib/passportAccess'
 import LoadBanner from './components/LoadBanner'
 import { createLatest, isNetworkError, loadPerFarm, type FarmFailure } from './lib/loads'
 
@@ -468,6 +469,12 @@ function Workspace({ email, startLocale, onLocaleChosen }: { email: string; star
     modules: modulesByFarm[activeFarmId],
     activeFarmId: activeFarmId || null,
   }), [activeRole, scopesByFarm, activeFarmId, modulesByFarm])
+  const passportAccess = useCallback((farmId: string): MenuAccessContext => ({
+    role: farms.find((f) => f.id === farmId)?.role,
+    scopes: scopesByFarm[farmId] ?? [],
+    modules: modulesByFarm[farmId],
+    activeFarmId: farmId,
+  }), [farms, scopesByFarm, modulesByFarm])
   const visibleMenuGroups = useMemo(() => getVisibleMenuGroups(accessCtx), [accessCtx])
   const visibleMenuItems = useMemo(() => getVisibleMenuItems(accessCtx), [accessCtx])
   const quickActions = useMemo<QuickActionSpec[]>(() => {
@@ -531,6 +538,8 @@ function Workspace({ email, startLocale, onLocaleChosen }: { email: string; star
       <Suspense fallback={pageFallback}>
       <SetupWizard
         organizationId={wizardOrgId}
+        orgRole={organizations.find((o) => o.id === wizardOrgId)?.role}
+        onModulesChanged={() => void refreshBootstrap()}
         farm={gate === 'farm' ? null : activeWizardFarm}
         locale={locale}
         onChanged={(newFarmId) => {
@@ -551,6 +560,7 @@ function Workspace({ email, startLocale, onLocaleChosen }: { email: string; star
   }
 
   return (
+    <PassportAccessContext.Provider value={passportAccess}>
     <ToastProvider locale={locale}>
     <AppShell view={view} onView={(v) => { setSetupStart(undefined); setView(v) }} onSearch={() => setSearchOpen(true)} farms={farms} farmId={active?.id ?? ''} onFarm={chooseFarm}
       locale={locale} onLocale={changeLocale} email={email} displayName={displayName} onRenamed={setDisplayName} role={activeRole}
@@ -843,5 +853,6 @@ function Workspace({ email, startLocale, onLocaleChosen }: { email: string; star
       )}
     </AppShell>
     </ToastProvider>
+    </PassportAccessContext.Provider>
   )
 }

@@ -1299,9 +1299,10 @@ export const api = {
   redeemCode: (body: { code: string; companyName: string }) => post<{ id: string }>('/setup-codes/redeem', body),
   createFarm: (orgId: string, body: FarmCreateRequest) => post<{ id: string }>(`/organizations/${orgId}/farms`, body),
   listOrgModules: (orgId: string) => request<OrgModuleConfig[]>(`/organizations/${orgId}/modules`),
-  setOrgModule: (orgId: string, moduleKey: string, enabled: boolean) =>
+  setOrgModule: (orgId: string, moduleKey: string, enabled: boolean, idempotencyKey?: string) =>
     request<OrgModuleConfig>(`/organizations/${orgId}/modules/${moduleKey}`, {
       method: 'PUT',
+      headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
       body: JSON.stringify({ enabled }),
     }),
   getOrgTeam: (orgId: string) => request<OrgTeam>(`/organizations/${orgId}/team`),

@@ -7,7 +7,7 @@
 | Part | Scope | Key Sections |
 |---|---|---|
 | [**1. System Overview, Architecture, Formulas & Schema**](#s-1) | Product purpose, invariants, stack, module/scope matrix, biological catalog, verified math, and migrations | [Roles](#s-1-1) · [Invariants](#s-1-2) · [Architecture](#s-1-3) · [Modules & Scopes](#s-1-4) · [Biological Catalog](#s-1-5) · [Formula Reference](#s-1-6) · [Migrations & Seeds](#s-1-7) |
-| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.68`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
+| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.71`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
 | [**3. Open Risks & Known Gaps**](#s-3) | Current scientific sign-offs, operational readiness items, server/UI gaps, open defects, and unverified hardware | [Agronomic Sign-Offs](#s-3-1) · [Operational Readiness](#s-3-2) · [Server/UI Gaps](#s-3-3) · [Known Open Issues](#s-3-4) · [Live Hardware & Services](#s-3-5) |
 | [**4. Todo List & Future Ideas**](#s-4) | Strictly unfinished engineering work, pre-pilot checklists, and unscheduled product ideas (`💡`) | [Pre-Pilot & Sign-Off](#s-4-1) · [Active Engineering Backlog](#s-4-2) · [Future Ideas (`💡`)](#s-4-3) |
 
@@ -677,11 +677,11 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 
 ## 2. Features
 
-Every capability below reflects the live state of `main`, grouped into 10 functional domains (`§2.1`–`§2.68`). Each section begins with a plain-English summary followed by a single expandable technical reference covering database objects, invariants, API routes, and client surfaces.
+Every capability below reflects the live state of `main`, grouped into 10 functional domains (`§2.1`–`§2.71`). Each section begins with a plain-English summary followed by a single expandable technical reference covering database objects, invariants, API routes, and client surfaces.
 
 | Domain | Sections | Focus |
 |---|---|---|
-| [**1. Foundation, Tenancy, Access & Setup**](#domain-1) | [§2.1](#s-2-1)–[§2.4](#s-2-4) | Auth proxy, roles, scopes, module switches, setup wizard, team/invites, settings, profiles, audit log, OpenAPI |
+| [**1. Foundation, Tenancy, Access & Setup**](#domain-1) | [§2.1](#s-2-1)–[§2.4](#s-2-4), [§2.71](#s-2-71) | Auth proxy, roles, scopes, module switches, setup wizard, team/invites, settings, profiles, audit log, OpenAPI |
 | [**2. Core Calculation Platform & Alerts**](#domain-2) | [§2.5](#s-2-5)–[§2.8](#s-2-8), [§2.49](#s-2-49) | Pure engine, Trace v2, config resolution, job queue, late-data cascades, alerts, playbooks, shift handover |
 | [**3. Telemetry, Weather, IoT & Geospatial**](#domain-3) | [§2.9](#s-2-9)–[§2.16](#s-2-16) | 19 device types, ingest, sensor trust, MQTT bridge, simulator, weather, PostGIS map, terrain, satellite, Fire Watch, GPS |
 | [**4. Land, Water & Crops**](#domain-4) | [§2.17](#s-2-17)–[§2.22](#s-2-22) | Water balance `@1`/`@2`, irrigation planner, hydraulics, salinity, agronomy (`GDD`/`VPD`/risk/yield), NPK, PHI, oil palm, hydroponics |
@@ -2047,6 +2047,22 @@ Provides a read-only single-page Asset Passport across backend, web, and mobile 
 
 ---
 
+<a id="s-2-71"></a>
+
+### §2.71 Trace-to-Passport Link & Setup Presets
+
+A calculation trace about a single asset offers **Open passport** for it, and the setup wizard has a **Modules & preset** section with three starter templates that suggest which modules to turn on. Both are web only, and the templates change nothing until an owner confirms.
+
+<details><summary>Technical detail</summary>
+
+- **Passport link (`TraceDrawer.tsx`, `lib/passportAccess.ts`):** shown when the run's subject is a `block`, `zone`, `herd` (also the older names `group` / `animal_group`), `animal`, or `water_unit` and has an ID. Farm-wide and other subjects (`batch`, `herd_pen`, `aqua_cohort`, and so on) get no link. It is hidden when the caller's role, farm scope, or module switches would be refused by `PassportController`.
+- **Templates (`lib/presets.ts`, `components/setup/PresetSection.tsx`):** Oil palm + cattle (`crop_plantation`, `livestock`, `inventory`, `field_ops`), Aquaculture (`aquaculture`, `inventory`), and Horticulture (`crop_plantation`, `horticulture_hydroponics`, `inventory`). The lists are `PLACEHOLDER` suggestions. Starter master data is described in text only; no record is pre-filled. No template touches `water_balance@2`.
+- **Applying:** the table shows current against suggested state, with `—` when the state cannot be read. Only an organization `owner` sees the apply controls, and must review and confirm. Templates only turn modules on, through `PUT /organizations/{organizationId}/modules/{moduleKey}`; other switches stay as they are. The web client sends an `Idempotency-Key`, which this route does not read: setting a switch is already repeatable.
+
+</details>
+
+---
+
 <a id="s-2-54"></a>
 
 ### §2.54 90-Day Pre-Season Input & Demand Forecaster (Agri-MRP Lite)
@@ -2321,7 +2337,6 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 
 #### Commercial, Compliance, Mobile Ergonomics & Ecosystem Ideas
 - [ ] 💡 **More government price sources** `M`: adapters for Bapanas, KKP fish prices (catfish, tilapia, vannamei) and provincial Disbun oil palm TBS/FFB age-band tables on the board in [§2.67](#s-2-67).
-- [ ] 💡 **Trace-to-passport link and setup presets** `S`: passports already open `TraceDrawer`, and alert playbooks already pre-fill work orders with checklist hints. Still missing: a link from `TraceDrawer` back to the passport, and setup templates (*Oil Palm + Cattle*, *Aquaculture*, *Horticulture*) that suggest module switches (`SetupWizard.tsx` has no module step).
 - [ ] 💡 **EUDR plot and land-legality export** `M`: for each dispatched lot, bundle origin-block GeoJSON with six-decimal WGS84 coordinates, a polygon validity check for plots over 4 ha, and land-title type (`HGU`, `SHM`, `SKT`, `STDB`). Topology checks (`GeoMath.java:81`) and GeoJSON export (`GisController.java:237`) can be reused; land-title fields do not exist. The certification packs below stay separate.
 - [x] **Time-limited specialist access** *(implemented via `123_specialist_roles_and_expiry.sql`)*: optional `farm_memberships.expires_at` plus parallel `vet` and `agronomist` roles enforced in both `FarmAccessGuard` and PostgreSQL RLS. (Read-only auditor role remains an open enhancement.)
 - [ ] 💡 **Certification audit packs, carbon/circularity ledger & agrifinance dossiers** `M`: one-click auditor evidence bundles for ISPO, RSPO, IndoGAP, Halal, and NKV (lot genealogy, PHI/withdrawal logs, vaccinations, CoAs, land/permit document store with expiry reminders, workplace safety incident logs); biogas and organic-fertilizer emissions/circularity summary; and read-only yield/herd/weather export dossiers for KUR or parametric weather insurance claims (export records only; zero lending or banking).
