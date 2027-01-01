@@ -1,3 +1,4 @@
+import { ReferencePriceCard } from './ReferencePriceCard'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ClipboardList, FileSpreadsheet, Receipt, Scale, Truck, Users } from 'lucide-react'
 import { api } from '../api/client'
@@ -281,6 +282,8 @@ export default function CommercePanel({ farm, locale }: { farm: Farm; locale: Lo
       onOrderStatus={(id, status) => void api.updateCommerceOrderStatus(farm.id, id, status).then(load).catch((e) => setError(msgOf(e)))}
       onInvoiceStatus={(id, status) => void api.updateCommerceInvoiceStatus(farm.id, id, status).then(load).catch((e) => setError(msgOf(e)))}
     >
+      {tab === 'contacts' && isManager && <ReferencePriceCard farmId={farm.id} locale={locale} />}
+
       {tab === 'partnerships' && (
         <PartnershipTab
           farm={farm}

@@ -1,3 +1,4 @@
+import { ReferencePriceCard } from './ReferencePriceCard'
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { api } from '../api/client'
 import { createLatest } from '../lib/loads'
@@ -698,6 +699,7 @@ function EventsTab({ farm, locale, cohorts, canManage, run, onError }: {
           <Button type="submit" variant="primary" disabled={!cohortId}>{t(locale, 'aqua.save')}</Button>
         </form>
       </Card>
+      {cohort && <ReferencePriceCard farmId={farm.id} commodityCode={cohort.profileCode} locale={locale} />}
       {cohort && perf && (
         <CohortPerformanceCard
           cohortCode={cohort.code}

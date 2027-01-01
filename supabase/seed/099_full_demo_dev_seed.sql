@@ -1201,3 +1201,22 @@ begin
               {"key":"fcr","planned":1.2,"actual":1.31,"diff":0.11,"verdict":"worse","missing":[]}]'::jsonb)
     on conflict do nothing;
 end $$;
+
+-- Government reference prices (147). Made-up dev figures, not real PIHPS or SP2KP data.
+update farms set province_code = '12'
+ where id = 'c0000000-0000-0000-0000-000000000001' and province_code is null;
+
+insert into commodity_reference_prices (commodity_code, price_tier, province_code, region_label, price_idr, unit,
+                                        effective_date, source_agency, source_variant_id, source_ref)
+select code, tier, province, label, price, unit, current_date - age, agency, variant, 'dev seed'
+  from (values
+        ('RICE', 'retail_traditional', 'NATIONAL', 'Nasional', 15400, 'kg', 1, 'pihps_bi', 'cat_1'),
+        ('RICE', 'producer', '12', 'Sumatera Utara', 13100, 'kg', 1, 'pihps_bi', 'cat_1'),
+        ('EGG', 'retail_hnt', '12', 'Sumatera Utara', 29500, 'kg', 1, 'kemendag_sp2kp', '25'),
+        ('POULTRY_BROILER', 'retail_hnt', '12', 'Sumatera Utara', 38000, 'kg', 1, 'kemendag_sp2kp', '27'),
+        ('BEEF_CARCASS', 'retail_hnt', '12', 'Sumatera Utara', 135000, 'kg', 12, 'kemendag_sp2kp', '19'),
+        ('CHILI_RED_LARGE', 'wholesale', '12', 'Sumatera Utara', 41000, 'kg', 1, 'pihps_bi', 'com_13'),
+        ('CORN', 'retail_hnt', '12', 'Sumatera Utara', 6800, 'kg', 1, 'kemendag_sp2kp', '34'),
+        ('BANDENG', 'retail_hnt', '12', 'Sumatera Utara', 34000, 'kg', 1, 'kemendag_sp2kp', '24')
+       ) as p(code, tier, province, label, price, unit, age, agency, variant)
+on conflict do nothing;

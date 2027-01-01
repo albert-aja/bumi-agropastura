@@ -146,6 +146,17 @@ bumi:
       # A commercial plan needs both its key and its own host (https://customer-api.open-meteo.com/v1/forecast).
       base-url: ${BUMI_OPEN_METEO_URL:https://api.open-meteo.com/v1/forecast}
       api-key: ${BUMI_OPEN_METEO_API_KEY:}
+  market-prices:
+    # Government reference prices (Bank Indonesia PIHPS, Kemendag SP2KP). Off until switched on.
+    sync-enabled: ${BUMI_MARKET_PRICES_SYNC_ENABLED:false}
+    sync-interval: PT6H
+    lookback-days: 7
+    # BPS 2-digit province codes to fetch, comma separated
+    provinces: ${BUMI_MARKET_PRICES_PROVINCES:12}
+    pihps:
+      base-url: ${BUMI_PIHPS_URL:https://www.bi.go.id/hargapangan}
+    sp2kp:
+      base-url: ${BUMI_SP2KP_URL:https://api-sp2kp.kemendag.go.id}
   aggregation:
     # one scheduled aggregation run processes 72-hour chunks (one transaction each) until caught up or this is spent
     time-budget: PT60S

@@ -13,6 +13,7 @@ import type {
 } from '../types/api'
 import type { BiogasRate, BiogasValuation, ManureSpread, BiogasSummary, Digester, GasLog, ManureLot, CropObservation, CropStageTimeline, FertAvailability, FertBatch, HarvestReport, IrrigationEvent, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, IrrigationPlanRejectRequest, IrrigationPlanReplaceRequest, NutrientCredit, ZoneAttribute, BlockBalance, BlockHold, FertPolicyOverview, NutrientEntry, PlanCoverage } from '../types/api'
 import type {
+  CommodityBenchmarks,
   InvBin, InvBinStock, InvCostSummary, InvItem, InvLot, InvMovement, InvReservation, InvStock, InvWarehouse, InternalTransfer, MrpForecast, TransferSummary, AuditEvidencePack, PestScoutingRecord, VetFollowUp, VetVisit, NurseryBatch, PlantationStand, PlantationSummary, ReplantingPlan, HarvestPlan, ProductionCurve, TargetWeightPlan, PaddockRest,
   Alert,
   AuditLogPage,
@@ -351,7 +352,9 @@ export const api = {
   saveLossRule: (organizationId: string, rule: LossRule) =>
     request<LossRule>(`/organizations/${organizationId}/loss-rules`, { method: 'PUT', body: JSON.stringify(rule) }),
   lossReviews: (farmId: string, status?: string) =>
-    request<LossReview[]>(`/farms/${farmId}/loss-reviews${status ? `?status=${status}` : ''}`),
+    request<LossReview[]>(`/farms/${farmId}/loss-reviews?${new URLSearchParams(status ? { status } : {})}`),
+  referencePriceBenchmarks: (farmId: string, params: { commodityCode?: string; priceTier?: string; asOf?: string } = {}) =>
+    request<CommodityBenchmarks>(`/farms/${farmId}/reference-prices/benchmarks?${new URLSearchParams(params)}`),
   decideLoss: (farmId: string, id: string, body: { decision: string; note: string | null; noPhotoReason: string | null }, key: string) =>
     post<LossReview>(`/farms/${farmId}/loss-reviews/${id}/decision`, body, { 'Idempotency-Key': key }),
   addColdLotMovement: (farmId: string, lotId: string, body: unknown, key: string) =>

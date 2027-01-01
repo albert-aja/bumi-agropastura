@@ -21,6 +21,7 @@ import type {
 import { AlertTriangle, Coins, TrendingDown, TrendingUp, Wallet } from 'lucide-react'
 import { Badge, Button, Card, EmptyState, KpiCard, Notice, PageHeader, SectionHeader, SegmentedTabs, TableCard, useConfirm } from './ui'
 import { BatchCostingCard } from './BatchCostingCard'
+import { ReferencePriceCard } from './ReferencePriceCard'
 import { farmTodayIso } from '../lib/farmDate'
 
 export type FinanceTab = 'margin' | 'costing' | 'expenses' | 'income' | 'budgets' | 'policy'
@@ -540,6 +541,7 @@ export default function FinancePanel({ farm, zones, locale }: {
             </form>
           </Card>
           {costAnalysis && <BatchCostingCard farmId={farm.id} analysis={costAnalysis} locale={locale} />}
+          <ReferencePriceCard farmId={farm.id} locale={locale} />
         </div>
       )}
 

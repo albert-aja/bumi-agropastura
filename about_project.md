@@ -7,7 +7,7 @@
 | Part | Scope | Key Sections |
 |---|---|---|
 | [**1. System Overview, Architecture, Formulas & Schema**](#s-1) | Product purpose, invariants, stack, module/scope matrix, biological catalog, verified math, and migrations | [Roles](#s-1-1) · [Invariants](#s-1-2) · [Architecture](#s-1-3) · [Modules & Scopes](#s-1-4) · [Biological Catalog](#s-1-5) · [Formula Reference](#s-1-6) · [Migrations & Seeds](#s-1-7) |
-| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.65`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
+| [**2. Features**](#s-2) | Complete capability reference of `main`, organized across 10 domains (`§2.1`–`§2.66`) | [Foundation](#domain-1) · [Calc & Alerts](#domain-2) · [IoT & GIS](#domain-3) · [Land, Water & Crops](#domain-4) · [Livestock](#domain-5) · [Aquaculture](#domain-6) · [Post-Prod & Cold Chain](#domain-7) · [Ops, Stock & Finance](#domain-8) · [Web Guide](#domain-9) · [Mobile Guide](#domain-10) |
 | [**3. Open Risks & Known Gaps**](#s-3) | Current scientific sign-offs, operational readiness items, server/UI gaps, open defects, and unverified hardware | [Agronomic Sign-Offs](#s-3-1) · [Operational Readiness](#s-3-2) · [Server/UI Gaps](#s-3-3) · [Known Open Issues](#s-3-4) · [Live Hardware & Services](#s-3-5) |
 | [**4. Todo List & Future Ideas**](#s-4) | Strictly unfinished engineering work, pre-pilot checklists, and unscheduled product ideas (`💡`) | [Pre-Pilot & Sign-Off](#s-4-1) · [Active Engineering Backlog](#s-4-2) · [Future Ideas (`💡`)](#s-4-3) |
 
@@ -637,6 +637,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `144` | `144_ration_stage_factors.sql` | Seeds the global `PLACEHOLDER` `fauna.ration@3` configuration: the `@2` thresholds plus `late_pregnancy_factor` and `lactation_factor`, both empty. No new tables. |
 | `145` | `145_cycle_scorecards.sql` | Append-only per-cycle targets (`cycle_targets`) and saved scorecards (`cycle_scorecards`) for ponds, crop batches and flocks (manager-only direct read), and `animal_groups.closed_on` / `sold_weight_kg`. |
 | `146` | `146_loss_signoff.sql` | Loss rules per organization (`loss_rules`), append-only `loss_reviews` and `loss_decisions`, voided pond corrections (`aqua_cohort_events.voided`), the `SPOILAGE_OUT` cold-lot movement, four photo subject types for loss records, and the way back for a tagged animal whose death was rejected ([§2.65](#s-2-65)). |
+| `147` | `147_commodity_reference_prices.sql` | Government reference prices: append-only `commodity_reference_prices`, the run log `commodity_feed_sync_runs`, the view `current_commodity_reference_prices` (all global and read-only for API callers), and `farms.province_code` ([§2.66](#s-2-66)). |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -672,7 +673,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 
 ## 2. Features
 
-Every capability below reflects the live state of `main`, grouped into 10 functional domains (`§2.1`–`§2.65`). Each section begins with a plain-English summary followed by a single expandable technical reference covering database objects, invariants, API routes, and client surfaces.
+Every capability below reflects the live state of `main`, grouped into 10 functional domains (`§2.1`–`§2.66`). Each section begins with a plain-English summary followed by a single expandable technical reference covering database objects, invariants, API routes, and client surfaces.
 
 | Domain | Sections | Focus |
 |---|---|---|
@@ -683,7 +684,7 @@ Every capability below reflects the live state of `main`, grouped into 10 functi
 | [**5. Livestock & Animal Health**](#domain-5) | [§2.23](#s-2-23)–[§2.26](#s-2-26), [§2.47](#s-2-47) | Herds, breeding, weights, dated species profiles, THI/stocking/ration, feeding stock, vet/PHI, vaccination, movement trips, Qurban, feed nutrients and feed mill |
 | [**6. Aquaculture**](#domain-6) | [§2.27](#s-2-27)–[§2.29](#s-2-29) | Water units, polyculture cohorts, profile limits, probes, Emerson `NH3-N`, alerts, feed from stock, `aqua.growth@1`, harvest grades, FCR |
 | [**7. Post-Production, Cold Chain & Commerce**](#domain-7) | [§2.30](#s-2-30)–[§2.33](#s-2-33) | Trace lots, lot holds, bulk storage, grading, processing mass balance, CoA/recall, `meat.carcass@1`, `cold.*@1`, B2B commerce & CSV export |
-| [**8. Operations, Inventory, Equipment, Circular & Finance**](#domain-8) | [§2.34](#s-2-34)–[§2.38](#s-2-38), [§2.63](#s-2-63), [§2.64](#s-2-64), [§2.65](#s-2-65) | Work orders, photos, QR/NFC labels, equipment, crews/piecework, FEFO inventory, manure/biogas, fertilizer/compost, budgets & `costing.batch@1`, biological care cues, sign-off of costly losses |
+| [**8. Operations, Inventory, Equipment, Circular & Finance**](#domain-8) | [§2.34](#s-2-34)–[§2.38](#s-2-38), [§2.63](#s-2-63), [§2.64](#s-2-64), [§2.65](#s-2-65), [§2.66](#s-2-66) | Work orders, photos, QR/NFC labels, equipment, crews/piecework, FEFO inventory, manure/biogas, fertilizer/compost, budgets & `costing.batch@1`, biological care cues, sign-off of costly losses |
 | [**9. Web App Guide**](#domain-9) | [§2.39](#s-2-39)–[§2.40](#s-2-40) | Complete 35-view `menuRegistry.ts` reference across 6 groups, design tokens, EN/ID localization, lazy loading, Error Boundary |
 | [**10. Mobile App Guide**](#domain-10) | [§2.41](#s-2-41)–[§2.43](#s-2-43) | 34 screens & 30 offline mutation types, alert detail & supervisor tools, Shift PIN + biometrics, user-isolated sync queue, offline Field Coach & 60-second drills |
 
@@ -1626,6 +1627,22 @@ An organization can ask for a photo and a supervisor's sign-off when a large los
 - **API routes:** `GET`/`PUT /api/v1/organizations/{organizationId}/loss-rules`, `GET /api/v1/farms/{farmId}/loss-rules`, `GET /api/v1/farms/{farmId}/loss-reviews`, and `POST /api/v1/farms/{farmId}/loss-reviews/{id}/decision` (`LossController`).
 
 </details>
+<a id="s-2-66"></a>
+
+#### §2.66 Government Commodity Reference Prices
+
+The web app shows official Indonesian prices next to the farm's own figures on the batch costing, quotes, harvest and aquaculture pages: the price, unit, market level, agency, region and date, with a warning when the price is more than seven days old. The prices come only from Bank Indonesia (PIHPS) and the Ministry of Trade (SP2KP); nobody can type or upload one. They are for comparison only and never change costs, stock, income, quotes or tickets. A commodity that neither source covers, such as oil palm fruit bunches, catfish, tilapia or vannamei shrimp, shows "—".
+
+<details><summary>Technical detail</summary>
+
+- **Data (`147`):** global tables with no organization column. `commodity_reference_prices` is append-only (`forbid_mutation()`) and unique per agency, source variant, price tier, province, age band and day, so repeating a sync adds nothing and a later government revision of the same day is not applied. Callers under `bumi_api` can only read; the background worker writes with no user context. `province_code` is `NATIONAL` or a 2-digit BPS code; `age_band_years` is reserved for oil palm tables.
+- **Feeds (`marketprice/`):** `PihpsBiAdapter` asks for 12 commodities in four tiers (traditional market, modern market, wholesale, producer) and keeps the national and province rows. `Sp2kpAdapter` asks for each variant in `Sp2kpVariantCatalog` and stores one provincial price per day, the mean of the positive kabupaten prices. SP2KP gives no national price. Pork (variant `103`) is never requested and is filtered out again for Halal farms. A feed stops after five failed requests in a row.
+- **Worker:** `CommodityPriceSyncWorker`, off unless `BUMI_MARKET_PRICES_SYNC_ENABLED=true`; every 6 hours, last 7 days, provinces from `BUMI_MARKET_PRICES_PROVINCES` (default `12`, Sumatera Utara). Each agency is run and logged separately.
+- **API:** `GET /api/v1/farms/{farmId}/reference-prices/benchmarks` (field operator and above; optional `commodityCode`, `priceTier`, `asOf`). Per commodity and tier it returns the farm's province price, or else the national one (`isNationalFallback`), with `isStale` and the latest run per agency (`syncHealth`). A requested commodity without a price comes back with `priceIdr: null`.
+- **Web:** `CommodityBenchmarkBadge` and `ReferencePriceCard`. The aquaculture page takes the commodity from the selected cohort; the other three pages let the reader choose it.
+
+</details>
+
 
 ---
 
@@ -2105,6 +2122,7 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 - **Push sources:** only fire alerts create phone notifications (`FireNotificationHandler.java:93`).
 - **Harvest write-offs on the web:** there is no list of write-offs. A photo can be added, and the status seen, only on the loss sign-off page, so a write-off that no rule flagged cannot get a photo ([§2.65](#s-2-65)).
 - **Overlapping bioconversion routes:** the older lot and organization-profile endpoints (`BioconversionController.java:21-78`) have no client and overlap the batch API.
+- **Farm province:** `farms.province_code` has no screen or endpoint, so a farm compares against national prices until the value is set in the database ([§2.66](#s-2-66)).
 
 <a id="s-3-4"></a>
 
@@ -2151,6 +2169,7 @@ The debug build was used on an Android 14 phone against a live server, in both l
 - Physical MQTT broker and live field hardware (soil probes, flow meters, pen climate sensors, aquaculture water-quality probes, animal GPS collars, tractor trackers).
 - Offline maps: the licence for copying map extracts to phones is not confirmed and the feature must not be released until it is; the full Indonesia cut, its size and cut time, and iOS have not been tried.
 - Production S3 object storage for attachments, Firebase Cloud Messaging / APNs push delivery, and a live NASA FIRMS API map key.
+- **Government price feeds ([§2.66](#s-2-66)):** built and tested only against saved response shapes, never against the live PIHPS and SP2KP servers. Whether PIHPS "Semua Provinsi" stays national when one province is asked for, and which `tipe_komoditas` value SP2KP accepts, need a first live run. The agencies' terms for automated use have not been checked. The price cards have not been checked in a real browser.
 
 ---
 
@@ -2207,7 +2226,8 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 - [ ] 💡 **Nursery culling checkpoints and mating ancestry check** `S`: 3, 6, 9, and 12-month selection checkpoints on `nursery_batches` (cull movements already exist in `062`), and a shared-ancestor notice before `LivestockService.java:243-257` records a mating.
 
 #### Commercial, Compliance, Mobile Ergonomics & Ecosystem Ideas
-- [ ] 💡 **Indonesian commodity reference price board** `M`: append-only producer/wholesale/retail reference prices (provincial Disbun TBS/FFB, KKP fish prices, Kemendag/Bapanas feeds with manual fallback) shown as read-only benchmarks on Margin, Quotes, Harvest, and Aquaculture views without revaluing historical ledgers.
+- [ ] 💡 **More government price sources** `M`: adapters for Bapanas, KKP fish prices (catfish, tilapia, vannamei) and provincial Disbun oil palm TBS/FFB age-band tables on the board in [§2.66](#s-2-66).
+- [ ] 💡 **Farm province setting** `S`: choose the province on the farm profile so reference prices are local ([§2.66](#s-2-66)).
 - [ ] 💡 **Nutrient plan to stock item mapping** `S`: let managers choose a preferred fertilizer item for each nutrient so the 90-day forecast shows kilograms and sacks. `inv_items` already stores N, P, and K percentages (`111`, lines 43–50), but `MrpForecastService.java:190-200` leaves these lines `unlinked`.
 - [ ] 💡 **Trace-to-passport link and setup presets** `S`: passports already open `TraceDrawer`, and alert playbooks already pre-fill work orders with checklist hints. Still missing: a link from `TraceDrawer` back to the passport, and setup templates (*Oil Palm + Cattle*, *Aquaculture*, *Horticulture*) that suggest module switches (`SetupWizard.tsx` has no module step).
 - [ ] 💡 **EUDR plot and land-legality export** `M`: for each dispatched lot, bundle origin-block GeoJSON with six-decimal WGS84 coordinates, a polygon validity check for plots over 4 ha, and land-title type (`HGU`, `SHM`, `SKT`, `STDB`). Topology checks (`GeoMath.java:81`) and GeoJSON export (`GisController.java:237`) can be reused; land-title fields do not exist. The certification packs below stay separate.

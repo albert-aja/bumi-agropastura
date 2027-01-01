@@ -165,6 +165,71 @@
         }
       }
     },
+    "/api/v1/organizations/{organizationId}/loss-rules" : {
+      "get" : {
+        "tags" : [ "loss-controller" ],
+        "operationId" : "organizationRules",
+        "parameters" : [ {
+          "name" : "organizationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/LossRuleDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "loss-controller" ],
+        "operationId" : "saveRule",
+        "parameters" : [ {
+          "name" : "organizationId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LossRuleDto"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LossRuleDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/push-token" : {
       "put" : {
         "tags" : [ "notification-controller" ],
@@ -5522,6 +5587,58 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/LotBackfillResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/loss-reviews/{id}/decision" : {
+      "post" : {
+        "tags" : [ "loss-controller" ],
+        "operationId" : "decide",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LossDecisionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LossReviewDto"
                 }
               }
             }
@@ -19481,6 +19598,55 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/reference-prices/benchmarks" : {
+      "get" : {
+        "tags" : [ "market-price-controller" ],
+        "operationId" : "benchmarks",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "commodityCode",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "priceTier",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "asOf",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommodityBenchmarksDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/reference-lists" : {
       "get" : {
         "tags" : [ "reference-controller" ],
@@ -20285,6 +20451,73 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/LotDetailDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/loss-rules" : {
+      "get" : {
+        "tags" : [ "loss-controller" ],
+        "operationId" : "farmRules",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/LossRuleDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/loss-reviews" : {
+      "get" : {
+        "tags" : [ "loss-controller" ],
+        "operationId" : "reviews",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/LossReviewDto"
+                  }
                 }
               }
             }
@@ -24734,6 +24967,24 @@
           "updatedBy" : {
             "type" : "string",
             "format" : "uuid"
+          }
+        }
+      },
+      "LossRuleDto" : {
+        "type" : "object",
+        "properties" : {
+          "lossType" : {
+            "type" : "string",
+            "enum" : [ "cattle_death", "pond_mortality", "harvest_writeoff", "cold_spoilage" ]
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "minQuantity" : {
+            "type" : "number"
+          },
+          "minKg" : {
+            "type" : "number"
           }
         }
       },
@@ -30606,6 +30857,114 @@
           "quarantined" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "LossDecisionRequest" : {
+        "required" : [ "decision" ],
+        "type" : "object",
+        "properties" : {
+          "decision" : {
+            "type" : "string"
+          },
+          "note" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "noPhotoReason" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "LossDecisionDto" : {
+        "type" : "object",
+        "properties" : {
+          "decision" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "noPhotoReason" : {
+            "type" : "string"
+          },
+          "reversalId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "decidedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "decidedByName" : {
+            "type" : "string"
+          },
+          "decidedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "LossReviewDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lossType" : {
+            "type" : "string",
+            "enum" : [ "cattle_death", "pond_mortality", "harvest_writeoff", "cold_spoilage" ]
+          },
+          "recordId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "subjectId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "subjectLabel" : {
+            "type" : "string"
+          },
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "kg" : {
+            "type" : "number"
+          },
+          "recordedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "recordedByName" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "photos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AttachmentRefDto"
+            }
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "decision" : {
+            "$ref" : "#/components/schemas/LossDecisionDto"
+          },
+          "selfSigned" : {
+            "type" : "boolean"
           }
         }
       },
@@ -38737,7 +39096,7 @@
             "format" : "uuid"
           },
           "movementType" : {
-            "pattern" : "PROCESS_OUT|CHILL_IN|DISPATCH_OUT|RETURN_IN|REVERSAL",
+            "pattern" : "PROCESS_OUT|CHILL_IN|DISPATCH_OUT|RETURN_IN|REVERSAL|SPOILAGE_OUT",
             "type" : "string"
           },
           "movedAt" : {
@@ -39848,7 +40207,7 @@
             "format" : "uuid"
           },
           "subjectType" : {
-            "pattern" : "work_order|field_report|fire_stop|mill_ticket|trip_paper|goods_receipt|contractor_progress",
+            "pattern" : "work_order|field_report|fire_stop|mill_ticket|trip_paper|goods_receipt|contractor_progress|livestock_event|aqua_event|harvest_write_off|cold_movement",
             "type" : "string"
           },
           "subjectId" : {
@@ -40479,6 +40838,10 @@
             "items" : {
               "$ref" : "#/components/schemas/HarvestGrade"
             }
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },
@@ -40577,6 +40940,9 @@
             "items" : {
               "$ref" : "#/components/schemas/HarvestGrade"
             }
+          },
+          "lossStatus" : {
+            "type" : "string"
           }
         }
       },
@@ -43271,6 +43637,85 @@
           },
           "global" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "CommodityBenchmarkDto" : {
+        "type" : "object",
+        "properties" : {
+          "commodityCode" : {
+            "type" : "string"
+          },
+          "priceIdr" : {
+            "type" : "number"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "priceTier" : {
+            "type" : "string"
+          },
+          "provinceCode" : {
+            "type" : "string"
+          },
+          "regionLabel" : {
+            "type" : "string"
+          },
+          "isNationalFallback" : {
+            "type" : "boolean"
+          },
+          "sourceAgency" : {
+            "type" : "string"
+          },
+          "effectiveDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "isStale" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "CommodityBenchmarksDto" : {
+        "type" : "object",
+        "properties" : {
+          "asOf" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "farmProvinceCode" : {
+            "type" : "string"
+          },
+          "benchmarks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CommodityBenchmarkDto"
+            }
+          },
+          "syncHealth" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CommoditySyncHealthDto"
+            }
+          }
+        }
+      },
+      "CommoditySyncHealthDto" : {
+        "type" : "object",
+        "properties" : {
+          "sourceAgency" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "finishedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "rowsInserted" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -52469,6 +52914,9 @@
           "invLedgerId" : {
             "type" : "string",
             "format" : "uuid"
+          },
+          "lossStatus" : {
+            "type" : "string"
           }
         }
       },

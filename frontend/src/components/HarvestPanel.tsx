@@ -1,3 +1,4 @@
+import { ReferencePriceCard } from './ReferencePriceCard'
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { api } from '../api/client'
 import { createLatest } from '../lib/loads'
@@ -838,6 +839,8 @@ export default function HarvestPanel({
           </div>
         </SlideOverDrawer>
       )}
+
+      <ReferencePriceCard farmId={farmId} initialCode="OIL_PALM_FFB" locale={locale} />
     </section>
   )
 }

@@ -436,6 +436,9 @@ class ContractTest {
         pairs.put("CropProtectionProduct", com.bumi.agropastura.cropprotection.CropProtectionDtos.CropProtectionProductDto.class);
         pairs.put("RotationWarning", com.bumi.agropastura.cropprotection.CropProtectionDtos.RotationWarningDto.class);
         pairs.put("RotationCheck", com.bumi.agropastura.cropprotection.CropProtectionDtos.RotationCheckDto.class);
+        pairs.put("CommodityBenchmark", com.bumi.agropastura.marketprice.MarketPriceDtos.CommodityBenchmarkDto.class);
+        pairs.put("CommoditySyncHealth", com.bumi.agropastura.marketprice.MarketPriceDtos.CommoditySyncHealthDto.class);
+        pairs.put("CommodityBenchmarks", com.bumi.agropastura.marketprice.MarketPriceDtos.CommodityBenchmarksDto.class);
         pairs.forEach((name, cls) -> {
             Set<String> web = tsFields(ts, name);
             web.removeAll(SET_BY_WEB_CLIENT.getOrDefault(name, Set.of()));

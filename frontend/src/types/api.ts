@@ -6432,3 +6432,30 @@ export interface Scorecard {
   overdueOpenOrders: number
   enoughData: boolean
 }
+
+export interface CommodityBenchmark {
+  commodityCode: string
+  priceIdr: number | null
+  unit: 'kg' | 'liter' | 'head' | null
+  priceTier: string | null
+  provinceCode: string | null
+  regionLabel: string | null
+  isNationalFallback: boolean | null
+  sourceAgency: string | null
+  effectiveDate: string | null
+  isStale: boolean | null
+}
+
+export interface CommoditySyncHealth {
+  sourceAgency: string
+  status: 'success' | 'partial' | 'failed'
+  finishedAt: string
+  rowsInserted: number
+}
+
+export interface CommodityBenchmarks {
+  asOf: string
+  farmProvinceCode: string | null
+  benchmarks: CommodityBenchmark[]
+  syncHealth: CommoditySyncHealth[]
+}
