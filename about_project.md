@@ -1726,9 +1726,9 @@ The web app shows official Indonesian prices next to the farm's own figures on t
 
 </details>
 
-<a id="s-2-68"></a>
+<a id="s-2-75"></a>
 
-#### §2.68 Advisory Self-Calibrating Profile Diffs
+#### §2.75 Advisory Self-Calibrating Profile Diffs
 
 An advisory calibration workflow compares completed cycle outcomes against predictions and proposes manager-approved immutable `*_profile_version` drafts without auto-publishing or altering active pins.
 
