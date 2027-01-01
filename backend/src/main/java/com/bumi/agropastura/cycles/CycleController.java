@@ -2,23 +2,31 @@ package com.bumi.agropastura.cycles;
 
 import com.bumi.agropastura.cycles.CycleDtos.CycleTargets;
 import com.bumi.agropastura.cycles.CycleDtos.CycleTargetsDto;
+import com.bumi.agropastura.cycles.CycleDtos.ReviseRequest;
+import com.bumi.agropastura.cycles.CycleDtos.ScorecardDto;
 import com.bumi.agropastura.mapper.FarmMapper;
 import com.bumi.agropastura.security.FarmAccessGuard;
 import com.bumi.agropastura.security.Role;
+import com.bumi.agropastura.service.IdempotencyService;
 import com.bumi.agropastura.service.ModuleConfigService;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Cycle targets. The module and scope follow the cycle type; cost needs finance access. */
+/** Cycle targets and scorecards. The module and scope follow the cycle type; cost needs finance access. */
 @RestController
 @RequestMapping("/api/v1/farms/{farmId}/cycles/{type}/{subjectId}")
 @RequiredArgsConstructor
@@ -28,6 +36,8 @@ public class CycleController {
     private final ModuleConfigService modules;
     private final FarmMapper farms;
     private final CycleTargetService targets;
+    private final CycleScorecardService scorecards;
+    private final IdempotencyService idempotency;
 
     private record Caller(UUID user, boolean finance) {}
 
@@ -60,6 +70,38 @@ public class CycleController {
         }
         targets.save(farmId, cycle, subjectId, saved, caller.user());
         return visible(targets.current(farmId, cycle, subjectId), caller);
+    }
+
+    @GetMapping("/scorecards")
+    public List<ScorecardDto> scorecards(Authentication auth, @PathVariable UUID farmId, @PathVariable String type,
+                                         @PathVariable UUID subjectId) {
+        CycleType cycle = CycleType.fromDb(type);
+        Caller caller = require(auth, farmId, cycle, Role.FIELD_OPERATOR);
+        // proves the cycle is on this farm
+        targets.current(farmId, cycle, subjectId);
+        return scorecards.list(farmId, cycle, subjectId).stream().map(s -> visible(s, caller)).toList();
+    }
+
+    @PostMapping("/scorecards")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ScorecardDto revise(Authentication auth, @PathVariable UUID farmId, @PathVariable String type,
+                               @PathVariable UUID subjectId,
+                               @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                               @Valid @RequestBody ReviseRequest body) {
+        CycleType cycle = CycleType.fromDb(type);
+        Caller caller = require(auth, farmId, cycle, Role.SUPERVISOR);
+        if (key == null || key.isBlank()) throw new IllegalArgumentException("Idempotency-Key header is required");
+        return visible(idempotency.executeAtomic(farmId, caller.user(),
+                "POST /cycles/" + type + "/" + subjectId + "/scorecards", key, body, 201,
+                () -> scorecards.revise(farmId, cycle, subjectId, body.reason(), caller.user()),
+                ScorecardDto.class), caller);
+    }
+
+    private static ScorecardDto visible(ScorecardDto s, Caller caller) {
+        if (caller.finance()) return s;
+        return new ScorecardDto(s.id(), s.subjectType(), s.subjectId(), s.label(), s.revision(), s.reason(),
+                s.startedOn(), s.endedOn(), s.metrics().stream().filter(m -> !CycleScorecardService.isCost(m)).toList(),
+                s.alerts(), s.notes(), null, s.automatic(), s.createdAt());
     }
 
     private static CycleTargetsDto visible(CycleTargetsDto dto, Caller caller) {

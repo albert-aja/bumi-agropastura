@@ -32,6 +32,9 @@ public class DomainEventPublisher {
     public static final String COMMERCE_LOT_DISPATCHED = "COMMERCE_LOT_DISPATCHED";
     public static final String COMMERCE_EXPORT_BATCH_CREATED = "COMMERCE_EXPORT_BATCH_CREATED";
 
+    /** A pond, crop batch or flock ended. The aggregate is the cycle; the payload names its type. */
+    public static final String CYCLE_CLOSED = "CYCLE_CLOSED";
+
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
 

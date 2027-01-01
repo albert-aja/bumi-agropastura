@@ -47,7 +47,8 @@ class PondPrepLogUnitTest {
                 clock,
                 mock(WaterLimitAlerts.class),
                 mock(AquaFeedingService.class),
-                mock(ProductionLotService.class));
+                mock(ProductionLotService.class),
+                mock(com.bumi.agropastura.events.DomainEventPublisher.class));
     }
 
     @Test

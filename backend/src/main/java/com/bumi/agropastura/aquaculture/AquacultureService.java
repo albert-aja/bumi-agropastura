@@ -16,6 +16,8 @@ import com.bumi.agropastura.aquaculture.AquacultureDtos.WaterReadingRequest;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.WaterUnitDto;
 import com.bumi.agropastura.aquaculture.AquacultureDtos.WaterUnitRequest;
 import com.bumi.agropastura.commerce.partnership.PartnershipService;
+import com.bumi.agropastura.cycles.CycleType;
+import com.bumi.agropastura.events.DomainEventPublisher;
 import com.bumi.agropastura.lots.ProductionLotService;
 import com.bumi.agropastura.service.ConflictException;
 import com.bumi.agropastura.service.WorkOrderService;
@@ -62,6 +64,7 @@ public class AquacultureService {
     private final WaterLimitAlerts waterLimitAlerts;
     private final AquaFeedingService feedingService;
     private final ProductionLotService lotService;
+    private final DomainEventPublisher events;
 
     // ------------------------------------------------------------------ water units
 
@@ -197,8 +200,15 @@ public class AquacultureService {
         if (r.status().equals("harvested")) requireNoWithdrawal(cohortId, c.zone(), end);
         jdbc.update("update aqua_cohorts set status = ?, end_date = ? where id = ?",
                 r.status(), Date.valueOf(end), cohortId);
+        if (r.status().equals("harvested")) publishClosed(farmId, cohortId);
         waterLimitAlerts.check(farmId, cohortUnit(cohortId));
         return cohortById(farmId, cohortId);
+    }
+
+    /** The scorecard is built later from the outbox, so its failure never undoes the harvest. */
+    private void publishClosed(UUID farmId, UUID cohortId) {
+        events.publish(farmId, DomainEventPublisher.CYCLE_CLOSED, CycleType.AQUA_COHORT.dbValue(), cohortId,
+                Map.of("type", CycleType.AQUA_COHORT.dbValue()));
     }
 
     @Transactional
@@ -494,6 +504,7 @@ public class AquacultureService {
         if (type.equals("full_harvest") && !correction) {
             jdbc.update("update aqua_cohorts set status = 'harvested', end_date = ? where id = ?",
                     Date.valueOf(day), cohortId);
+            publishClosed(farmId, cohortId);
             waterLimitAlerts.check(farmId, cohortUnit(cohortId));
         }
         if (type.equals("treatment")) {
