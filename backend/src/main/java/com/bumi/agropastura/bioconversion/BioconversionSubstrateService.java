@@ -1,6 +1,7 @@
 package com.bumi.agropastura.bioconversion;
 
 import com.bumi.agropastura.bioconversion.BioconversionSubstrateDtos.*;
+import com.bumi.agropastura.service.BadRequestException;
 import com.bumi.agropastura.transfers.TransferService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
@@ -18,6 +19,7 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,10 +32,12 @@ import java.util.UUID;
  *
  * Circular feed bridge:
  *   - harvest_primary mints a trace_lots row; when invItemId is supplied, posts an inv_ledger
- *     receipt + inv_lot_trace_links and automatically applies a QA_HOLD in inv_lot_hold_events
- *     in the same transaction so FEFO / FeedingService / FeedMill cannot draw it until released.
+ *     receipt + inv_lot_trace_links.
  *   - harvest_byproduct (frass / spent_substrate) mints a separate trace_lots row (and optional
  *     inv_ledger receipt) without altering primary harvest totals or unit cost.
+ *   - Harvest quantities are kilograms, so the receiving stock item must be counted in kg.
+ *   - Either harvest received into a feed item gets a QA_HOLD in inv_lot_hold_events in the same
+ *     transaction, so FEFO / FeedingService / FeedMill cannot draw it until released.
  */
 @Service
 @RequiredArgsConstructor
@@ -248,7 +252,7 @@ public class BioconversionSubstrateService {
     }
 
     public List<BioconversionEventDto> listEvents(UUID farmId, UUID batchId) {
-        ensureBatch(farmId, batchId);
+        ensureBatch(farmId, batchId, false);
         return jdbc.query("""
                 select e.id, e.farm_id, e.batch_id, e.event_type, e.occurred_on,
                        e.quantity_kg, e.output_type, e.trace_lot_id, tl.lot_code as trace_lot_code,
@@ -288,9 +292,15 @@ public class BioconversionSubstrateService {
     @Transactional
     public BioconversionEventDto recordEvent(UUID farmId, UUID orgId, UUID userId, UUID batchId,
                                              RecordBioconversionEventRequest req) {
-        BatchMeta batch = ensureBatch(farmId, batchId);
+        // the row lock makes a harvest and a close of the same batch take turns
+        BatchMeta batch = ensureBatch(farmId, batchId, true);
         if (!"active".equals(batch.status())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Cannot record events on a closed batch");
+        }
+        LocalDate today = farmToday(farmId);
+        if (req.occurredOn().isBefore(batch.startedOn()) || req.occurredOn().isAfter(today)) {
+            throw new BadRequestException("BIOCONVERSION_DATE_OUT_OF_RANGE",
+                    "occurredOn must be between the batch start date " + batch.startedOn() + " and today " + today);
         }
         String type = req.eventType();
         String outputType = trimOrNull(req.outputType());
@@ -312,6 +322,7 @@ public class BioconversionSubstrateService {
         boolean qaHoldApplied = false;
 
         if ("harvest_primary".equals(type) || "harvest_byproduct".equals(type)) {
+            ItemMeta item = req.invItemId() == null ? null : requireKgItem(orgId, req.invItemId());
             String kindTag = "harvest_primary".equals(type) ? "PRI" : "BYP";
             traceLotCode = "BC-" + batch.batchCode() + "-" + kindTag + "-" + eventId.toString().substring(0, 8).toUpperCase(Locale.ROOT);
             traceLotId = jdbc.queryForObject("""
@@ -320,19 +331,13 @@ public class BioconversionSubstrateService {
                         origin_domain, origin_entity_id, quantity, uom_code,
                         status, metadata, created_by
                     ) values (?, ?, ?, 'bulk_processed', 'bioconversion', ?, ?, 'kg', 'active',
-                              jsonb_build_object('batch_id', ?::text, 'event_type', ?, 'output_type', ?), ?)
+                              jsonb_build_object('batch_id', ?::text, 'event_type', ?::text, 'output_type', ?::text), ?)
                     returning id
                     """, UUID.class,
                     orgId, farmId, traceLotCode, eventId, req.quantityKg(),
                     batchId.toString(), type, outputType, userId);
 
-            if (req.invItemId() != null) {
-                ItemMeta item = jdbc.query("""
-                        select id, category from inv_items where id = ? and organization_id = ?
-                        """, (rs, i) -> new ItemMeta(rs.getObject("id", UUID.class), rs.getString("category")),
-                        req.invItemId(), orgId).stream().findFirst().orElseThrow(() ->
-                        new ResponseStatusException(HttpStatus.NOT_FOUND, "Inventory item not found in organization"));
-
+            if (item != null) {
                 UUID binId = resolveBin(farmId, req.invBinId());
                 invLotId = jdbc.queryForObject("""
                         insert into inv_lots (organization_id, farm_id, item_id, lot_code, expires_on, created_by)
@@ -355,10 +360,10 @@ public class BioconversionSubstrateService {
                         values (?, ?, ?)
                         """, invLotId, traceLotId, farmId);
 
-                // Circular feed safety: primary harvest received into a D6 feed item automatically
+                // Circular feed safety: any harvest received into a D6 feed item, primary or by-product,
                 // enters QA_HOLD in the same transaction so FEFO / FeedingService / FeedMill block it
                 // until a supervisor+ releases the hold.
-                if ("harvest_primary".equals(type) && "feed".equals(item.category())) {
+                if ("feed".equals(item.category())) {
                     jdbc.update("""
                             insert into inv_lot_hold_events (
                                 farm_id, lot_id, action, reason, reason_code, reference_type, reference_id, recorded_by
@@ -498,11 +503,11 @@ public class BioconversionSubstrateService {
     ) {}
 
     private record BatchMeta(
-            UUID id, String batchCode, String status,
+            UUID id, String batchCode, String status, LocalDate startedOn,
             String primaryOutputType, List<String> byproductOutputTypes
     ) {}
 
-    private record ItemMeta(UUID id, String category) {}
+    private record ItemMeta(UUID id, String category, String uomCode) {}
 
     private Targets activeBatchTargets(UUID farmId, UUID unitId) {
         return jdbc.query("""
@@ -535,20 +540,41 @@ public class BioconversionSubstrateService {
         }
     }
 
-    private BatchMeta ensureBatch(UUID farmId, UUID batchId) {
+    /** With {@code lock}, holds the batch row until the caller's transaction ends. */
+    private BatchMeta ensureBatch(UUID farmId, UUID batchId, boolean lock) {
         return jdbc.query("""
-                select b.id, b.batch_code, b.status, v.primary_output_type, v.byproduct_output_types
+                select b.id, b.batch_code, b.status, b.started_on, v.primary_output_type, v.byproduct_output_types
                   from bioconversion_batches b
                   join bioconversion_profile_versions v on v.id = b.profile_version_id
                  where b.id = ? and b.farm_id = ?
-                """, (rs, i) -> new BatchMeta(
+                """ + (lock ? " for update of b" : ""), (rs, i) -> new BatchMeta(
                 rs.getObject("id", UUID.class),
                 rs.getString("batch_code"),
                 rs.getString("status"),
+                rs.getDate("started_on").toLocalDate(),
                 rs.getString("primary_output_type"),
                 toStringList(rs.getArray("byproduct_output_types"))
         ), batchId, farmId).stream().findFirst().orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Bioconversion batch not found on this farm"));
+    }
+
+    private LocalDate farmToday(UUID farmId) {
+        String zone = jdbc.queryForObject("select timezone from farms where id = ?", String.class, farmId);
+        return LocalDate.now(ZoneId.of(zone));
+    }
+
+    /** Refused before anything is written: the harvest quantity goes into the ledger as it is, in kg. */
+    private ItemMeta requireKgItem(UUID orgId, UUID itemId) {
+        ItemMeta item = jdbc.query("""
+                select id, category, uom_code from inv_items where id = ? and organization_id = ?
+                """, (rs, i) -> new ItemMeta(rs.getObject("id", UUID.class), rs.getString("category"),
+                rs.getString("uom_code")), itemId, orgId).stream().findFirst().orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Inventory item not found in organization"));
+        if (!"kg".equals(item.uomCode())) {
+            throw new BadRequestException("BIOCONVERSION_ITEM_UNIT_NOT_KG",
+                    "Harvest is recorded in kg; the inventory item is counted in " + item.uomCode());
+        }
+        return item;
     }
 
     private UUID resolveBin(UUID farmId, UUID requestedBinId) {

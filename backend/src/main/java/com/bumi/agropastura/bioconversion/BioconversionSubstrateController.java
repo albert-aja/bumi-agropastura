@@ -60,9 +60,12 @@ public class BioconversionSubstrateController {
     @ResponseStatus(HttpStatus.CREATED)
     public SubstrateUnitDto createUnit(Authentication auth,
                                        @PathVariable UUID farmId,
+                                       @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
                                        @Valid @RequestBody CreateSubstrateUnitRequest req) {
-        require(auth, farmId, Role.SUPERVISOR);
-        return service.createUnit(farmId, req);
+        Ctx ctx = require(auth, farmId, Role.SUPERVISOR);
+        // optional on this route only: the web unit form sends no key
+        return idempotency.executeAtomic(farmId, ctx.userId(), "POST /bioconversion/units", idempotencyKey, req, 201,
+                () -> service.createUnit(farmId, req), SubstrateUnitDto.class);
     }
 
     @GetMapping("/batches")
@@ -77,10 +80,10 @@ public class BioconversionSubstrateController {
     @ResponseStatus(HttpStatus.CREATED)
     public BioconversionBatchDto createBatch(Authentication auth,
                                              @PathVariable UUID farmId,
-                                             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+                                             @RequestHeader("Idempotency-Key") String idempotencyKey,
                                              @Valid @RequestBody CreateBioconversionBatchRequest req) {
         Ctx ctx = require(auth, farmId, Role.SUPERVISOR);
-        return idempotency.execute(farmId, ctx.userId(), "POST /bioconversion/batches", idempotencyKey, req, 201,
+        return idempotency.executeAtomic(farmId, ctx.userId(), "POST /bioconversion/batches", idempotencyKey, req, 201,
                 () -> service.createBatch(farmId, ctx.orgId(), ctx.userId(), req), BioconversionBatchDto.class);
     }
 
@@ -97,10 +100,10 @@ public class BioconversionSubstrateController {
     public BioconversionEventDto recordEvent(Authentication auth,
                                              @PathVariable UUID farmId,
                                              @PathVariable UUID batchId,
-                                             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+                                             @RequestHeader("Idempotency-Key") String idempotencyKey,
                                              @Valid @RequestBody RecordBioconversionEventRequest req) {
         Ctx ctx = require(auth, farmId, Role.FIELD_OPERATOR);
-        return idempotency.execute(farmId, ctx.userId(), "POST /bioconversion/batches/" + batchId + "/events",
+        return idempotency.executeAtomic(farmId, ctx.userId(), "POST /bioconversion/batches/" + batchId + "/events",
                 idempotencyKey, req, 201,
                 () -> service.recordEvent(farmId, ctx.orgId(), ctx.userId(), batchId, req),
                 BioconversionEventDto.class);
@@ -119,10 +122,10 @@ public class BioconversionSubstrateController {
     public SubstrateClimateReadingDto recordClimate(Authentication auth,
                                                     @PathVariable UUID farmId,
                                                     @PathVariable UUID unitId,
-                                                    @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+                                                    @RequestHeader("Idempotency-Key") String idempotencyKey,
                                                     @Valid @RequestBody RecordSubstrateClimateRequest req) {
         Ctx ctx = require(auth, farmId, Role.FIELD_OPERATOR);
-        return idempotency.execute(farmId, ctx.userId(), "POST /bioconversion/units/" + unitId + "/climate",
+        return idempotency.executeAtomic(farmId, ctx.userId(), "POST /bioconversion/units/" + unitId + "/climate",
                 idempotencyKey, req, 201,
                 () -> service.recordClimate(farmId, ctx.userId(), unitId, req),
                 SubstrateClimateReadingDto.class);
