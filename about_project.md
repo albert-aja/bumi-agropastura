@@ -907,6 +907,24 @@ Long lists now load page by page and report how many records match, and alerts c
 
 </details>
 
+<a id="s-2-76"></a>
+
+#### §2.76 Cross-Engine Trait Profiles
+
+One read-only API describes the biological profiles of the crop, livestock, aquaculture, and bioconversion engines with the same trait names. A trait an engine does not declare is reported as missing; nothing is guessed from a species or profile name.
+
+<details>
+<summary>Technical detail</summary>
+
+- **API:** `GET /api/v1/farms/{farmId}/trait-profiles/{engine}?asOf=` (`TraitContractController`), engine `crop_plantation`, `livestock`, `aquaculture`, or `bioconversion_substrate`. It needs `field_operator` or above, the engine's farm scope, and the engine's organization module. There is no web or mobile screen.
+- **Shape:** profile identity and `source` (`global` or `org`), `category`, `purpose`, `trackingMode`, `trackingUnit`, `capacityBasis`, `usesFeed`, `feedMode`, `harvestMode`, `outputTypes`, `enabledCalcModules`, and `missingTraits`.
+- **Where traits come from:** livestock declares them on `species_profile_versions`; aquaculture declares `usesFeed` and `capacityBasis` (the stocking unit); bioconversion declares tracking unit, harvest mode, and output types; crop declares none of the shared traits.
+- **Resolution:** global seeds and the organization's own copies are listed side by side, and a copy does not hide its source. The newest version is used, except for aquaculture, whose dated versions use the newest one in force on `asOf`. Values are limited by database constraints and by `OrgProfileService` checks when a profile is written.
+- **Calculation modules:** each key in `enabledCalcModules` is resolved with `ConfigResolver` on `asOf`, so an organization override applies. A key with no configuration in force has a `null` module version.
+- **Baseline for later hooks:** `ownership_mode` (blocks, animal groups, water units), `harvestMode`, colony and other non-head tracking units, and aquaculture capacity basis exist. Cohort lineage and `stratum_key` do not exist yet, and capacity basis is not declared by the other engines. The planned follow-up order is lineage, colonies, forage capacity, then strata.
+
+</details>
+
 <a id="domain-3"></a>
 
 ### Domain 3 — Telemetry, Weather, IoT & Geospatial
