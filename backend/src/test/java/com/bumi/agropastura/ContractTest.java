@@ -586,8 +586,6 @@ class ContractTest {
                                 || path.equals("/organizations/{organizationId}/digest-schedules/{scheduleId}/deliveries")
                                 || path.equals("/organizations/{organizationId}/digest-schedules/{scheduleId}/run-now")
                                 || path.equals("/organizations/{organizationId}/crop-protection-products")
-                                || path.equals("/organizations/{organizationId}/bioconversion-profiles")
-                                || path.equals("/organizations/{organizationId}/bioconversion-profiles/{profileId}/versions")
                                 || path.equals("/auth/login")
                                 || path.equals("/auth/refresh")
                                 || path.equals("/auth/logout")
