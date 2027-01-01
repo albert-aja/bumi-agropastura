@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../gate/gate_pass.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/action_tile.dart';
@@ -55,6 +56,7 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
         _grid(context, [
           open(Icons.map_outlined, l10n.actionFarmMap, '/map'),
           open(Icons.qr_code_scanner, l10n.actionScan, '/scan'),
+          if (canUseGate(farm)) open(Icons.door_front_door_outlined, l10n.gateTitle, '/gate'),
         ]),
         if (showCrop) ...[
           _section(

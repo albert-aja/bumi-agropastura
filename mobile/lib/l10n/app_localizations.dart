@@ -11635,6 +11635,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Larger buttons and high-contrast colors for bright outdoor work.'**
   String get gloveModeSubtitle;
+
+  /// No description provided for @gateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Gate check-in'**
+  String get gateTitle;
+
+  /// No description provided for @gateAdvisory.
+  ///
+  /// In en, this message translates to:
+  /// **'A record only. It does not control a gate and does not diagnose any disease.'**
+  String get gateAdvisory;
+
+  /// No description provided for @gateScanPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan pass or plate'**
+  String get gateScanPass;
+
+  /// No description provided for @gatePlate.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle plate'**
+  String get gatePlate;
+
+  /// No description provided for @gateVisitorName.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitor name'**
+  String get gateVisitorName;
+
+  /// No description provided for @gateCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitor type'**
+  String get gateCategory;
+
+  /// No description provided for @gateCategoryFeedTruck.
+  ///
+  /// In en, this message translates to:
+  /// **'Feed truck'**
+  String get gateCategoryFeedTruck;
+
+  /// No description provided for @gateCategoryBuyer.
+  ///
+  /// In en, this message translates to:
+  /// **'Buyer'**
+  String get gateCategoryBuyer;
+
+  /// No description provided for @gateCategoryContractor.
+  ///
+  /// In en, this message translates to:
+  /// **'Contractor'**
+  String get gateCategoryContractor;
+
+  /// No description provided for @gateCategoryVet.
+  ///
+  /// In en, this message translates to:
+  /// **'Vet'**
+  String get gateCategoryVet;
+
+  /// No description provided for @gateCategoryVisitor.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitor'**
+  String get gateCategoryVisitor;
+
+  /// No description provided for @gateCategoryOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get gateCategoryOther;
+
+  /// No description provided for @gateOrganization.
+  ///
+  /// In en, this message translates to:
+  /// **'Company'**
+  String get gateOrganization;
+
+  /// No description provided for @gateWheelDip.
+  ///
+  /// In en, this message translates to:
+  /// **'Wheel dip / disinfection checked'**
+  String get gateWheelDip;
+
+  /// No description provided for @gateDisinfection.
+  ///
+  /// In en, this message translates to:
+  /// **'Disinfection method'**
+  String get gateDisinfection;
+
+  /// No description provided for @gatePriorFarm.
+  ///
+  /// In en, this message translates to:
+  /// **'Farm visited before this one'**
+  String get gatePriorFarm;
+
+  /// No description provided for @gateRisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Risk focus'**
+  String get gateRisk;
+
+  /// No description provided for @gateRiskPmk.
+  ///
+  /// In en, this message translates to:
+  /// **'PMK (foot-and-mouth)'**
+  String get gateRiskPmk;
+
+  /// No description provided for @gateRiskAsf.
+  ///
+  /// In en, this message translates to:
+  /// **'ASF (African swine fever)'**
+  String get gateRiskAsf;
+
+  /// No description provided for @gateRiskWssv.
+  ///
+  /// In en, this message translates to:
+  /// **'WSSV (white spot)'**
+  String get gateRiskWssv;
+
+  /// No description provided for @gateRiskGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get gateRiskGeneral;
+
+  /// No description provided for @gateCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Gate code'**
+  String get gateCode;
+
+  /// No description provided for @gateName.
+  ///
+  /// In en, this message translates to:
+  /// **'Gate name'**
+  String get gateName;
+
+  /// No description provided for @gateNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get gateNotes;
+
+  /// No description provided for @gateCheckIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Check in'**
+  String get gateCheckIn;
+
+  /// No description provided for @gateScanUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'This code is not a gate pass. Type the plate instead.'**
+  String get gateScanUnreadable;
+
+  /// No description provided for @gateWrongFarmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass for another farm'**
+  String get gateWrongFarmTitle;
+
+  /// No description provided for @gateWrongFarmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was filled in. Switch to the farm named on the pass, or type the visitor by hand after checking them.'**
+  String get gateWrongFarmBody;
+
+  /// No description provided for @gateAssetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a farm asset label'**
+  String get gateAssetTitle;
+
+  /// No description provided for @gateAssetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can keep it with this arrival as a reference.'**
+  String get gateAssetBody;
+
+  /// No description provided for @gateAttachReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach as reference'**
+  String get gateAttachReference;
+
+  /// No description provided for @gateReferenceAttached.
+  ///
+  /// In en, this message translates to:
+  /// **'A scanned code is attached to this record.'**
+  String get gateReferenceAttached;
+
+  /// No description provided for @gateUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The gate log is not switched on for this farm.'**
+  String get gateUnavailable;
+
+  /// No description provided for @syncItemGateCheckIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Gate check-in'**
+  String get syncItemGateCheckIn;
 }
 
 class _AppLocalizationsDelegate

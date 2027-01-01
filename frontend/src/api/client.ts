@@ -727,6 +727,23 @@ export const api = {
     post<unknown>(`/farms/${farmId}/health/vet-follow-ups/${visitId}/complete`, body, { 'Idempotency-Key': key }),
   recordVetVisit: (farmId: string, body: unknown, key: string) =>
     post<VetVisit>(`/farms/${farmId}/health/vet-visits`, body, { 'Idempotency-Key': key }),
+  gateLogs: (farmId: string, params: {
+    category?: string; vehiclePlate?: string; from?: string; to?: string; limit?: number; offset?: number
+  } = {}) => {
+    const q = new URLSearchParams()
+    if (params.category) q.set('category', params.category)
+    if (params.vehiclePlate) q.set('vehiclePlate', params.vehiclePlate)
+    if (params.from) q.set('from', params.from)
+    if (params.to) q.set('to', params.to)
+    if (params.limit) q.set('limit', String(params.limit))
+    if (params.offset) q.set('offset', String(params.offset))
+    const suffix = q.toString() ? `?${q}` : ''
+    return request<import('../types/api').PageResponse<import('../types/api').GateLog>>(`/farms/${farmId}/health/gate-logs${suffix}`)
+  },
+  gateCheckIn: (farmId: string, body: unknown, key: string) =>
+    post<import('../types/api').GateLog>(`/farms/${farmId}/health/gate-logs`, body, { 'Idempotency-Key': key }),
+  gateCheckOut: (farmId: string, logId: string, body: unknown, key: string) =>
+    post<import('../types/api').GateLog>(`/farms/${farmId}/health/gate-logs/${logId}/check-out`, body, { 'Idempotency-Key': key }),
   healthAuditPack: (farmId: string, from: string, to: string) =>
     request<AuditEvidencePack>(`/farms/${farmId}/health/audit-pack?from=${from}&to=${to}`),
   careCases: (farmId: string, params: { status?: string; animalId?: string; groupId?: string } = {}) => {

@@ -5,6 +5,10 @@ import com.bumi.agropastura.dto.CoreOpsDtos.QuarantineRequest;
 import com.bumi.agropastura.dto.CoreOpsDtos.ReleaseRequest;
 import com.bumi.agropastura.entity.Farm;
 import com.bumi.agropastura.health.CareCaseService;
+import com.bumi.agropastura.health.GateLogController;
+import com.bumi.agropastura.health.GateLogDtos.GateCheckOutRequest;
+import com.bumi.agropastura.health.GateLogDtos.GateLogRequest;
+import com.bumi.agropastura.health.GateLogService;
 import com.bumi.agropastura.health.HealthController;
 import com.bumi.agropastura.health.HealthService;
 import com.bumi.agropastura.iot.DeviceController;
@@ -128,6 +132,7 @@ class ModuleSwitchGatingTest {
         doThrow(new AccessDeniedException("module not enabled: health_biosecurity"))
                 .when(modules).requireEnabled(ORG, "health_biosecurity");
 
+        when(guard.requireRoleOrSpecialist(any(), any(), any(), any(), any(String[].class))).thenReturn(Role.OWNER);
         LocalDate today = LocalDate.now();
         assertThrows(AccessDeniedException.class, () -> health.listScouting(auth, FARM, today, today, null, null, null));
         assertThrows(AccessDeniedException.class, () -> health.listVetVisits(auth, FARM, today, today, null));
@@ -144,5 +149,24 @@ class ModuleSwitchGatingTest {
         assertDoesNotThrow(() -> health.listVetVisits(auth, FARM, today, today, null));
         assertDoesNotThrow(() -> health.auditPack(auth, FARM, today, today));
         assertDoesNotThrow(() -> coreOps.holds(auth, FARM, GROUP));
+    }
+
+    @Test
+    void healthBiosecuritySwitch_gatesTheGateLog() {
+        GateLogController gate = new GateLogController(
+                guard, farms, modules, mock(GateLogService.class), mock(IdempotencyService.class));
+        doThrow(new AccessDeniedException("module not enabled: health_biosecurity"))
+                .when(modules).requireEnabled(ORG, "health_biosecurity");
+
+        var checkIn = new GateLogRequest(null, null, null, "visitor", "x", null, null, null, null, null, null,
+                null, null, null, null);
+        assertThrows(AccessDeniedException.class,
+                () -> gate.listGateLogs(auth, FARM, null, null, null, null, null, null, null));
+        assertThrows(AccessDeniedException.class, () -> gate.checkInAtGate(auth, FARM, null, checkIn));
+        assertThrows(AccessDeniedException.class,
+                () -> gate.checkOutAtGate(auth, FARM, GROUP, null, new GateCheckOutRequest(null, null, null)));
+
+        org.mockito.Mockito.doNothing().when(modules).requireEnabled(ORG, "health_biosecurity");
+        assertDoesNotThrow(() -> gate.listGateLogs(auth, FARM, null, null, null, null, null, null, null));
     }
 }

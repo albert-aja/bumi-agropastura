@@ -305,6 +305,15 @@ mixin FieldWorkActions on StateNotifier<FieldWorkState> {
     recordId: body['id']! as String,
   );
 
+  /// Queues an arrival at the farm gate.
+  Future<void> submitGateCheckIn(Map<String, Object?> body) => enqueue(
+    gateCheckInType,
+    'gate:${body['id']}',
+    '/health/gate-logs',
+    body,
+    recordId: body['id']! as String,
+  );
+
   /// Queues a stock usage. The local balance is never changed; the server ledger decides.
   Future<void> consume({
     required String itemId,

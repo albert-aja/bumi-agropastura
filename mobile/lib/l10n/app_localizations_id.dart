@@ -6522,4 +6522,112 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get gloveModeSubtitle =>
       'Tombol lebih besar dan warna kontras tinggi untuk kerja di luar ruangan.';
+
+  @override
+  String get gateTitle => 'Catat tamu gerbang';
+
+  @override
+  String get gateAdvisory =>
+      'Hanya catatan. Tidak mengendalikan gerbang dan tidak mendiagnosis penyakit apa pun.';
+
+  @override
+  String get gateScanPass => 'Pindai pas atau plat';
+
+  @override
+  String get gatePlate => 'Nomor polisi';
+
+  @override
+  String get gateVisitorName => 'Nama tamu';
+
+  @override
+  String get gateCategory => 'Jenis tamu';
+
+  @override
+  String get gateCategoryFeedTruck => 'Truk pakan';
+
+  @override
+  String get gateCategoryBuyer => 'Pembeli';
+
+  @override
+  String get gateCategoryContractor => 'Kontraktor';
+
+  @override
+  String get gateCategoryVet => 'Dokter hewan';
+
+  @override
+  String get gateCategoryVisitor => 'Tamu';
+
+  @override
+  String get gateCategoryOther => 'Lainnya';
+
+  @override
+  String get gateOrganization => 'Perusahaan';
+
+  @override
+  String get gateWheelDip => 'Celup roda / disinfeksi sudah diperiksa';
+
+  @override
+  String get gateDisinfection => 'Cara disinfeksi';
+
+  @override
+  String get gatePriorFarm => 'Peternakan/kebun yang dikunjungi sebelumnya';
+
+  @override
+  String get gateRisk => 'Fokus risiko';
+
+  @override
+  String get gateRiskPmk => 'PMK (penyakit mulut dan kuku)';
+
+  @override
+  String get gateRiskAsf => 'ASF (demam babi Afrika)';
+
+  @override
+  String get gateRiskWssv => 'WSSV (bintik putih udang)';
+
+  @override
+  String get gateRiskGeneral => 'Umum';
+
+  @override
+  String get gateCode => 'Kode gerbang';
+
+  @override
+  String get gateName => 'Nama gerbang';
+
+  @override
+  String get gateNotes => 'Catatan';
+
+  @override
+  String get gateCheckIn => 'Catat masuk';
+
+  @override
+  String get gateScanUnreadable =>
+      'Kode ini bukan pas gerbang. Ketik nomor polisinya.';
+
+  @override
+  String get gateWrongFarmTitle => 'Pas untuk kebun lain';
+
+  @override
+  String get gateWrongFarmBody =>
+      'Tidak ada yang diisi. Pindah ke kebun yang tertera di pas, atau ketik data tamu sendiri setelah memeriksanya.';
+
+  @override
+  String get gateAssetTitle => 'Ini label aset kebun';
+
+  @override
+  String get gateAssetBody =>
+      'Label ini bisa disimpan sebagai referensi untuk kedatangan ini.';
+
+  @override
+  String get gateAttachReference => 'Simpan sebagai referensi';
+
+  @override
+  String get gateReferenceAttached =>
+      'Kode hasil pindai disimpan di catatan ini.';
+
+  @override
+  String get gateUnavailable =>
+      'Buku tamu gerbang belum diaktifkan untuk kebun ini.';
+
+  @override
+  String get syncItemGateCheckIn => 'Kedatangan di gerbang';
 }
