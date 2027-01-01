@@ -15,6 +15,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.web.ErrorResponse;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -80,6 +81,21 @@ public class ApiExceptionHandler {
         ProblemDetail body = ProblemDetail.forStatusAndDetail(
                 HttpStatus.BAD_REQUEST, "Missing required parameter: " + e.getParameterName());
         body.setProperty("code", "VALIDATION_ERROR");
+        return body;
+    }
+
+    @ExceptionHandler(MissingRequestHeaderException.class)
+    ProblemDetail missingHeader(MissingRequestHeaderException e) {
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST, "Missing required header: " + e.getHeaderName());
+        body.setProperty("code", "VALIDATION_ERROR");
+        return body;
+    }
+
+    @ExceptionHandler(com.bumi.agropastura.service.BadRequestException.class)
+    ProblemDetail refused(com.bumi.agropastura.service.BadRequestException e) {
+        ProblemDetail body = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+        body.setProperty("code", e.code());
         return body;
     }
 

@@ -16498,6 +16498,13 @@
             "type" : "string",
             "format" : "uuid"
           }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "requestBody" : {
           "content" : {
@@ -16582,7 +16589,7 @@
         }, {
           "name" : "Idempotency-Key",
           "in" : "header",
-          "required" : false,
+          "required" : true,
           "schema" : {
             "type" : "string"
           }
@@ -16661,7 +16668,7 @@
         }, {
           "name" : "Idempotency-Key",
           "in" : "header",
-          "required" : false,
+          "required" : true,
           "schema" : {
             "type" : "string"
           }
@@ -16749,7 +16756,7 @@
         }, {
           "name" : "Idempotency-Key",
           "in" : "header",
-          "required" : false,
+          "required" : true,
           "schema" : {
             "type" : "string"
           }
