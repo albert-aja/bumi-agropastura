@@ -2217,5 +2217,7 @@
   "gateAttachReference": "Simpan sebagai referensi",
   "gateReferenceAttached": "Kode hasil pindai disimpan di catatan ini.",
   "gateUnavailable": "Buku tamu gerbang belum diaktifkan untuk kebun ini.",
-  "syncItemGateCheckIn": "Kedatangan di gerbang"
+  "syncItemGateCheckIn": "Kedatangan di gerbang",
+  "photoErrAccessDenied": "Tidak lagi memiliki akses untuk mengunggah ke catatan ini.",
+  "photoErrFileMissing": "File foto sudah tidak ada di ponsel ini."
 }

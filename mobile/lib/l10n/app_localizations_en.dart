@@ -6602,4 +6602,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncItemGateCheckIn => 'Gate check-in';
+
+  @override
+  String get photoErrAccessDenied =>
+      'No longer allowed to upload to this record.';
+
+  @override
+  String get photoErrFileMissing => 'Photo file is no longer on this phone.';
 }

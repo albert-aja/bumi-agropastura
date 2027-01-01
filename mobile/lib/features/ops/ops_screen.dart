@@ -401,11 +401,18 @@ class _OpsScreenState extends ConsumerState<OpsScreen> with FormDraftMixin<OpsSc
           if (cueZoneId != null)
             CareCueBanner(
               cues: [
-                for (final c in activeCues(work.careCues, DateTime.now(), subjectId: cueZoneId))
+                for (final c in activeCues(
+                  work.careCues,
+                  DateTime.now(),
+                  subjectId: cueZoneId,
+                  serverAsOf: work.careCuesAt,
+                  fetchedAt: work.careCuesFetchedAt,
+                ))
                   // the crop stage note is about spraying
                   if (c.code != criticalStage || widget.action == OpsAction.cropTreatment) c,
               ],
               asOf: work.careCuesAt,
+              fetchedAt: work.careCuesFetchedAt,
               zone: true,
               spray: work.sprayInfo,
             ),

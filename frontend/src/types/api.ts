@@ -5452,6 +5452,7 @@ export interface SpeciesProfileOption {
   peakLayDays?: number | null
   cullingDays?: number | null
   incubationDays?: number | null
+  weaningAgeDays?: number | null
 }
 
 export interface HerdProfileAssignment {

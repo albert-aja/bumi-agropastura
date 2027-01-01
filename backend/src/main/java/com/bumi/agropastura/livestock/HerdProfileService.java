@@ -45,12 +45,23 @@ public class HerdProfileService {
                                    String purpose, int version, String harvestMode,
                                    Integer gestationDays, Integer oestrousCycleDays,
                                    Integer pointOfLayDays, Integer peakLayDays,
-                                   Integer cullingDays, Integer incubationDays) {
+                                   Integer cullingDays, Integer incubationDays,
+                                   Integer weaningAgeDays) {
+        public ProfileOptionDto(UUID versionId, String code, String name, String speciesKey,
+                                String purpose, int version, String harvestMode,
+                                Integer gestationDays, Integer oestrousCycleDays,
+                                Integer pointOfLayDays, Integer peakLayDays,
+                                Integer cullingDays, Integer incubationDays) {
+            this(versionId, code, name, speciesKey, purpose, version, harvestMode,
+                    gestationDays, oestrousCycleDays, pointOfLayDays, peakLayDays,
+                    cullingDays, incubationDays, null);
+        }
+
         public ProfileOptionDto(UUID versionId, String code, String name, String speciesKey,
                                 String purpose, int version, String harvestMode,
                                 Integer gestationDays, Integer oestrousCycleDays) {
             this(versionId, code, name, speciesKey, purpose, version, harvestMode,
-                    gestationDays, oestrousCycleDays, null, null, null, null);
+                    gestationDays, oestrousCycleDays, null, null, null, null, null);
         }
     }
 
@@ -101,7 +112,8 @@ public class HerdProfileService {
                 select distinct on (p.id)
                        v.id as version_id, p.code, p.name, p.species_key, p.purpose, v.version, v.harvest_mode,
                        v.gestation_days, v.oestrous_cycle_days,
-                       v.point_of_lay_days, v.peak_lay_days, v.culling_days, v.incubation_days
+                       v.point_of_lay_days, v.peak_lay_days, v.culling_days, v.incubation_days,
+                       v.weaning_age_days
                   from species_profiles p
                   join species_profile_versions v on v.species_profile_id = p.id
                  where p.organization_id is null or p.organization_id = ?
@@ -119,7 +131,8 @@ public class HerdProfileService {
                 (Integer) rs.getObject("point_of_lay_days"),
                 (Integer) rs.getObject("peak_lay_days"),
                 (Integer) rs.getObject("culling_days"),
-                (Integer) rs.getObject("incubation_days")), orgId);
+                (Integer) rs.getObject("incubation_days"),
+                (Integer) rs.getObject("weaning_age_days")), orgId);
     }
 
     public List<HerdProfileAssignmentDto> history(UUID farmId, UUID groupId) {

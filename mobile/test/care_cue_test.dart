@@ -80,6 +80,39 @@ void main() {
       }
     });
 
+    test('a fast phone clock does not end a re-entry cue early', () {
+      for (final code in [reentryCaution, recentSprayNoReentry]) {
+        final spray = _cue(code);
+        final serverAsOf = spray.showUntil.subtract(const Duration(hours: 2));
+        // Phone clock is 6 hours ahead of server at fetch time
+        final fetchedAt = serverAsOf.add(const Duration(hours: 6));
+        // 1 hour later in real time: server time is still 1h before showUntil,
+        // even though phone clock reads 5h past showUntil.
+        final localNow = fetchedAt.add(const Duration(hours: 1));
+        expect(
+          activeCues([spray], localNow, serverAsOf: serverAsOf, fetchedAt: fetchedAt),
+          [spray],
+        );
+        // 2 hours later in real time: server time hits showUntil -> expires.
+        final localExpired = fetchedAt.add(const Duration(hours: 2));
+        expect(
+          activeCues([spray], localExpired, serverAsOf: serverAsOf, fetchedAt: fetchedAt),
+          isEmpty,
+        );
+        // Clock jumped backwards after fetch -> falls back to serverAsOf (still active).
+        final localBack = fetchedAt.subtract(const Duration(hours: 3));
+        expect(
+          activeCues([spray], localBack, serverAsOf: serverAsOf, fetchedAt: fetchedAt),
+          [spray],
+        );
+        expect(hasClockSkew(serverAsOf: serverAsOf, fetchedAt: fetchedAt), isTrue);
+        expect(
+          hasClockSkew(serverAsOf: serverAsOf, fetchedAt: serverAsOf.add(const Duration(minutes: 2))),
+          isFalse,
+        );
+      }
+    });
+
     test('filters by subject', () {
       final other = _cue('a', subjectId: 's2');
       expect(activeCues([cue, other], cue.showFrom, subjectId: 's2'), [other]);

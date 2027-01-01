@@ -2377,5 +2377,7 @@
   "gateAttachReference": "Attach as reference",
   "gateReferenceAttached": "A scanned code is attached to this record.",
   "gateUnavailable": "The gate log is not switched on for this farm.",
-  "syncItemGateCheckIn": "Gate check-in"
+  "syncItemGateCheckIn": "Gate check-in",
+  "photoErrAccessDenied": "No longer allowed to upload to this record.",
+  "photoErrFileMissing": "Photo file is no longer on this phone."
 }

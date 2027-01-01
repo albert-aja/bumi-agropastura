@@ -173,12 +173,14 @@ void main() {
     await AttachmentUploader(db: db, transport: _FakeUploadTransport([403, 403, 403, 403, 403])).flush();
 
     final rows = {for (final a in await db.pendingAttachments()) a.id: a.status};
+    final errors = {for (final a in await db.pendingAttachments()) a.id: a.lastError};
     expect(rows, {
-      'livestock_event': 'pending',
-      'aqua_event': 'pending',
-      'harvest_write_off': 'pending',
-      'cold_movement': 'pending',
+      'livestock_event': 'rejected',
+      'aqua_event': 'rejected',
+      'harvest_write_off': 'rejected',
+      'cold_movement': 'rejected',
       'field_report': 'rejected',
     });
+    expect(errors.values, everyElement('ACCESS_DENIED'));
   });
 }

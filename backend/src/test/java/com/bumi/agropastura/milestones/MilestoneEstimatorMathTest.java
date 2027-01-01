@@ -167,6 +167,19 @@ class MilestoneEstimatorMathTest {
         assertEquals(3, noPlaced.size());
         assertTrue(noPlaced.stream().allMatch(m -> m.estimatedDate() == null));
         assertTrue(noPlaced.stream().allMatch(m -> "missing_placed_on".equals(m.missingReason())));
+
+        // Placed at age 30d -> age-based milestones shift 30d earlier; hatch stays on hatchSetOn + incubationDays
+        List<MilestoneEstimateDto> olderFlock = MilestoneEstimatorMath.estimatePoultryMilestones(
+                gId, "LYR-3", "Older Pullets", "Layer Poultry", "egg",
+                AS_OF.minusDays(100), 30, AS_OF.minusDays(7),
+                126, 182, 560, 21, AS_OF, true, true);
+        assertEquals(4, olderFlock.size());
+        assertEquals(AS_OF.minusDays(4), byCode(olderFlock, "poultry_point_of_lay").estimatedDate());
+        assertEquals("overdue", byCode(olderFlock, "poultry_point_of_lay").status());
+        assertEquals(AS_OF.plusDays(52), byCode(olderFlock, "poultry_peak_lay").estimatedDate());
+        assertEquals(AS_OF.plusDays(430), byCode(olderFlock, "poultry_culling").estimatedDate());
+        assertEquals(AS_OF.plusDays(14), byCode(olderFlock, "poultry_hatch").estimatedDate());
+        assertTrue(byCode(olderFlock, "poultry_peak_lay").basisSummary().contains("30d"));
     }
 
     // ------------------------------------------------------------------ Pond target size

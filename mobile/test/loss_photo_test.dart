@@ -300,20 +300,40 @@ void main() {
     expect(photo.subjectId, record.localId);
   });
 
-  test('a refused birth and a refused feeding open their own forms', () {
-    SyncRecord event(String type) => SyncRecord(
+  test('refused livestock events open their matching forms', () {
+    SyncRecord event(String type, {String? path, Map<String, Object?> extra = const {}}) => SyncRecord(
       localId: 'r',
       tenantId: 'o',
       farmId: 'f',
       recordType: 'livestock_event',
-      payload: {'group': 'g1', 'body': {'type': type}},
+      payload: {
+        'group': 'g1',
+        'path': ?path,
+        'body': {'type': type, ...extra},
+      },
       createdAt: DateTime.utc(2026),
       updatedAt: DateTime.utc(2026),
       syncStatus: 'conflict',
       idempotencyKey: 'r',
     );
     expect(resendTarget(event('birth'))!.action, OpsAction.birthDeath);
+    expect(resendTarget(event('mortality'))!.action, OpsAction.birthDeath);
     expect(resendTarget(event('feeding'))!.action, OpsAction.feed);
+    expect(resendTarget(event('weighing', extra: {'quantity': 42}))!.action, OpsAction.weight);
+    expect(resendTarget(event('weighing', extra: {'quantity': 42}))!.initial['groupId'], 'g1');
+    expect(resendTarget(event('weighing', extra: {'quantity': 42}))!.initial['quantity'], '42');
+    expect(resendTarget(event('output', extra: {'product': 'milk'}))!.action, OpsAction.output);
+    expect(resendTarget(event('output', extra: {'product': 'milk'}))!.initial['product'], 'milk');
+    expect(resendTarget(event('movement', extra: {'toPenId': 'p2'}))!.action, OpsAction.movement);
+    expect(resendTarget(event('movement', extra: {'toPenId': 'p2'}))!.initial['toPenId'], 'p2');
+    expect(resendTarget(event('health'))!.action, OpsAction.health);
+    expect(resendTarget(event('treatment', extra: {'withdrawalDays': 7}))!.action, OpsAction.health);
+    final vax = resendTarget(event('vaccination', path: '/livestock/vaccinations', extra: {'disease': 'PMK', 'vaccine': 'Aftosa'}))!;
+    expect(vax.action, OpsAction.health);
+    expect(vax.initial['groupId'], 'g1');
+    expect(vax.initial['type'], 'vaccination');
+    expect(vax.initial['disease'], 'PMK');
+    expect(vax.initial['item'], 'Aftosa');
   });
 
   test('the uploader does not send while the loss record is unsent', () async {

@@ -44,8 +44,6 @@ class AttachmentUploader {
   final LocalDatabase _db;
   final UploadTransport _transport;
 
-  static const _lossSubjects = {'livestock_event', 'aqua_event', 'harvest_write_off', 'cold_movement'};
-
   Future<void> flush() async {
     // A photo of a report or patrol stop that has not reached the server yet has nothing to attach to.
     // photos are read first: a photo in this list was queued after its stop record, so the record is seen
@@ -65,14 +63,22 @@ class AttachmentUploader {
         await file.delete();
       } on DioException catch (e) {
         final code = e.response?.statusCode;
-        // 409 (photo limit reached) is terminal — do not retry endlessly.
-        // The server answers 403 for a loss record it has not received yet, so that photo waits.
-        final waitsForRecord = code == 403 && _lossSubjects.contains(a.subjectType);
-        final refused = !waitsForRecord && (code == 400 || code == 403 || code == 409 || code == 413);
-        await _db.markAttachment(a.id, refused ? 'rejected' : 'pending', error: e.message);
+        // 400/403/409/413 are terminal once the parent record is no longer waiting locally — stop retrying.
+        final refused = code == 400 || code == 403 || code == 409 || code == 413;
+        final error = _errorLabel(e, code);
+        await _db.markAttachment(a.id, refused ? 'rejected' : 'pending', error: error);
         if (e.response == null || code == 429) return; // offline or throttled: stop, try again later
       }
     }
+  }
+
+  static String? _errorLabel(DioException e, int? statusCode) {
+    final data = e.response?.data;
+    if (data is Map && data['code'] is String && (data['code'] as String).isNotEmpty) {
+      return data['code'] as String;
+    }
+    if (statusCode == 403) return 'ACCESS_DENIED';
+    return e.message;
   }
 
   Future<void> _upload(PendingAttachment a, File file) async {

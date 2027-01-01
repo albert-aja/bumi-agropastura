@@ -170,20 +170,43 @@ public final class MilestoneEstimatorMath {
             LocalDate asOf,
             boolean isPlaceholder,
             boolean includeUnsetHatch) {
+        return estimatePoultryMilestones(
+                groupId, groupCode, groupName, profileName, purpose,
+                placedOn, null, hatchSetOn,
+                pointOfLayDays, peakLayDays, cullingDays, incubationDays,
+                asOf, isPlaceholder, includeUnsetHatch);
+    }
+
+    public static List<MilestoneEstimateDto> estimatePoultryMilestones(
+            UUID groupId,
+            String groupCode,
+            String groupName,
+            String profileName,
+            String purpose,
+            LocalDate placedOn,
+            Integer placedAgeDays,
+            LocalDate hatchSetOn,
+            Integer pointOfLayDays,
+            Integer peakLayDays,
+            Integer cullingDays,
+            Integer incubationDays,
+            LocalDate asOf,
+            boolean isPlaceholder,
+            boolean includeUnsetHatch) {
         List<MilestoneEstimateDto> out = new ArrayList<>(4);
         boolean isEgg = "egg".equalsIgnoreCase(purpose);
         boolean isBreeder = "breeder".equalsIgnoreCase(purpose);
 
         if (pointOfLayDays != null || isEgg) {
             out.add(poultryAgeMilestone(groupId, groupCode, groupName, profileName,
-                    CODE_POULTRY_POINT_OF_LAY, placedOn, pointOfLayDays, asOf, isPlaceholder));
+                    CODE_POULTRY_POINT_OF_LAY, placedOn, placedAgeDays, pointOfLayDays, asOf, isPlaceholder));
         }
         if (peakLayDays != null || isEgg) {
             out.add(poultryAgeMilestone(groupId, groupCode, groupName, profileName,
-                    CODE_POULTRY_PEAK_LAY, placedOn, peakLayDays, asOf, isPlaceholder));
+                    CODE_POULTRY_PEAK_LAY, placedOn, placedAgeDays, peakLayDays, asOf, isPlaceholder));
         }
         out.add(poultryAgeMilestone(groupId, groupCode, groupName, profileName,
-                CODE_POULTRY_CULLING, placedOn, cullingDays, asOf, isPlaceholder));
+                CODE_POULTRY_CULLING, placedOn, placedAgeDays, cullingDays, asOf, isPlaceholder));
 
         if (hatchSetOn != null || isBreeder || (includeUnsetHatch && incubationDays != null)) {
             if (incubationDays == null || incubationDays <= 0) {
@@ -212,6 +235,7 @@ public final class MilestoneEstimatorMath {
             String profileName,
             String code,
             LocalDate placedOn,
+            Integer placedAgeDays,
             Integer targetDays,
             LocalDate asOf,
             boolean isPlaceholder) {
@@ -223,13 +247,17 @@ public final class MilestoneEstimatorMath {
             return missing(DOMAIN_POULTRY, code, "herd", groupId,
                     groupCode, groupName, profileName, MISSING_PLACED_ON, isPlaceholder);
         }
-        LocalDate estDate = placedOn.plusDays(targetDays);
+        int ageOffset = (placedAgeDays == null || placedAgeDays < 0) ? 0 : placedAgeDays;
+        LocalDate estDate = placedOn.minusDays(ageOffset).plusDays(targetDays);
         int daysRem = (int) ChronoUnit.DAYS.between(asOf, estDate);
         String status = classifyDateStatus(daysRem);
+        String basis = ageOffset > 0
+                ? targetDays + "d age (placed at " + ageOffset + "d)"
+                : targetDays + "d from placement";
         return new MilestoneEstimateDto(
                 DOMAIN_POULTRY, code, "herd", groupId,
                 groupCode, groupName, profileName, estDate, daysRem, status, null,
-                isPlaceholder, targetDays + "d from placement");
+                isPlaceholder, basis);
     }
 
     public static MilestoneEstimateDto estimatePondTargetSize(

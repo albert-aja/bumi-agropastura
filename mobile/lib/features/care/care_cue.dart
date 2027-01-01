@@ -52,15 +52,56 @@ class CareCue {
 /// [hidden] when it does not send them to this person.
 enum SprayInfo { shown, unavailable, hidden }
 
+/// A phone clock differing from the server's time by more than this cannot be trusted to expire a re-entry cue.
+const clockTolerance = Duration(minutes: 5);
+
+/// Returns the reference time to compare a re-entry cue's `showUntil` against.
+/// When [serverAsOf] and [fetchedAt] are present and the phone clock was skewed past [clockTolerance]
+/// (or stepped backwards after fetch), anchors to server time plus elapsed time since fetch so a fast
+/// local clock never drops a re-entry warning early.
+DateTime effectiveCueNow({
+  required DateTime localNow,
+  DateTime? serverAsOf,
+  DateTime? fetchedAt,
+}) {
+  if (serverAsOf == null || fetchedAt == null) return localNow;
+  final elapsed = localNow.difference(fetchedAt);
+  if (elapsed.isNegative) return serverAsOf;
+  final skew = fetchedAt.difference(serverAsOf);
+  if (skew.abs() > clockTolerance) {
+    return serverAsOf.add(elapsed);
+  }
+  return localNow;
+}
+
+/// True when the phone clock disagrees with the server timestamp by more than [clockTolerance].
+bool hasClockSkew({DateTime? serverAsOf, DateTime? fetchedAt, DateTime? localNow}) {
+  if (serverAsOf == null) return false;
+  final ref = fetchedAt ?? localNow;
+  if (ref == null) return false;
+  return ref.difference(serverAsOf).abs() > clockTolerance;
+}
+
 /// The cues whose window covers [now]: `showFrom` included, `showUntil` excluded. A re-entry cue ignores
-/// `showFrom`, so a phone clock that is behind never hides a spray. A pond's [subjectId] also matches the cues of
-/// its cohorts, and a herd's those of its animals.
-List<CareCue> activeCues(List<CareCue> all, DateTime now, {String? subjectId}) => [
-  for (final c in all)
-    if ((sprayCodes.contains(c.code) || !now.isBefore(c.showFrom)) &&
-        now.isBefore(c.showUntil) &&
-        (subjectId == null || c.subjectId == subjectId || c.params['waterUnitId'] == subjectId || c.params['groupId'] == subjectId)) c,
-];
+/// `showFrom`, so a phone clock that is behind never hides a spray, and anchors `showUntil` to [serverAsOf]
+/// when [fetchedAt] shows a skewed local clock so a fast clock never drops a spray early. A pond's [subjectId]
+/// also matches the cues of its cohorts, and a herd's those of its animals.
+List<CareCue> activeCues(
+  List<CareCue> all,
+  DateTime now, {
+  String? subjectId,
+  DateTime? serverAsOf,
+  DateTime? fetchedAt,
+}) {
+  final sprayNow = effectiveCueNow(localNow: now, serverAsOf: serverAsOf, fetchedAt: fetchedAt);
+  return [
+    for (final c in all)
+      if ((sprayCodes.contains(c.code)
+              ? sprayNow.isBefore(c.showUntil)
+              : (!now.isBefore(c.showFrom) && now.isBefore(c.showUntil))) &&
+          (subjectId == null || c.subjectId == subjectId || c.params['waterUnitId'] == subjectId || c.params['groupId'] == subjectId)) c,
+  ];
+}
 
 const reentryCaution = 'REENTRY_CAUTION';
 const pondWaterCheck = 'POND_WATER_CHECK';
@@ -243,6 +284,7 @@ Future<void> pullCareCues({required ApiClient api, required LocalDatabase db, re
     {
       'id': 'meta',
       'generatedAt': answer['generatedAt'],
+      'fetchedAt': DateTime.now().toUtc().toIso8601String(),
       'recentSprayHours': answer['recentSprayHours'],
       'sprayUnavailable': failed,
       'sprayVisible': visible,
@@ -250,9 +292,9 @@ Future<void> pullCareCues({required ApiClient api, required LocalDatabase db, re
   ]);
 }
 
-/// The cached cues, when the server computed them, how long an untimed spray counts as recent, and whether the
-/// spray cues can be trusted.
-Future<({List<CareCue> cues, DateTime? asOf, int? recentSprayHours, SprayInfo spray})> readCareCues(
+/// The cached cues, when the server computed them, when the phone fetched them, how long an untimed spray
+/// counts as recent, and whether the spray cues can be trusted.
+Future<({List<CareCue> cues, DateTime? asOf, DateTime? fetchedAt, int? recentSprayHours, SprayInfo spray})> readCareCues(
   LocalDatabase db,
   String farmId,
 ) async {
@@ -262,6 +304,7 @@ Future<({List<CareCue> cues, DateTime? asOf, int? recentSprayHours, SprayInfo sp
   return (
     cues: cues,
     asOf: DateTime.tryParse(meta?['generatedAt'] as String? ?? ''),
+    fetchedAt: DateTime.tryParse(meta?['fetchedAt'] as String? ?? ''),
     recentSprayHours: meta?['recentSprayHours'] as int?,
     spray: meta?['sprayVisible'] == false
         ? SprayInfo.hidden

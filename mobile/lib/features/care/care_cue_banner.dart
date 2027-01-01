@@ -93,9 +93,6 @@ const _criticalCodes = sprayCodes;
 /// Older than this, the list may miss a recent spray.
 const _staleAfter = Duration(hours: 24);
 
-/// A phone this far behind the server's time has a wrong clock, so the age of the list is unknown.
-const _clockTolerance = Duration(minutes: 5);
-
 String _time(AppLocalizations l10n, DateTime time) =>
     DateFormat.MMMd(l10n.localeName).add_Hm().format(time.toLocal());
 
@@ -152,7 +149,7 @@ class _Placeholder extends StatelessWidget {
 
 /// The cues of one subject. Pass only those active now (see [activeCues]).
 class CareCueBanner extends StatelessWidget {
-  const CareCueBanner({super.key, required this.cues, this.asOf, this.zone = false, this.spray = SprayInfo.shown, this.footer = const []});
+  const CareCueBanner({super.key, required this.cues, this.asOf, this.fetchedAt, this.zone = false, this.spray = SprayInfo.shown, this.footer = const []});
 
   final SprayInfo spray;
 
@@ -160,6 +157,9 @@ class CareCueBanner extends StatelessWidget {
 
   /// When the server computed the list.
   final DateTime? asOf;
+
+  /// Local device time when the list was fetched from the server.
+  final DateTime? fetchedAt;
 
   /// A zone's banner is drawn even with no cue, so silence never reads as "safe to enter": it says how old the
   /// list is, or that there is no spray information to go by.
@@ -181,8 +181,11 @@ class CareCueBanner extends StatelessWidget {
             SprayInfo.unavailable => l10n.careCueSprayUnavailable,
             SprayInfo.shown => asOf == null ? l10n.careCueSprayUnavailable : null,
           };
-    final age = asOf == null ? null : DateTime.now().difference(asOf!);
-    final stale = zone && age != null && (age > _staleAfter || age < -_clockTolerance);
+    final now = DateTime.now();
+    final refNow = effectiveCueNow(localNow: now, serverAsOf: asOf, fetchedAt: fetchedAt);
+    final age = asOf == null ? null : refNow.difference(asOf!);
+    final skewed = hasClockSkew(serverAsOf: asOf, fetchedAt: fetchedAt, localNow: now);
+    final stale = zone && age != null && (age > _staleAfter || age < -clockTolerance || skewed);
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -11839,6 +11839,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Gate check-in'**
   String get syncItemGateCheckIn;
+
+  /// No description provided for @photoErrAccessDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'No longer allowed to upload to this record.'**
+  String get photoErrAccessDenied;
+
+  /// No description provided for @photoErrFileMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo file is no longer on this phone.'**
+  String get photoErrFileMissing;
 }
 
 class _AppLocalizationsDelegate

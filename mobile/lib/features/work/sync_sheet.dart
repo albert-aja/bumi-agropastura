@@ -26,9 +26,18 @@ import 'field_work_controller.dart';
 /// The form and filled-in answers that send a refused entry again; null when no form can.
 ({OpsAction action, Map<String, String> initial})? resendTarget(SyncRecord r) {
   final body = r.payload['body'] is Map ? Map<String, Object?>.from(r.payload['body']! as Map) : const <String, Object?>{};
-  final birthOrDeath = r.recordType == 'livestock_event' && const {'birth', 'mortality'}.contains(body['type']);
-  final action = birthOrDeath
-      ? OpsAction.birthDeath
+  final isLivestock = r.recordType == 'livestock_event';
+  final isVaccinationPath = isLivestock && r.payload['path'] == '/livestock/vaccinations';
+  final eventType = isVaccinationPath ? 'vaccination' : (body['type'] as String?);
+  final action = isLivestock
+      ? switch (eventType) {
+          'birth' || 'mortality' => OpsAction.birthDeath,
+          'weighing' || 'weight' => OpsAction.weight,
+          'output' => OpsAction.output,
+          'movement' => OpsAction.movement,
+          'health' || 'treatment' || 'vaccination' => OpsAction.health,
+          _ => OpsAction.feed,
+        }
       : switch (r.recordType) {
           'field_reading' => OpsAction.reading,
           'irrigation_event' => OpsAction.irrigation,
@@ -39,19 +48,40 @@ import 'field_work_controller.dart';
           'palm_harvest' => OpsAction.palmHarvest,
           'livestock_head_event' => OpsAction.headEvent,
           'livestock_birth' => OpsAction.birth,
-          'livestock_event' => OpsAction.feed,
           _ => null,
         };
   if (action == null) return null;
+  final group = r.payload['group'];
   return (
     action: action,
     initial: <String, String>{
       for (final k in const ['zoneId', 'groupId', 'equipmentId', 'blockId', 'lotId'])
         if (body[k] is String && (body[k]! as String).isNotEmpty) k: body[k]! as String,
       // a herd event names its herd in the queue group, not in the body
-      if (birthOrDeath) ...{
-        'groupId': r.payload['group']! as String,
-        for (final k in const ['type', 'animalId', 'head', 'note'])
+      if (isLivestock) ...{
+        if (group is String && group.isNotEmpty) 'groupId': group,
+        if (isVaccinationPath) 'type': 'vaccination',
+        if (isVaccinationPath && body['vaccine'] != null) 'item': '${body['vaccine']}',
+        for (final k in const [
+          'type',
+          'animalId',
+          'head',
+          'note',
+          'itemId',
+          'item',
+          'quantity',
+          'uom',
+          'product',
+          'toPenId',
+          'disease',
+          'dose',
+          'batchNo',
+          'vaccineExpiresOn',
+          'givenOn',
+          'givenBy',
+          'withdrawalDays',
+          'untaggedHeads',
+        ])
           if (body[k] != null) k: '${body[k]}',
       },
     },
@@ -132,6 +162,12 @@ class SyncSheet extends ConsumerWidget {
     );
     return _localizeSyncMessage(l10n, detail);
   }
+
+  String _localizePhotoError(AppLocalizations l10n, String raw) => switch (raw) {
+    'ACCESS_DENIED' => l10n.photoErrAccessDenied,
+    'file missing on device' => l10n.photoErrFileMissing,
+    _ => _localizeSyncMessage(l10n, raw),
+  };
 
   String _localizeSyncMessage(AppLocalizations l10n, String raw) {
     if (raw == stockUnconfirmed) return l10n.stockUnconfirmed;
@@ -491,6 +527,16 @@ class SyncSheet extends ConsumerWidget {
                               ? Tone.critical
                               : Tone.warning,
                         ),
+                        if (a.status == 'rejected' && a.lastError?.isNotEmpty == true) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            _localizePhotoError(l10n, a.lastError!),
+                            style: TextStyle(
+                              color: context.colors.secondary,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),

@@ -360,6 +360,20 @@ class ProfileScreen extends ConsumerWidget {
                               ? Tone.critical
                               : Tone.warning,
                         ),
+                        if (a.status == 'rejected' && a.lastError?.isNotEmpty == true) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            switch (a.lastError!) {
+                              'ACCESS_DENIED' => l10n.photoErrAccessDenied,
+                              'file missing on device' => l10n.photoErrFileMissing,
+                              final other => other,
+                            },
+                            style: TextStyle(
+                              color: context.colors.secondary,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
                         if (a.byteSize > 0)
                           Text(
                             l10n.fileSizeKb((a.byteSize / 1024).ceil()),

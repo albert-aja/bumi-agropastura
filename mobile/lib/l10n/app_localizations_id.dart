@@ -6630,4 +6630,11 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get syncItemGateCheckIn => 'Kedatangan di gerbang';
+
+  @override
+  String get photoErrAccessDenied =>
+      'Tidak lagi memiliki akses untuk mengunggah ke catatan ini.';
+
+  @override
+  String get photoErrFileMissing => 'File foto sudah tidak ada di ponsel ini.';
 }
