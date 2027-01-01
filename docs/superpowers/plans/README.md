@@ -32,6 +32,7 @@ Checkboxes inside the plans are not reliable: finished plans were never ticked. 
 | [Cycle post-mortem scorecard](2026-12-31-cycle-scorecard.md) | 8 of 8, on local `main` | browser check | none | browser check |
 | [Observability and maintainability](2026-12-31-observability-and-maintainability.md) | all 5 tasks (the last two file splits arrive with `feat/care-cues`) | none | `126` and `127` used | nothing |
 | [Photo and sign-off for costly losses](2026-12-31-loss-photo-signoff.md) | 7 of 7 built | browser and phone checks | `146` | nothing |
+| [Colonies, forage and strata](2027-01-01-colonies-forage-strata.md) | 0 of 9 | all; three separate pull requests | next three free numbers | owner's review of D1 to D7 |
 
 ## 2. Plans already built
 
