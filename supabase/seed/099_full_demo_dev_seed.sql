@@ -1278,7 +1278,7 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------
--- Biosecurity gate log (migration 152): three visitors on Farm ALPHA, one still on site
+-- Biosecurity gate log (migration 154): three visitors on Farm ALPHA, one still on site
 -- ---------------------------------------------------------------------
 insert into biosecurity_gate_logs (id, organization_id, farm_id, gate_code, gate_name, visitor_category,
                                    visitor_name, organization_name, vehicle_plate, wheel_dip_verified,
@@ -1289,11 +1289,11 @@ select v.id::uuid, f.organization_id, f.id, 'GATE-N', 'North gate', v.category, 
   from farms f
   join lateral (select user_id from farm_memberships where farm_id = f.id order by user_id limit 1) m on true
  cross join (values
-        ('99000000-0000-0000-0000-000000001520', 'feed_truck', 'DEV DEMO driver', 'DEV DEMO Feed Co',
+        ('99000000-0000-0000-0000-000000001540', 'feed_truck', 'DEV DEMO driver', 'DEV DEMO Feed Co',
          'BK 1234 XY', true, 'wheel dip', 'DEV DEMO pig farm', array['ASF'], interval '26 hours'),
-        ('99000000-0000-0000-0000-000000001521', 'vet', 'DEV DEMO vet', null::text, null::text, false,
+        ('99000000-0000-0000-0000-000000001541', 'vet', 'DEV DEMO vet', null::text, null::text, false,
          'footbath', null::text, array['PMK'], interval '3 hours'),
-        ('99000000-0000-0000-0000-000000001522', 'buyer', 'DEV DEMO buyer', 'DEV DEMO traders', 'BK 8821 AB',
+        ('99000000-0000-0000-0000-000000001542', 'buyer', 'DEV DEMO buyer', 'DEV DEMO traders', 'BK 8821 AB',
          false, null::text, null::text, null::text[], interval '1 hour')
        ) as v(id, category, visitor, company, plate, dipped, method, prior_farm, risks, age)
  where f.id = 'c0000000-0000-0000-0000-000000000001'
@@ -1302,5 +1302,5 @@ on conflict (id) do nothing;
 insert into biosecurity_gate_checkouts (farm_id, gate_log_id, checked_out_at, recorded_by, source_client)
 select farm_id, id, checked_in_at + interval '45 minutes', recorded_by, 'web'
   from biosecurity_gate_logs
- where id in ('99000000-0000-0000-0000-000000001520', '99000000-0000-0000-0000-000000001521')
+ where id in ('99000000-0000-0000-0000-000000001540', '99000000-0000-0000-0000-000000001541')
 on conflict (gate_log_id) do nothing;
