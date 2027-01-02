@@ -4181,7 +4181,7 @@ export const id: Record<TranslationKey, string> = {
   'dsp.correct': 'Koreksi surat jalan',
   'dsp.recordHandover': 'Catat serah terima',
   'dsp.retry': 'Unggah ulang',
-  'dsp.waitingElsewhere': 'Kirim berkas dari perangkat yang mencatat serah terima ini.',
+  'dsp.waitingElsewhere': 'Tanda tangan atau foto belum diterima. Ponsel mengirimnya pada sinkronisasi berikutnya; berkas yang dipilih di halaman web hilang setelah halaman dimuat ulang.',
   'dsp.addPhoto': 'Foto truk atau segel',
   'dsp.noTicket': 'Tanpa tiket timbang',
   'dsp.status.draft': 'Draf',

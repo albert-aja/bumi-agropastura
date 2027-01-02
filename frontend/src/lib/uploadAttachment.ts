@@ -2,7 +2,7 @@ import { api, ApiError, getUserId } from '../api/client'
 import { loadStoredLocale, t } from '../i18n'
 import type { AttachmentInitResult, AttachmentSubjectType } from '../types/api'
 
-const MAX_BYTES = 10 * 1024 * 1024
+export const MAX_BYTES = 10 * 1024 * 1024
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png'])
 
 export interface UploadTransport {

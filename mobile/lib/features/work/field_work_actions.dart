@@ -305,6 +305,11 @@ mixin FieldWorkActions on StateNotifier<FieldWorkState> {
     CapturedPhoto? photo,
   ) async {
     final id = body['id']! as String;
+    // copy every file first: a receipt without its signature could never be completed
+    final files = [
+      for (final (clientId, file) in handoverUploads(body, signature, photo))
+        await _copyPhoto(handoverReceiptType, id, file, clientId: clientId),
+    ];
     await enqueue(
       handoverReceiptType,
       'handover:$id',
@@ -312,9 +317,10 @@ mixin FieldWorkActions on StateNotifier<FieldWorkState> {
       body,
       recordId: id,
     );
-    for (final (clientId, file) in handoverUploads(body, signature, photo)) {
-      await queuePhoto(handoverReceiptType, id, file, clientId: clientId);
+    for (final attachment in files) {
+      await (await database).enqueueAttachment(attachment);
     }
+    await session.refreshCounts();
     await load();
   }
 
@@ -597,14 +603,27 @@ mixin FieldWorkActions on StateNotifier<FieldWorkState> {
     CapturedPhoto photo, {
     String? clientId,
   }) async {
+    await (await database).enqueueAttachment(
+      await _copyPhoto(subjectType, subjectId, photo, clientId: clientId),
+    );
+    await session.refreshCounts();
+    await load();
+  }
+
+  /// Copies the file into the app's own folder and describes the upload still to queue.
+  Future<PendingAttachment> _copyPhoto(
+    String subjectType,
+    String subjectId,
+    CapturedPhoto photo, {
+    String? clientId,
+  }) async {
     final farm = sessionState.activeFarm!;
     final id = clientId ?? uuid.v4();
     final dir = Directory(p.join(await getDatabasesPath(), 'photos'));
     await dir.create(recursive: true);
     final copy = await File(photo.path).copy(p.join(dir.path, id));
     final bytes = await copy.readAsBytes();
-    await (await database).enqueueAttachment(
-      PendingAttachment(
+    return PendingAttachment(
         id: id,
         farmId: farm.id,
         subjectType: subjectType,
@@ -614,10 +633,7 @@ mixin FieldWorkActions on StateNotifier<FieldWorkState> {
         byteSize: bytes.length,
         sha256: sha256.convert(bytes).toString(),
         createdAt: DateTime.now().toUtc(),
-      ),
     );
-    await session.refreshCounts();
-    await load();
   }
 
   /// [keepPhotos] is set when the entry is sent again and its photos have moved on.

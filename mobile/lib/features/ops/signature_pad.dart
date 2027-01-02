@@ -8,6 +8,17 @@ import '../../core/theme/app_colors.dart';
 import '../../l10n/app_localizations.dart';
 import '../work/field_capture.dart';
 
+/// A tap or a dot is not a signature: the strokes must add up to a line.
+bool isSignature(List<List<Offset>> strokes) {
+  var length = 0.0;
+  for (final stroke in strokes) {
+    for (var i = 1; i < stroke.length; i++) {
+      length += (stroke[i] - stroke[i - 1]).distance;
+    }
+  }
+  return length >= 40;
+}
+
 /// A drawn signature, saved as a PNG file after every stroke.
 class SignaturePad extends StatefulWidget {
   const SignaturePad({super.key, required this.onChanged});
@@ -23,6 +34,7 @@ class _SignaturePadState extends State<SignaturePad> {
   final List<List<Offset>> _strokes = [];
 
   Future<void> _save(Size size) async {
+    if (!isSignature(_strokes)) return;
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder)..drawColor(AppColors.light.card, BlendMode.src);
     _SignaturePainter(_strokes).paint(canvas, size);

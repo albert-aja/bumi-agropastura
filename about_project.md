@@ -1630,11 +1630,11 @@ Three documents follow goods from the farm to the buyer: a **Loading Sheet**, a 
 
 - **Tables (`168`):** `com_loading_sheets`, `com_loading_sheet_lines`, `com_delivery_notes` (view `current_com_delivery_notes`), `com_handover_receipts`, `com_handover_receipt_lines`, plus labor fields on the export batch and a lock table for exported labor sources.
 - **Loading sheet:** `draft` → `checked` → `issued`, or `cancelled` before issue. Lines change only in a draft. A line is either a whole trace lot or live heads tied to a sale or slaughter trip. Checking records who and when.
-- **Delivery note:** issued from a checked sheet; it creates the lot dispatches. A trip with live heads must have left, with matching head counts. A wrong plate, driver, seal or weighbridge ticket is corrected by a new row until a receipt exists. The web page prints it or saves it as PDF.
+- **Delivery note:** issued from a checked sheet; it creates the lot dispatches. A trip with live heads must have departed, and its head counts are checked again at issue. A wrong plate, driver, seal or weighbridge ticket is corrected by a new row until a receipt exists. The web page prints it or saves it as PDF.
 - **Handover receipt:** append-only, with accepted and rejected amounts per line, receiver name, signature, and a photo or a stated reason for none. The difference stays empty when the rejected amount was not recorded. Files upload after the record; the receipt shows as waiting until they arrive.
 - **Access:** module `commerce_b2b` and scope `commerce`; field operators and above. No document shows a price. Every `POST` takes `Idempotency-Key`.
 - **Phone:** the handover receipt works offline: delivery notes waiting for a receipt are cached, and the record, signature and photo are queued.
-- **Labor export (managers):** attendance and piecework of a chosen period, approved at export time (`approved_by`, `approved_at`). Each source row is exported once. A worker without a pay rate gives an empty amount, never zero, and stays exportable. A source corrected after export is listed for manual settlement and is not exported again. Contractor jobs are not included; they are farm expenses.
+- **Labor export (managers):** attendance and piecework of a chosen period, approved at export time (`approved_by`, `approved_at`). Each source row is exported once. A worker without a pay rate gives an empty amount, never zero, and stays exportable. A source corrected after export, or voided and entered again, is listed for manual settlement and is not paid again. A period holding only such lines can still be exported, so the manager sees them. Crew names and pay in the batch list need the `field_ops` scope. Contractor jobs are not included; they are farm expenses.
 - **Dev seed:** one confirmed sale with a delivered loading sheet in `099_full_demo_dev_seed.sql`.
 
 </details>
@@ -2559,7 +2559,8 @@ The debug build was used on an Android 14 phone against a live server, in both l
 - **Batch cost ignores piecework.** `costing.batch@1` (`CostingBatchService.queryLaborCost`) counts zone attendance only, and a farm-wide run returns `0` labor instead of missing.
 - **Earnings list is capped.** `CrewService.earnings` silently stops at 500 attendance and 500 piecework rows. The labor export reads the rows itself.
 - **Whole lots only.** A dispatch document cannot carry part of a lot; lot splitting is not built.
-- **Handover upload retry on the web.** A failed signature or photo upload can be retried only while the page still holds the files. After a reload the receipt stays waiting.
+- **Handover upload retry on the web.** A failed signature or photo upload can be retried only while the page still holds the files. After a reload the receipt stays waiting, and there is no way to supply the missing file.
+- **Direct dispatch of part of a lot.** `POST /commerce/dispatches` (`CommerceService.createDispatch`) accepts a quantity smaller than the lot and still marks the whole lot dispatched.
 
 #### Benchmark and offline map
 

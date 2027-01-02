@@ -5,7 +5,8 @@ import { ExportsTables } from './ExportsTab'
 import { laborToCsvRows } from './commerceMath'
 import DeliveryNotePrint from './DeliveryNotePrint'
 import { DispatchView } from './DispatchTab'
-import { handoverBody, type HandoverDraft } from './HandoverForm'
+import { handoverBody, photoTooLarge, type HandoverDraft } from './HandoverForm'
+import { isSignature } from './SignaturePad'
 import LoadingSheetForm from './LoadingSheetForm'
 import type { Locale } from '../../i18n'
 import type { DeliveryNote, ExportBatch, HandoverReceipt, LoadingSheet, Order } from '../../types/api'
@@ -118,5 +119,20 @@ describe('handover draft', () => {
 describe('labor CSV', () => {
   it('leaves unknown money empty', () => {
     expect(laborToCsvRows(batch)[0]).toMatchObject({ worker_code: 'W1', amount_idr: null })
+  })
+})
+
+describe('handover proof', () => {
+  it('does not take a tap for a signature', () => {
+    expect(isSignature(0)).toBe(false)
+    expect(isSignature(3)).toBe(false)
+    expect(isSignature(120)).toBe(true)
+  })
+
+  it('refuses a photo the upload would refuse, before the receipt is saved', () => {
+    expect(photoTooLarge({ size: 10 * 1024 * 1024 + 1 })).toBe(true)
+    expect(photoTooLarge({ size: 0 })).toBe(true)
+    expect(photoTooLarge({ size: 500_000 })).toBe(false)
+    expect(photoTooLarge(null)).toBe(false)
   })
 })

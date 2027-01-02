@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { t, type Locale } from '../../i18n'
+import { MAX_BYTES } from '../../lib/uploadAttachment'
 import { fmtNum } from '../../lib/locale'
 import type { DeliveryNote } from '../../types/api'
 import { Button, Card } from '../ui'
@@ -35,6 +36,10 @@ export function handoverBody(d: HandoverDraft) {
   }
 }
 
+/** The upload would refuse this file, after the receipt could no longer be changed. */
+export const photoTooLarge = (photo: { size: number } | null) =>
+  photo !== null && (photo.size <= 0 || photo.size > MAX_BYTES)
+
 export interface HandoverSubmission {
   receiptId: string
   body: Record<string, unknown>
@@ -65,7 +70,7 @@ export default function HandoverForm({
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (!body || !signature) return
+    if (!body || !signature || photoTooLarge(photo)) return
     onSubmit({
       receiptId: ids.receipt,
       body: {
@@ -103,10 +108,11 @@ export default function HandoverForm({
           {t(locale, 'dsp.deliveryPhoto')}
           <input type="file" accept="image/jpeg,image/png" capture="environment" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
         </label>
+        {photoTooLarge(photo) && <p role="alert">{t(locale, 'photo.sizeInvalid')}</p>}
         {!photo && (
           <input placeholder={t(locale, 'dsp.noPhotoReason')} value={draft.noPhotoReason} onChange={(e) => setDraft((d) => ({ ...d, noPhotoReason: e.target.value }))} />
         )}
-        <Button type="submit" disabled={busy || !body}>{t(locale, 'dsp.saveHandover')}</Button>
+        <Button type="submit" disabled={busy || !body || photoTooLarge(photo)}>{t(locale, 'dsp.saveHandover')}</Button>
       </form>
     </Card>
   )

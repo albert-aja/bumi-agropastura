@@ -4179,7 +4179,7 @@ export const en = {
   'dsp.correct': 'Correct delivery note',
   'dsp.recordHandover': 'Record handover',
   'dsp.retry': 'Retry upload',
-  'dsp.waitingElsewhere': 'Send the files from the device that recorded this receipt.',
+  'dsp.waitingElsewhere': 'The signature or photo has not arrived. A phone sends it at its next sync; files picked on a web page are lost once that page is reloaded.',
   'dsp.addPhoto': 'Truck or seal photo',
   'dsp.noTicket': 'No weighbridge ticket',
   'dsp.status.draft': 'Draft',
