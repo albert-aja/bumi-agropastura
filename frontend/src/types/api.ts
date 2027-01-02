@@ -454,6 +454,9 @@ export interface Attachment {
   /** null for zone/pump attachments without a meter role */
   meterRole: string | null
   from: string
+  installLat?: number | null
+  installLon?: number | null
+  landmarkNote?: string | null
 }
 
 export interface Device {
@@ -564,6 +567,9 @@ export interface AttachmentHistory {
   attachedFrom: string | null
   attachedTo: string | null
   status: 'active' | 'ended' | 'cancelled'
+  installLat?: number | null
+  installLon?: number | null
+  landmarkNote?: string | null
 }
 
 export interface PaddockAlert {

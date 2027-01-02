@@ -2239,5 +2239,9 @@
   "gloveModeActive": "Mode sarung tangan aktif",
   "gloveModeTurnOff": "Matikan",
   "repeatCopied": "Disalin dari entri terakhir: {fields}",
-  "@repeatCopied": {"placeholders": {"fields": {"type": "String"}}}
+  "@repeatCopied": {"placeholders": {"fields": {"type": "String"}}},
+  "devicePinTitle": "Pin GPS pemasangan",
+  "devicePinMissing": "Belum ada pin pemasangan (—)",
+  "deviceOpenInMaps": "Buka di Peta",
+  "deviceBearingAway": "{distance} {direction}"
 }

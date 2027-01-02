@@ -2399,5 +2399,9 @@
   "gloveModeActive": "Glove mode is on",
   "gloveModeTurnOff": "Turn off",
   "repeatCopied": "Copied from last entry: {fields}",
-  "@repeatCopied": {"placeholders": {"fields": {"type": "String"}}}
+  "@repeatCopied": {"placeholders": {"fields": {"type": "String"}}},
+  "devicePinTitle": "Install GPS pin",
+  "devicePinMissing": "No install pin recorded (—)",
+  "deviceOpenInMaps": "Open in Maps",
+  "deviceBearingAway": "{distance} {direction}"
 }
