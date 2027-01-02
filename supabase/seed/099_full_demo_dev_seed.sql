@@ -1500,7 +1500,7 @@ select '00000000-0000-0000-0016-000000000001',
  limit 1;
 
 
--- B2B document pack and labor export (167): a confirmed sale, one delivered sheet,
+-- B2B document pack and labor export (168): a confirmed sale, one delivered sheet,
 -- one checked sheet waiting for its delivery note, and one labor-only export batch.
 do $$
 declare

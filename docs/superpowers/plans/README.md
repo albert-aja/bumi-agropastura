@@ -26,6 +26,7 @@ Checkboxes inside the plans are not reliable: finished plans were never ticked. 
 | [F4–F7 calculations and irrigation planner](2026-12-28-f4-f7-and-irrigation-planner.md) | **approved 28 Dec 2026**; 0 of 8 slices | Slices 1, 2, 3A, 3B, 4A, 4B, 5A, 5B (1 worktree/PR per slice) | `086`+ (next free on `main`) | ready to start Slice 1 on owner trigger |
 | [Field Coach extensions](2026-12-30-field-coach-extensions.md) | slice A (tasks 1 and 2 of 7) | slices B (post-harvest packs) and C (badge sharing) | `115` used; slice C takes the next free one | owner's go; expert review of slice B text |
 | [Biological care and stage-aware cues](2026-12-31-biological-care-cues.md) | 13 of 13 on local `main` | browser and phone checks (with an airplane-mode pass); expert values for several cues | `139`–`144` | merged into local `main`; not pushed |
+| [B2B document pack](2027-01-02-b2b-document-pack.md) | 8 of 8 on `feat/b2b-document-pack` | browser and phone checks | `168` | merge approval |
 | [Phone sync traffic](2026-12-31-phone-sync-traffic.md) | 4 of 5 and docs | server before app | none | physical phone check |
 | [First web load](2026-12-31-first-web-load.md) | 4 of 4 | none | none | photo credit for `plant-soil.jpg` |
 | [Procurement workflow and supplier scorecards](2026-12-31-procurement-workflow.md) | 9 of 9 on local `main` | browser and phone checks | `136`–`138` | merged into local `main`; not pushed |

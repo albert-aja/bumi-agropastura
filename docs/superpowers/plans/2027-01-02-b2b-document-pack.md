@@ -33,7 +33,7 @@ Scanned at `43042900`. Repeat the migration-number check before Task 1.
 | `com_export_batches` | `invoice_count > 0`, `total_amount_idr not null`; items need an `invoice_id`. | A labor line cannot be an item row. Decision 8. |
 | Scopes | `ck_fm_scopes` has 13 tokens, including `commerce`. Orders, weighbridge and dispatches need `supervisor` in Java, and row rules hide sales orders and dispatches from operators. UAT case `BA-30-013` expects `403` when an operator reads orders. | **No `logistics` scope.** Lower the minimum role and add read policies. |
 | Photos | Attachments need an existing subject row. `photoCaller` sends unknown types to the `field_ops` scope. Files are JPEG or PNG. | Decisions 6 and 7. |
-| Next migration | `165` is the last on `main`. `feat/batch3-digest-push-scorecards` and `feat/stationary-device-pinning` both use `166`, so one of them will have to move. | Use `167` (`166_device_attachment_pins` reached `main` before the build started). Check `main` and all branches again before the final report, and rename if `167` was taken. |
+| Next migration | `165` is the last on `main`. `feat/batch3-digest-push-scorecards` and `feat/stationary-device-pinning` both use `166`, so one of them will have to move. | Use `168`: `main` took `167_scorecard_links_and_subjects` during the build. Check `main` and all branches again before the final report, and rename if `168` was taken. |
 | Boundaries | The brief says "three" and lists four. | Document all four. |
 
 ## Decisions
@@ -84,7 +84,7 @@ Scanned at `43042900`. Repeat the migration-number check before Task 1.
 ### Task 1: Schema
 
 **Files:**
-- Create: `supabase/migrations/167_b2b_document_pack.sql`
+- Create: `supabase/migrations/168_b2b_document_pack.sql`
 - Modify: `supabase/seed/099_full_demo_dev_seed.sql`; `SchemaParityTest.java`
 
 **Produces** (all tables have `organization_id`, `farm_id`, `created_by`, `created_at`, `unique (id, farm_id)` and farm-scoped foreign keys):
