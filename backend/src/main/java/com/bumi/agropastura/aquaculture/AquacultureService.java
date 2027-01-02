@@ -130,8 +130,12 @@ public class AquacultureService {
     public AquaCohortDto createCohort(UUID farmId, AquaCohortRequest r, UUID user) {
         String mode = r.cultureMode() == null ? "monoculture" : r.cultureMode();
         String slot = r.subSlotKey() == null || r.subSlotKey().isBlank() ? "default" : r.subSlotKey().trim();
+        String waterLayer = r.waterLayer() == null || r.waterLayer().isBlank() ? null : r.waterLayer().trim();
         if (mode.equals("monoculture") && !slot.equals("default")) {
             throw new IllegalArgumentException("a monoculture uses the 'default' slot");
+        }
+        if (waterLayer != null && !mode.equals("polyculture")) {
+            throw new IllegalArgumentException("waterLayer requires polyculture mode");
         }
         if (r.endDate() != null && r.endDate().isBefore(r.startDate())) {
             throw new IllegalArgumentException("endDate is before startDate");
@@ -161,10 +165,10 @@ public class AquacultureService {
         UUID id = UUID.randomUUID();
         try {
             jdbc.update("insert into aqua_cohorts (id, farm_id, water_unit_id, aqua_profile_version_id, code,"
-                            + " status, culture_mode, sub_slot_key, start_date, end_date, initial_count,"
-                            + " initial_biomass_kg, origin_lot_id, created_by) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                            + " status, culture_mode, sub_slot_key, water_layer, start_date, end_date, initial_count,"
+                            + " initial_biomass_kg, origin_lot_id, created_by) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     id, farmId, r.waterUnitId(), r.profileVersionId(), r.code().trim(),
-                    r.status() == null ? "planned" : r.status(), mode, slot, Date.valueOf(r.startDate()),
+                    r.status() == null ? "planned" : r.status(), mode, slot, waterLayer, Date.valueOf(r.startDate()),
                     r.endDate() == null ? null : Date.valueOf(r.endDate()), r.initialCount(),
                     r.initialBiomassKg(), r.originLotId(), user);
         } catch (DuplicateKeyException e) {
@@ -247,7 +251,8 @@ public class AquacultureService {
                 rs.getString("commodity_group"), rs.getBoolean("uses_feed"), rs.getString("status"),
                 rs.getString("culture_mode"), rs.getString("sub_slot_key"), date(rs, "start_date"),
                 date(rs, "end_date"), count, biomass, uuid(rs, "origin_lot_id"), withdrawal,
-                withdrawal != null && today.isBefore(withdrawal), densityStatus, density, limit, unit, date(rs, "planned_harvest_on"));
+                withdrawal != null && today.isBefore(withdrawal), densityStatus, density, limit, unit,
+                date(rs, "planned_harvest_on"), rs.getString("water_layer"));
     }
 
     private static BigDecimal per(BigDecimal amount, BigDecimal size) {

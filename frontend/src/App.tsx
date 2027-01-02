@@ -32,6 +32,7 @@ import { LossPendingCard } from './components/LossPendingCard'
 const ZoneHeader = lazy(() => import('./components/ZoneWorkspace').then((m) => ({ default: m.ZoneHeader })))
 const Snapshots = lazy(() => import('./components/ZoneWorkspace').then((m) => ({ default: m.Snapshots })))
 const ZoneNpkCard = lazy(() => import('./components/ZoneNpkCard'))
+const ZoneLayers = lazy(() => import('./components/ZoneLayers'))
 const CropCycleSection = lazy(() => import('./components/cycles/CropCycleSection'))
 const ZoneDiagnosticsCard = lazy(() => import('./components/ZoneDiagnosticsCard'))
 import { Button, EmptyState, ErrorBoundary, KpiCard, Modal, Notice, SectionHeader, SegmentedTabs, SkeletonLoader, ToastProvider } from './components/ui'
@@ -795,6 +796,10 @@ function Workspace({ email, startLocale, onLocaleChosen }: { email: string; star
 
               {tab === 'Snapshots' && <LookAhead farmId={zone.farmId} locale={locale} />}
               {tab === 'Snapshots' && <ZoneNpkCard zone={zone} locale={locale} />}
+              {tab === 'Snapshots' && (
+                <ZoneLayers zone={zone} orgId={farms.find((f) => f.id === zone.farmId)?.organizationId ?? null}
+                  role={roleOf(zone.farmId) ?? 'field_operator'} locale={locale} />
+              )}
               {tab === 'Snapshots' && modulesByFarm[zone.farmId]?.crop_plantation === true && (
                 <CropCycleSection key={zone.id} farmId={zone.farmId} zoneId={zone.id} role={roleOf(zone.farmId) ?? 'field_operator'}
                   timeZone={farms.find((f) => f.id === zone.farmId)?.timezone ?? 'Asia/Jakarta'} locale={locale}

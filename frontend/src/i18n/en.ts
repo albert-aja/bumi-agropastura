@@ -6109,6 +6109,23 @@ export const en = {
   'batchActivate.result': 'Activated {activated} batches ({skipped} skipped due to active conflict).',
   'demoFarm.create': 'Create training demo farm',
   'demoFarm.created': 'Created sandbox farm: {name}',
+  'strata.heading': 'Crop layers',
+  'strata.mainNote': 'Water, fertilizer, and stage calculations cover the main crop only.',
+  'strata.empty': 'No crops planted in this zone.',
+  'strata.mainCrop': 'Main crop',
+  'strata.layerName.canopy': 'Canopy',
+  'strata.layerName.middle': 'Middle',
+  'strata.layerName.ground': 'Ground',
+  'strata.add': 'Plant layer',
+  'strata.stratum': 'Layer',
+  'strata.crop': 'Crop',
+  'strata.startDate': 'Start date',
+  'strata.save': 'Save layer',
+  'aqua.waterLayer': 'Water layer',
+  'aqua.waterLayerNone': 'Not set',
+  'aqua.waterLayerName.surface': 'Surface',
+  'aqua.waterLayerName.midwater': 'Midwater',
+  'aqua.waterLayerName.bottom': 'Bottom',
 } as const
 
 export type TranslationKey = keyof typeof en

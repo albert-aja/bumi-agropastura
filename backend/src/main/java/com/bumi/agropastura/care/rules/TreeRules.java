@@ -53,7 +53,7 @@ public class TreeRules implements CueRule {
                         + "      join zones z on z.id = bt.zone_id and z.farm_id = bt.farm_id"
                         + "      join crop_profile_versions v on v.id = bt.crop_profile_version_id"
                         + "      join crop_profiles cp on cp.id = v.crop_profile_id"
-                        + "      where z.block_id = b.id and bt.status = 'active'"
+                        + "      where z.block_id = b.id and bt.status = 'active' and bt.subarea_key = ''"
                         + "        and cp.category in ('perennial_tree', 'fruit_orchard')"
                         + "    union select 'OIL_PALM' where exists"
                         + "      (select 1 from palm_harvest_entries h where h.block_id = b.id and h.farm_id = b.farm_id)"
