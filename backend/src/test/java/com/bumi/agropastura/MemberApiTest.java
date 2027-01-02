@@ -84,15 +84,31 @@ class MemberApiTest {
     }
 
     @Test
-    void bootstrap_remembersName() throws Exception {
+    void bootstrap_givesAFirstNameAndNeverOverwritesIt() throws Exception {
+        forgetOperatorName();
         bootstrap(j -> j.claim("user_metadata", Map.of("full_name", "  Siti  ")));
         expectOperatorName("Siti");
         bootstrap(j -> j.claim("email", "budi@example.com"));
+        expectOperatorName("Siti");
+    }
+
+    @Test
+    void bootstrap_takesTheEmailNameWhenTheTokenHasNoName() throws Exception {
+        forgetOperatorName();
+        bootstrap(j -> j.claim("user_metadata", Map.of("full_name", " ")).claim("email", "budi@example.com"));
         expectOperatorName("budi");
-        bootstrap(j -> j.claim("user_metadata", Map.of("full_name", " ")));
-        expectOperatorName("budi");
+    }
+
+    @Test
+    void bootstrap_cutsAVeryLongName() throws Exception {
+        forgetOperatorName();
         bootstrap(j -> j.claim("user_metadata", Map.of("name", "x".repeat(140))));
         expectOperatorName("x".repeat(100));
+    }
+
+    /** The dev seed already names the operator, and a stored name is kept. */
+    private void forgetOperatorName() {
+        jdbc.update("delete from user_profiles where user_id = ?::uuid", OPERATOR);
     }
 
     static final String OWNER = "b0000000-0000-0000-0000-000000000001";

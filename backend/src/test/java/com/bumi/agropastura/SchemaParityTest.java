@@ -57,7 +57,7 @@ class SchemaParityTest {
         assertTrue(tableExists("irrigation_plans"));
 
         // D3 columns
-        assertFalse(columnExists("blocks", "is_active"), "blocks has no is_active column");
+        assertTrue(columnExists("blocks", "is_active"), "blocks are soft retired since migration 156");
         assertFalse(columnExists("animal_groups", "head_count"), "animal_groups has no head_count column");
         assertTrue(columnExists("inv_lots", "id"));
         assertFalse(columnExists("inv_lots", "lot_id"), "inv_lots PK is id, not lot_id");

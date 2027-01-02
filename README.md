@@ -185,6 +185,8 @@ cd mobile; flutter analyze; flutter test
 Backend tests that need a database are skipped unless `BUMI_IT_DB_URL`, `BUMI_IT_DB_USER` and `BUMI_IT_DB_PASSWORD`
 are set (`source scripts/scratch-db.env` in Git Bash does that). The long end-to-end simulator test can be left out
 with `mvn test "-DexcludedGroups=e2e"`; it needs a database without earlier simulator readings.
+Build the database for the test suite with `BUMI_TEST_DB=1 bash scripts/scratch-db.sh`: it leaves out the mixed pilot
+scenarios (`015`), which many tests do not expect.
 
 User account :
 

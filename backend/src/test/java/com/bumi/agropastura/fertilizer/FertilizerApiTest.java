@@ -148,7 +148,8 @@ class FertilizerApiTest {
                 .andExpect(jsonPath("$.disposition").value("INTERNAL_READY"));
 
         // 100 kg * 1000 + 20000 freight; N = 13.5 kg / 800 kg -> 1.6875 % -> 1.6875 kg N in 100 kg
-        send(SUPERVISOR, BASE + "/internal-transfers", transfer(batch, 100))
+        // money is shown from manager up, so the costed posting is read back by a manager
+        send(MANAGER, BASE + "/internal-transfers", transfer(batch, 100))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.totalCost").value(120000.0))
                 .andExpect(jsonPath("$.estimatedNKg").value(1.6875))
@@ -158,7 +159,8 @@ class FertilizerApiTest {
                 .andExpect(jsonPath("$[0].estimatedNKg").value(1.6875));
         read(OPERATOR, BASE + "/batches/" + batch)
                 .andExpect(jsonPath("$.onHandBulk").value(700.0))
-                .andExpect(jsonPath("$.unitCost").value(1000.0));
+                .andExpect(jsonPath("$.unitCost").doesNotExist()); // no money below manager
+        read(MANAGER, BASE + "/batches/" + batch).andExpect(jsonPath("$.unitCost").value(1000.0));
     }
 
     @Test
@@ -196,7 +198,7 @@ class FertilizerApiTest {
     void packing_appliesBaggingShrinkage_andRollsUpPackCost() throws Exception {
         String batch = released("SELLABLE");
         String sku = bagSku();
-        send(SUPERVISOR, BASE + "/packing-runs",
+        send(MANAGER, BASE + "/packing-runs",
                 "{\"batchId\":\"%s\",\"skuId\":\"%s\",\"packs\":20}".formatted(batch, sku))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.bulkConsumed").value(520.8334))
@@ -326,7 +328,7 @@ class FertilizerApiTest {
     }
 
     ResultActions ship(String hold, String body) throws Exception {
-        return send(SUPERVISOR, BASE + "/reservations/" + hold + "/dispatch", body);
+        return send(MANAGER, BASE + "/reservations/" + hold + "/dispatch", body);
     }
 
     @Test

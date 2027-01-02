@@ -47,7 +47,7 @@ class ReferenceServiceTest {
         assertTrue(dto.deviceTypes().get(0).isTracker());
         assertFalse(dto.deviceTypes().get(1).isTracker());
         assertFalse(dto.stockCategories().isEmpty());
-        assertEquals(List.of("field_operator", "supervisor", "manager", "owner"), dto.roles());
+        assertEquals(List.of("vet", "agronomist", "field_operator", "supervisor", "manager", "owner"), dto.roles());
         assertEquals(FarmScope.ORDERED_TOKENS, dto.scopes());
         assertEquals(13, dto.scopes().size());
     }

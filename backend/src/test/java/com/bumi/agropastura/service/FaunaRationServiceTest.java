@@ -187,6 +187,10 @@ class FaunaRationServiceTest extends FieldModulesTestBase {
                 insert into devices (id, farm_id, device_type_version_id, serial, name, is_simulated, key_hash)
                 select ?, ?, v.id, ?, 'it', true, 'x' from device_type_versions v join device_types t
                   on t.id = v.device_type_id where t.code = 'PEN_CLIMATE' and v.version = 1""", dev, FARM, "IT-" + dev);
+        jdbc.update("""
+                insert into device_attachments (farm_id, device_id, target_type, target_id, valid_during)
+                values (?, ?, 'herd_pen', ?, tstzrange(?, null))""",
+                FARM, dev, pen, Timestamp.from(local(LocalDate.of(2026, 1, 1), "00:00")));
         for (int h = 0; h < 24; h++) {
             Instant start = YESTERDAY.atTime(h, 0).atZone(java.time.ZoneId.of("Asia/Jakarta")).toInstant();
             for (String[] c : new String[][]{{"temp_c", "34"}, {"rh_pct", "75"}}) {
