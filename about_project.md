@@ -983,7 +983,7 @@ Farms register sensors, meters, and probes across 19 standardized device types, 
   - The phone removes accepted records and uploaded photo entries older than 30 days when the app opens its database. Unsent, refused and conflicting entries stay.
 - **API routes:** `POST /api/v1/ingest/telemetry` (`IngestController`, device-key authenticated); `/api/v1/farms/{farmId}/devices/*` (`DeviceController`, including `GET /api/v1/farms/{farmId}/devices/{id}/attachments` for full attachment history covering `active`, `ended`, and `cancelled` empty-range moves, and `PATCH /api/v1/farms/{farmId}/devices/{id}/pin` for updating active install GPS coordinates + landmark note), `/api/v1/farms/{farmId}/places/*` (`PlaceController`), `/api/v1/farms/{farmId}/sensors/*` (`SensorController`).
 - **Web & mobile surfaces:** Web **Sensors** (`SensorsPage.tsx`, `SensorDrawer.tsx`) and **Devices** (`DevicesPanel.tsx`, `DeviceAdmin.tsx`, `DeviceDetailDrawer.tsx`) with direct `ANIMAL_COLLAR` (active animals) and `TRACTOR_TRACKER` (active non-retired tractor/vehicle equipment, respecting `409 EQUIPMENT_RETIRED`) attachment and a full attachment-history timeline/table preserving active, ended, and cancelled moves; mobile `SensorsScreen` and `SensorDetailScreen`.
-- **Phone device health:** `DeviceHealthScreen`, opened from the Sensors screen with the `water_iot` module and `sensors` scope, lists devices needing battery service first, then silent ones, then the rest, with battery voltage, days left and the simulated label. A saved copy more than three minutes old no longer shows "Reporting".
+- **Phone device health & commissioning:** `DeviceHealthScreen`, opened from the Sensors screen with the `water_iot` module and `sensors` scope, lists devices needing battery service first, then silent ones, then the rest, with battery voltage, days left and the simulated label. A saved copy more than three minutes old no longer shows "Reporting". `ScanTarget` parses `bumi://v1/device/{id}` and `DeviceCommissioningSheet` (`mobile/lib/features/sensors/device_commissioning_sheet.dart`) shows first-packet status (never counting `simulated` traffic as hardware-verified), `—` for missing readings/battery/pins, install GPS pin + landmark note, and quick offline-safe action triggers (**Log Reading**, **Log Battery Swap**, **Log Cleaning**).
 
 </details>
 
@@ -2587,7 +2587,6 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 
 #### IoT, Device Operations & Watch Station
 
-- [ ] 💡 **Device QR/NFC labels & commissioning mode** `M`: `bumi://v1/device/{id}` install flow that verifies first-packet arrival and records quick field readings, battery swaps, or cleaning logs without navigating full admin forms.
 - [ ] 💡 **Batch "Maintenance Round" work orders** `S`: group `BATTERY_SERVICE_DUE` and `DEVICE_STALE` devices into a single maintenance work order ordered along the estate map to cut field travel time.
 - [ ] 💡 **Append-only calibration & maintenance log** `M`: immutable before/after reference readings tied to `SENSOR_BIAS_SUSPECT` alerts ([§2.10](#s-2-10)) and hardware failure tracking so drift corrections and replacements stay auditable.
 - [ ] 💡 **Gateway / power-outage alert grouping** `S`: collapse simultaneous `DEVICE_STALE` events within the same block or gateway into one grouped outage alert to reduce notification noise.

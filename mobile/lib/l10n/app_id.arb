@@ -2249,5 +2249,21 @@
   "pushAlertNegativeMargin": "Peringatan margin negatif",
   "pushAlertPhiHold": "Masa tunggu panen aktif",
   "pushAlertDeviceStale": "Data sensor terhenti",
-  "pushAlertCritical": "Peringatan kritis"
+  "pushAlertCritical": "Peringatan kritis",
+  "commTitle": "Komisioning Perangkat",
+  "commSimulatedBadge": "Simulasi",
+  "commPacketVerified": "Paket pertama terverifikasi",
+  "commPacketSimulatedOnly": "Hanya paket simulasi",
+  "commPacketWaiting": "Menunggu paket pertama",
+  "commSimulatedWarning": "Telemetri simulasi hanya untuk pratinjau dan tidak dihitung sebagai komisioning perangkat keras.",
+  "commTargetLabel": "Terpasang pada",
+  "commFirstPacketLabel": "Paket terakhir",
+  "commBatteryLabel": "Baterai",
+  "commRunwayLabel": "Sisa baterai",
+  "commLandmarkLabel": "Patokan",
+  "commAdvisoryNote": "Komisioning hanya mengonfirmasi pemasangan dan catatan lapangan — tidak mengirim perintah aktuasi.",
+  "commPinCurrentGps": "Sematkan GPS saat ini",
+  "commActionLogReading": "Catat Pembacaan",
+  "commActionBatterySwap": "Ganti Baterai",
+  "commActionCleaning": "Catat Pembersihan"
 }
