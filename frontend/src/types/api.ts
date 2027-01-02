@@ -6697,7 +6697,7 @@ export interface CommodityBenchmarks {
   syncHealth: CommoditySyncHealth[]
 }
 
-export type CycleType = 'aqua_cohort' | 'batch' | 'herd'
+export type CycleType = 'aqua_cohort' | 'batch' | 'herd' | 'hort_cycle' | 'bioconversion_batch' | 'palm_block'
 
 export interface CycleHistoryRow {
   subjectId: string

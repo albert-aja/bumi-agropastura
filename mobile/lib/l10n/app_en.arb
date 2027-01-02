@@ -2403,5 +2403,11 @@
   "devicePinTitle": "Install GPS pin",
   "devicePinMissing": "No install pin recorded (—)",
   "deviceOpenInMaps": "Open in Maps",
-  "deviceBearingAway": "{distance} {direction}"
+  "deviceBearingAway": "{distance} {direction}",
+  "pushAlertToxicAmmonia": "Toxic ammonia risk",
+  "pushAlertAeratorRequired": "Aerator check needed",
+  "pushAlertNegativeMargin": "Negative margin warning",
+  "pushAlertPhiHold": "Harvest hold active",
+  "pushAlertDeviceStale": "Sensor data stale",
+  "pushAlertCritical": "Critical alert"
 }

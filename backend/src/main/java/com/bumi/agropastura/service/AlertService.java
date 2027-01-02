@@ -7,9 +7,11 @@ import com.bumi.agropastura.engine.alert.AlertLifecycle;
 import com.bumi.agropastura.entity.AlertTransition;
 import com.bumi.agropastura.entity.AnomalyAlert;
 import com.bumi.agropastura.entity.Zone;
+import com.bumi.agropastura.events.DomainEventPublisher;
 import com.bumi.agropastura.mapper.AlertTransitionMapper;
 import com.bumi.agropastura.mapper.AnomalyAlertMapper;
-import lombok.RequiredArgsConstructor;
+import com.bumi.agropastura.notify.OperationalAlertNotificationHandler;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -29,11 +31,22 @@ import java.util.UUID;
  * The DB trigger re-validates and applies each transition.
  */
 @Service
-@RequiredArgsConstructor
 public class AlertService {
 
     private final AnomalyAlertMapper alerts;
     private final AlertTransitionMapper transitions;
+    private final DomainEventPublisher events;
+
+    public AlertService(AnomalyAlertMapper alerts, AlertTransitionMapper transitions) {
+        this(alerts, transitions, null);
+    }
+
+    @Autowired
+    public AlertService(AnomalyAlertMapper alerts, AlertTransitionMapper transitions, DomainEventPublisher events) {
+        this.alerts = alerts;
+        this.transitions = transitions;
+        this.events = events;
+    }
 
     public AnomalyAlert get(UUID id) {
         AnomalyAlert a = alerts.selectById(id);
@@ -183,6 +196,10 @@ public class AlertService {
         t.setActorType("system");
         t.setReason("raised by system");
         transitions.insert(t);
+        if (events != null && OperationalAlertNotificationHandler.shouldNotify(code, severity)) {
+            events.publish(farmId, DomainEventPublisher.OPERATIONAL_ALERT_RAISED, "anomaly_alert", n.getId(),
+                    Map.of("code", code, "severity", severity, "message", message == null ? code : message));
+        }
         return n.getId();
     }
 

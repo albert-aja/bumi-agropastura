@@ -6700,4 +6700,36 @@ class AppLocalizationsId extends AppLocalizations {
   String repeatCopied(String fields) {
     return 'Disalin dari entri terakhir: $fields';
   }
+
+  @override
+  String get devicePinTitle => 'Pin GPS pemasangan';
+
+  @override
+  String get devicePinMissing => 'Belum ada pin pemasangan (—)';
+
+  @override
+  String get deviceOpenInMaps => 'Buka di Peta';
+
+  @override
+  String deviceBearingAway(Object direction, Object distance) {
+    return '$distance $direction';
+  }
+
+  @override
+  String get pushAlertToxicAmmonia => 'Risiko amonia toksik';
+
+  @override
+  String get pushAlertAeratorRequired => 'Periksa aerator';
+
+  @override
+  String get pushAlertNegativeMargin => 'Peringatan margin negatif';
+
+  @override
+  String get pushAlertPhiHold => 'Masa tunggu panen aktif';
+
+  @override
+  String get pushAlertDeviceStale => 'Data sensor terhenti';
+
+  @override
+  String get pushAlertCritical => 'Peringatan kritis';
 }

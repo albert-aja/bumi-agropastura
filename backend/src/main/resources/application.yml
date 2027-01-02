@@ -29,6 +29,18 @@ spring:
   jackson:
     serialization:
       write-dates-as-timestamps: false
+  mail:
+    # SMTP settings for scheduled org digest emails (opt-in via BUMI_MAIL_ENABLED=true).
+    host: ${SMTP_HOST:}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${SMTP_AUTH:true}
+          starttls:
+            enable: ${SMTP_STARTTLS:true}
   servlet:
     multipart:
       max-file-size: 25MB
@@ -123,6 +135,10 @@ bumi:
       project-id: ${BUMI_FCM_PROJECT:}
       # service account JSON file; keep it on the server only, never in the repository
       credentials-file: ${BUMI_FCM_CREDENTIALS:}
+  mail:
+    # Opt-in SMTP delivery for scheduled org digests. Falls back to NoOpDigestMailSender when disabled or SMTP_HOST is blank.
+    enabled: ${BUMI_MAIL_ENABLED:false}
+    from: ${BUMI_MAIL_FROM:no-reply@bumi-agropastura.local}
   map-packs:
     # Offline phone maps. Blank source = feature off. See docs/ops/offline-map-packs.md.
     source: ${BUMI_MAP_PACKS_SOURCE:}

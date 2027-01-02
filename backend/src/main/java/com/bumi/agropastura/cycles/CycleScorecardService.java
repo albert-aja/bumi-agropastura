@@ -92,6 +92,9 @@ public class CycleScorecardService {
             case AQUA_COHORT -> "aqua_cohorts";
             case BATCH -> "batches";
             case HERD -> "animal_groups";
+            case HORT_CYCLE -> "hort_cycles";
+            case BIOCONVERSION_BATCH -> "bioconversion_batches";
+            case PALM_BLOCK -> "blocks";
         };
         if (jdbc.queryForList("select id from " + table + " where farm_id = ? and id = ? for update",
                 farmId, subjectId).isEmpty()) {
@@ -109,13 +112,16 @@ public class CycleScorecardService {
                 .orElseThrow(() -> new ConflictException("results for this cycle type are not available yet"))
                 .load(farmId, subjectId);
 
-        CostingBatchAnalysisDto a = costing.analyze(farmId, type.dbValue(), subjectId, facts.startedOn(),
-                facts.endedOn(), null, null, facts.yieldKg() == null ? null : facts.yieldKg().doubleValue());
+        boolean hasCosting = type == CycleType.AQUA_COHORT || type == CycleType.BATCH || type == CycleType.HERD;
+        CostingBatchAnalysisDto a = hasCosting
+                ? costing.analyze(farmId, type.dbValue(), subjectId, facts.startedOn(),
+                        facts.endedOn(), null, null, facts.yieldKg() == null ? null : facts.yieldKg().doubleValue())
+                : null;
         List<String> costMissing = new ArrayList<>();
         // no recorded cost, or no harvest to divide by, is unknown rather than free
-        if (a.totalCost() == null || a.totalCost().signum() == 0) costMissing.add("no_cost");
+        if (a == null || a.totalCost() == null || a.totalCost().signum() == 0) costMissing.add("no_cost");
         if (facts.yieldKg() == null) costMissing.add("no_output");
-        BigDecimal unitCost = costMissing.isEmpty() ? a.unitCostPerKg() : null;
+        BigDecimal unitCost = (a != null && costMissing.isEmpty()) ? a.unitCostPerKg() : null;
         if (unitCost == null && costMissing.isEmpty()) costMissing.add("no_output");
 
         List<Metric> metrics = new ArrayList<>(ScorecardMath.metrics(type, facts,
@@ -123,16 +129,22 @@ public class CycleScorecardService {
         Metric costMetric = metrics.remove(metrics.size() - 1);
 
         Map<String, Object> breakdown = new LinkedHashMap<>();
-        breakdown.put("currency", a.currency());
-        breakdown.put("stock", a.stockCost());
-        breakdown.put("labor", a.laborCost());
-        breakdown.put("equipment", a.equipmentCost());
-        breakdown.put("internalTransfers", a.internalTransfersCost());
-        breakdown.put("coldStorage", a.coldStorageCost());
-        breakdown.put("directExpenses", a.directExpensesCost());
-        breakdown.put("overhead", a.overheadCost());
-        breakdown.put("total", a.totalCost());
-        breakdown.put("placeholderConfig", a.placeholder());
+        if (a != null) {
+            breakdown.put("currency", a.currency());
+            breakdown.put("stock", a.stockCost());
+            breakdown.put("labor", a.laborCost());
+            breakdown.put("equipment", a.equipmentCost());
+            breakdown.put("internalTransfers", a.internalTransfersCost());
+            breakdown.put("coldStorage", a.coldStorageCost());
+            breakdown.put("directExpenses", a.directExpensesCost());
+            breakdown.put("overhead", a.overheadCost());
+            breakdown.put("total", a.totalCost());
+            breakdown.put("placeholderConfig", a.placeholder());
+        } else {
+            breakdown.put("currency", "IDR");
+            breakdown.put("total", null);
+            breakdown.put("placeholderConfig", false);
+        }
 
         jdbc.update("insert into cycle_scorecards (farm_id, subject_type, subject_id, subject_label, profile_kind,"
                         + " profile_id, profile_version_id, revision, reason, started_on, ended_on, metrics, alerts,"

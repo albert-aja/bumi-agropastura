@@ -678,6 +678,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `162` | `162_strata.sql` | Adds nullable `batches.stratum` (`canopy`, `middle`, `ground`) with `subarea_key` consistency check and `uq_batches_id_farm`, nullable `harvest_reports.batch_id` FK to `batches(id, farm_id)`, and nullable `aqua_cohorts.water_layer` (`surface`, `midwater`, `bottom`) restricted to `polyculture`. |
 | `163` | `163_forage_measurements.sql` | Append-only `forage_measurements` (grass per paddock) and `herd_forage_needs` (daily dry matter per head), nullable `blocks.min_residual_kg_dm_ha`, SELECT-only RLS for farm members and vets with livestock access; runs `call public.apply_api_policies();`. |
 | `164` | `164_specialist_farm_reads.sql` | Row security policies, for the API database role only, that let `vet` and `agronomist` memberships read and record what the routes open to them allow. Reads and writes are limited by scope and membership period; rows they only lock (`farms`, `animal_groups`, `inv_lots`) cannot be changed; harvest alerts and harvest write-offs stay hidden. Also grants `current_lvs_care_cases`, which no role could read; runs `call public.apply_api_policies();`. |
+| `167` | `167_scorecard_links_and_subjects.sql` | Adds nullable `aqua_cohort_id` and `animal_group_id` linkage on `crew_attendance` and `crew_piece_entries`, plus nullable `aqua_cohort_id`, `animal_group_id`, and `batch_id` on `equipment_logs`; recreates `current_crew_attendance` and `current_crew_piece_entries` views (`security_invoker = true`); extends `cycle_targets` and `cycle_scorecards` `subject_type` check constraints and RLS policies to support `hort_cycle`, `bioconversion_batch`, and `palm_block`; runs `call public.apply_api_policies();`. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -2507,9 +2508,6 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 ### 3.3 Built on Server, Missing UI or Prepared Only
 
 - **Gate passes are not verified:** a scanned gate pass only pre-fills the form. Its `pass` token is stored with the record and is not checked against any issuer, and there is no screen to create or print passes ([§2.72](#s-2-72)).
-- **Organization digest email:** the only mail sender is `NoOpDigestMailSender`, so scheduled digests cannot be delivered (`OrgDigestService.java:136-157`).
-- **Push sources:** only fire alerts create phone notifications (`FireNotificationHandler.java:93`).
-- Cycle scorecards ([§2.66](#s-2-66)): labour and equipment are not linked to ponds or herds, and equipment is not linked to crops, so cost per kg leaves them out. Garden cycles, black soldier fly batches and oil palm blocks have no scorecard.
 
 <a id="s-3-4"></a>
 

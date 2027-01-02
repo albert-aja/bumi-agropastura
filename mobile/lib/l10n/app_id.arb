@@ -2243,5 +2243,11 @@
   "devicePinTitle": "Pin GPS pemasangan",
   "devicePinMissing": "Belum ada pin pemasangan (—)",
   "deviceOpenInMaps": "Buka di Peta",
-  "deviceBearingAway": "{distance} {direction}"
+  "deviceBearingAway": "{distance} {direction}",
+  "pushAlertToxicAmmonia": "Risiko amonia toksik",
+  "pushAlertAeratorRequired": "Periksa aerator",
+  "pushAlertNegativeMargin": "Peringatan margin negatif",
+  "pushAlertPhiHold": "Masa tunggu panen aktif",
+  "pushAlertDeviceStale": "Data sensor terhenti",
+  "pushAlertCritical": "Peringatan kritis"
 }
