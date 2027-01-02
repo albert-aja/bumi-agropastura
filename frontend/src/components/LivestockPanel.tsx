@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api } from '../api/client'
+import goats from '../assets/goats-pen.jpg'
+import honeycomb from '../assets/honeycomb.jpg'
 import { fmtDate, fmtNum } from '../lib/locale'
 import { atLeast } from '../lib/roles'
 import { t, type Locale } from '../i18n'
@@ -8,13 +10,14 @@ import { Badge, Button, Card, EmptyState, Notice, SegmentedTabs, TableCard } fro
 import HerdIntelligence from './HerdIntelligence'
 import LivestockOperations from './LivestockOperations'
 import VaccinationPanel from './livestock/VaccinationPanel'
+import ColonyPanel from './livestock/ColonyPanel'
 import ParasiteControlPanel from './livestock/ParasiteControlPanel'
 import TripsPanel from './livestock/TripsPanel'
 import ManurePanel from './ManurePanel'
 import VetVisitsSection from './VetVisitsSection'
 import LivestockInsightsCard from './LivestockInsightsCard'
 
-type LivestockTab = 'herds' | 'pens' | 'insights' | 'vaccination' | 'parasiteControl' | 'trips' | 'operations' | 'qurban' | 'manure' | 'vetVisits'
+type LivestockTab = 'herds' | 'pens' | 'insights' | 'vaccination' | 'parasiteControl' | 'colonies' | 'trips' | 'operations' | 'qurban' | 'manure' | 'vetVisits'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -105,6 +108,7 @@ export default function LivestockPanel({
 
   return (
     <>
+    <div className="px-6 pt-4"><img className="page-photo" src={tab === 'colonies' ? honeycomb : goats} alt="" /></div>
     <div className="page">
       <SegmentedTabs<LivestockTab> label={t(locale, 'nav.livestock')} value={tab} onChange={(next) => {
         if (next === 'vaccination' && tab !== next) setVaccinationVisits((n) => n + 1)
@@ -115,6 +119,7 @@ export default function LivestockPanel({
         { id: 'insights', label: t(locale, 'lvsInsights.tab') },
         { id: 'vaccination', label: t(locale, 'vaccine.heading') },
         { id: 'parasiteControl', label: t(locale, 'parasite.tab') },
+        { id: 'colonies', label: t(locale, 'colony.tab') },
         { id: 'trips', label: t(locale, 'trip.tab') },
         { id: 'operations', label: t(locale, 'livestock.operations') },
         { id: 'qurban', label: t(locale, 'qurban.heading') },
@@ -126,6 +131,7 @@ export default function LivestockPanel({
     <div hidden={tab !== 'vaccination'}><VaccinationPanel farm={farm} locale={locale} refresh={vaccinationVisits} /></div>
     {tab === 'vaccination' ? null
       : tab === 'parasiteControl' ? <ParasiteControlPanel farm={farm} locale={locale} />
+      : tab === 'colonies' ? <ColonyPanel key={farm.id} farm={farm} locale={locale} />
       : tab === 'trips' ? <TripsPanel farm={farm} locale={locale} />
       : tab === 'herds' || tab === 'pens' ? <HerdIntelligence farm={farm} tab={tab} locale={locale} costEnabled={costEnabled} />
       : tab === 'insights' ? <LivestockInsightsCard farm={farm} locale={locale} />

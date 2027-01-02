@@ -240,6 +240,7 @@ public class HerdEventService {
         requireOpen(jdbc, groupId, losses.farmDay(farmId, at), headDelta);
         if (r.animalId() != null) {
             requireActiveAnimal(groupId, r.animalId());
+            if (!removal) requireStarted(r.animalId(), losses.farmDay(farmId, at));
         }
         if (removal) {
             requireCanRemove(groupId, r.head(), at, r.animalId() == null ? 0 : 1);
@@ -286,7 +287,7 @@ public class HerdEventService {
             lots.onLivestockOutput(farmId, r.id(), groupId, r.product(), r.quantity(), r.head(), r.uom(), at, user);
             audit.onLedgerEvent(farmId, at);
         }
-        if (r.animalId() != null) {
+        if (removal && r.animalId() != null) {
             jdbc.update("update lvs_animals set status = ? where id = ?",
                     r.type().equals("mortality") ? "dead" : "sold", r.animalId());
         }
@@ -370,6 +371,13 @@ public class HerdEventService {
         }
     }
 
+    /** A hive gives nothing before it exists. A hive without a start date is not checked. */
+    private void requireStarted(UUID animalId, java.time.LocalDate day) {
+        java.time.LocalDate start = jdbc.queryForObject("select birth_date from lvs_animals where id = ?",
+                java.time.LocalDate.class, animalId);
+        if (start != null && day.isBefore(start)) throw new ConflictException("the colony started on " + start);
+    }
+
     private void requireActiveAnimal(UUID groupId, UUID animalId) {
         List<String> status = jdbc.queryForList("select status from lvs_animals where id = ? and group_id = ?",
                 String.class, animalId, groupId);
@@ -398,9 +406,13 @@ public class HerdEventService {
             default -> "type";
         };
         if (missing != null) throw new IllegalArgumentException(r.type() + " needs: " + missing);
-        if (r.animalId() != null && !((r.type().equals("mortality") || "live_animal".equals(r.product()))
+        // honey and beeswax are taken from one hive, which stays where it is
+        boolean hiveHarvest = r.type().equals("output") && ("honey".equals(r.product()) || "beeswax".equals(r.product()));
+        if (r.animalId() != null && !hiveHarvest
+                && !((r.type().equals("mortality") || "live_animal".equals(r.product()))
                 && r.head() != null && r.head() == 1)) {
-            throw new IllegalArgumentException("animalId is one head of a death or a live animal sale");
+            throw new IllegalArgumentException(
+                    "animalId is one head of a death or a live animal sale, or the hive of a honey or beeswax harvest");
         }
         if (!r.type().equals("output") && r.product() != null) {
             throw new IllegalArgumentException("product is only valid for output");

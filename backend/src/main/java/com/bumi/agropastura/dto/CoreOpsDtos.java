@@ -157,7 +157,7 @@ public final class CoreOpsDtos {
             @Pattern(regexp = "milk|egg|wool|honey|beeswax|live_animal") String product, UUID toPenId,
             @Min(0) @Max(3650) Integer withdrawalDays, @Size(max = 2000) String note,
             @NotNull OffsetDateTime observedAt,
-            /* a tagged animal that died or was sold; head is then 1 */
+            /* a tagged animal that died or was sold (head is then 1), or the hive of a honey or beeswax harvest */
             UUID animalId,
             UUID invLotId,
             UUID invLedgerId,

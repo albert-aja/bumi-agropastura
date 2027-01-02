@@ -345,8 +345,13 @@ class LivestockApiTest {
         String bin = idOf(send(SUPERVISOR, INV + "/bins", "{'warehouseId':'" + warehouse + "','code':'A'}"));
         String feed = idOf(send(SUPERVISOR, INV + "/items", "{'code':'F-" + suffix()
                 + "','name':'Concentrate','category':'feed','uomCode':'t'}"));
-        idOf(send(SUPERVISOR, INV + "/receipts", "{'itemId':'" + feed + "','binId':'" + bin
-                + "','lotCode':'L1','quantity':2}"));
+        // in the store before yesterday's feeding; the append-only ledger takes its time when the row is written
+        jdbc.update("with l as (insert into inv_lots (organization_id, farm_id, item_id, lot_code, created_by)"
+                + " select organization_id, id, ?::uuid, 'L1', ?::uuid from farms where id = ?::uuid"
+                + " returning id, farm_id, item_id, created_by)"
+                + " insert into inv_ledger (farm_id, item_id, lot_id, bin_id, movement_type, quantity, recorded_by,"
+                + " created_at) select farm_id, item_id, id, ?::uuid, 'receipt', 2, created_by,"
+                + " now() - interval '3 days' from l", feed, SUPERVISOR, FARM, bin);
         String a = group("cattle", 10);
         weigh(a, TODAY.minusDays(20), 10, 2000);
 

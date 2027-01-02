@@ -212,10 +212,13 @@ public class HerdLedger {
         try {
             return jdbc.queryForObject(
                     "insert into lvs_animals (organization_id, farm_id, group_id, tag, rfid, sex, birth_date,"
-                            + " dam_id, sire_id, status, previous_id, created_by, created_at)"
-                            + " values (?,?,?,?,?,?,?,?,?,'active',?,?,?) returning id",
+                            + " dam_id, sire_id, status, previous_id, created_by, created_at, parent_colony_id)"
+                            // a hive's parent is only known on the farm where it was split
+                            + " values (?,?,?,?,?,?,?,?,?,'active',?,?,?,"
+                            + " (select o.parent_colony_id from lvs_animals o where o.id = ? and o.farm_id = ?))"
+                            + " returning id",
                     UUID.class, old.orgId(), farmId, groupId, tag, rfid, old.sex(), old.birthDate(),
-                    old.damId(), old.sireId(), oldAnimalId, user, since);
+                    old.damId(), old.sireId(), oldAnimalId, user, since, oldAnimalId, farmId);
         } catch (DuplicateKeyException e) {
             throw new ConflictException("tag or RFID already active on this farm: " + tag);
         }

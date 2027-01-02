@@ -1961,6 +1961,12 @@ export const api = {
       body,
       idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
     ),
+  colonies: (farmId: string) => request<import('../types/api').ColonyList>(`/farms/${farmId}/colonies`),
+  splitColony: (farmId: string, colonyId: string, body: unknown, key: string) =>
+    post<{ id: string }>(`/farms/${farmId}/colonies/${colonyId}/split`, body, { 'Idempotency-Key': key }),
+  inspectColony: (farmId: string, colonyId: string, body: unknown, key: string) =>
+    post<{ id: string }>(`/farms/${farmId}/colonies/${colonyId}/inspections`, body, { 'Idempotency-Key': key }),
+
   cohortLineage: (farmId: string, type: import('../types/api').CohortType, id: string) =>
     request<import('../types/api').CohortLineage>(`/farms/${farmId}/lineage/${type}/${id}`),
 
