@@ -75,4 +75,59 @@ describe('ProfilesView', () => {
     expect(idHtml).toContain('Terbitkan versi baru')
     expect(idHtml).not.toContain('profiles.')
   })
+
+  it('shows Aquaculture tab only when gated on and renders — for missing aqua params', () => {
+    const withoutAqua = renderToStaticMarkup(
+      <ProfilesView
+        organizationName="Bumi Estate"
+        domain="crop"
+        profiles={[]}
+        showAquaTab={false}
+        locale="en"
+        onDomain={vi.fn()}
+        onCopy={vi.fn()}
+        onPublish={vi.fn()}
+      />,
+    )
+    expect(withoutAqua).not.toContain('>Aquaculture</button>')
+
+    const withAqua = renderToStaticMarkup(
+      <ProfilesView
+        organizationName="Bumi Estate"
+        domain="aqua"
+        profiles={[]}
+        showAquaTab
+        aquaProfiles={[{
+          id: 'aq1',
+          organizationId: 'o1',
+          code: 'TILAPIA',
+          name: 'Nile Tilapia',
+          commodityGroup: 'fish',
+          usesFeed: true,
+          versionId: 'v1',
+          versionNo: 1,
+          effectiveFrom: '2027-01-01',
+          tempMinC: 25,
+          tempMaxC: null,
+          doMinMgL: null,
+          phMin: null,
+          phMax: null,
+          salinityMinPsu: null,
+          salinityMaxPsu: null,
+          nh3MaxMgL: null,
+          stockingUnit: null,
+          maxStockingDensity: null,
+          targetFcr: null,
+          expectedMoistureLossPct: null,
+        }]}
+        locale="en"
+        onDomain={vi.fn()}
+        onCopy={vi.fn()}
+        onPublish={vi.fn()}
+      />,
+    )
+    expect(withAqua).toContain('Aquaculture')
+    expect(withAqua).toContain('Nile Tilapia')
+    expect(withAqua).toContain('T 25–— °C · DO ≥ — mg/L · FCR —')
+  })
 })

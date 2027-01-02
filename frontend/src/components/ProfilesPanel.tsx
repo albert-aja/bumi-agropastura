@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import type { Farm } from '../types/api'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import ProfileCycleHistory from './cycles/ProfileCycleHistory'
 import { api } from '../api/client'
 import { t, type Locale } from '../i18n'
-import type { OrgProfileDomain, OrgProfileSummary } from '../types/api'
+import type { AquaProfile, Farm, OrgProfileDomain, OrgProfileSummary } from '../types/api'
 import { Badge, Button, Card, EmptyState, Notice, SectionHeader, SegmentedTabs, SkeletonLoader, TableCard } from './ui'
 import { CalibrationProposalsCard } from './CalibrationProposalsCard'
 
 const DOMAINS: OrgProfileDomain[] = ['crop', 'soil', 'species']
+type ProfileTab = OrgProfileDomain | 'aqua'
 
 const isPlaceholderNotes = (notes: string | null) => /(placeholder|pending)/i.test(notes ?? '')
 
@@ -34,6 +34,8 @@ export function ProfilesView({
   organizationName,
   domain,
   profiles,
+  aquaProfiles = [],
+  showAquaTab = false,
   locale,
   busy = false,
   error = '',
@@ -43,13 +45,15 @@ export function ProfilesView({
   onPublish,
 }: {
   organizationName: string
-  domain: OrgProfileDomain
+  domain: ProfileTab
   profiles: OrgProfileSummary[]
+  aquaProfiles?: AquaProfile[]
+  showAquaTab?: boolean
   locale: Locale
   busy?: boolean
   error?: string
   notice?: string
-  onDomain: (d: OrgProfileDomain) => void
+  onDomain: (d: ProfileTab) => void
   onCopy: (profile: OrgProfileSummary) => void
   onPublish: (profileId: string, body: { params: Record<string, unknown>; notes?: string }) => void
 }) {
@@ -94,11 +98,14 @@ export function ProfilesView({
       <p className="muted text-sm">{t(locale, 'profiles.intro')}</p>
       <p className="muted text-xs">{t(locale, 'profiles.aquaNote')}</p>
 
-      <SegmentedTabs<OrgProfileDomain>
+      <SegmentedTabs<ProfileTab>
         label={t(locale, 'profiles.heading')}
         value={domain}
         onChange={(d) => { setEditing(null); onDomain(d) }}
-        tabs={DOMAINS.map((d) => ({ id: d, label: t(locale, `profiles.tab.${d}`) }))}
+        tabs={[
+          ...DOMAINS.map((d) => ({ id: d as ProfileTab, label: t(locale, `profiles.tab.${d}`) })),
+          ...(showAquaTab ? [{ id: 'aqua' as ProfileTab, label: t(locale, 'profiles.tab.aqua') }] : []),
+        ]}
       />
 
       {error && <Notice tone="error">{error}</Notice>}
@@ -140,7 +147,35 @@ export function ProfilesView({
         </Card>
       )}
 
-      {profiles.length === 0 ? (
+      {domain === 'aqua' ? (
+        aquaProfiles.length === 0 ? (
+          <EmptyState>{t(locale, 'profiles.empty')}</EmptyState>
+        ) : (
+          <TableCard>
+            <thead>
+              <tr>
+                <th>{t(locale, 'profiles.col.profile')}</th>
+                <th>{t(locale, 'profiles.col.version')}</th>
+                <th>{t(locale, 'profiles.col.params')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {aquaProfiles.map((p) => (
+                <tr key={p.id}>
+                  <td>
+                    <div className="font-semibold">{p.name}</div>
+                    <div className="muted font-mono text-xs">{p.code}</div>
+                  </td>
+                  <td>v{p.versionNo}</td>
+                  <td className="muted text-xs">
+                    {`T ${p.tempMinC ?? '—'}–${p.tempMaxC ?? '—'} °C · DO ≥ ${p.doMinMgL ?? '—'} mg/L · FCR ${p.targetFcr ?? '—'}`}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </TableCard>
+        )
+      ) : profiles.length === 0 ? (
         <EmptyState>{t(locale, 'profiles.empty')}</EmptyState>
       ) : (
         <TableCard>
@@ -201,27 +236,45 @@ export default function ProfilesPanel({
   organizationName,
   locale,
   farms = [],
+  modulesByFarm = {},
 }: {
   organizationId: string
   organizationName: string
   locale: Locale
   farms?: Farm[]
+  modulesByFarm?: Record<string, Record<string, boolean>>
 }) {
-  const [domain, setDomain] = useState<OrgProfileDomain>('crop')
+  const aquaFarms = useMemo(() => farms.filter((f) => {
+    const mods = modulesByFarm[f.id]
+    return mods ? mods.aquaculture === true : false
+  }), [farms, modulesByFarm])
+  const showAquaTab = aquaFarms.length > 0
+
+  const [domain, setDomain] = useState<ProfileTab>('crop')
   const [profiles, setProfiles] = useState<OrgProfileSummary[] | null>(null)
+  const [aquaProfiles, setAquaProfiles] = useState<AquaProfile[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  const load = useCallback(async (targetDomain: OrgProfileDomain) => {
+  const load = useCallback(async (targetDomain: ProfileTab) => {
     try {
-      const rows = await api.listOrgProfiles(organizationId, targetDomain)
-      setProfiles(rows)
+      if (targetDomain === 'aqua') {
+        const farmId = aquaFarms[0]?.id
+        const rows = farmId ? await api.aquaProfiles(farmId) : []
+        const deduped = Array.from(new Map(rows.map((r) => [r.id, r])).values())
+        setAquaProfiles(deduped)
+        setProfiles([])
+      } else {
+        const rows = await api.listOrgProfiles(organizationId, targetDomain)
+        setProfiles(rows)
+      }
     } catch (e) {
       setProfiles([])
+      setAquaProfiles([])
       setError((e instanceof Error ? e.message : String(e)) || t(locale, 'ui.offline'))
     }
-  }, [organizationId, locale])
+  }, [organizationId, locale, aquaFarms])
 
   useEffect(() => {
     setProfiles(null)
@@ -258,23 +311,35 @@ export default function ProfilesPanel({
         organizationName={organizationName}
         domain={domain}
         profiles={profiles}
+        aquaProfiles={aquaProfiles}
+        showAquaTab={showAquaTab}
         locale={locale}
         busy={busy}
         error={error}
         notice={notice}
         onDomain={setDomain}
         onCopy={(p) => void run(async () => {
+          if (domain === 'aqua') return
           await api.copyOrgProfile(organizationId, domain, p.profileId)
           setNotice(t(locale, 'profiles.copied'))
         })}
         onPublish={(id, body) => void run(async () => {
+          if (domain === 'aqua') return
           await api.publishOrgProfileVersion(organizationId, domain, id, body)
           setNotice(t(locale, 'profiles.published'))
         })}
       />
-      {domain !== 'soil' && (
+      {domain === 'aqua' ? (
+        <ProfileCycleHistory
+          key="aqua"
+          farms={aquaFarms}
+          kind="aqua"
+          profiles={aquaProfiles.map((p) => ({ profileId: p.id, code: p.code, name: p.name }))}
+          locale={locale}
+        />
+      ) : domain !== 'soil' ? (
         <ProfileCycleHistory key={domain} farms={farms} kind={domain} profiles={profiles} locale={locale} />
-      )}
+      ) : null}
       <CalibrationProposalsCard organizationId={organizationId} locale={locale} />
       <Card className="space-y-3 mx-4 mb-4">
         <SectionHeader title={t(locale, 'cropProtection.addProductTitle')} />

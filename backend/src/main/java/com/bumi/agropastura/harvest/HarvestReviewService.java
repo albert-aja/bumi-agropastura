@@ -1,10 +1,13 @@
 package com.bumi.agropastura.harvest;
 
 import com.bumi.agropastura.dto.ApiDtos.AnomalyAlertDto;
+import com.bumi.agropastura.dto.FieldOpsDtos.AttachmentRefDto;
 import com.bumi.agropastura.entity.AnomalyAlert;
+import com.bumi.agropastura.harvest.HarvestDtos.HarvestWriteOffDto;
 import com.bumi.agropastura.loss.LossDtos.LossType;
 import com.bumi.agropastura.loss.LossReviewService;
 import com.bumi.agropastura.service.AlertService;
+import com.bumi.agropastura.service.AttachmentService;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +37,7 @@ public class HarvestReviewService {
     private final ObjectMapper json;
     private final Clock clock;
     private final LossReviewService losses;
+    private final AttachmentService attachments;
 
     public record ParsedReason(String code, String note, String stored) {}
 
@@ -118,6 +122,50 @@ public class HarvestReviewService {
             }
         }
         return blocked;
+    }
+
+    /** Lists all harvest write-offs for the farm (including unflagged ones) with loss status and photos. */
+    @Transactional(readOnly = true)
+    public List<HarvestWriteOffDto> writeOffs(UUID farmId) {
+        Map<UUID, List<AttachmentRefDto>> photos = attachments.refs(farmId, LossType.HARVEST_WRITEOFF.photoSubject());
+        return jdbc.query("""
+                select w.id, w.zone_id, z.code as zone_code, z.name as zone_name, w.bunches,
+                       w.reason, w.note, w.alert_id, w.recorded_by, up.display_name as recorded_by_name,
+                       w.created_at, lr.status as loss_status
+                  from harvest_write_offs w
+                  join zones z on z.id = w.zone_id
+                  left join user_profiles up on up.user_id = w.recorded_by
+                  left join lateral (
+                      select coalesce(d.decision, 'pending') as status
+                        from loss_reviews r
+                        left join loss_decisions d on d.review_id = r.id
+                       where r.farm_id = w.farm_id
+                         and r.loss_type = 'harvest_writeoff'
+                         and r.record_id = w.id
+                       order by r.created_at desc
+                       limit 1
+                  ) lr on true
+                 where w.farm_id = ?
+                 order by w.created_at desc, w.id
+                 limit 200""",
+                (rs, i) -> {
+                    UUID id = rs.getObject("id", UUID.class);
+                    return new HarvestWriteOffDto(
+                            id,
+                            rs.getObject("zone_id", UUID.class),
+                            rs.getString("zone_code"),
+                            rs.getString("zone_name"),
+                            rs.getBigDecimal("bunches"),
+                            rs.getString("reason"),
+                            rs.getString("note"),
+                            rs.getObject("alert_id", UUID.class),
+                            rs.getObject("recorded_by", UUID.class),
+                            rs.getString("recorded_by_name"),
+                            rs.getObject("created_at", java.time.OffsetDateTime.class),
+                            rs.getString("loss_status"),
+                            photos.getOrDefault(id, List.of()));
+                },
+                farmId);
     }
 
     private Set<String> extractSignature(String rawJson) {

@@ -2506,12 +2506,9 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 ### 3.3 Built on Server, Missing UI or Prepared Only
 
 - **Gate passes are not verified:** a scanned gate pass only pre-fills the form. Its `pass` token is stored with the record and is not checked against any issuer, and there is no screen to create or print passes ([§2.72](#s-2-72)).
-- **Manual purchase requests:** the web creates requests from suggestions only. Requesting an item that was not suggested, and editing a draft, work on the server but have no screen.
-- **Forage corrections:** the API accepts a correction of a grass measurement and can clear a paddock's minimum, but the web has no screen for either. Entering the same date again replaces the figure. The web also does not show the current minimum or daily need before a manager replaces it ([§2.79](#s-2-79)).
 - **Organization digest email:** the only mail sender is `NoOpDigestMailSender`, so scheduled digests cannot be delivered (`OrgDigestService.java:136-157`).
 - **Push sources:** only fire alerts create phone notifications (`FireNotificationHandler.java:93`).
-- **Harvest write-offs on the web:** there is no list of write-offs. A photo can be added, and the status seen, only on the loss sign-off page, so a write-off that no rule flagged cannot get a photo ([§2.65](#s-2-65)).
-- Cycle scorecards ([§2.66](#s-2-66)): labour and equipment are not linked to ponds or herds, and equipment is not linked to crops, so cost per kg leaves them out. Past pond cycles are served by the API but have no screen, because the Profiles page has no aquaculture tab. Garden cycles, black soldier fly batches and oil palm blocks have no scorecard.
+- Cycle scorecards ([§2.66](#s-2-66)): labour and equipment are not linked to ponds or herds, and equipment is not linked to crops, so cost per kg leaves them out. Garden cycles, black soldier fly batches and oil palm blocks have no scorecard.
 
 <a id="s-3-4"></a>
 

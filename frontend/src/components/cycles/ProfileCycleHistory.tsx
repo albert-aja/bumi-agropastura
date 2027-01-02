@@ -2,15 +2,15 @@ import { useEffect, useState } from 'react'
 import { api } from '../../api/client'
 import { t, type Locale } from '../../i18n'
 import { fmtDate } from '../../lib/locale'
-import type { CycleHistoryRow, CycleMetric, Farm, OrgProfileSummary } from '../../types/api'
+import type { CycleHistoryRow, CycleMetric, Farm } from '../../types/api'
 import { Card, Notice, SectionHeader } from '../ui'
 import { amount, LABELS } from './CycleScorecard'
 
 /** How the past cycles of one profile went, to inform the next profile version. Read only. */
 export default function ProfileCycleHistory({ farms, kind, profiles, locale }: {
   farms: Farm[]
-  kind: 'crop' | 'species'
-  profiles: OrgProfileSummary[]
+  kind: 'crop' | 'species' | 'aqua'
+  profiles: { profileId: string; code: string; name: string }[]
   locale: Locale
 }) {
   const [farmPick, setFarmPick] = useState('')

@@ -55,7 +55,7 @@ export default function ProcurementTab({ farm, items, bins, onStockChanged, init
           onChanged={changed} onError={fail} locale={locale} />
       )}
       {view === 'requests' && (
-        <PurchaseRequests farmId={farm.id} requests={data.requests} suggestions={data.suggestions} isManager={isManager}
+        <PurchaseRequests farmId={farm.id} items={items} requests={data.requests} suggestions={data.suggestions} isManager={isManager}
           onOrder={(next) => { setDraft(next); setView('orders') }} onChanged={changed} onError={fail} locale={locale} />
       )}
       {view === 'orders' && (

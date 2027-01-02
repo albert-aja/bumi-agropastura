@@ -51,7 +51,31 @@ public class ForageService {
         UUID id = jdbc.queryForObject("insert into forage_measurements (farm_id, block_id, measured_on, forage_kg_dm_ha,"
                         + " method, corrects_id, note, recorded_by) values (?, ?, ?, ?, ?, ?, ?, ?) returning id", UUID.class,
                 farmId, r.blockId(), r.measuredOn(), r.forageKgDmHa(), r.method().name(), r.correctsId(), note, user);
-        return new MeasurementDto(id, r.blockId(), r.measuredOn(), r.forageKgDmHa(), r.method(), r.correctsId(), note);
+        return new MeasurementDto(id, r.blockId(), null, r.measuredOn(), r.forageKgDmHa(), r.method(), r.correctsId(), note);
+    }
+
+    /** Recent active (not superseded by a correction) grass measurements for this farm, optionally filtered by paddock. */
+    @Transactional(readOnly = true)
+    public List<MeasurementDto> measurements(UUID farmId, UUID blockId) {
+        String filter = blockId == null ? "" : " and fm.block_id = ?";
+        Object[] args = blockId == null ? new Object[]{farmId} : new Object[]{farmId, blockId};
+        return jdbc.query("select fm.id, fm.block_id, b.code as block_code, fm.measured_on, fm.forage_kg_dm_ha,"
+                        + " fm.method, fm.corrects_id, fm.note"
+                        + " from forage_measurements fm"
+                        + " join blocks b on b.id = fm.block_id"
+                        + " where fm.farm_id = ?" + filter
+                        + " and not exists (select 1 from forage_measurements c where c.corrects_id = fm.id)"
+                        + " order by fm.measured_on desc, fm.created_at desc limit 50",
+                (rs, i) -> new MeasurementDto(
+                        rs.getObject("id", UUID.class),
+                        rs.getObject("block_id", UUID.class),
+                        rs.getString("block_code"),
+                        rs.getObject("measured_on", LocalDate.class),
+                        rs.getBigDecimal("forage_kg_dm_ha"),
+                        ForageMethod.valueOf(rs.getString("method")),
+                        rs.getObject("corrects_id", UUID.class),
+                        rs.getString("note")),
+                args);
     }
 
     /** A later date is a planned change of need, so it is allowed. */
@@ -109,7 +133,8 @@ public class ForageService {
                             rs.getBigDecimal("min_residual_kg_dm_ha"), rs.getBigDecimal("area_m2"),
                             herds.getOrDefault(blockId, List.of()));
                     return new ForageBudgetDto(blockId, rs.getString("code"), measuredOn, age, r.usableKgDm(),
-                            r.dailyNeedKgDm(), age == null ? null : ForageMath.afterDays(r.daysLeft(), age), r.missing());
+                            r.dailyNeedKgDm(), age == null ? null : ForageMath.afterDays(r.daysLeft(), age),
+                            r.missing(), rs.getBigDecimal("min_residual_kg_dm_ha"));
                 }, asOf, asOf, asOf, farmId);
     }
 
