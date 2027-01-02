@@ -666,6 +666,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `159` | `159_access_change_log.sql` | Append-only `access_change_logs` of module switches and team, farm access and invitation changes, written only by triggers ([§2.4](#s-2-4)). |
 | `160` | `160_cohort_lineage.sql` | Append-only `cohort_lineage_links` (parent and child cohort, `link` or `unlink`), view `current_cohort_lineage`, SELECT-only RLS; runs `call public.apply_api_policies();`. |
 | `161` | `161_bee_colonies.sql` | Adds nullable `lvs_animals.parent_colony_id` (the hive a split came from) and append-only `colony_inspections`, readable by farm members and vets with livestock scope; runs `call public.apply_api_policies();`. |
+| `164` | `164_specialist_farm_reads.sql` | Row security policies, for the API database role only, that let `vet` and `agronomist` memberships read and record what the routes open to them allow. Reads and writes are limited by scope and membership period; rows they only lock (`farms`, `animal_groups`, `inv_lots`) cannot be changed; harvest alerts and harvest write-offs stay hidden. Also grants `current_lvs_care_cases`, which no role could read; runs `call public.apply_api_policies();`. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -734,6 +735,7 @@ Every user signs in through the backend auth proxy (`/api/v1/auth/*`, which issu
 - **Rules & invariants:**
   - Ranked ladder roles: `field_operator < supervisor < manager < owner`. Organization `owner` membership implicitly grants owner privileges across every farm in that organization.
 - Parallel specialist roles (`vet`, `agronomist`, `role_rank = 0`) are assignable only on `farm_memberships` (with optional `expires_at` timestamp). They never satisfy generic `minRole >= field_operator` or `minRole >= supervisor` checks and are authorized only on explicit specialist-enabled endpoints and RLS policies with matching domain scopes (`livestock` for `vet`, `crop`/`water`/`sensors` for `agronomist`).
+- Row security gives a specialist no ladder rank, so each farm table that a specialist route touches needs its own policy (`123`, `164`). A table without a `SELECT` policy returns no rows and no error, a refused insert fails the request, and `select ... for update` returns nothing unless an update policy also covers the row. A new specialist route needs these for every farm table it uses; `SpecialistRowSecurityTest` and `SpecialistWriteRowSecurityTest` cover the existing ones.
   - Twelve scope tokens (`all`, `water`, `sensors`, `map`, `crop`, `livestock`, `aquaculture`, `field_ops`, `inventory`, `equipment`, `post_production`, `commerce`). New tokens never auto-append to explicit member scope arrays.
   - `RateLimitFilter` enforces in-memory token buckets (`600 req/min` per authenticated user; `120 req/min` per IoT device key).
   - `IdempotencyService.execute` claims `(farm_id, idempotency_key)` atomically inside the business transaction; reusing a key with a different payload returns `409 Conflict` (`IDEMPOTENCY_KEY_REUSED`).
@@ -2417,6 +2419,7 @@ Remaining open code issues verified on `main`. File names are unique within `bac
 
 The debug build was used on an Android 14 phone against a live server, in both languages and both themes. Signing in, the PIN, the tool screens, offline work orders, reports, and readings, and the automatic upload after reconnecting work, and offline entries keep their original time.
 
+- **Vaccine demand forecast with a linked stock item:** `VaccinationService.demandForecast` sums `inv_ledger.qty_delta`, but the column is `quantity`, so the forecast fails once a vaccine schedule names an inventory item.
 - **Not yet checked on a device:** restoring drafts and recovering a camera photo after Android destroys the screen or kills the process. Work-order and trip photos are queued at once and are not recovered if the app is killed while the camera is open.
 
 #### Benchmark and offline map
