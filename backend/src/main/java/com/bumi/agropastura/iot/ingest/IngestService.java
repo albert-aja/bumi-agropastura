@@ -37,6 +37,15 @@ public class IngestService {
 
     @Transactional(timeout = 30)   // bounds how far received_at (= tx start) can lag commit; see AggregationService.OVERLAP
     public IngestResult ingest(Device d, List<IngestReading> rs, Instant now) {
+        String source = Boolean.TRUE.equals(d.getIsSimulated()) ? "simulated" : "iot_sensor";
+        return ingestWithSource(d, rs, now, source);
+    }
+
+    @Transactional(timeout = 30)
+    public IngestResult ingestWithSource(Device d, List<IngestReading> rs, Instant now, String source) {
+        if (!"simulated".equals(source) && !"iot_sensor".equals(source)) {
+            throw new IllegalArgumentException("invalid telemetry source: " + source);
+        }
         Map<String, Object> cfg = configs.resolveForFarm("telemetry_aggregation", LocalDate.ofInstant(now, ZoneOffset.UTC), d.getFarmId()).getConfig();
         int maxBatch = ((Number) cfg.get("max_batch")).intValue();
         long futureSkewMin = ((Number) cfg.get("future_skew_min")).longValue();
@@ -45,7 +54,6 @@ public class IngestService {
         }
         Map<String, Map<String, Object>> channels = channels(d);
         Instant latestAllowed = now.plusSeconds(futureSkewMin * 60);
-        String source = Boolean.TRUE.equals(d.getIsSimulated()) ? "simulated" : "iot_sensor";
 
         List<TelemetryReading> rows = new ArrayList<>(rs.size());
         List<IngestResult.Rejection> rejected = new ArrayList<>();

@@ -27,6 +27,15 @@ public class PositionIngestService {
 
     @Transactional(timeout = 30)
     public IngestResult ingest(Device d, List<PositionFix> fixes, Instant now) {
+        String source = Boolean.TRUE.equals(d.getIsSimulated()) ? "simulated" : "iot_sensor";
+        return ingestWithSource(d, fixes, now, source);
+    }
+
+    @Transactional(timeout = 30)
+    public IngestResult ingestWithSource(Device d, List<PositionFix> fixes, Instant now, String source) {
+        if (!"simulated".equals(source) && !"iot_sensor".equals(source)) {
+            throw new IllegalArgumentException("invalid position source: " + source);
+        }
         Map<String, Object> cfg = configs.resolveForFarm("telemetry_aggregation", LocalDate.ofInstant(now, ZoneOffset.UTC), d.getFarmId()).getConfig();
         int maxBatch = ((Number) cfg.get("max_batch")).intValue();
         Instant latestAllowed = now.plusSeconds(((Number) cfg.get("future_skew_min")).longValue() * 60);
@@ -35,7 +44,6 @@ public class PositionIngestService {
         }
         boolean tracker = TRACKER_TYPES.contains(jdbc.queryForObject("select t.code from device_type_versions v"
                 + " join device_types t on t.id = v.device_type_id where v.id = ?", String.class, d.getDeviceTypeVersionId()));
-        String source = Boolean.TRUE.equals(d.getIsSimulated()) ? "simulated" : "iot_sensor";
 
         int accepted = 0, duplicates = 0;
         List<IngestResult.Rejection> rejected = new ArrayList<>();

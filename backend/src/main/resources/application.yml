@@ -179,6 +179,9 @@ bumi:
     # On-demand Micrometer gauge cache TTL and stale-job threshold (zero extra scheduled threads).
     metrics-cache-ttl: ${BUMI_OPS_METRICS_CACHE_TTL:PT30S}
     stale-job-after: ${BUMI_OPS_STALE_JOB_AFTER:PT15M}
+  sandbox:
+    # Dev-only interactive IoT sandbox helper (/api/v1/farms/{farmId}/sandbox/**). Must stay false in production.
+    enabled: ${BUMI_SANDBOX_ENABLED:false}
 
 management:
   endpoints:
