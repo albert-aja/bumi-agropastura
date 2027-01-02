@@ -4,12 +4,15 @@ import com.bumi.agropastura.dto.FieldOpsDtos.AttachmentRefDto;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -72,4 +75,32 @@ public final class DispatchDtos {
             String sealNumber, UUID weighbridgeTicketId, String ticketNo, BigDecimal grossKg, BigDecimal tareKg,
             BigDecimal netKg, UUID correctsId, String notes, boolean handedOver, List<LoadingSheetLineDto> lines,
             List<AttachmentRefDto> photos, Instant createdAt) {}
+
+    public record HandoverLineRequest(
+            @NotNull UUID sheetLineId,
+            @NotNull @DecimalMin("0") BigDecimal acceptedQty,
+            @DecimalMin("0") BigDecimal rejectedQty,
+            @Pattern(regexp = "damaged|expired|wrong_item|poor_quality|other") String rejectReason) {}
+
+    public record HandoverReceiptRequest(
+            @NotNull UUID id,
+            @NotNull UUID deliveryNoteId,
+            @NotNull OffsetDateTime receivedAt,
+            @NotBlank @Size(max = 120) String receiverName,
+            @DecimalMin("0") BigDecimal receivedWeightKg,
+            @NotNull UUID signatureClientId,
+            UUID photoClientId,
+            @Size(max = 500) String noPhotoReason,
+            @Size(max = 1000) String notes,
+            @NotEmpty @Valid List<HandoverLineRequest> lines) {}
+
+    public record HandoverLineDto(
+            UUID sheetLineId, int lineNo, String lotCode, String groupCode, String uomCode, BigDecimal sentQty,
+            BigDecimal acceptedQty, BigDecimal rejectedQty, String rejectReason, BigDecimal differenceQty) {}
+
+    public record HandoverReceiptDto(
+            UUID id, UUID farmId, String receiptNo, UUID sheetId, String sheetNo, UUID deliveryNoteId, String noteNo,
+            String orderCode, String buyerName, Instant receivedAt, String receiverName, BigDecimal receivedWeightKg,
+            String noPhotoReason, String notes, String proofStatus, AttachmentRefDto signature, AttachmentRefDto photo,
+            List<HandoverLineDto> lines, Instant createdAt) {}
 }

@@ -94,6 +94,8 @@ public class AttachmentService {
             case "cold_movement" -> "cold_lot_movements";
             case "contractor_progress" -> "contractor_job_progress";
             case "goods_receipt" -> "prc_goods_receipts";
+            case "loading_sheet" -> "com_loading_sheets";
+            case "handover_receipt" -> "com_handover_receipts";
             default -> "field_reports";
         };
         Integer subject = jdbc.queryForObject("select count(*) from " + table + " where id = ? and farm_id = ?",
@@ -144,6 +146,25 @@ public class AttachmentService {
                             + " and subject_type = 'goods_receipt' and subject_id = ? and client_id <> ?",
                     Integer.class, farmId, r.subjectId(), r.clientId());
             if (others != null && others >= 5) throw new ConflictException("a delivery takes at most 5 photos");
+        }
+        if (r.subjectType().equals("loading_sheet")) {
+            // lock the sheet so concurrent uploads cannot exceed the photo cap
+            String state = jdbc.queryForObject("select status from com_loading_sheets where id = ? for update",
+                    String.class, r.subjectId());
+            if ("cancelled".equals(state)) throw new ConflictException("cannot attach a photo to a cancelled sheet");
+            Integer others = jdbc.queryForObject("select count(*) from attachments where farm_id = ?"
+                            + " and subject_type = 'loading_sheet' and subject_id = ? and client_id <> ?",
+                    Integer.class, farmId, r.subjectId(), r.clientId());
+            if (others != null && others >= 5) throw new ConflictException("a loading sheet takes at most 5 photos");
+        }
+        if (r.subjectType().equals("handover_receipt")) {
+            // a signed receipt is closed: only the files it was created with may arrive
+            Boolean promised = jdbc.queryForObject("select exists (select 1 from com_handover_receipts where id = ?"
+                            + " and farm_id = ? and (signature_client_id = ? or photo_client_id = ?))",
+                    Boolean.class, r.subjectId(), farmId, r.clientId(), r.clientId());
+            if (!Boolean.TRUE.equals(promised)) {
+                throw new ConflictException("this file is not part of the handover receipt");
+            }
         }
         // Idempotent retry for an already-created clientId must not be blocked by daily limits.
         List<Row> existing = jdbc.query(

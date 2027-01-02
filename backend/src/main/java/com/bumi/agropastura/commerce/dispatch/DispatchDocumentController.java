@@ -23,6 +23,7 @@ public class DispatchDocumentController {
     private final CommerceAccess access;
     private final LoadingSheetService sheets;
     private final DeliveryNoteService notes;
+    private final HandoverReceiptService receipts;
     private final IdempotencyService idempotency;
 
     private Caller clerk(Authentication auth, UUID farmId) {
@@ -112,5 +113,22 @@ public class DispatchDocumentController {
         return idempotency.executeAtomic(farmId, c.user(), "POST /commerce/delivery-notes/" + noteId + "/correct",
                 key, req, 201, () -> notes.correct(farmId, c.organizationId(), noteId, req, c.user()),
                 DeliveryNoteDto.class);
+    }
+
+    @GetMapping("/handover-receipts")
+    public List<HandoverReceiptDto> handoverReceipts(Authentication auth, @PathVariable UUID farmId) {
+        clerk(auth, farmId);
+        return receipts.list(farmId);
+    }
+
+    @PostMapping("/handover-receipts")
+    @ResponseStatus(HttpStatus.CREATED)
+    public HandoverReceiptDto createHandoverReceipt(
+            Authentication auth, @PathVariable UUID farmId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key,
+            @Valid @RequestBody HandoverReceiptRequest req) {
+        Caller c = clerk(auth, farmId);
+        return idempotency.executeAtomic(farmId, c.user(), "POST /commerce/handover-receipts", key, req, 201,
+                () -> receipts.create(farmId, c.organizationId(), req, c.user()), HandoverReceiptDto.class);
     }
 }
