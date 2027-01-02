@@ -958,6 +958,58 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/forage/paddocks/{blockId}/min-residual" : {
+      "put" : {
+        "tags" : [ "forage-controller" ],
+        "operationId" : "setMinResidual",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "blockId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MinResidualRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MinResidualDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/fire/settings" : {
       "get" : {
         "tags" : [ "fire-controller" ],
@@ -11100,6 +11152,94 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/SpatialAssetDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/forage/needs" : {
+      "post" : {
+        "tags" : [ "forage-controller" ],
+        "operationId" : "setNeed",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NeedRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NeedDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/forage/measurements" : {
+      "post" : {
+        "tags" : [ "forage-controller" ],
+        "operationId" : "measure_1",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MeasurementRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeasurementDto"
                 }
               }
             }
@@ -24027,6 +24167,44 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/forage/budget" : {
+      "get" : {
+        "tags" : [ "forage-controller" ],
+        "operationId" : "budget",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "asOf",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ForageBudgetDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/fire/summary" : {
       "get" : {
         "tags" : [ "fire-controller" ],
@@ -27706,6 +27884,26 @@
           "startDate" : {
             "type" : "string",
             "format" : "date"
+          }
+        }
+      },
+      "MinResidualRequest" : {
+        "type" : "object",
+        "properties" : {
+          "minResidualKgDmHa" : {
+            "type" : "number"
+          }
+        }
+      },
+      "MinResidualDto" : {
+        "type" : "object",
+        "properties" : {
+          "blockId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "minResidualKgDmHa" : {
+            "type" : "number"
           }
         }
       },
@@ -37478,6 +37676,112 @@
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
+          }
+        }
+      },
+      "NeedRequest" : {
+        "required" : [ "effectiveFrom", "groupId", "kgDmHeadDay", "sourceNote" ],
+        "type" : "object",
+        "properties" : {
+          "groupId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "kgDmHeadDay" : {
+            "type" : "number"
+          },
+          "sourceNote" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "NeedDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "groupId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "kgDmHeadDay" : {
+            "type" : "number"
+          },
+          "sourceNote" : {
+            "type" : "string"
+          }
+        }
+      },
+      "MeasurementRequest" : {
+        "required" : [ "blockId", "forageKgDmHa", "measuredOn", "method" ],
+        "type" : "object",
+        "properties" : {
+          "blockId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "measuredOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "forageKgDmHa" : {
+            "type" : "number"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "cut_and_weigh", "plate_meter", "visual" ]
+          },
+          "correctsId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "note" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "MeasurementDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "blockId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "measuredOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "forageKgDmHa" : {
+            "type" : "number"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "cut_and_weigh", "plate_meter", "visual" ]
+          },
+          "correctsId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "note" : {
+            "type" : "string"
           }
         }
       },
@@ -51189,6 +51493,38 @@
             "type" : "string"
           },
           "unit" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ForageBudgetDto" : {
+        "type" : "object",
+        "properties" : {
+          "blockId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "blockCode" : {
+            "type" : "string"
+          },
+          "measuredOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "measurementAgeDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "usableKgDm" : {
+            "type" : "number"
+          },
+          "dailyNeedKgDm" : {
+            "type" : "number"
+          },
+          "daysLeft" : {
+            "type" : "number"
+          },
+          "missing" : {
             "type" : "string"
           }
         }

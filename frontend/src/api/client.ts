@@ -937,6 +937,14 @@ export const api = {
   salePlan: (farmId: string, groupId: string, targetWeightKg: number) =>
     request<TargetWeightPlan>(`/farms/${farmId}/livestock/groups/${groupId}/sale-plan?targetWeightKg=${encodeURIComponent(String(targetWeightKg))}`),
   paddockRest: (farmId: string) => request<PaddockRest[]>(`/farms/${farmId}/livestock/paddock-rest`),
+  forageBudget: (farmId: string) => request<import('../types/api').ForageBudget[]>(`/farms/${farmId}/forage/budget`),
+  recordForage: (farmId: string, body: unknown, key: string) =>
+    post<unknown>(`/farms/${farmId}/forage/measurements`, body, { 'Idempotency-Key': key }),
+  setForageNeed: (farmId: string, body: unknown, key: string) =>
+    post<unknown>(`/farms/${farmId}/forage/needs`, body, { 'Idempotency-Key': key }),
+  setMinResidual: (farmId: string, blockId: string, body: unknown, key: string) =>
+    request<unknown>(`/farms/${farmId}/forage/paddocks/${blockId}/min-residual`,
+      { method: 'PUT', body: JSON.stringify(body), headers: { 'Idempotency-Key': key } }),
   qurbanPlans: (farmId: string) => request<QurbanPlan[]>(`/farms/${farmId}/livestock/qurban/plans`),
   createQurbanPlan: (farmId: string, body: unknown) => post<QurbanPlan>(`/farms/${farmId}/livestock/qurban/plans`, body),
   reserveQurban: (farmId: string, body: unknown) => post<QurbanReservation>(`/farms/${farmId}/livestock/qurban/reservations`, body),

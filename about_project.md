@@ -155,7 +155,7 @@ Access to domain capabilities requires **both** an enabled organization module s
 |---|---|---|---|---|
 | `crop_plantation` | Enabled (`true`) | **Active gate** | `CoreOpsController`, `FieldOpsController`, `PlantationController`, `PalmHarvestController`, `HarvestController`, `DeliveryController`, `SoilNutrientController` | `Crops`, `Palm`, `Harvest` |
 | `horticulture_hydroponics` | Enabled (`true`) | **Active gate** | `HorticultureController`, `HydroSolutionService`, horticulture hooks in `TransferService`, `FinanceService`, `ForecastService` | Horticulture & hydroponics sub-panels (under `Crops`) |
-| `livestock` | Enabled (`true`) | **Active gate** | `LivestockController`, `FeedNutrientController`, `FeedMillController`, `FeedingController`, `VaccinationController`, `TripController`, `HealthController`, `ManureController`, `ColdChainController` (`meat.carcass@1`) | `Livestock` |
+| `livestock` | Enabled (`true`) | **Active gate** | `LivestockController`, `ForageController`, `FeedNutrientController`, `FeedMillController`, `FeedingController`, `VaccinationController`, `TripController`, `HealthController`, `ManureController`, `ColdChainController` (`meat.carcass@1`) | `Livestock` |
 | `aquaculture` | **Opt-in (`false`)** | **Active gate** | `AquacultureController`, `AquaFeedingService`, `AquaGrowthService`, `AquaWaterQualityService`, `CohortPerformanceService`, `ProbeReadings`, `WaterLimitAlerts` | `Aquaculture` |
 | `field_ops` | Enabled (`true`) | **Active gate** | `FieldOpsController` (work orders/reports), `CrewController`, `EquipmentController`, `FireController` | `Fire`, `Work`, `Reports` |
 | `inventory` | Enabled (`true`) | **Active gate** | `InventoryController`, `FertilizerController`, `TransferController`, feeding/stock links | `Fertilizer`, `Inventory` |
@@ -502,6 +502,15 @@ $$
 
 - $D$ counts the first and the last day. $C_{\text{cycle}}$ is the total of `costing.batch@1` over the cycle dates. A missing or zero input leaves the figure empty with a reason.
 
+#### 1.6.13 Days of Grazing Left (`ForageMath`)
+
+$$
+G = \max(0,\ F - F_{\min}) \cdot \frac{A}{10000}, \qquad Q = \sum_{i} N_i \cdot q_i, \qquad T = \max\left(0,\ \frac{G}{Q} - t\right)
+$$
+
+- $G$ is the usable grass in kg of dry matter, $F$ the measured grass and $F_{\min}$ the grass that must stay (both kg of dry matter per hectare), and $A$ the paddock area in m². $Q$ is the daily need of all herds in the paddock, from heads $N_i$ and the entered need $q_i$ per head. $t$ is the number of days since the measurement.
+- $G / Q$ is rounded down to one decimal. Grass growth is not counted. A missing input leaves the result empty with a reason.
+
 <a id="s-1-7"></a>
 
 ### 1.7 Database Schema, Migrations & Seed Reference
@@ -666,6 +675,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `159` | `159_access_change_log.sql` | Append-only `access_change_logs` of module switches and team, farm access and invitation changes, written only by triggers ([§2.4](#s-2-4)). |
 | `160` | `160_cohort_lineage.sql` | Append-only `cohort_lineage_links` (parent and child cohort, `link` or `unlink`), view `current_cohort_lineage`, SELECT-only RLS; runs `call public.apply_api_policies();`. |
 | `161` | `161_bee_colonies.sql` | Adds nullable `lvs_animals.parent_colony_id` (the hive a split came from) and append-only `colony_inspections`, readable by farm members and vets with livestock scope; runs `call public.apply_api_policies();`. |
+| `162` | `162_forage_measurements.sql` | Append-only `forage_measurements` (grass per paddock) and `herd_forage_needs` (daily dry matter per head), nullable `blocks.min_residual_kg_dm_ha`, SELECT-only RLS for farm members and vets with livestock access; runs `call public.apply_api_policies();`. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -1830,6 +1840,25 @@ A bee herd can be managed hive by hive. A supervisor splits a hive into a new on
 
 </details>
 
+<a id="s-2-79"></a>
+
+#### §2.79 Days of Grazing Left
+
+The paddock table shows for how many more days the grass in a paddock feeds the herds in it. Supervisors record grass measurements, and managers enter the daily need of each herd and the grass that must stay. Nothing is assumed: a missing figure shows `—` with the reason.
+
+<details>
+<summary>Technical detail</summary>
+
+- **Recorded facts:** `forage_measurements` and `herd_forage_needs` (`162`) are append-only. A measurement is made by cutting and weighing, with a plate meter, or by eye, and a measured zero is kept as zero. A wrong measurement is replaced by a later row of the same paddock that names it in `corrects_id`, once. For a herd's need, the latest date on or before the day applies, then the latest entry, and every need states its source. The minimum to leave is `blocks.min_residual_kg_dm_ha`.
+- **Calculation:** `ForageMath` holds the formula in [Part 1](#s-1-6). All herds in the paddock count together, a herd without heads is ignored, and one herd without a need makes the result unknown.
+- **Which measurement counts:** the latest one that is not corrected and was taken on or after the last day a herd entered or left the paddock. An older one is ignored because the grass has been eaten from since.
+- **Missing inputs:** `NO_MEASUREMENT`, `NO_MIN_RESIDUAL`, `NO_AREA`, `NO_HERD`, `NO_NEED`. The first one that applies is returned, in this order.
+- **API:** `GET /api/v1/farms/{farmId}/forage/budget?asOf=` (the same access as paddock rest), `POST .../forage/measurements` (`supervisor`), `POST .../forage/needs` and `PUT .../forage/paddocks/{blockId}/min-residual` (`manager`). Every write needs an `Idempotency-Key`. Head counts are always the current ones, also for an earlier `asOf`. The current daily need is also applied to the days since the measurement, so a need or head count that changed in between shifts the result.
+- **Web:** the paddock rest table under Livestock insights has a "Grazing days left" column, and the three forms are below it.
+- **Not included:** grass growth is not estimated, and there is no phone screen.
+
+</details>
+
 ### Domain 9 — Web App Guide
 
 <a id="s-2-39"></a>
@@ -2401,6 +2430,7 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 
 - **Gate passes are not verified:** a scanned gate pass only pre-fills the form. Its `pass` token is stored with the record and is not checked against any issuer, and there is no screen to create or print passes ([§2.72](#s-2-72)).
 - **Manual purchase requests:** the web creates requests from suggestions only. Requesting an item that was not suggested, and editing a draft, work on the server but have no screen.
+- **Forage corrections:** the API accepts a correction of a grass measurement and can clear a paddock's minimum, but the web has no screen for either. Entering the same date again replaces the figure. The web also does not show the current minimum or daily need before a manager replaces it ([§2.79](#s-2-79)).
 - **Organization digest email:** the only mail sender is `NoOpDigestMailSender`, so scheduled digests cannot be delivered (`OrgDigestService.java:136-157`).
 - **Push sources:** only fire alerts create phone notifications (`FireNotificationHandler.java:93`).
 - **Harvest write-offs on the web:** there is no list of write-offs. A photo can be added, and the status seen, only on the loss sign-off page, so a write-off that no rule flagged cannot get a photo ([§2.65](#s-2-65)).
@@ -2417,6 +2447,7 @@ Remaining open code issues verified on `main`. File names are unique within `bac
 
 The debug build was used on an Android 14 phone against a live server, in both languages and both themes. Signing in, the PIN, the tool screens, offline work orders, reports, and readings, and the automatic upload after reconnecting work, and offline entries keep their original time.
 
+- **Vets under database row security:** when `BUMI_DB_RLS_ROLE` is set, the `farms_select` policy needs a ladder role, so a `vet` membership cannot load its farm and farm routes that allow vets answer `403`, including paddock rest and the forage budget.
 - **Not yet checked on a device:** restoring drafts and recovering a camera photo after Android destroys the screen or kills the process. Work-order and trip photos are queued at once and are not recovered if the app is killed while the camera is open.
 
 #### Benchmark and offline map

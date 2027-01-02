@@ -3,7 +3,8 @@ import { api } from '../api/client'
 import { fmtDate, fmtNum } from '../lib/locale'
 import { t, type Locale } from '../i18n'
 import { palette, ui } from '../theme/colors'
-import type { AnimalGroup, Farm, PaddockRest, ProductionCurve, TargetWeightPlan } from '../types/api'
+import type { AnimalGroup, Farm, ForageBudget, PaddockRest, ProductionCurve, TargetWeightPlan } from '../types/api'
+import { ForageForms } from './ForageForms'
 import { Badge, Button, Card, EmptyState, Notice, TableCard } from './ui'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -79,9 +80,27 @@ export function TargetWeightPlanView({ plan, locale }: { plan: TargetWeightPlan;
   )
 }
 
-export function PaddockRestTable({ paddocks, locale }: { paddocks: PaddockRest[]; locale: Locale }) {
+function GrazingDaysLeft({ budget, locale }: { budget?: ForageBudget; locale: Locale }) {
+  if (budget?.daysLeft == null) {
+    return <>—{budget?.missing && <><br /><span className="muted">{t(locale, `forage.missing.${budget.missing}`)}</span></>}</>
+  }
+  return (
+    <>
+      <strong>{fmtNum(budget.daysLeft, locale, 1)}</strong>
+      {budget.measuredOn && <><br /><span className="muted">{t(locale, 'forage.measured', { date: fmtDate(budget.measuredOn, locale) })}</span></>}
+    </>
+  )
+}
+
+export function PaddockRestTable({ paddocks, budgets, locale }: {
+  paddocks: PaddockRest[]
+  budgets: ForageBudget[]
+  locale: Locale
+}) {
   if (paddocks.length === 0) return <EmptyState>{t(locale, 'lvsInsights.noPaddocks')}</EmptyState>
   return (
+    <>
+    <p className="muted mb-3">{t(locale, 'forage.help')}</p>
     <TableCard>
       <thead>
         <tr>
@@ -90,6 +109,7 @@ export function PaddockRestTable({ paddocks, locale }: { paddocks: PaddockRest[]
           <th>{t(locale, 'lvsInsights.colLastExit')}</th>
           <th>{t(locale, 'lvsInsights.colDaysRested')}</th>
           <th>{t(locale, 'lvsInsights.colResidual')}</th>
+          <th>{t(locale, 'forage.colDaysLeft')}</th>
         </tr>
       </thead>
       <tbody>
@@ -118,10 +138,12 @@ export function PaddockRestTable({ paddocks, locale }: { paddocks: PaddockRest[]
               {p.restTargetDays == null ? '—' : fmtNum(p.restTargetDays, locale, 0)}
             </td>
             <td>{p.residualForageKgDmHa == null ? '—' : fmtNum(p.residualForageKgDmHa, locale, 1)}</td>
+            <td><GrazingDaysLeft budget={budgets.find((b) => b.blockId === p.blockId)} locale={locale} /></td>
           </tr>
         ))}
       </tbody>
     </TableCard>
+    </>
   )
 }
 
@@ -133,6 +155,7 @@ export default function LivestockInsightsCard({ farm, locale }: { farm: Farm; lo
   const [curve, setCurve] = useState<ProductionCurve | null>(null)
   const [salePlan, setSalePlan] = useState<TargetWeightPlan | null>(null)
   const [paddocks, setPaddocks] = useState<PaddockRest[]>([])
+  const [budgets, setBudgets] = useState<ForageBudget[]>([])
   const [err, setErr] = useState('')
   const [loading, setLoading] = useState(true)
 
@@ -140,11 +163,12 @@ export default function LivestockInsightsCard({ farm, locale }: { farm: Farm; lo
     let active = true
     setLoading(true)
     setErr('')
-    Promise.all([api.animalGroups(farm.id), api.paddockRest(farm.id)])
-      .then(([herds, rest]) => {
+    Promise.all([api.animalGroups(farm.id), api.paddockRest(farm.id), api.forageBudget(farm.id)])
+      .then(([herds, rest, forage]) => {
         if (!active) return
         setGroups(herds)
         setPaddocks(rest)
+        setBudgets(forage)
         setGroupId((old) => (herds.some((h) => h.id === old) ? old : herds[0]?.id ?? ''))
       })
       .catch((e) => {
@@ -169,6 +193,12 @@ export default function LivestockInsightsCard({ farm, locale }: { farm: Farm; lo
       .catch((e) => { if (active) setErr(message(e)) })
     return () => { active = false }
   }, [farm.id, groupId, product])
+
+  const reloadForage = () => {
+    api.forageBudget(farm.id)
+      .then(setBudgets)
+      .catch((e) => setErr(message(e)))
+  }
 
   const loadSalePlan = () => {
     const kg = Number(targetWeight)
@@ -215,8 +245,9 @@ export default function LivestockInsightsCard({ farm, locale }: { farm: Farm; lo
       <Card>
         <h3>{t(locale, 'lvsInsights.restHeading')}</h3>
         <p className="muted mb-3">{t(locale, 'lvsInsights.restHelp')}</p>
-        <PaddockRestTable paddocks={paddocks} locale={locale} />
+        <PaddockRestTable paddocks={paddocks} budgets={budgets} locale={locale} />
       </Card>
+      <ForageForms farm={farm} paddocks={paddocks} groups={groups} locale={locale} onSaved={reloadForage} />
     </section>
   )
 }
