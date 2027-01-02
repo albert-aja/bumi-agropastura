@@ -2534,6 +2534,21 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 - [ ] 💡 **Road, bridge, and drainage access log** `M`: append-only map incidents (`road_impassable`, `bridge_weight_limit`, `canal_blocked`, `fence_breach`) that warn the harvest round planner and truck loads when a block's route is blocked. No table holds access incidents today.
 - [ ] 💡 **Fire and pest buffer around the boundary** `S`: hotspot alerts already use a configurable 1–50 km radius (`049_fire_settings.sql:7`), but measure from one farm point (`HotspotSyncService.java:71,96`). Measure from the estate boundary instead, and warn when pest scouting alerts appear on a neighboring block of the same farm.
 
+#### IoT, Device Operations & Watch Station
+
+- [ ] 💡 **Stationary device pinning & route-to-device** `M`: nullable `install_lat` / `install_lon` and a short landmark note on `device_attachments`, one-tap mobile GPS pinning, external maps handoff, offline last-mile distance and bearing on `FarmMapScreen` (extending [§2.55](#s-2-55)), plus last-known-fix recovery for silent collars and trackers.
+- [ ] 💡 **Device QR/NFC labels & commissioning mode** `M`: `bumi://v1/device/{id}` install flow that verifies first-packet arrival and records quick field readings, battery swaps, or cleaning logs without navigating full admin forms.
+- [ ] 💡 **Batch "Maintenance Round" work orders** `S`: group `BATTERY_SERVICE_DUE` and `DEVICE_STALE` devices into a single maintenance work order ordered along the estate map to cut field travel time.
+- [ ] 💡 **Append-only calibration & maintenance log** `M`: immutable before/after reference readings tied to `SENSOR_BIAS_SUSPECT` alerts ([§2.10](#s-2-10)) and hardware failure tracking so drift corrections and replacements stay auditable.
+- [ ] 💡 **Gateway / power-outage alert grouping** `S`: collapse simultaneous `DEVICE_STALE` events within the same block or gateway into one grouped outage alert to reduce notification noise.
+- [ ] 💡 **Collar immobility / dropped-collar cue** `S`: non-diagnostic cue for `ANIMAL_COLLAR` devices ([§2.16](#s-2-16)) showing prolonged lack of movement alongside the last recorded GPS pin.
+- [ ] 💡 **Tractor block-coverage summary & movement alerts** `M`: per-block coverage summaries plus after-hours and estate-exit movement alerts for `TRACTOR_TRACKER` devices ([§2.16](#s-2-16)).
+- [ ] 💡 **Fuel-drop vs. logged-use cross-check** `S`: automated comparison of `FUEL_TANK` telemetry drops against `equipment_logs` and generator load-transfer drills ([§2.61](#s-2-61)), complementing the tank-and-distance loss-and-shrinkage idea above.
+- [ ] 💡 **Neighbor-sensor sanity check** `S`: cross-check nearby `RAIN_GAUGE` and `WEATHER_STATION` units against each other to surface outliers, clogged funnels, or local micro-faults.
+- [ ] 💡 **Automated sensor-backed proof badges** `M`: attach sensor-backed compliance summaries (such as cold-room compliance percentage from `COLD_ROOM_SENSOR`) to Asset Passports ([§2.52](#s-2-52)) and audit packs.
+- [ ] 💡 **IoT Watch Station (advisory-only)** `L`: dedicated wallboard/monitor combining device-health KPIs, a live collar/tracker/pinned-sensor map, a "Needs Attention" queue, and contextual suggestions (such as high temperature or dry soil) with one-click *Approve Plan & Dispatch Crew*. Strictly advisory-only — no hardware actuation.
+- [ ] 💡 **Opt-in remote & automated actuation (`iot_actuation`, separate from Watch Station above)** `L`: optional future module, gated behind explicit owner/manager opt-in and approval to extend the current advisory-only platform boundary, for downward commands and threshold-based auto-triggers (e.g., sprinkler activation when temperature > 45 °C). Requires debounce windows, cooldowns, safety-hold checks, hardware max-runtime watchdogs, emergency stop, flow/pump feedback verification, and immutable command audit logs.
+
 #### Worker Mastery & Offline Mobile Field Coach Extensions
 *(Core Mobile Field Coach, post-harvest SOPs/guides/drills, and opt-in supervisor badge sharing & Crew Readiness tab are live in [§2.43](#s-2-43).)*
 
