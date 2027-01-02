@@ -952,7 +952,26 @@ Farms register sensors, meters, and probes across 19 standardized device types, 
 <details><summary>Technical detail</summary>
 
 - **Tables:** `device_types`, `device_type_versions`, `devices` (hashed device key, status, firmware, metadata), `device_attachments` (temporal place history with non-overlapping active intervals and `meter_role`), `telemetry_readings` (`forbid_mutation()`, `quality` in `measured | missing`), `telemetry_features` (`15m` and `1d` rollups with `revision`), `aggregation_state`, `aggregation_requests`, `tanks`, `cold_rooms` (`003`, `018`, `030`, `079`).
-- **Nineteen seeded device types:** `WEATHER_STATION`, `SOIL_PROBE`, `FLOW_METER`, `RAIN_GAUGE`, `WATER_QUALITY`, `PUMP_MONITOR`, `TANK_LEVEL`, `WATER_METER`, `COLD_ROOM_SENSOR`, `SILO_SENSOR`, `PEN_CLIMATE`, `ANIMAL_SCALE`, `WIND_SENSOR`, `SUNLIGHT_SENSOR`, `FUEL_TANK`, `EGG_COUNTER`, `ANIMAL_COLLAR`, `TRACTOR_TRACKER`, `BIOGAS_METER` (gas made per interval in $\text{m}^3$; attaches only to a digester).
+- **Nineteen seeded device types** (monitoring and metering only; advisory-only, with no downward actuator commands in core flows, keeping `source = 'simulated'` distinct from live hardware and blank/missing values as `NULL` / `—`, never `0`):
+  - `WEATHER_STATION`: rooftop or mast station logging ambient air temperature, humidity, wind, sunlight, and rain for evapotranspiration, condensation, and spray-window context ([§2.12](#s-2-12)).
+  - `SOIL_PROBE`: buried root-zone probe tracking volumetric soil moisture (and EC/temperature where equipped) to check water-balance drift against modeled storage ([§2.10](#s-2-10)).
+  - `FLOW_METER`: inline pipe meter measuring irrigation or line flow rate and total volume delivered to zones or blocks (pair with valves/sprinklers for observation only; no remote control).
+  - `RAIN_GAUGE`: tipping-bucket or optical gauge measuring rainfall depth per interval to feed block/zone precipitation precedence and future rain-spell summaries.
+  - `WATER_QUALITY`: pond, biofloc, or RAS probe tracking dissolved oxygen, pH, temperature, salinity, or ammonia limits to protect aquatic stock.
+  - `PUMP_MONITOR`: clamp or controller sensor watching pump status, motor temperature, current draw, or run hours to spot dry-run, overload, or overheating risk.
+  - `TANK_LEVEL`: ultrasonic or pressure sensor measuring liquid depth/volume in water, fertigation, or mixing tanks to flag low reserves or unexpected drops.
+  - `WATER_METER`: cumulative supply or utility meter tracking total water extracted or distributed across a farm line or facility.
+  - `COLD_ROOM_SENSOR`: probe guarding post-harvest cold-room temperature/humidity bands and door-open state to flag thermal excursions before spoilage.
+  - `SILO_SENSOR`: bin or silo sensor watching bulk grain/feed temperature, humidity, or fill level to catch spoilage risk and restock timing early.
+  - `PEN_CLIMATE`: barn or livestock-house sensor monitoring temperature, humidity, and air conditions (e.g., THI/heat-stress context) for housed animals.
+  - `ANIMAL_SCALE`: walk-over or platform scale capturing livestock body-weight readings to track growth and feed conversion without manual re-keying.
+  - `WIND_SENSOR`: anemometer measuring wind speed and direction to warn of spray drift or storm gusts on open blocks.
+  - `SUNLIGHT_SENSOR`: pyranometer or solar-radiation sensor measuring light intensity for crop canopy growth and evapotranspiration context.
+  - `FUEL_TANK`: level probe tracking diesel or fuel storage volume to compare tank drops against equipment logs and generator runs.
+  - `EGG_COUNTER`: inline belt or nest sensor counting egg output per house or shift for flock productivity tracking.
+  - `ANIMAL_COLLAR`: wearable GPS collar tracking individual livestock positions for grazing/paddock-exit alarms and trail history ([§2.16](#s-2-16)).
+  - `TRACTOR_TRACKER`: cab/chassis GPS tracker recording tractor and vehicle routes to verify field passes, coverage, and work hours ([§2.16](#s-2-16)).
+  - `BIOGAS_METER`: gas flow meter measuring digester methane/biogas output per interval in $\text{m}^3$; attaches only to a digester.
 - **Rules & invariants:**
   - Out-of-range channel payloads are stored with `quality = 'missing'` and `reject_reason` rather than dropped silently; blank values never coerce to `0`.
   - `AggregationService` (every `5 min`) computes `min`, `max`, `mean`, `sum`, and `time_above` features; late packets trigger bumped feature revisions and downstream `late_data` calculation jobs.
@@ -998,7 +1017,7 @@ An embedded or standalone Eclipse Paho MQTT bridge translates broker topics into
   - All simulated payloads tag `source = 'simulated'` so safety-critical alert writers (such as aquaculture `WaterLimitAlerts` when configured to exclude simulated streams) and audit trails distinguish synthetic traffic from live `iot_sensor` hardware.
   - Opt-in simulator state persistence (`--state-file=<json>` with `--mode=live`) atomically snapshots and reloads battery voltage, tank levels, soil moisture, cold-room temperature, pump motor temperature, recipe drift, `nextSlot`, and last collar/tracker positions via temp-file writes, falling back cleanly to cold defaults when missing or corrupt.
   - The `--escape=SIM-COL-01` live-mode scenario schedules an arming window inside the 50 m paddock, a sustained exit past the 5 m margin, and a return back inside, keeping missing `accuracyM` values `NULL` through JSON serialization.
-  - The MQTT bridge strictly consumes telemetry and position data and never publishes downward actuator commands.
+  - The MQTT bridge strictly consumes telemetry and position data and never publishes downward actuator commands (for example, it never switches sprinklers, irrigation valves, or pumps on or off; any future opt-in actuation stays strictly isolated under `§4.3`).
 - **Interfaces:** CLI flags and Spring profiles in `backend/` (no public user-facing REST endpoints).
 
 </details>
@@ -2543,9 +2562,15 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 - [ ] 💡 **Gateway / power-outage alert grouping** `S`: collapse simultaneous `DEVICE_STALE` events within the same block or gateway into one grouped outage alert to reduce notification noise.
 - [ ] 💡 **Collar immobility / dropped-collar cue** `S`: non-diagnostic cue for `ANIMAL_COLLAR` devices ([§2.16](#s-2-16)) showing prolonged lack of movement alongside the last recorded GPS pin.
 - [ ] 💡 **Tractor block-coverage summary & movement alerts** `M`: per-block coverage summaries plus after-hours and estate-exit movement alerts for `TRACTOR_TRACKER` devices ([§2.16](#s-2-16)).
+- [ ] 💡 **Fleet & contractor proof cross-check** `M`: compare `TRACTOR_TRACKER` and `equipment_logs` hours plus fuel draws against work orders or *borongan* progress to flag idle burn or unverified block claims (extends the tractor-coverage and fuel-drop checks here without auto-deducting pay).
 - [ ] 💡 **Fuel-drop vs. logged-use cross-check** `S`: automated comparison of `FUEL_TANK` telemetry drops against `equipment_logs` and generator load-transfer drills ([§2.61](#s-2-61)), complementing the tank-and-distance loss-and-shrinkage idea above.
-- [ ] 💡 **Neighbor-sensor sanity check** `S`: cross-check nearby `RAIN_GAUGE` and `WEATHER_STATION` units against each other to surface outliers, clogged funnels, or local micro-faults.
-- [ ] 💡 **Automated sensor-backed proof badges** `M`: attach sensor-backed compliance summaries (such as cold-room compliance percentage from `COLD_ROOM_SENSOR`) to Asset Passports ([§2.52](#s-2-52)) and audit packs.
+- [ ] 💡 **Neighbor-sensor sanity check** `S`: cross-check nearby `RAIN_GAUGE` and `WEATHER_STATION` units against each other to surface outliers, clogged funnels, stuck sensors, or local micro-faults.
+- [ ] 💡 **Rain-event duration & intensity rollups** `S`: derive storm and rain spells from `RAIN_GAUGE` / `WEATHER_STATION` intervals with a configurable dry-gap window (`started_at`, `ended_at`, `duration_min`, `total_mm`, `peak_intensity_mm_hr`, `source`), preserving `null` / `—` (never `0`) when readings are missing.
+- [ ] 💡 **Livestock "raining outside" awareness cue** `S`: scoped, non-diagnostic warning when sustained rain coincides with collared animals or cohorts outside shelter/barn polygons, respecting species/breed tolerances, debounce windows, and missing-data `—` rules (never an actuator command).
+- [ ] 💡 **Microclimate & spray-window cues** `S`: pair canopy/zone humidity, dew point ([§2.10](#s-2-10)), and wind-speed logs into non-diagnostic spray-drift or fungal-watch hints on field forms, complementing the forecast-based spray badges in [§2.12](#s-2-12).
+- [ ] 💡 **Cold-chain door & power continuity** `M`: distinguish brief restock door openings from true thermal excursions using compressor/generator runtime context ([§2.61](#s-2-61)), and flag unlogged energy spikes.
+- [ ] 💡 **Pond & biofloc/RAS pre-feed resilience cue** `S`: surface dissolved-oxygen drops, backup-power readiness ([§2.61](#s-2-61)), and recent feeding context before feed rounds.
+- [ ] 💡 **Automated sensor-backed proof badges & buyer dossiers** `M`: bundle sensor-backed compliance summaries (such as cold-room compliance percentage and temperature bands from `COLD_ROOM_SENSOR`), calibration history, and `source` provenance into read-only Asset Passports ([§2.52](#s-2-52)), audit packs, and buyer dossiers.
 - [ ] 💡 **IoT Watch Station (advisory-only)** `L`: dedicated wallboard/monitor combining device-health KPIs, a live collar/tracker/pinned-sensor map, a "Needs Attention" queue, and contextual suggestions (such as high temperature or dry soil) with one-click *Approve Plan & Dispatch Crew*. Strictly advisory-only — no hardware actuation.
 - [ ] 💡 **Opt-in remote & automated actuation (`iot_actuation`, separate from Watch Station above)** `L`: optional future module, gated behind explicit owner/manager opt-in and approval to extend the current advisory-only platform boundary, for downward commands and threshold-based auto-triggers (e.g., sprinkler activation when temperature > 45 °C). Requires debounce windows, cooldowns, safety-hold checks, hardware max-runtime watchdogs, emergency stop, flow/pump feedback verification, and immutable command audit logs.
 
