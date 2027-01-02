@@ -22,7 +22,7 @@ export const uiDark: Record<keyof typeof ui, string> = {
   printInk: '#111827', printBg: '#ffffff',
   brand: '#8ecfa5', brandDark: '#a9ddba', sage: '#73a085', brandSoft: '#21372a',
   side: '#0a100d', onSide: '#c4d3c9',
-  onBrand: '#08120c', onSide2: '#ffffff', logoPlate: '#e8efe9',
+  onBrand: '#08120c', onSide2: '#ffffff', logoPlate: '#161e19',
   water: '#38bdf8', waterSoft: '#0c3247',
   ok: '#6ee79a', okSoft: '#123524', okDot: '#22c55e',
   warn: '#fbbf59', warnSoft: '#3b2a0c', warnDot: '#f59e0b',
@@ -97,4 +97,6 @@ export const palette = {
 export function applyColors(root: HTMLElement, scheme: Scheme = 'light'): void {
   for (const [key, value] of Object.entries(scheme === 'dark' ? uiDark : ui)) root.style.setProperty(`--c-${key}`, value)
   root.style.colorScheme = scheme
+  // for what a colour variable cannot switch, such as which logo file shows
+  root.dataset.theme = scheme
 }

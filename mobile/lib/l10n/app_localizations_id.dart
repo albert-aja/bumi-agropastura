@@ -6732,4 +6732,54 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get pushAlertCritical => 'Peringatan kritis';
+
+  @override
+  String get commTitle => 'Komisioning Perangkat';
+
+  @override
+  String get commSimulatedBadge => 'Simulasi';
+
+  @override
+  String get commPacketVerified => 'Paket pertama terverifikasi';
+
+  @override
+  String get commPacketSimulatedOnly => 'Hanya paket simulasi';
+
+  @override
+  String get commPacketWaiting => 'Menunggu paket pertama';
+
+  @override
+  String get commSimulatedWarning =>
+      'Telemetri simulasi hanya untuk pratinjau dan tidak dihitung sebagai komisioning perangkat keras.';
+
+  @override
+  String get commTargetLabel => 'Terpasang pada';
+
+  @override
+  String get commFirstPacketLabel => 'Paket terakhir';
+
+  @override
+  String get commBatteryLabel => 'Baterai';
+
+  @override
+  String get commRunwayLabel => 'Sisa baterai';
+
+  @override
+  String get commLandmarkLabel => 'Patokan';
+
+  @override
+  String get commAdvisoryNote =>
+      'Komisioning hanya mengonfirmasi pemasangan dan catatan lapangan — tidak mengirim perintah aktuasi.';
+
+  @override
+  String get commPinCurrentGps => 'Sematkan GPS saat ini';
+
+  @override
+  String get commActionLogReading => 'Catat Pembacaan';
+
+  @override
+  String get commActionBatterySwap => 'Ganti Baterai';
+
+  @override
+  String get commActionCleaning => 'Catat Pembersihan';
 }

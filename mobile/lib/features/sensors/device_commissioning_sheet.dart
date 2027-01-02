@@ -124,7 +124,7 @@ class DeviceCommissioningSheet extends StatelessWidget {
                   Text(
                     l10n.commSimulatedWarning,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: context.colors.warning,
+                          color: context.colors.warningDark,
                         ),
                   ),
                 ],

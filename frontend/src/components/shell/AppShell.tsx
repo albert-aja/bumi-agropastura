@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import DisplayNameDialog from './DisplayNameDialog'
 import { Boxes, Building2, ChevronDown, ChevronRight, Coins, Cpu, Droplets, Factory, Fish, Flame, FlaskConical, Activity, History, Layers, LayoutDashboard, LogOut, Map, Menu, PackageCheck, Pencil, PanelLeftClose, PanelLeftOpen, Radar, Recycle, Scale, Settings2, ShieldAlert, ShoppingBag, SlidersHorizontal, Sprout, Tag, Beef, BellRing, CalendarDays, ClipboardCheck, ClipboardList, GitCompareArrows, BookOpen, Search, ToggleLeft, Users, BadgeCheck, DoorOpen, Zap } from 'lucide-react'
-import logoMark from '../../assets/logo-mark.png'
+import { BumiLogo } from '../BumiLogo'
 import { t, type Locale } from '../../i18n'
 import {
   MENU_GROUP_ORDER,
@@ -96,7 +96,7 @@ export default function AppShell({ view, onView, onSearch, farms, farmId, onFarm
       <div className="nav-backdrop no-print" aria-hidden onClick={() => setNavOpen(false)} />
       <aside id="main-nav" ref={sidebarRef} className="sidebar no-print">
         <div className="sidebar-brand">
-          <img src={logoMark} alt="" />
+          <BumiLogo />
           <div className="sidebar-text">
             <strong>Bumi Agropastura</strong>
             <span>{t(locale, 'ui.subtitle')}</span>
