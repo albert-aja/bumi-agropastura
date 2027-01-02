@@ -26,13 +26,13 @@ export default function IncompleteQueue({ farms, zones, locale, onOpenZone, onNa
     loadPerFarm(farms, async (farm) => {
       const own = zones.filter((zone) => zone.farmId === farm.id)
       const [readings, plans, tasks, histories, stages] = await Promise.all([
-        Promise.all(own.map(async (zone) => [zone.id, await api.currentReading(farm.id, zone.id, today.get(farm.id)!)] as const)),
+        api.currentReadings(farm.id, today.get(farm.id)!).then((byZone) => own.map((zone) => [zone.id, byZone[zone.id]] as const)),
         api.irrigationPlans(farm.id).then((items) =>
           items.filter((item) => item.status === 'pending_approval').map((plan) => ({ farmId: farm.id, plan }))),
         api.workOrders(farm.id).then((items) =>
           items.filter((item) => item.dueDate != null && item.dueDate < today.get(farm.id)! && ['assigned', 'in_progress'].includes(item.status))
             .map((order) => ({ farmId: farm.id, order }))),
-        Promise.all(own.map(async (zone) => [zone.id, await api.zoneSnapshots(farm.id, zone.id, 30)] as const)),
+        api.farmSnapshots(farm.id, 30).then((byZone) => own.map((zone) => [zone.id, byZone[zone.id] ?? []] as const)),
         api.cropStageTimeline(farm.id),
       ])
       return { farmId: farm.id, readings, plans, tasks, histories, stages }

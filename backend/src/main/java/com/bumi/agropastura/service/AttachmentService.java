@@ -24,6 +24,11 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
+import java.security.DigestInputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.io.RandomAccessFile;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -233,7 +238,7 @@ public class AttachmentService {
         }
         String actual;
         try {
-            actual = IdempotencyService.sha256Hex(Files.readAllBytes(path(id)));
+            actual = sha256OfFile(path(id));
         } catch (IOException e) {
             actual = "";
         }
@@ -269,6 +274,20 @@ public class AttachmentService {
         jdbc.update("update work_orders set updated_at = now() where id = (select subject_id from attachments"
                 + " where id = ? and subject_type = 'work_order')", id);
         return find("id = ?", id).dto();
+    }
+
+    /** Hashes through a small buffer, so concurrent uploads do not each hold a whole file in memory. */
+    private static String sha256OfFile(Path file) throws IOException {
+        MessageDigest digest;
+        try {
+            digest = MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 unavailable", e);
+        }
+        try (InputStream in = new DigestInputStream(Files.newInputStream(file), digest)) {
+            in.transferTo(OutputStream.nullOutputStream());
+        }
+        return HexFormat.of().formatHex(digest.digest());
     }
 
     private AttachmentDto completeRemote(UUID id, Row row, AttachmentStorage store, String baseKey) {

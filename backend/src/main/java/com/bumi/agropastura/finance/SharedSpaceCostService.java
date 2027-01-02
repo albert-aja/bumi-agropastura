@@ -294,18 +294,13 @@ public class SharedSpaceCostService {
         String ruleName = String.valueOf(rule.get("name"));
 
         BigDecimal poolCost = queryPoolCost(farmId, spaceRefType, spaceRefId, from, to);
-        List<Map<String, Object>> layerRows = jdbc.queryForList("""
-                select id, layer_label, subject_type, subject_id, weight_pct
-                  from shared_space_cost_rule_layers
-                 where farm_id = ? and rule_id = ?
-                 order by layer_label, subject_type, subject_id
-                """, farmId, ruleId);
+        List<Map<String, Object>> layerRows = layerRows(farmId, ruleId);
 
         List<LayerInput> inputs = new ArrayList<>(layerRows.size());
         for (Map<String, Object> lr : layerRows) {
             String st = String.valueOf(lr.get("subject_type"));
             UUID sid = (UUID) lr.get("subject_id");
-            String label = resolveSubjectLabel(farmId, st, sid);
+            String label = subjectLabel(lr);
             BasisMeasurement m = resolveBasis(farmId, basis, st, sid);
             inputs.add(new LayerInput(
                     (UUID) lr.get("id"),
@@ -499,12 +494,8 @@ public class SharedSpaceCostService {
     }
 
     private List<SharedSpaceLayerDto> loadLayerDtos(UUID farmId, UUID ruleId) {
-        List<Map<String, Object>> rows = jdbc.queryForList("""
-                select id, layer_label, subject_type, subject_id, weight_pct
-                  from shared_space_cost_rule_layers
-                 where farm_id = ? and rule_id = ?
-                 order by layer_label, subject_type, subject_id
-                """, farmId, ruleId);
+        List<Map<String, Object>> rows = layerRows(farmId, ruleId);
+
         List<SharedSpaceLayerDto> out = new ArrayList<>(rows.size());
         for (Map<String, Object> r : rows) {
             String st = String.valueOf(r.get("subject_type"));
@@ -512,24 +503,38 @@ public class SharedSpaceCostService {
             out.add(new SharedSpaceLayerDto(
                     (UUID) r.get("id"),
                     String.valueOf(r.get("layer_label")),
-                    st, sid, resolveSubjectLabel(farmId, st, sid),
+                    st, sid, subjectLabel(r),
                     (BigDecimal) r.get("weight_pct"),
                     null, null, null, null, false));
         }
         return out;
     }
 
-    private String resolveSubjectLabel(UUID farmId, String subjectType, UUID subjectId) {
-        String sql = switch (subjectType) {
-            case "batch" -> "select z.code || ' · ' || left(b.id::text, 8) from batches b"
-                    + " join zones z on z.id = b.zone_id where b.farm_id = ? and b.id = ?";
-            case "herd" -> "select code || ' · ' || name from animal_groups where farm_id = ? and id = ?";
-            case "aqua_cohort" -> "select code from aqua_cohorts where farm_id = ? and id = ?";
-            default -> null;
-        };
-        if (sql == null) return subjectType + ":" + subjectId.toString().substring(0, 8);
-        return jdbc.query(sql, (rs, i) -> rs.getString(1), farmId, subjectId)
-                .stream().findFirst().orElse(subjectType + ":" + subjectId.toString().substring(0, 8));
+    /** The layers of a rule with their subject labels, in one query. */
+    private List<Map<String, Object>> layerRows(UUID farmId, UUID ruleId) {
+        return jdbc.queryForList("""
+                select l.id, l.layer_label, l.subject_type, l.subject_id, l.weight_pct,
+                       case l.subject_type
+                            when 'batch' then z.code || ' · ' || left(b.id::text, 8)
+                            when 'herd' then g.code || ' · ' || g.name
+                            when 'aqua_cohort' then c.code
+                       end as subject_label
+                  from shared_space_cost_rule_layers l
+                  left join batches b on l.subject_type = 'batch' and b.farm_id = l.farm_id and b.id = l.subject_id
+                  left join zones z on z.id = b.zone_id
+                  left join animal_groups g on l.subject_type = 'herd' and g.farm_id = l.farm_id
+                                           and g.id = l.subject_id
+                  left join aqua_cohorts c on l.subject_type = 'aqua_cohort' and c.farm_id = l.farm_id
+                                          and c.id = l.subject_id
+                 where l.farm_id = ? and l.rule_id = ?
+                 order by l.layer_label, l.subject_type, l.subject_id
+                """, farmId, ruleId);
+    }
+
+    private static String subjectLabel(Map<String, Object> layerRow) {
+        Object label = layerRow.get("subject_label");
+        if (label != null) return label.toString();
+        return layerRow.get("subject_type") + ":" + String.valueOf(layerRow.get("subject_id")).substring(0, 8);
     }
 
     private LocalDate farmToday(UUID farmId) {

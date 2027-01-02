@@ -120,6 +120,14 @@ public class InputService {
         return "missing".equals(incoming) && "weather_api".equals(oldSource) && "imported".equals(oldQuality);
     }
 
+    /** The current revision of that day for every zone of the farm that has one. */
+    public List<FieldReading> currentForFarm(UUID farmId, LocalDate date) {
+        return readings.selectList(new LambdaQueryWrapper<FieldReading>()
+                .apply("zone_id in (select id from zones where farm_id = {0})", farmId)
+                .eq(FieldReading::getReadingDate, date)
+                .eq(FieldReading::getIsCurrent, true));
+    }
+
     /** The zone's current revision of that day, or null. */
     public FieldReading current(UUID zoneId, LocalDate date) {
         return readings.selectOne(new LambdaQueryWrapper<FieldReading>()

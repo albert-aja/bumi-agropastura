@@ -78,6 +78,21 @@ public class QueryService {
         return zoneSnapshots(zoneId, limit, 0);
     }
 
+    /** The newest {@code limit} snapshots of every zone of the farm, in one query. */
+    public List<SnapshotDto> farmSnapshots(UUID farmId, int limit) {
+        int boundedLimit = Math.max(1, Math.min(limit, 200));
+        return snapshots.selectList(new LambdaQueryWrapper<WaterBalanceSnapshot>()
+                        .apply("id in (select ranked.id from (select s.id, row_number() over (partition by s.zone_id"
+                                + " order by s.snapshot_date desc, s.created_at desc, s.id desc) as position"
+                                + " from water_balance_snapshots s join zones z on z.id = s.zone_id"
+                                + " where z.farm_id = {0}) ranked where ranked.position <= {1})", farmId, boundedLimit)
+                        .orderByAsc(WaterBalanceSnapshot::getZoneId)
+                        .orderByDesc(WaterBalanceSnapshot::getSnapshotDate)
+                        .orderByDesc(WaterBalanceSnapshot::getCreatedAt)
+                        .orderByDesc(WaterBalanceSnapshot::getId))
+                .stream().map(RunService::toDto).toList();
+    }
+
     /** Paged history for one zone, newest first; stable tie-break on id. */
     public List<SnapshotDto> zoneSnapshots(UUID zoneId, int limit, int offset) {
         int boundedLimit = Math.max(1, Math.min(limit, 200));
