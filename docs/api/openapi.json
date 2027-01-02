@@ -1301,6 +1301,51 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/commerce/loading-sheets/{sheetId}" : {
+      "put" : {
+        "tags" : [ "dispatch-document-controller" ],
+        "operationId" : "updateLoadingSheet",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "sheetId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LoadingSheetRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LoadingSheetDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/attachments/{id}/chunks" : {
       "put" : {
         "tags" : [ "field-ops-controller" ],
@@ -15075,6 +15120,214 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/commerce/loading-sheets" : {
+      "get" : {
+        "tags" : [ "dispatch-document-controller" ],
+        "operationId" : "loadingSheets",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/LoadingSheetDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "dispatch-document-controller" ],
+        "operationId" : "createLoadingSheet",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LoadingSheetRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LoadingSheetDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/commerce/loading-sheets/{sheetId}/delivery-note" : {
+      "post" : {
+        "tags" : [ "dispatch-document-controller" ],
+        "operationId" : "issueDeliveryNote",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "sheetId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeliveryNoteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeliveryNoteDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/commerce/loading-sheets/{sheetId}/check" : {
+      "post" : {
+        "tags" : [ "dispatch-document-controller" ],
+        "operationId" : "checkLoadingSheet",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "sheetId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LoadingSheetDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/commerce/loading-sheets/{sheetId}/cancel" : {
+      "post" : {
+        "tags" : [ "dispatch-document-controller" ],
+        "operationId" : "cancelLoadingSheet",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "sheetId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LoadingSheetDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/commerce/invoices" : {
       "get" : {
         "tags" : [ "commerce-controller" ],
@@ -15140,6 +15393,78 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/InvoiceDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/commerce/handover-receipts" : {
+      "get" : {
+        "tags" : [ "dispatch-document-controller" ],
+        "operationId" : "handoverReceipts",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/HandoverReceiptDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "dispatch-document-controller" ],
+        "operationId" : "createHandoverReceipt",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HandoverReceiptRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandoverReceiptDto"
                 }
               }
             }
@@ -15284,6 +15609,58 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/LotDispatchDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/commerce/delivery-notes/{noteId}/correct" : {
+      "post" : {
+        "tags" : [ "dispatch-document-controller" ],
+        "operationId" : "correctDeliveryNote",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "noteId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeliveryNoteRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DeliveryNoteDto"
                 }
               }
             }
@@ -25994,6 +26371,96 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/commerce/dispatchable-trips" : {
+      "get" : {
+        "tags" : [ "dispatch-document-controller" ],
+        "operationId" : "dispatchableTrips",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/DispatchableTripDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/commerce/dispatchable-lots" : {
+      "get" : {
+        "tags" : [ "dispatch-document-controller" ],
+        "operationId" : "dispatchableLots",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/DispatchableLotDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/commerce/delivery-notes" : {
+      "get" : {
+        "tags" : [ "dispatch-document-controller" ],
+        "operationId" : "deliveryNotes",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/DeliveryNoteDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/colonies" : {
       "get" : {
         "tags" : [ "colony-controller" ],
@@ -28702,6 +29169,223 @@
             "minimum" : 1,
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "LoadingSheetLineRequest" : {
+        "type" : "object",
+        "properties" : {
+          "traceLotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "groupId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "grade" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "quantity" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : true,
+            "type" : "number"
+          },
+          "uomCode" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "packageCount" : {
+            "minimum" : 0,
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "headCount" : {
+            "minimum" : 1,
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "weightKg" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          }
+        }
+      },
+      "LoadingSheetRequest" : {
+        "required" : [ "id", "lines", "orderId" ],
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "orderId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "tripId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "vehiclePlate" : {
+            "maxLength" : 32,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "driverName" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "sealNumber" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LoadingSheetLineRequest"
+            }
+          }
+        }
+      },
+      "LoadingSheetDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sheetNo" : {
+            "type" : "string"
+          },
+          "orderId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "orderCode" : {
+            "type" : "string"
+          },
+          "buyerName" : {
+            "type" : "string"
+          },
+          "tripId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "tripCode" : {
+            "type" : "string"
+          },
+          "vehiclePlate" : {
+            "type" : "string"
+          },
+          "driverName" : {
+            "type" : "string"
+          },
+          "sealNumber" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "checkedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "checkedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "deliveryNoteId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "receiptId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LoadingSheetLineDto"
+            }
+          },
+          "photos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AttachmentRefDto"
+            }
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "LoadingSheetLineDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lineNo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "traceLotId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lotCode" : {
+            "type" : "string"
+          },
+          "groupId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "groupCode" : {
+            "type" : "string"
+          },
+          "grade" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "uomCode" : {
+            "type" : "string"
+          },
+          "packageCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "headCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "weightKg" : {
+            "type" : "number"
+          },
+          "originLabel" : {
+            "type" : "string"
           }
         }
       },
@@ -41614,6 +42298,126 @@
           }
         }
       },
+      "DeliveryNoteRequest" : {
+        "type" : "object",
+        "properties" : {
+          "vehiclePlate" : {
+            "maxLength" : 32,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "driverName" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "sealNumber" : {
+            "maxLength" : 60,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "weighbridgeTicketId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "DeliveryNoteDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "noteNo" : {
+            "type" : "string"
+          },
+          "sheetId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sheetNo" : {
+            "type" : "string"
+          },
+          "orderId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "orderCode" : {
+            "type" : "string"
+          },
+          "buyerName" : {
+            "type" : "string"
+          },
+          "buyerAddress" : {
+            "type" : "string"
+          },
+          "dispatchedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "vehiclePlate" : {
+            "type" : "string"
+          },
+          "driverName" : {
+            "type" : "string"
+          },
+          "sealNumber" : {
+            "type" : "string"
+          },
+          "weighbridgeTicketId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "ticketNo" : {
+            "type" : "string"
+          },
+          "grossKg" : {
+            "type" : "number"
+          },
+          "tareKg" : {
+            "type" : "number"
+          },
+          "netKg" : {
+            "type" : "number"
+          },
+          "correctsId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "handedOver" : {
+            "type" : "boolean"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LoadingSheetLineDto"
+            }
+          },
+          "photos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AttachmentRefDto"
+            }
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
       "InvoiceCreateRequest" : {
         "required" : [ "counterpartyId", "direction", "invoiceNo", "issuedOn" ],
         "type" : "object",
@@ -41726,6 +42530,190 @@
           }
         }
       },
+      "HandoverLineRequest" : {
+        "required" : [ "acceptedQty", "sheetLineId" ],
+        "type" : "object",
+        "properties" : {
+          "sheetLineId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "acceptedQty" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "rejectedQty" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "rejectReason" : {
+            "pattern" : "damaged|expired|wrong_item|poor_quality|other",
+            "type" : "string"
+          }
+        }
+      },
+      "HandoverReceiptRequest" : {
+        "required" : [ "deliveryNoteId", "id", "lines", "receivedAt", "receiverName", "signatureClientId" ],
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "deliveryNoteId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "receivedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "receiverName" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "receivedWeightKg" : {
+            "minimum" : 0,
+            "exclusiveMinimum" : false,
+            "type" : "number"
+          },
+          "signatureClientId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "photoClientId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "noPhotoReason" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "notes" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HandoverLineRequest"
+            }
+          }
+        }
+      },
+      "HandoverLineDto" : {
+        "type" : "object",
+        "properties" : {
+          "sheetLineId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lineNo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lotCode" : {
+            "type" : "string"
+          },
+          "groupCode" : {
+            "type" : "string"
+          },
+          "uomCode" : {
+            "type" : "string"
+          },
+          "sentQty" : {
+            "type" : "number"
+          },
+          "acceptedQty" : {
+            "type" : "number"
+          },
+          "rejectedQty" : {
+            "type" : "number"
+          },
+          "rejectReason" : {
+            "type" : "string"
+          },
+          "differenceQty" : {
+            "type" : "number"
+          }
+        }
+      },
+      "HandoverReceiptDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "receiptNo" : {
+            "type" : "string"
+          },
+          "sheetId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sheetNo" : {
+            "type" : "string"
+          },
+          "deliveryNoteId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "noteNo" : {
+            "type" : "string"
+          },
+          "orderCode" : {
+            "type" : "string"
+          },
+          "buyerName" : {
+            "type" : "string"
+          },
+          "receivedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "receiverName" : {
+            "type" : "string"
+          },
+          "receivedWeightKg" : {
+            "type" : "number"
+          },
+          "noPhotoReason" : {
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "proofStatus" : {
+            "type" : "string"
+          },
+          "signature" : {
+            "$ref" : "#/components/schemas/AttachmentRefDto"
+          },
+          "photo" : {
+            "$ref" : "#/components/schemas/AttachmentRefDto"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/HandoverLineDto"
+            }
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
       "ExportBatchCreateRequest" : {
         "required" : [ "batchCode" ],
         "type" : "object",
@@ -41749,6 +42737,20 @@
               "type" : "string",
               "format" : "uuid"
             }
+          },
+          "includeInvoices" : {
+            "type" : "boolean"
+          },
+          "laborFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "laborTo" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "laborApproved" : {
+            "type" : "boolean"
           }
         }
       },
@@ -41792,6 +42794,42 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/ExportBatchItemDto"
+            }
+          },
+          "laborFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "laborTo" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "laborWorkerCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "laborUnpricedCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "laborPricedIdr" : {
+            "type" : "number"
+          },
+          "laborTotalIdr" : {
+            "type" : "number"
+          },
+          "approvedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "approvedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "laborItems" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LaborItemDto"
             }
           }
         }
@@ -41842,6 +42880,65 @@
           },
           "currency" : {
             "type" : "string"
+          }
+        }
+      },
+      "LaborItemDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "batchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "workerId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "workerCode" : {
+            "type" : "string"
+          },
+          "workerName" : {
+            "type" : "string"
+          },
+          "workerKind" : {
+            "type" : "string"
+          },
+          "contractorCompany" : {
+            "type" : "string"
+          },
+          "crewCode" : {
+            "type" : "string"
+          },
+          "sourceType" : {
+            "type" : "string"
+          },
+          "entryCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "daysPresent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "halfDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalHours" : {
+            "type" : "number"
+          },
+          "amountIdr" : {
+            "type" : "number"
+          },
+          "missingReasons" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         }
       },
@@ -43574,7 +44671,7 @@
             "format" : "uuid"
           },
           "subjectType" : {
-            "pattern" : "work_order|field_report|fire_stop|mill_ticket|trip_paper|goods_receipt|contractor_progress|livestock_event|aqua_event|harvest_write_off|cold_movement",
+            "pattern" : "work_order|field_report|fire_stop|mill_ticket|trip_paper|goods_receipt|contractor_progress|livestock_event|aqua_event|harvest_write_off|cold_movement|loading_sheet|handover_receipt",
             "type" : "string"
           },
           "subjectId" : {
@@ -55598,6 +56695,66 @@
           },
           "pricesMasked" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "DispatchableTripDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "purpose" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "vehiclePlate" : {
+            "type" : "string"
+          },
+          "driver" : {
+            "type" : "string"
+          },
+          "heads" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TripHeadsDto"
+            }
+          }
+        }
+      },
+      "DispatchableLotDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "lotCode" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "number"
+          },
+          "uomCode" : {
+            "type" : "string"
+          },
+          "grade" : {
+            "type" : "string"
+          },
+          "weightKg" : {
+            "type" : "number"
+          },
+          "originLabel" : {
+            "type" : "string"
+          },
+          "heldReason" : {
+            "type" : "string"
           }
         }
       },

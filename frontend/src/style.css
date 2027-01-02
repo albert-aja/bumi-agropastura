@@ -198,6 +198,9 @@ th { background: var(--c-line); }
   body.printing-morning .morning-page > :not(.daily-sheet) { display: none !important; }
   .daily-sheet { color: var(--c-printInk); background: var(--c-printBg); }
   .print-only { display: block !important; }
+  body.printing-delivery-note * { visibility: hidden; }
+  body.printing-delivery-note .dn-print-sheet, body.printing-delivery-note .dn-print-sheet * { visibility: visible; }
+  body.printing-delivery-note .dn-print-sheet { position: absolute; top: 0; left: 0; width: 100%; border: 0; color: var(--c-printInk); background: var(--c-printBg); font-size: 11pt; }
   body.printing-trip .content > * { display: block !important; }
   body.printing-trip .trip-print-hide { display: none !important; }
   body.printing-trip .trip-print-sheet { display: block !important; color: var(--c-printInk); background: var(--c-printBg); font-size: 11pt; }
@@ -206,6 +209,11 @@ th { background: var(--c-line); }
 }
 
 .print-only { display: none; }
+.dn-print-sheet { border: 1px solid var(--c-printInk); padding: 16px; }
+.dn-print-sheet table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+.dn-print-sheet th, .dn-print-sheet td { border: 1px solid var(--c-printInk); padding: 6px; text-align: left; }
+.dn-signatures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding-bottom: 60px; }
+.signature-pad canvas { border: 1px solid var(--c-printInk); width: 100%; max-width: 480px; touch-action: none; background: var(--c-printBg); display: block; }
 .print-lines { min-height: 35mm; border-bottom: 1px solid var(--c-printInk); }
 .morning-table { overflow-x: auto; }
 .morning-table input { min-width: 7rem; width: 100%; }

@@ -4309,6 +4309,8 @@ export interface CalibrationProposal {
 }
 
 export type AttachmentSubjectType =
+  | 'loading_sheet'
+  | 'handover_receipt'
   | 'work_order'
   | 'field_report'
   | 'fire_stop'
@@ -5177,9 +5179,164 @@ export interface ExportBatch {
   fromDate: string | null
   toDate: string | null
   invoiceCount: number
-  totalAmountIdr: number
+  totalAmountIdr: number | null
   exportedAt: string
   items: ExportBatchItem[]
+  laborFrom: string | null
+  laborTo: string | null
+  laborWorkerCount: number
+  laborUnpricedCount: number
+  laborPricedIdr: number | null
+  laborTotalIdr: number | null
+  approvedBy: string | null
+  approvedAt: string | null
+  laborItems: LaborItem[]
+}
+
+export interface LaborItem {
+  id: string
+  batchId: string
+  workerId: string
+  workerCode: string
+  workerName: string
+  workerKind: string
+  contractorCompany: string | null
+  crewCode: string | null
+  sourceType: 'crew_attendance' | 'crew_piece_entries'
+  entryCount: number
+  daysPresent: number | null
+  halfDays: number | null
+  totalHours: number | null
+  amountIdr: number | null
+  missingReasons: string[]
+}
+
+export interface DispatchableLot {
+  id: string
+  lotCode: string
+  quantity: number
+  uomCode: string
+  grade: string | null
+  weightKg: number | null
+  originLabel: string | null
+  heldReason: string | null
+}
+
+export interface TripHeads {
+  groupId: string
+  groupCode: string
+  heads: number
+}
+
+export interface DispatchableTrip {
+  id: string
+  code: string
+  purpose: string
+  status: string
+  vehiclePlate: string | null
+  driver: string | null
+  heads: TripHeads[]
+}
+
+export interface LoadingSheetLine {
+  id: string
+  lineNo: number
+  traceLotId: string | null
+  lotCode: string | null
+  groupId: string | null
+  groupCode: string | null
+  grade: string | null
+  quantity: number
+  uomCode: string
+  packageCount: number | null
+  headCount: number | null
+  weightKg: number | null
+  originLabel: string | null
+}
+
+export interface LoadingSheet {
+  id: string
+  farmId: string
+  sheetNo: string
+  orderId: string
+  orderCode: string
+  buyerName: string
+  tripId: string | null
+  tripCode: string | null
+  vehiclePlate: string | null
+  driverName: string | null
+  sealNumber: string | null
+  status: 'draft' | 'checked' | 'issued' | 'cancelled'
+  checkedBy: string | null
+  checkedAt: string | null
+  notes: string | null
+  deliveryNoteId: string | null
+  receiptId: string | null
+  lines: LoadingSheetLine[]
+  photos: AttachmentRef[]
+  createdAt: string
+}
+
+export interface DeliveryNote {
+  id: string
+  farmId: string
+  noteNo: string
+  sheetId: string
+  sheetNo: string
+  orderId: string
+  orderCode: string
+  buyerName: string
+  buyerAddress: string | null
+  dispatchedAt: string
+  vehiclePlate: string
+  driverName: string
+  sealNumber: string | null
+  weighbridgeTicketId: string | null
+  ticketNo: string | null
+  grossKg: number | null
+  tareKg: number | null
+  netKg: number | null
+  correctsId: string | null
+  notes: string | null
+  handedOver: boolean
+  lines: LoadingSheetLine[]
+  photos: AttachmentRef[]
+  createdAt: string
+}
+
+export interface HandoverLine {
+  sheetLineId: string
+  lineNo: number
+  lotCode: string | null
+  groupCode: string | null
+  uomCode: string
+  sentQty: number
+  acceptedQty: number
+  rejectedQty: number | null
+  rejectReason: string | null
+  differenceQty: number | null
+}
+
+export interface HandoverReceipt {
+  id: string
+  farmId: string
+  receiptNo: string
+  sheetId: string
+  sheetNo: string
+  deliveryNoteId: string
+  noteNo: string
+  orderCode: string
+  buyerName: string
+  receivedAt: string
+  receiverName: string
+  receivedWeightKg: number | null
+  noPhotoReason: string | null
+  notes: string | null
+  proofStatus: 'complete' | 'waiting_upload'
+  signature: AttachmentRef | null
+  photo: AttachmentRef | null
+  lines: HandoverLine[]
+  createdAt: string
 }
 
 export interface AquaProfile {

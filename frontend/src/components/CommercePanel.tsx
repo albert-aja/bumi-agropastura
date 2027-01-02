@@ -26,14 +26,15 @@ import OrdersTab, { OrdersTables } from './commerce/OrdersTab'
 import WeighbridgeTab, { WeighbridgeTables } from './commerce/WeighbridgeTab'
 import InvoicesTab, { InvoicesTables } from './commerce/InvoicesTab'
 import ExportsTab, { ExportsTables } from './commerce/ExportsTab'
+import DispatchTab from './commerce/DispatchTab'
 import type { CommerceForms } from './commerce/formContext'
-import { batchToCsvRows, fmtMoney, msgOf } from './commerce/commerceMath'
+import { batchToCsvRows, fmtMoney, laborToCsvRows, msgOf } from './commerce/commerceMath'
 import { farmTodayIso } from '../lib/farmDate'
 
 export { computeOrderLineTotal, computeOrderSubtotal, formatLotOption, isLotHeldForDispatch } from './commerce/commerceMath'
 export type { OrderLineDraft } from './commerce/commerceMath'
 
-export type CommerceTab = 'contacts' | 'orders' | 'weighbridge' | 'invoices' | 'exports' | 'partnerships'
+export type CommerceTab = 'dispatch' | 'contacts' | 'orders' | 'weighbridge' | 'invoices' | 'exports' | 'partnerships'
 
 /** Pure presentational view exported for SSR tests. */
 export function CommerceView({
@@ -88,10 +89,10 @@ export function CommerceView({
 }) {
   const tabs: { id: CommerceTab; label: string }[] = [
     { id: 'contacts', label: t(locale, 'com.tab.contacts') },
-    ...(isSupervisor ? [
-      { id: 'orders' as CommerceTab, label: t(locale, 'com.tab.orders') },
-      { id: 'weighbridge' as CommerceTab, label: t(locale, 'com.tab.weighbridge') },
-    ] : []),
+    { id: 'dispatch', label: t(locale, 'com.tab.dispatch') },
+    // a dispatch clerk reads sales orders (without prices) and books weighbridge tickets
+    { id: 'orders', label: t(locale, isSupervisor ? 'com.tab.orders' : 'com.orders') },
+    { id: 'weighbridge', label: t(locale, 'com.tab.weighbridge') },
     ...(isManager ? [
       { id: 'invoices' as CommerceTab, label: t(locale, 'com.tab.invoices') },
       { id: 'exports' as CommerceTab, label: t(locale, 'com.tab.exports') },
@@ -141,10 +142,11 @@ export function CommerceView({
         />
       )}
 
-      {tab === 'orders' && isSupervisor && (
+      {tab === 'orders' && (
         <OrdersTables
           locale={locale}
           isManager={isManager}
+          showPrices={isSupervisor}
           orders={orders}
           dispatches={dispatches}
           harvestDates={harvestDates}
@@ -152,7 +154,7 @@ export function CommerceView({
         />
       )}
 
-      {tab === 'weighbridge' && isSupervisor && <WeighbridgeTables locale={locale} tickets={tickets} />}
+      {tab === 'weighbridge' && <WeighbridgeTables locale={locale} tickets={tickets} />}
 
       {tab === 'invoices' && isManager && (
         <InvoicesTables locale={locale} invoices={invoices} onInvoiceStatus={onInvoiceStatus} />
@@ -171,7 +173,7 @@ export default function CommercePanel({ farm, locale }: { farm: Farm; locale: Lo
   const isSupervisor = atLeast(farm.role, 'supervisor')
   const today = farmTodayIso(farm.timezone)
 
-  const [tab, setTab] = useState<CommerceTab>('contacts')
+  const [tab, setTab] = useState<CommerceTab>(isSupervisor ? 'contacts' : 'dispatch')
   const [summary, setSummary] = useState<CommerceSummary | null>(null)
   const [counterparties, setCounterparties] = useState<Counterparty[]>([])
   const [contracts, setContracts] = useState<Contract[]>([])
@@ -194,17 +196,16 @@ export default function CommercePanel({ farm, locale }: { farm: Farm; locale: Lo
       ])
       setSummary(sum)
       setCounterparties(cps)
+      const [ords, tks] = await Promise.all([api.commerceOrders(farm.id), api.commerceWeighbridgeTickets(farm.id)])
+      setOrders(ords)
+      setTickets(tks)
       if (isSupervisor) {
-        const [ords, tks, dsps, lotRows, cues] = await Promise.all([
-          api.commerceOrders(farm.id),
-          api.commerceWeighbridgeTickets(farm.id),
+        const [dsps, lotRows, cues] = await Promise.all([
           api.commerceDispatches(farm.id),
           api.lots(farm.id, { limit: 200 }),
           // carcass lots keep their date outside the lot record; the care cue carries it for a few days
           Promise.resolve().then(() => api.careCues(farm.id)).then((list) => list.cues).catch(() => []),
         ])
-        setOrders(ords)
-        setTickets(tks)
         setDispatches(dsps)
         setLots(lotRows)
         setCarcassDates(Object.fromEntries(cues
@@ -247,7 +248,8 @@ export default function CommercePanel({ farm, locale }: { farm: Farm; locale: Lo
 
   const downloadBatch = async (batch: ExportBatch) => {
     const items = batch.items.length > 0 ? batch.items : await api.commerceExportBatchRows(farm.id, batch.id)
-    downloadCsv(`commerce-${batch.batchCode}.csv`, batchToCsvRows({ ...batch, items }))
+    if (items.length > 0) downloadCsv(`commerce-${batch.batchCode}.csv`, batchToCsvRows({ ...batch, items }))
+    if (batch.laborItems.length > 0) downloadCsv(`labor-${batch.batchCode}.csv`, laborToCsvRows(batch))
   }
 
   const harvestDates: Record<string, string> = {
@@ -310,7 +312,8 @@ export default function CommercePanel({ farm, locale }: { farm: Farm; locale: Lo
         lots={lots}
         harvestDates={harvestDates}
       />
-      <WeighbridgeTab active={tab === 'weighbridge' && isSupervisor} forms={forms} orders={orders} />
+      <WeighbridgeTab active={tab === 'weighbridge'} forms={forms} orders={orders} />
+      <DispatchTab active={tab === 'dispatch'} forms={forms} orders={orders} tickets={tickets} />
       <InvoicesTab active={tab === 'invoices' && isManager} forms={forms} counterparties={counterparties} />
       <ExportsTab active={tab === 'exports' && isManager} forms={forms} />
     </CommerceView>
