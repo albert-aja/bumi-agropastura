@@ -2239,5 +2239,11 @@
   "gloveModeActive": "Mode sarung tangan aktif",
   "gloveModeTurnOff": "Matikan",
   "repeatCopied": "Disalin dari entri terakhir: {fields}",
-  "@repeatCopied": {"placeholders": {"fields": {"type": "String"}}}
+  "@repeatCopied": {"placeholders": {"fields": {"type": "String"}}},
+  "pushAlertToxicAmmonia": "Risiko amonia toksik",
+  "pushAlertAeratorRequired": "Periksa aerator",
+  "pushAlertNegativeMargin": "Peringatan margin negatif",
+  "pushAlertPhiHold": "Masa tunggu panen aktif",
+  "pushAlertDeviceStale": "Data sensor terhenti",
+  "pushAlertCritical": "Peringatan kritis"
 }

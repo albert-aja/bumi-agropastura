@@ -36,6 +36,7 @@ public class DomainEventPublisher {
 
     /** A pond, crop batch or flock ended. The aggregate is the cycle; the payload names its type. */
     public static final String CYCLE_CLOSED = "CYCLE_CLOSED";
+    public static final String OPERATIONAL_ALERT_RAISED = "OPERATIONAL_ALERT_RAISED";
 
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;

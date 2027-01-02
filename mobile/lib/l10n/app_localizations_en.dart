@@ -6672,4 +6672,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String repeatCopied(String fields) {
     return 'Copied from last entry: $fields';
   }
+
+  @override
+  String get pushAlertToxicAmmonia => 'Toxic ammonia risk';
+
+  @override
+  String get pushAlertAeratorRequired => 'Aerator check needed';
+
+  @override
+  String get pushAlertNegativeMargin => 'Negative margin warning';
+
+  @override
+  String get pushAlertPhiHold => 'Harvest hold active';
+
+  @override
+  String get pushAlertDeviceStale => 'Sensor data stale';
+
+  @override
+  String get pushAlertCritical => 'Critical alert';
 }

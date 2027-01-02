@@ -1,10 +1,13 @@
 package com.bumi.agropastura.cycles;
 
-/** The three kinds of production cycle. */
+/** The six kinds of production cycle / block scorecard. */
 public enum CycleType {
     AQUA_COHORT("aqua_cohort", "aquaculture", "aquaculture"),
     BATCH("batch", "crop", "crop_plantation"),
-    HERD("herd", "livestock", "livestock");
+    HERD("herd", "livestock", "livestock"),
+    HORT_CYCLE("hort_cycle", "crop", "horticulture_hydroponics"),
+    BIOCONVERSION_BATCH("bioconversion_batch", "bioconversion", "bioconversion_substrate"),
+    PALM_BLOCK("palm_block", "crop", "crop_plantation");
 
     private final String dbValue;
     private final String scope;

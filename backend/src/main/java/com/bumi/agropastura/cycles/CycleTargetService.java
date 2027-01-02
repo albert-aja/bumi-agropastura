@@ -66,6 +66,12 @@ public class CycleTargetService {
                     + " from batches where farm_id = ? and id = ?";
             case HERD -> "select placed_on as started, closed_on is not null as closed"
                     + " from animal_groups where farm_id = ? and id = ?";
+            case HORT_CYCLE -> "select sown_on as started, status in ('completed', 'cancelled') as closed"
+                    + " from hort_cycles where farm_id = ? and id = ?";
+            case BIOCONVERSION_BATCH -> "select started_on as started, status in ('harvested', 'cancelled') as closed"
+                    + " from bioconversion_batches where farm_id = ? and id = ?";
+            case PALM_BLOCK -> "select created_at::date as started, false as closed"
+                    + " from blocks where farm_id = ? and id = ?";
         };
         return jdbc.query(sql + lock,
                         (rs, i) -> new Cycle(rs.getObject("started", LocalDate.class), rs.getBoolean("closed")),
@@ -96,7 +102,7 @@ public class CycleTargetService {
                             },
                             farmId, subjectId, Date.valueOf(today(farmId)))
                     .stream().findFirst().orElse(CycleTargets.NONE);
-            case BATCH -> CycleTargets.NONE;
+            case BATCH, HORT_CYCLE, BIOCONVERSION_BATCH, PALM_BLOCK -> CycleTargets.NONE;
         };
     }
 

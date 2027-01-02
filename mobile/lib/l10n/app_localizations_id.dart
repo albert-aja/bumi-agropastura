@@ -6700,4 +6700,22 @@ class AppLocalizationsId extends AppLocalizations {
   String repeatCopied(String fields) {
     return 'Disalin dari entri terakhir: $fields';
   }
+
+  @override
+  String get pushAlertToxicAmmonia => 'Risiko amonia toksik';
+
+  @override
+  String get pushAlertAeratorRequired => 'Periksa aerator';
+
+  @override
+  String get pushAlertNegativeMargin => 'Peringatan margin negatif';
+
+  @override
+  String get pushAlertPhiHold => 'Masa tunggu panen aktif';
+
+  @override
+  String get pushAlertDeviceStale => 'Data sensor terhenti';
+
+  @override
+  String get pushAlertCritical => 'Peringatan kritis';
 }

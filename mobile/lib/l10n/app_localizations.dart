@@ -11965,6 +11965,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Copied from last entry: {fields}'**
   String repeatCopied(String fields);
+
+  /// No description provided for @pushAlertToxicAmmonia.
+  ///
+  /// In en, this message translates to:
+  /// **'Toxic ammonia risk'**
+  String get pushAlertToxicAmmonia;
+
+  /// No description provided for @pushAlertAeratorRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Aerator check needed'**
+  String get pushAlertAeratorRequired;
+
+  /// No description provided for @pushAlertNegativeMargin.
+  ///
+  /// In en, this message translates to:
+  /// **'Negative margin warning'**
+  String get pushAlertNegativeMargin;
+
+  /// No description provided for @pushAlertPhiHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvest hold active'**
+  String get pushAlertPhiHold;
+
+  /// No description provided for @pushAlertDeviceStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensor data stale'**
+  String get pushAlertDeviceStale;
+
+  /// No description provided for @pushAlertCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical alert'**
+  String get pushAlertCritical;
 }
 
 class _AppLocalizationsDelegate

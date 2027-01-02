@@ -2399,5 +2399,11 @@
   "gloveModeActive": "Glove mode is on",
   "gloveModeTurnOff": "Turn off",
   "repeatCopied": "Copied from last entry: {fields}",
-  "@repeatCopied": {"placeholders": {"fields": {"type": "String"}}}
+  "@repeatCopied": {"placeholders": {"fields": {"type": "String"}}},
+  "pushAlertToxicAmmonia": "Toxic ammonia risk",
+  "pushAlertAeratorRequired": "Aerator check needed",
+  "pushAlertNegativeMargin": "Negative margin warning",
+  "pushAlertPhiHold": "Harvest hold active",
+  "pushAlertDeviceStale": "Sensor data stale",
+  "pushAlertCritical": "Critical alert"
 }
