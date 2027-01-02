@@ -48,7 +48,8 @@ class _MapPackCardState extends ConsumerState<MapPackCard> {
       'no_map' => l10n.mapPackNoShapes,
       'too_large' => l10n.mapPackTooLarge,
       null => pack.failed ? l10n.mapPackFailed : null,
-      _ => l10n.mapPackFailed,
+      // Only show "Download failed" when the user actually initiated a download, not on background refresh/busy cuts.
+      _ => pack.failed ? l10n.mapPackFailed : null,
     };
     final newer = info != null && info.available && info.version != saved?.version;
     if (saved == null && !newer && why == null) return const SizedBox.shrink();

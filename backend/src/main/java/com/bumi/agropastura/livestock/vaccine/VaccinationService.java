@@ -589,7 +589,7 @@ public class VaccinationService {
         Map<UUID, BigDecimal> stockByItem = new HashMap<>();
         for (UUID itemId : itemByDisease.values()) {
             BigDecimal avail = jdbc.queryForObject(
-                    "select coalesce(sum(qty_delta), 0) from inv_ledger where farm_id = ? and item_id = ?",
+                    "select coalesce(sum(quantity), 0) from inv_ledger where farm_id = ? and item_id = ?",
                     BigDecimal.class, farmId, itemId);
             stockByItem.put(itemId, avail == null ? BigDecimal.ZERO : avail.max(BigDecimal.ZERO));
         }

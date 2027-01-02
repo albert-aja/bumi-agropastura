@@ -148,6 +148,16 @@ void main() {
     expect(find.text('Download failed. Your earlier map is unchanged.'), findsOneWidget);
   });
 
+  testWidgets('background failed info does not flash Download failed', (tester) async {
+    await pump(
+      tester,
+      FakePacks(server: const MapPackInfo(available: false, reason: 'failed')),
+    );
+
+    expect(find.text('Download failed. Your earlier map is unchanged.'), findsNothing);
+    expect(find.textContaining('Download'), findsNothing);
+  });
+
   testWidgets('deleting while the server is still answering stays deleted', (tester) async {
     final gate = Completer<void>();
     await pump(tester, FakePacks(kept: _pack('v2'), server: _offered)..slow = gate);

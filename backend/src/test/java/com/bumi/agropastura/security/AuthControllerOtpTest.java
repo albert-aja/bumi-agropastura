@@ -190,6 +190,37 @@ class AuthControllerOtpTest {
     }
 
     @Test
+    void singleAttackerIpCannotLockOutAnotherCallersPhone() {
+        upstreamStatus = 403;
+        AuthController c = controller();
+        for (int i = 0; i < AuthController.VERIFIES_PER_PHONE_PER_IP; i++) {
+            assertEquals(HttpStatus.UNAUTHORIZED, verify(c, PHONE, "000000", "5.5.5.1").getStatusCode());
+        }
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS, verify(c, PHONE, "000000", "5.5.5.1").getStatusCode());
+
+        // Legitimate user from a different IP can still verify the same phone number.
+        upstreamStatus = 200;
+        upstreamBody = "{\"access_token\":\"jwt-ok\",\"refresh_token\":\"ref-ok\",\"expires_in\":3600,\"user\":{\"id\":\"u-ok\"}}";
+        assertEquals(HttpStatus.OK, verify(c, PHONE, "123456", "5.5.5.2").getStatusCode());
+    }
+
+    @Test
+    void enforcesGlobalSmsRequestCap() {
+        AuthController c = new AuthController(
+                new SecurityProperties(null, "secret", List.of(), null,
+                        "http://127.0.0.1:" + server.getAddress().getPort(), "anon-key"),
+                JSON, clock, 2);
+        assertEquals(HttpStatus.ACCEPTED, request(c, "+628110000001", "6.6.6.1").getStatusCode());
+        assertEquals(HttpStatus.ACCEPTED, request(c, "+628110000002", "6.6.6.2").getStatusCode());
+
+        ResponseEntity<?> blocked = request(c, "+628110000003", "6.6.6.3");
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS, blocked.getStatusCode());
+        var problem = assertInstanceOf(org.springframework.http.ProblemDetail.class, blocked.getBody());
+        assertEquals("OTP_GLOBAL_RATE_LIMITED", problem.getProperties().get("code"));
+        assertEquals("900", blocked.getHeaders().getFirst("Retry-After"));
+    }
+
+    @Test
     void neverLogsPhoneOrCode() throws Exception {
         upstreamStatus = 500;
         AuthController c = controller();
