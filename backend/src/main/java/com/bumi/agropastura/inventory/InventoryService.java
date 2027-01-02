@@ -19,6 +19,8 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -1062,6 +1064,25 @@ public class InventoryService {
                 rs.getBigDecimal("quantity"), rs.getBigDecimal("fulfilled_quantity"),
                 rs.getString("reference_type"), rs.getObject("reference_id", UUID.class),
                 rs.getString("status"));
+    }
+
+    /** {@link #lotUnitCost} for many lots in one query. Lots without a usable cost are absent. */
+    Map<UUID, BigDecimal> lotUnitCosts(UUID farmId, Collection<UUID> lotIds) {
+        Map<UUID, BigDecimal> costs = new HashMap<>();
+        if (lotIds.isEmpty()) return costs;
+        List<Object> args = new ArrayList<>();
+        args.add(farmId);
+        args.addAll(lotIds);
+        jdbc.query("select lot_id, case when count(*) filter (where unit_cost_idr is null) = 0"
+                        + " and coalesce(sum(quantity), 0) > 0"
+                        + " then round(coalesce(sum(total_cost_idr), 0) / sum(quantity), 2)"
+                        + " else null end unit_cost"
+                        + " from inv_ledger where farm_id = ? and movement_type = 'receipt' and lot_id in ("
+                        + String.join(",", Collections.nCopies(lotIds.size(), "?")) + ") group by lot_id",
+                rs -> {
+                    costs.put(rs.getObject("lot_id", UUID.class), rs.getBigDecimal("unit_cost"));
+                }, args.toArray());
+        return costs;
     }
 
     BigDecimal lotUnitCost(UUID farmId, UUID lotId) {

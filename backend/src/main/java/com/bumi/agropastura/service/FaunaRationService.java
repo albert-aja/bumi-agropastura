@@ -114,11 +114,16 @@ public class FaunaRationService implements ModuleRunner {
                 ? RationStageReader.Factors.from(day.config().getConfig()) : RationStageReader.Factors.NONE;
         Integer lateDays = staged ? stages.latePregnancyDays(farmId, date) : null;
         FaunaRationV3Module.Stage stageToday = null;
+        // loaded once for the whole window: one query each, not one per day
+        LocalDate from = date.minusDays(config.windowDays() - 1L);
+        List<PlanRow> plans = planRows(farmId, groupId, date);
+        Map<LocalDate, Long> heads = heads(groupId, from, date);
+        Map<LocalDate, Heat> heats = heats(farmId, groupId, from, date, day);
         List<DayInput> window = new ArrayList<>();
-        for (LocalDate d = date.minusDays(config.windowDays() - 1L); !d.isAfter(date); d = d.plusDays(1)) {
+        for (LocalDate d = from; !d.isAfter(date); d = d.plusDays(1)) {
             Feed feed = feeds.get(d);
-            double perHead = plan(farmId, groupId, d).stream().mapToDouble(Item::kgPerHeadDay).sum();
-            long head = heads(groupId, d);
+            double perHead = planOn(plans, d).stream().mapToDouble(Item::kgPerHeadDay).sum();
+            long head = heads.getOrDefault(d, 0L);
             double stageFactor = 1.0;
             if (staged) {
                 Collection<MotherCareReader.Dam> dams = stages.dams(farmId, d).values();
@@ -127,13 +132,13 @@ public class FaunaRationService implements ModuleRunner {
                 stageFactor = stage.factor();
                 if (d.equals(date)) stageToday = stage;
             }
-            window.add(new DayInput(d, head, perHead, heat(farmId, groupId, d, day),
+            window.add(new DayInput(d, head, perHead, heats.getOrDefault(d, Heat.UNMEASURED),
                     feed == null || feed.unreadable() ? null : feed.kg(),
                     feed != null && feed.unreadable() ? "a feeding of this day is not logged in kg" : null,
                     stageFactor));
         }
 
-        List<Item> items = plan(farmId, groupId, date);
+        List<Item> items = planOn(plans, date);
         LocalDate today = LocalDate.now(clock.withZone(day.tz()));
         List<Stock> stock = null;
         String skip = null;
@@ -155,7 +160,7 @@ public class FaunaRationService implements ModuleRunner {
         day.provenance().put("herdCode", code);
         day.provenance().put("items", items.stream().map(Item::itemCode).toList());
 
-        RationInput input = new RationInput(species, heads(groupId, date), day.closed(), window, items, stock, skip,
+        RationInput input = new RationInput(species, heads.getOrDefault(date, 0L), day.closed(), window, items, stock, skip,
                 gain(farmId, groupId, date, config), config, thresholdKey, harvestMode, noFeedReason);
         NutrientInput nutrients = dryMatter ? nutrients(farmId, groupId, items, day) : null;
         TelemetryModule module = staged ? new FaunaRationV3Module(input, nutrients, stageToday)
@@ -230,27 +235,52 @@ public class FaunaRationService implements ModuleRunner {
 
     /** Head on the farm-local day; 0 before the herd existed. */
     private long heads(UUID groupId, LocalDate d) {
-        List<Long> n = jdbc.queryForList("""
-                select g.initial_head + coalesce((select sum(livestock_head_delta(e)) from livestock_events e
-                        where e.group_id = g.id and livestock_day(e.farm_id, e.observed_at) <= ?), 0)
+        return heads(groupId, d, d).getOrDefault(d, 0L);
+    }
+
+    /** Head count of each day. Days before the herd existed are absent. */
+    private Map<LocalDate, Long> heads(UUID groupId, LocalDate from, LocalDate to) {
+        Map<LocalDate, Long> out = new HashMap<>();
+        jdbc.query("""
+                select d.day, g.initial_head + coalesce((select sum(livestock_head_delta(e)) from livestock_events e
+                           where e.group_id = g.id and livestock_day(e.farm_id, e.observed_at) <= d.day), 0) as heads
                   from animal_groups g
-                 where g.id = ? and (livestock_day(g.farm_id, g.created_at) <= ?
-                       or exists (select 1 from livestock_events e where e.group_id = g.id
-                                   and livestock_day(e.farm_id, e.observed_at) <= ?))""",
-                Long.class, d, groupId, d, d);
-        return n.isEmpty() ? 0 : Math.max(0, n.get(0));
+                 cross join (select s::date as day
+                               from generate_series(?::date, ?::date, interval '1 day') s) d
+                 where g.id = ? and (livestock_day(g.farm_id, g.created_at) <= d.day
+                        or exists (select 1 from livestock_events e where e.group_id = g.id
+                                      and livestock_day(e.farm_id, e.observed_at) <= d.day))""", rs -> {
+            out.put(rs.getObject("day", LocalDate.class), Math.max(0, rs.getLong("heads")));
+        }, from, to, groupId);
+        return out;
     }
 
     /** Ration lines in force on day d: per feed item the newest plan with valid_from <= d; 0 kg removes a line. */
-    private List<Item> plan(UUID farmId, UUID groupId, LocalDate d) {
+    private record PlanRow(LocalDate validFrom, Item item) {}
+
+    /** Every plan row in force up to {@code to}, per item newest first. */
+    private List<PlanRow> planRows(UUID farmId, UUID groupId, LocalDate to) {
         return jdbc.query("""
-                select distinct on (p.item_id) p.item_id, i.code, p.kg_per_head_day
+                select p.item_id, i.code, p.kg_per_head_day, p.valid_from
                   from lvs_ration_plans p join inv_items i on i.id = p.item_id
                  where p.farm_id = ? and p.group_id = ? and p.valid_from <= ?
                  order by p.item_id, p.valid_from desc, p.created_at desc""",
-                (rs, n) -> new Item(rs.getString("item_id"), rs.getString("code"),
-                        rs.getDouble("kg_per_head_day")), farmId, groupId, d)
-                .stream().filter(i -> i.kgPerHeadDay() > 0).toList();
+                (rs, n) -> new PlanRow(rs.getObject("valid_from", LocalDate.class),
+                        new Item(rs.getString("item_id"), rs.getString("code"), rs.getDouble("kg_per_head_day"))),
+                farmId, groupId, to);
+    }
+
+    /** Per item the newest row in force on the day; items stopped with zero kg are left out. */
+    private static List<Item> planOn(List<PlanRow> rows, LocalDate d) {
+        Map<String, Item> newest = new LinkedHashMap<>();
+        for (PlanRow row : rows) {
+            if (!row.validFrom().isAfter(d)) newest.putIfAbsent(row.item().itemId(), row.item());
+        }
+        return newest.values().stream().filter(i -> i.kgPerHeadDay() > 0).toList();
+    }
+
+    private List<Item> plan(UUID farmId, UUID groupId, LocalDate d) {
+        return planOn(planRows(farmId, groupId, d), d);
     }
 
     private record Feed(double kg, boolean unreadable) {}
@@ -272,31 +302,67 @@ public class FaunaRationService implements ModuleRunner {
     }
 
     /** Heat of the herd's pen of that day, from the accepted fauna.thi@1 result of the same day. */
-    private Heat heat(UUID farmId, UUID groupId, LocalDate d, ModuleRunRecorder.Day day) {
-        List<UUID> pen = jdbc.queryForList("""
-                select coalesce(
-                  (select e.to_pen_id from livestock_events e where e.group_id = g.id and e.event_type = 'movement'
-                      and livestock_day(e.farm_id, e.observed_at) <= ? order by e.observed_at desc, e.created_at desc limit 1),
-                  (select e.from_pen_id from livestock_events e where e.group_id = g.id and e.event_type = 'movement'
-                      and livestock_day(e.farm_id, e.observed_at) > ? order by e.observed_at, e.created_at limit 1),
-                  g.pen_id)
-                  from animal_groups g where g.id = ? and g.farm_id = ?""", UUID.class, d, d, groupId, farmId);
-        if (pen.isEmpty() || pen.get(0) == null) return Heat.UNMEASURED;
-        List<Map<String, Object>> rows = jdbc.queryForList("""
-                select id, outputs::text as outputs, flags::text as flags from calculation_results
-                 where farm_id = ? and module_key = ? and subject_type = 'herd_pen' and subject_id = ?
-                   and period_start = ? and is_latest_accepted""", farmId, FaunaThiModule.KEY, pen.get(0),
-                java.sql.Timestamp.from(d.atStartOfDay(day.tz()).toInstant()));
-        if (rows.isEmpty()) return Heat.UNMEASURED;
-        JsonNode flags = tree((String) rows.get(0).get("flags"));
+    /** An accepted pen heat result, by its own id for the provenance. */
+    private record PenHeat(UUID resultId, Heat heat) {}
+
+    /** The heat of each day in the pen the herd was in that day. Days with no result are absent. */
+    private Map<LocalDate, Heat> heats(UUID farmId, UUID groupId, LocalDate from, LocalDate to,
+                                       ModuleRunRecorder.Day day) {
+        Map<LocalDate, UUID> pens = new LinkedHashMap<>();
+        jdbc.query("""
+                select d.day, coalesce(
+                    (select e.to_pen_id from livestock_events e where e.group_id = g.id and e.event_type = 'movement'
+                       and livestock_day(e.farm_id, e.observed_at) <= d.day
+                      order by e.observed_at desc, e.created_at desc limit 1),
+                    (select e.from_pen_id from livestock_events e where e.group_id = g.id and e.event_type = 'movement'
+                       and livestock_day(e.farm_id, e.observed_at) > d.day
+                      order by e.observed_at, e.created_at limit 1),
+                    g.pen_id) as pen_id
+                  from animal_groups g
+                 cross join (select s::date as day
+                               from generate_series(?::date, ?::date, interval '1 day') s) d
+                 where g.id = ? and g.farm_id = ?
+                 order by d.day""", rs -> {
+            UUID pen = rs.getObject("pen_id", UUID.class);
+            if (pen != null) pens.put(rs.getObject("day", LocalDate.class), pen);
+        }, from, to, groupId, farmId);
+        if (pens.isEmpty()) return Map.of();
+
+        Set<UUID> penIds = new LinkedHashSet<>(pens.values());
+        List<Object> args = new ArrayList<>();
+        args.add(farmId);
+        args.add(FaunaThiModule.KEY);
+        args.addAll(penIds);
+        args.add(java.sql.Timestamp.from(from.atStartOfDay(day.tz()).toInstant()));
+        args.add(java.sql.Timestamp.from(to.atStartOfDay(day.tz()).toInstant()));
+        Map<String, PenHeat> results = new HashMap<>();
+        jdbc.query("select id, subject_id, period_start, outputs::text as outputs, flags::text as flags"
+                + " from calculation_results where farm_id = ? and module_key = ? and subject_type = 'herd_pen'"
+                + " and subject_id in (" + String.join(",", Collections.nCopies(penIds.size(), "?")) + ")"
+                + " and period_start between ? and ? and is_latest_accepted", rs -> {
+            String key = rs.getObject("subject_id", UUID.class) + "@" + rs.getTimestamp("period_start").toInstant();
+            results.putIfAbsent(key, new PenHeat(rs.getObject("id", UUID.class),
+                    heatOf(rs.getString("outputs"), rs.getString("flags"))));
+        }, args.toArray());
+
+        Map<LocalDate, Heat> out = new HashMap<>();
+        pens.forEach((d, pen) -> {
+            PenHeat found = results.get(pen + "@" + d.atStartOfDay(day.tz()).toInstant());
+            if (found == null) return;
+            day.ref("prior_result", found.resultId(),
+                    Map.of("module", FaunaThiModule.KEY, "date", d.toString(), "heat", found.heat().name()));
+            out.put(d, found.heat());
+        });
+        return out;
+    }
+
+    private Heat heatOf(String outputsJson, String flagsJson) {
+        JsonNode flags = tree(flagsJson);
         Set<String> codes = new HashSet<>();
         flags.path("alertCodes").forEach(c -> codes.add(c.asText()));
-        Heat heat = codes.contains(FaunaThiModule.CRITICAL) ? Heat.CRITICAL
+        return codes.contains(FaunaThiModule.CRITICAL) ? Heat.CRITICAL
                 : codes.contains(FaunaThiModule.MILD) ? Heat.MILD
-                : tree((String) rows.get(0).get("outputs")).hasNonNull("hoursMild") ? Heat.NORMAL : Heat.UNMEASURED;
-        day.ref("prior_result", (UUID) rows.get(0).get("id"),
-                Map.of("module", FaunaThiModule.KEY, "date", d.toString(), "heat", heat.name()));
-        return heat;
+                : tree(outputsJson).hasNonNull("hoursMild") ? Heat.NORMAL : Heat.UNMEASURED;
     }
 
     /** Usable stock (not expired, not held by a reservation) of the herd's items against the whole farm's need. */

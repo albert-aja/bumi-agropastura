@@ -21,6 +21,8 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -85,17 +87,25 @@ public class StockCountService {
 
     @Transactional(readOnly = true)
     public List<StockCountDto> list(UUID farmId, String status, boolean showBook) {
-        List<UUID> ids = jdbc.queryForList("select id from inv_stock_counts where farm_id = ?"
-                + " and status = coalesce(?::text, status) order by counted_at desc limit 100",
-                UUID.class, farmId, blankToNull(status));
-        return ids.stream().map(id -> get(farmId, id, showBook)).toList();
+        List<Map<String, Object>> counts = jdbc.queryForList(COUNT_SELECT + " where c.farm_id = ?"
+                + " and c.status = coalesce(?::text, c.status) order by c.counted_at desc limit 100",
+                farmId, blankToNull(status));
+        return assemble(farmId, counts, showBook);
     }
+
+    private static final String COUNT_SELECT = "select c.*, b.code bin_code from inv_stock_counts c"
+            + " join inv_bins b on b.id = c.bin_id";
 
     private record Line(UUID id, UUID itemId, String itemName, String uom, UUID lotId, String lotCode,
                         BigDecimal counted) {
     }
 
     private record Book(BigDecimal atCount, BigDecimal now, boolean moved, boolean countedAgain) {
+        static final Book NONE = new Book(BigDecimal.ZERO, BigDecimal.ZERO, false, false);
+    }
+
+    /** One lot in a counted bin: its ledger totals and the names needed for a "not counted" row. */
+    private record BinLot(UUID lotId, String lotCode, UUID itemId, String itemName, String uom, Book book) {
     }
 
     private Book book(UUID farmId, UUID binId, UUID lotId, Timestamp countedAt) {
@@ -109,40 +119,110 @@ public class StockCountService {
                 countedAt, countedAt, countedAt, farmId, binId, lotId);
     }
 
-    private List<Line> lines(UUID farmId, UUID countId) {
-        return jdbc.query("select l.id, l.item_id, i.name, i.uom_code, l.lot_id,"
+    private Map<UUID, List<Line>> lines(UUID farmId, List<UUID> countIds) {
+        Map<UUID, List<Line>> out = new HashMap<>();
+        jdbc.query("select l.count_id, l.id, l.item_id, i.name, i.uom_code, l.lot_id,"
                         + " coalesce(lot.lot_code, l.found_lot_code) lot_code, l.counted_qty"
                         + " from inv_stock_count_lines l join inv_items i on i.id = l.item_id"
                         + " left join inv_lots lot on lot.id = l.lot_id"
-                        + " where l.farm_id = ? and l.count_id = ? order by i.name, lot_code",
-                (rs, n) -> new Line(rs.getObject("id", UUID.class), rs.getObject("item_id", UUID.class),
-                        rs.getString("name"), rs.getString("uom_code"), rs.getObject("lot_id", UUID.class),
-                        rs.getString("lot_code"), rs.getBigDecimal("counted_qty")),
-                farmId, countId);
+                        + " where l.farm_id = ? and l.count_id in (" + marks(countIds.size()) + ")"
+                        + " order by i.name, lot_code",
+                rs -> {
+                    out.computeIfAbsent(rs.getObject("count_id", UUID.class), k -> new ArrayList<>())
+                            .add(new Line(rs.getObject("id", UUID.class), rs.getObject("item_id", UUID.class),
+                                    rs.getString("name"), rs.getString("uom_code"),
+                                    rs.getObject("lot_id", UUID.class), rs.getString("lot_code"),
+                                    rs.getBigDecimal("counted_qty")));
+                }, farmAnd(farmId, countIds));
+        return out;
+    }
+
+    /** Book quantity and applied correction of every posted line, keyed by line id. */
+    private Map<UUID, BigDecimal[]> postings(UUID farmId, List<UUID> countIds) {
+        Map<UUID, BigDecimal[]> posted = new HashMap<>();
+        if (countIds.isEmpty()) return posted;
+        jdbc.query("select p.line_id, p.book_qty, p.correction_qty, p.applied from inv_stock_count_postings p"
+                        + " join inv_stock_count_lines l on l.id = p.line_id where l.farm_id = ? and l.count_id in ("
+                        + marks(countIds.size()) + ")",
+                rs -> {
+                    posted.put(rs.getObject("line_id", UUID.class), new BigDecimal[]{rs.getBigDecimal("book_qty"),
+                            rs.getBoolean("applied") ? rs.getBigDecimal("correction_qty") : BigDecimal.ZERO});
+                }, farmAnd(farmId, countIds));
+        return posted;
+    }
+
+    /** Ledger totals of every lot in each count's bin, as of that count. One query for all counts. */
+    private Map<UUID, Map<UUID, BinLot>> books(UUID farmId, List<UUID> countIds) {
+        Map<UUID, Map<UUID, BinLot>> out = new HashMap<>();
+        jdbc.query("select c.id count_id, lot.id lot_id, lot.lot_code, i.id item_id, i.name, i.uom_code,"
+                        + " coalesce(sum(l.quantity) filter (where l.created_at <= c.counted_at), 0) at_count,"
+                        + " coalesce(sum(l.quantity), 0) now_qty,"
+                        + " coalesce(bool_or(l.created_at > c.counted_at), false) moved,"
+                        + " coalesce(bool_or(l.created_at > c.counted_at and l.reference_type = 'stock_count'),"
+                        + " false) recounted"
+                        + " from inv_stock_counts c"
+                        + " join inv_ledger l on l.farm_id = c.farm_id and l.bin_id = c.bin_id"
+                        + " join inv_lots lot on lot.id = l.lot_id join inv_items i on i.id = l.item_id"
+                        + " where c.farm_id = ? and c.id in (" + marks(countIds.size()) + ")"
+                        + " group by c.id, lot.id, lot.lot_code, i.id, i.name, i.uom_code"
+                        + " order by i.name, lot.lot_code",
+                rs -> {
+                    UUID lotId = rs.getObject("lot_id", UUID.class);
+                    out.computeIfAbsent(rs.getObject("count_id", UUID.class), k -> new LinkedHashMap<>())
+                            .put(lotId, new BinLot(lotId, rs.getString("lot_code"),
+                                    rs.getObject("item_id", UUID.class), rs.getString("name"),
+                                    rs.getString("uom_code"),
+                                    new Book(rs.getBigDecimal("at_count"), rs.getBigDecimal("now_qty"),
+                                            rs.getBoolean("moved"), rs.getBoolean("recounted"))));
+                }, farmAnd(farmId, countIds));
+        return out;
+    }
+
+    private static String marks(int n) {
+        return String.join(",", Collections.nCopies(n, "?"));
+    }
+
+    private static Object[] farmAnd(UUID farmId, List<UUID> ids) {
+        List<Object> args = new ArrayList<>(ids.size() + 1);
+        args.add(farmId);
+        args.addAll(ids);
+        return args.toArray();
     }
 
     public StockCountDto get(UUID farmId, UUID id, boolean showBook) {
-        List<Map<String, Object>> found = jdbc.queryForList("select c.*, b.code bin_code from inv_stock_counts c"
-                + " join inv_bins b on b.id = c.bin_id where c.farm_id = ? and c.id = ?", farmId, id);
+        List<Map<String, Object>> found = jdbc.queryForList(COUNT_SELECT + " where c.farm_id = ? and c.id = ?",
+                farmId, id);
         if (found.isEmpty()) throw new AccessDeniedException("access denied");
-        Map<String, Object> count = found.get(0);
-        UUID binId = (UUID) count.get("bin_id");
+        return assemble(farmId, found, showBook).get(0);
+    }
+
+    /** Builds the views with a fixed number of queries, however many counts and lines there are. */
+    private List<StockCountDto> assemble(UUID farmId, List<Map<String, Object>> counts, boolean showBook) {
+        if (counts.isEmpty()) return List.of();
+        List<UUID> ids = counts.stream().map(c -> (UUID) c.get("id")).toList();
+        Map<UUID, List<Line>> lines = lines(farmId, ids);
+        Map<UUID, BigDecimal[]> posted = postings(farmId, counts.stream()
+                .filter(c -> "posted".equals(c.get("status"))).map(c -> (UUID) c.get("id")).toList());
+        Map<UUID, Map<UUID, BinLot>> books = showBook ? books(farmId, ids) : Map.of();
+        Map<UUID, BigDecimal> unitCosts = showBook
+                ? inventory.lotUnitCosts(farmId, lines.values().stream().flatMap(List::stream)
+                        .map(Line::lotId).filter(Objects::nonNull).distinct().toList())
+                : Map.of();
+        return counts.stream().map(c -> {
+            UUID id = (UUID) c.get("id");
+            return view(c, lines.getOrDefault(id, List.of()), books.getOrDefault(id, Map.of()), posted,
+                    unitCosts, showBook);
+        }).toList();
+    }
+
+    private StockCountDto view(Map<String, Object> count, List<Line> lines, Map<UUID, BinLot> binLots,
+                               Map<UUID, BigDecimal[]> posted, Map<UUID, BigDecimal> unitCosts, boolean showBook) {
         Timestamp countedAt = (Timestamp) count.get("counted_at");
         String status = (String) count.get("status");
 
-        Map<UUID, BigDecimal[]> posted = new HashMap<>();
-        if (status.equals("posted")) {
-            jdbc.query("select p.line_id, p.book_qty, p.correction_qty, p.applied from inv_stock_count_postings p"
-                    + " join inv_stock_count_lines l on l.id = p.line_id where l.farm_id = ? and l.count_id = ?",
-                    rs -> {
-                        posted.put(rs.getObject("line_id", UUID.class), new BigDecimal[]{rs.getBigDecimal("book_qty"),
-                                rs.getBoolean("applied") ? rs.getBigDecimal("correction_qty") : BigDecimal.ZERO});
-                    }, farmId, id);
-        }
-
         List<StockCountLineDto> out = new ArrayList<>();
         Set<UUID> counted = new HashSet<>();
-        for (Line line : lines(farmId, id)) {
+        for (Line line : lines) {
             List<String> flags = new ArrayList<>();
             BigDecimal atCount = null;
             BigDecimal now = null;
@@ -152,7 +232,8 @@ public class StockCountService {
             } else {
                 counted.add(line.lotId());
                 if (showBook) {
-                    Book book = book(farmId, binId, line.lotId(), countedAt);
+                    BinLot binLot = binLots.get(line.lotId());
+                    Book book = binLot == null ? Book.NONE : binLot.book();
                     BigDecimal[] done = posted.get(line.id());
                     atCount = done != null ? done[0] : book.atCount();
                     now = book.now();
@@ -164,28 +245,20 @@ public class StockCountService {
             }
             out.add(new StockCountLineDto(line.id(), line.itemId(), line.itemName(), line.uom(), line.lotId(),
                     line.lotCode(), line.counted(), atCount, now, correction,
-                    showBook && line.lotId() != null ? inventory.lotUnitCost(farmId, line.lotId()) : null,
+                    showBook && line.lotId() != null ? unitCosts.get(line.lotId()) : null,
                     List.copyOf(flags)));
         }
-        if (showBook) {
-            jdbc.query("select lot.id lot_id, lot.lot_code, i.id item_id, i.name, i.uom_code,"
-                    + " sum(l.quantity) at_count from inv_ledger l join inv_lots lot on lot.id = l.lot_id"
-                    + " join inv_items i on i.id = l.item_id"
-                    + " where l.farm_id = ? and l.bin_id = ? and l.created_at <= ?"
-                    + " group by lot.id, lot.lot_code, i.id, i.name, i.uom_code having sum(l.quantity) > 0", rs -> {
-                UUID lotId = rs.getObject("lot_id", UUID.class);
-                if (!counted.contains(lotId)) {
-                    out.add(new StockCountLineDto(null, rs.getObject("item_id", UUID.class), rs.getString("name"),
-                            rs.getString("uom_code"), lotId, rs.getString("lot_code"), null,
-                            rs.getBigDecimal("at_count"), null, null, null, List.of("NOT_COUNTED")));
-                }
-            }, farmId, binId, countedAt);
+        for (BinLot lot : binLots.values()) {
+            if (!counted.contains(lot.lotId()) && lot.book().atCount().signum() > 0) {
+                out.add(new StockCountLineDto(null, lot.itemId(), lot.itemName(), lot.uom(), lot.lotId(),
+                        lot.lotCode(), null, lot.book().atCount(), null, null, null, List.of("NOT_COUNTED")));
+            }
         }
         UUID recordedBy = (UUID) count.get("recorded_by");
         UUID decidedBy = (UUID) count.get("decided_by");
-        return new StockCountDto(id, binId, (String) count.get("bin_code"), countedAt.toInstant(),
-                (String) count.get("notes"), status, recordedBy, decidedBy, (String) count.get("decision_note"),
-                Objects.equals(recordedBy, decidedBy), out);
+        return new StockCountDto((UUID) count.get("id"), (UUID) count.get("bin_id"), (String) count.get("bin_code"),
+                countedAt.toInstant(), (String) count.get("notes"), status, recordedBy, decidedBy,
+                (String) count.get("decision_note"), Objects.equals(recordedBy, decidedBy), out);
     }
 
     /** All lines post in one transaction, so a refused line leaves the count waiting. */
@@ -198,7 +271,7 @@ public class StockCountService {
         UUID binId = (UUID) count.get("bin_id");
         Timestamp countedAt = (Timestamp) count.get("counted_at");
 
-        List<Line> lines = lines(farmId, id).stream().filter(l -> l.lotId() != null).toList();
+        List<Line> lines = lines(farmId, List.of(id)).getOrDefault(id, List.of()).stream().filter(l -> l.lotId() != null).toList();
         // Same order as a delivery confirmation, so the two cannot deadlock.
         lines.stream().map(Line::itemId).distinct().sorted(java.util.Comparator.comparing(UUID::toString)).forEach(item ->
                 jdbc.queryForList("select id from inv_items where id = ? for update", item));

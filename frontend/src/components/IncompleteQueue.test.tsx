@@ -5,8 +5,8 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Farm, ZoneSummary } from '../types/api'
 
 const api = vi.hoisted(() => ({
-  currentReading: vi.fn(), irrigationPlans: vi.fn(), workOrders: vi.fn(),
-  zoneSnapshots: vi.fn(), cropStageTimeline: vi.fn(),
+  currentReadings: vi.fn(), irrigationPlans: vi.fn(), workOrders: vi.fn(),
+  farmSnapshots: vi.fn(), cropStageTimeline: vi.fn(),
 }))
 vi.mock('../api/client', async (original) => ({ ...(await original<object>()), api }))
 const { default: IncompleteQueue } = await import('./IncompleteQueue')
@@ -17,13 +17,13 @@ const farm = (id: string, name: string) => ({ id, name, timezone: 'Asia/Jakarta'
 
 describe('IncompleteQueue', () => {
   it('lists zones without a reading and says when a farm failed', async () => {
-    api.currentReading.mockResolvedValue(null)
+    api.currentReadings.mockResolvedValue({})
     api.irrigationPlans.mockImplementation(async (farmId: string) => {
       if (farmId === 'f2') throw new Error('boom')
       return []
     })
     api.workOrders.mockResolvedValue([])
-    api.zoneSnapshots.mockResolvedValue([])
+    api.farmSnapshots.mockResolvedValue({})
     api.cropStageTimeline.mockResolvedValue([])
     const zones = [{ id: 'z1', farmId: 'f1', code: 'Z-01', name: 'North' } as ZoneSummary]
     const host = document.body.appendChild(document.createElement('div'))

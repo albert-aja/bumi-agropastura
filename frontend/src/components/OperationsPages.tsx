@@ -319,12 +319,13 @@ export function IrrigationPage({ farm, zones, locale, onChanged }: {
   const load = useCallback(async () => {
     const [planRows, eventRows, lineRows, histories] = await Promise.all([
       api.irrigationPlans(farm.id), api.irrigationEvents(farm.id), api.irrigationLines(farm.id),
-      Promise.all(zones.map((zone) => api.zoneSnapshots(farm.id, zone.id, 30))),
+      api.farmSnapshots(farm.id, 30),
     ])
     setPlans(planRows); setEvents(eventRows); setLines(lineRows)
-    setAdvice(Object.fromEntries(zones.map((zone, i) => [
-      zone.id, recommendation(histories[i].find((snapshot) => snapshot.latestAccepted) ?? histories[i][0]),
-    ])))
+    setAdvice(Object.fromEntries(zones.map((zone) => {
+      const history = histories[zone.id] ?? []
+      return [zone.id, recommendation(history.find((snapshot) => snapshot.latestAccepted) ?? history[0])]
+    })))
   }, [farm.id, zones])
   useEffect(() => {
     let current = true

@@ -223,12 +223,10 @@ public class CompanyAnalyticsService {
         boolean aInc = !agEnabled, bInc = !agEnabled;
 
         for (Farm f : farms) {
-            SeasonMetricsDto ma = farmSeasonMetrics(f.getId(), orgId, agEnabled, aFrom, aTo);
-            SeasonMetricsDto mb = farmSeasonMetrics(f.getId(), orgId, agEnabled, bFrom, bTo);
-            if (agEnabled) {
-                FinanceMarginSummaryDto ms = finance.marginSummary(f.getId(), orgId, bFrom, bTo);
-                currency = ms.currency();
-            }
+            SeasonMetricsDto ma = farmSeasonMetrics(f.getId(), orgId, agEnabled, aFrom, aTo).metrics();
+            FarmSeason seasonB = farmSeasonMetrics(f.getId(), orgId, agEnabled, bFrom, bTo);
+            SeasonMetricsDto mb = seasonB.metrics();
+            if (seasonB.currency() != null) currency = seasonB.currency();
             aLots += ma.lotCount();
             bLots += mb.lotCount();
             aYield = aYield.add(nz(ma.yieldKg()));
@@ -257,19 +255,24 @@ public class CompanyAnalyticsService {
                 rows);
     }
 
-    private SeasonMetricsDto farmSeasonMetrics(UUID farmId, UUID orgId, boolean agEnabled, LocalDate from, LocalDate to) {
+    /** {@code currency} is null when ag_business is off and no margin summary was computed. */
+    private record FarmSeason(SeasonMetricsDto metrics, String currency) {}
+
+    private FarmSeason farmSeasonMetrics(UUID farmId, UUID orgId, boolean agEnabled, LocalDate from, LocalDate to) {
         Map<String, Object> lotStats = jdbc.queryForMap("""
                 select count(*) as n, coalesce(sum(weight_kg), 0) as kg
-                  from trace_lots
-                 where farm_id = ? and voided_at is null and harvested_on between ? and ?
+                from trace_lots
+                where farm_id = ? and voided_at is null and harvested_on between ? and ?
                 """, farmId, Date.valueOf(from), Date.valueOf(to));
         int lots = ((Number) lotStats.get("n")).intValue();
         BigDecimal kg = scale2((BigDecimal) lotStats.get("kg"));
         if (!agEnabled) {
-            return buildMetrics(from, to, lots, kg, null, null, true);
+            return new FarmSeason(buildMetrics(from, to, lots, kg, null, null, true), null);
         }
         FinanceMarginSummaryDto ms = finance.marginSummary(farmId, orgId, from, to);
-        return buildMetrics(from, to, lots, kg, ms.totalIncomeIdr(), ms.knownTotalCostIdr(), ms.incomplete());
+        return new FarmSeason(
+                buildMetrics(from, to, lots, kg, ms.totalIncomeIdr(), ms.knownTotalCostIdr(), ms.incomplete()),
+                ms.currency());
     }
 
     private SeasonMetricsDto buildMetrics(LocalDate from, LocalDate to, int lotCount, BigDecimal yieldKg,
@@ -296,6 +299,8 @@ public class CompanyAnalyticsService {
         boolean incomplete = false;
         LinkedHashSet<String> reasons = new LinkedHashSet<>();
 
+        Map<UUID, Map<String, BigDecimal>> expenses = expensesByFarm(farms, req.from(), req.to());
+
         for (Farm f : farms) {
             FinanceMarginSummaryDto ms = finance.marginSummary(f.getId(), orgId, req.from(), req.to());
             currency = ms.currency();
@@ -305,8 +310,9 @@ public class CompanyAnalyticsService {
                 reasons.addAll(ms.missingReasons());
             }
 
-            BigDecimal waterExp = sumExpenseByCategory(f.getId(), req.from(), req.to(), "utilities");
-            BigDecimal feedExp = sumExpenseByCategory(f.getId(), req.from(), req.to(), "feed");
+            Map<String, BigDecimal> own = expenses.getOrDefault(f.getId(), Map.of());
+            BigDecimal waterExp = own.getOrDefault("utilities", BigDecimal.ZERO);
+            BigDecimal feedExp = own.getOrDefault("feed", BigDecimal.ZERO);
             BigDecimal otherExp = nz(ms.knownTotalCostIdr()).subtract(waterExp).subtract(feedExp);
             if (otherExp.signum() < 0) otherExp = BigDecimal.ZERO;
 
@@ -328,13 +334,23 @@ public class CompanyAnalyticsService {
                 calc.incomeDelta(), calc.knownCostDelta(), calc.marginDelta());
     }
 
-    private BigDecimal sumExpenseByCategory(UUID farmId, LocalDate from, LocalDate to, String category) {
-        BigDecimal val = jdbc.queryForObject("""
-                select coalesce(sum(amount_idr), 0)
-                  from current_farm_expenses
-                 where farm_id = ? and expense_date between ? and ? and category = ?
-                """, BigDecimal.class, farmId, Date.valueOf(from), Date.valueOf(to), category);
-        return nz(val);
+    /** Utility and feed expense of every farm in one query: farm id to category to amount. */
+    private Map<UUID, Map<String, BigDecimal>> expensesByFarm(List<Farm> farms, LocalDate from, LocalDate to) {
+        Map<UUID, Map<String, BigDecimal>> out = new HashMap<>();
+        if (farms.isEmpty()) return out;
+        List<Object> args = new ArrayList<>(farms.size() + 2);
+        farms.forEach(f -> args.add(f.getId()));
+        args.add(Date.valueOf(from));
+        args.add(Date.valueOf(to));
+        jdbc.query("select farm_id, category, coalesce(sum(amount_idr), 0) as total from current_farm_expenses"
+                        + " where farm_id in (" + String.join(",", Collections.nCopies(farms.size(), "?")) + ")"
+                        + " and expense_date between ? and ? and category in ('utilities', 'feed')"
+                        + " group by farm_id, category",
+                rs -> {
+                    out.computeIfAbsent(rs.getObject("farm_id", UUID.class), k -> new HashMap<>())
+                            .put(rs.getString("category"), rs.getBigDecimal("total"));
+                }, args.toArray());
+        return out;
     }
 
     // --------------------------------------------------------- Slice 19: Machine Failure Warning

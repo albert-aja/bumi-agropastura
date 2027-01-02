@@ -1113,6 +1113,13 @@ export const api = {
   deviceHealth: (farmId: string) => request<DeviceHealth[]>(`/farms/${farmId}/devices/health`),
   zoneSnapshots: (farmId: string, zoneId: string, limit = 30, offset = 0) =>
     request<Snapshot[]>(`/farms/${farmId}/zones/${zoneId}/snapshots?limit=${limit}&offset=${offset}`),
+  /** The newest `limit` snapshots of every zone of the farm, grouped by zone id. One request instead of one per zone. */
+  farmSnapshots: async (farmId: string, limit = 30) => {
+    const rows = await request<Snapshot[]>(`/farms/${farmId}/snapshots?limit=${limit}`)
+    const byZone: Record<string, Snapshot[]> = {}
+    for (const row of rows) (byZone[row.zoneId] ??= []).push(row)
+    return byZone
+  },
   alerts: (farmId: string, query: AlertQuery = {}) =>
     request<Alert[]>(`/farms/${farmId}/alerts?${buildAlertParams({ ...query, paged: false })}`),
   alertsPage: async (farmId: string, query: AlertQuery = {}) => {
@@ -1124,6 +1131,11 @@ export const api = {
   /** Nothing comes back (204) when the day has no reading yet. */
   currentReading: (farmId: string, zoneId: string, date: string) =>
     request<ReadingRequest | undefined>(`/farms/${farmId}/zones/${zoneId}/readings/${date}`),
+  /** {@link currentReading} for every zone of the farm, keyed by zone id; zones without a reading are absent. */
+  currentReadings: async (farmId: string, date: string) => {
+    const rows = await request<ReadingRequest[]>(`/farms/${farmId}/readings/${date}`)
+    return Object.fromEntries(rows.map((row) => [row.zoneId, row])) as Record<string, ReadingRequest | undefined>
+  },
   getWeatherForecast: (farmId: string) => request<WeatherForecastResponseDto>(`/farms/${farmId}/weather/forecast`),
   syncWeather: (farmId: string) => post<WeatherForecastResponseDto>(`/farms/${farmId}/weather/sync`),
   /** Reuse the same key when retrying the same click so a retry cannot create a second run. */

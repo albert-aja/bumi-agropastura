@@ -92,9 +92,10 @@ export function MorningRound({ farm, zones, locale, canRun, onChanged, briefing 
   useEffect(() => {
     let current = true
     setLoading(true)
-    Promise.all(zones.map((zone) => api.currentReading(farm.id, zone.id, date)))
-      .then((readings) => {
+    api.currentReadings(farm.id, date)
+      .then((byZone) => {
         if (!current) return
+        const readings = zones.map((zone) => byZone[zone.id])
         setValues((prev) => {
           const next: Record<string, ReadingValues> = {}
           zones.forEach((zone, i) => {
@@ -245,8 +246,9 @@ export function ZoneComparison({ farm, zones, locale }: { farm: Farm; zones: Zon
   useEffect(() => {
     let current = true
     setError('')
-    Promise.all(selected.map(async (zoneId) => [zoneId, await api.zoneSnapshots(farm.id, zoneId, 60)] as const))
-      .then((result) => { if (current) setHistories(Object.fromEntries(result)) })
+    const load = selected.length === 0 ? Promise.resolve<Record<string, Snapshot[]>>({}) : api.farmSnapshots(farm.id, 60)
+    load
+      .then((byZone) => { if (current) setHistories(Object.fromEntries(selected.map((id) => [id, byZone[id] ?? []]))) })
       .catch((e: unknown) => { if (current) setError(errorMessage(e)) })
     return () => { current = false }
   }, [farm.id, selected])

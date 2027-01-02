@@ -187,14 +187,34 @@ public class ApiController {
         guard.requireRoleOrSpecialistZone(user, farmId, zoneId, Role.FIELD_OPERATOR, AGRONOMIST_ONLY, "water", "crop");
         FieldReading r = inputs.current(zoneId, date);
         if (r == null) return ResponseEntity.noContent().build();
-        return ResponseEntity.ok(new ReadingRequest(zoneId, date,
+        return ResponseEntity.ok(toReadingRequest(r));
+    }
+
+    /** {@link #reading} for every zone of the farm; zones with nothing recorded that day are left out. */
+    @GetMapping("/farms/{farmId}/readings/{date}")
+    public List<ReadingRequest> farmReadings(Authentication auth, @PathVariable UUID farmId,
+                                             @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        requireScopeOrSpecialist(auth, farmId, Role.FIELD_OPERATOR, AGRONOMIST_ONLY, "water", "crop");
+        return inputs.currentForFarm(farmId, date).stream().map(ApiController::toReadingRequest).toList();
+    }
+
+    /** {@link #zoneSnapshots} for every zone of the farm, newest first within each zone. */
+    @GetMapping("/farms/{farmId}/snapshots")
+    public List<SnapshotDto> farmSnapshots(Authentication auth, @PathVariable UUID farmId,
+                                           @RequestParam(defaultValue = "30") int limit) {
+        requireScopeOrSpecialist(auth, farmId, Role.FIELD_OPERATOR, AGRONOMIST_ONLY, "water", "crop");
+        return queries.farmSnapshots(farmId, limit);
+    }
+
+    private static ReadingRequest toReadingRequest(FieldReading r) {
+        return new ReadingRequest(r.getZoneId(), r.getReadingDate(),
                 r.getRainfallMm(), r.getRainfallSource(), r.getRainfallQuality(),
                 r.getTempMaxC(), r.getTempMaxSource(), r.getTempMaxQuality(),
                 r.getEt0Mm(), r.getEt0Source(), r.getEt0Quality(),
                 r.getSoilMoistureMm(), r.getSoilMoistureSource(), r.getSoilMoistureQuality(),
                 r.getTempMinC(), r.getTempMinSource(), r.getTempMinQuality(),
                 r.getRhMeanPct(), r.getRhMeanSource(), r.getRhMeanQuality(),
-                r.getEt0ForecastMm(), r.getEt0ForecastSource(), r.getEt0ForecastQuality()));
+                r.getEt0ForecastMm(), r.getEt0ForecastSource(), r.getEt0ForecastQuality());
     }
 
     @GetMapping("/farms/{farmId}/irrigation-plans")
