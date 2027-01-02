@@ -6,7 +6,6 @@ import 'package:bumi_mobile/features/ops/handover_screen.dart';
 import 'package:bumi_mobile/features/ops/signature_pad.dart';
 import 'package:bumi_mobile/features/work/field_capture.dart';
 import 'package:bumi_mobile/features/work/field_work_controller.dart';
-import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
