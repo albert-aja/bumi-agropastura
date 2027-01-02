@@ -2,7 +2,7 @@
 class ScanTarget {
   const ScanTarget(this.type, this.id);
 
-  /// work_order | equipment | group | pen | zone | manure_lot | block | animal | herd | water_unit
+  /// work_order | equipment | group | pen | zone | manure_lot | block | animal | herd | water_unit | device
   final String type;
   final String id;
 
@@ -10,6 +10,9 @@ class ScanTarget {
     r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
     caseSensitive: false,
   );
+
+  /// Whether this scan target opens the Device Commissioning sheet (`bumi://v1/device/{id}`).
+  bool get isDevice => type == 'device';
 
   /// Whether this scan target supports opening the read-only Asset Passport screen.
   bool get supportsPassport => const {
@@ -41,6 +44,7 @@ class ScanTarget {
           'animal',
           'herd',
           'water_unit',
+          'device',
         }.contains(parts[0]) ||
         !_uuid.hasMatch(parts[1])) {
       return null;

@@ -197,7 +197,7 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
             open(Icons.history_outlined, l10n.reportsTitle, '/reports'),
         ], tone: Tone.info),
         if (farm != null && farm.isSupervisorOrAbove) ...[
-          _section(context, l10n.supervisorToolsTitle, Photos.fields),
+          _section(context, l10n.supervisorToolsTitle, Photos.tractor),
           _grid(context, [
             if (fieldOps && farm.hasScope('field_ops'))
               open(

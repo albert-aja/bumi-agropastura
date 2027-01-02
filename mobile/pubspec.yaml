@@ -37,6 +37,7 @@ dependencies:
   firebase_messaging: ^17.2.0
   local_auth: ^3.0.4
   sqflite_sqlcipher: ^3.4.1
+  permission_handler: 12.0.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -48,6 +49,7 @@ flutter:
   generate: true
   assets:
     - assets/logo.png
+    - assets/logo-white.png
     - assets/photos/
     - assets/map_glyphs/
   fonts:

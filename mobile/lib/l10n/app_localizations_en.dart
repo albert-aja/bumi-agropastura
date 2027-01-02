@@ -6721,4 +6721,129 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pushAlertCritical => 'Critical alert';
+
+  @override
+  String get loginBusy => 'Signing in…';
+
+  @override
+  String get loginSendingCode => 'Sending code…';
+
+  @override
+  String get scanTorchOn => 'Turn flashlight on';
+
+  @override
+  String get scanTorchOff => 'Turn flashlight off';
+
+  @override
+  String get pinNudgeTitle => 'Open faster with a Shift PIN';
+
+  @override
+  String get pinNudgeBody =>
+      'Set a 6-digit Shift PIN to skip the email and password sign-in each time you open the app, even offline. You can then add fingerprint or face unlock in Profile.';
+
+  @override
+  String get pinNudgeDismiss => 'Not now';
+
+  @override
+  String get permTitle => 'Get ready for the field';
+
+  @override
+  String get permIntro =>
+      'These help you work out on the farm. You can allow them now or later; the app still works offline without them.';
+
+  @override
+  String get permCameraTitle => 'Camera';
+
+  @override
+  String get permCameraBody =>
+      'Scan QR labels and take proof photos for field reports, work orders and sick-animal care.';
+
+  @override
+  String get permPhotosTitle => 'Photos';
+
+  @override
+  String get permPhotosBody =>
+      'Attach photos already on this phone to reports and checklists, even offline. Your phone\'s photo picker shares only what you choose.';
+
+  @override
+  String get permLocationTitle => 'Location (GPS)';
+
+  @override
+  String get permLocationBody =>
+      'Tag field readings, patrol checkpoints and zone positions on the farm map, only while you use the app.';
+
+  @override
+  String get permNotificationsTitle => 'Notifications';
+
+  @override
+  String get permNotificationsBody =>
+      'Get critical alerts, care reminders and irrigation or withdrawal-period updates.';
+
+  @override
+  String get permAllow => 'Allow';
+
+  @override
+  String get permAllowed => 'Allowed';
+
+  @override
+  String get permAllowAll => 'Allow all';
+
+  @override
+  String get permContinue => 'Continue';
+
+  @override
+  String get permSkip => 'Maybe later';
+
+  @override
+  String get permOpenSettings => 'Open Settings';
+
+  @override
+  String get commTitle => 'Device Commissioning';
+
+  @override
+  String get commSimulatedBadge => 'Simulated';
+
+  @override
+  String get commPacketVerified => 'First packet verified';
+
+  @override
+  String get commPacketSimulatedOnly => 'Simulated packet only';
+
+  @override
+  String get commPacketWaiting => 'Waiting for first packet';
+
+  @override
+  String get commSimulatedWarning =>
+      'Simulated telemetry is shown for preview only and never counts as hardware-verified commissioning.';
+
+  @override
+  String get commTargetLabel => 'Attached to';
+
+  @override
+  String get commFirstPacketLabel => 'Last packet';
+
+  @override
+  String get commBatteryLabel => 'Battery';
+
+  @override
+  String get commRunwayLabel => 'Battery runway';
+
+  @override
+  String get commLandmarkLabel => 'Landmark';
+
+  @override
+  String get commAdvisoryNote =>
+      'Commissioning confirms installation and field logs only — no hardware actuation commands are sent.';
+
+  @override
+  String get commPinCurrentGps => 'Pin current GPS';
+
+  @override
+  String get commActionLogReading => 'Log Reading';
+
+  @override
+  String get commActionBatterySwap => 'Log Battery Swap';
+
+  @override
+  String get commActionCleaning => 'Log Cleaning';
 }

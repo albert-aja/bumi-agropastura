@@ -6749,4 +6749,129 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get pushAlertCritical => 'Peringatan kritis';
+
+  @override
+  String get loginBusy => 'Sedang masuk…';
+
+  @override
+  String get loginSendingCode => 'Mengirim kode…';
+
+  @override
+  String get scanTorchOn => 'Nyalakan senter';
+
+  @override
+  String get scanTorchOff => 'Matikan senter';
+
+  @override
+  String get pinNudgeTitle => 'Buka lebih cepat dengan PIN shift';
+
+  @override
+  String get pinNudgeBody =>
+      'Buat PIN shift 6 digit agar tidak perlu masuk dengan email dan kata sandi setiap membuka aplikasi, juga saat offline. Setelah itu Anda bisa menambah buka kunci sidik jari atau wajah di Profil.';
+
+  @override
+  String get pinNudgeDismiss => 'Nanti saja';
+
+  @override
+  String get permTitle => 'Siapkan untuk di lapangan';
+
+  @override
+  String get permIntro =>
+      'Izin ini membantu pekerjaan di kebun. Anda bisa mengizinkan sekarang atau nanti; aplikasi tetap bisa dipakai offline tanpa izin ini.';
+
+  @override
+  String get permCameraTitle => 'Kamera';
+
+  @override
+  String get permCameraBody =>
+      'Pindai label QR dan ambil foto bukti untuk laporan lapangan, perintah kerja, dan perawatan hewan sakit.';
+
+  @override
+  String get permPhotosTitle => 'Galeri foto';
+
+  @override
+  String get permPhotosBody =>
+      'Lampirkan foto yang sudah ada di ponsel ke laporan dan daftar periksa, juga saat offline. Pemilih foto ponsel hanya membagikan yang Anda pilih.';
+
+  @override
+  String get permLocationTitle => 'Lokasi (GPS)';
+
+  @override
+  String get permLocationBody =>
+      'Tandai pencatatan lapangan, titik patroli, dan posisi zona di peta kebun, hanya saat aplikasi dipakai.';
+
+  @override
+  String get permNotificationsTitle => 'Notifikasi';
+
+  @override
+  String get permNotificationsBody =>
+      'Terima peringatan kritis, pengingat perawatan, serta kabar irigasi dan masa henti obat.';
+
+  @override
+  String get permAllow => 'Izinkan';
+
+  @override
+  String get permAllowed => 'Diizinkan';
+
+  @override
+  String get permAllowAll => 'Izinkan semua';
+
+  @override
+  String get permContinue => 'Lanjutkan';
+
+  @override
+  String get permSkip => 'Nanti saja';
+
+  @override
+  String get permOpenSettings => 'Buka Pengaturan';
+
+  @override
+  String get commTitle => 'Komisioning Perangkat';
+
+  @override
+  String get commSimulatedBadge => 'Simulasi';
+
+  @override
+  String get commPacketVerified => 'Paket pertama terverifikasi';
+
+  @override
+  String get commPacketSimulatedOnly => 'Hanya paket simulasi';
+
+  @override
+  String get commPacketWaiting => 'Menunggu paket pertama';
+
+  @override
+  String get commSimulatedWarning =>
+      'Telemetri simulasi hanya untuk pratinjau dan tidak dihitung sebagai komisioning perangkat keras.';
+
+  @override
+  String get commTargetLabel => 'Terpasang pada';
+
+  @override
+  String get commFirstPacketLabel => 'Paket terakhir';
+
+  @override
+  String get commBatteryLabel => 'Baterai';
+
+  @override
+  String get commRunwayLabel => 'Sisa baterai';
+
+  @override
+  String get commLandmarkLabel => 'Patokan';
+
+  @override
+  String get commAdvisoryNote =>
+      'Komisioning hanya mengonfirmasi pemasangan dan catatan lapangan — tidak mengirim perintah aktuasi.';
+
+  @override
+  String get commPinCurrentGps => 'Sematkan GPS saat ini';
+
+  @override
+  String get commActionLogReading => 'Catat Pembacaan';
+
+  @override
+  String get commActionBatterySwap => 'Ganti Baterai';
+
+  @override
+  String get commActionCleaning => 'Catat Pembersihan';
 }

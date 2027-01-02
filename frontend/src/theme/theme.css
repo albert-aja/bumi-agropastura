@@ -1777,6 +1777,20 @@
     display: block;
   }
 
+  /* Colour logo on light, white logo on dark. Printing repaints light (theme/mode.ts). */
+  .bumi-logo {
+    display: contents;
+  }
+
+  .bumi-logo .bumi-logo-dark,
+  [data-theme='dark'] .bumi-logo .bumi-logo-light {
+    display: none;
+  }
+
+  [data-theme='dark'] .bumi-logo .bumi-logo-dark {
+    display: block;
+  }
+
   .auth-wordmark {
     display: flex;
     flex-direction: column;

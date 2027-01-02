@@ -89,6 +89,38 @@ public class SensorViewService {
         return out;
     }
 
+    @Transactional(readOnly = true)
+    public List<RainEventDto> rainEvents(UUID farmId, int days, int dryGapMinutes, boolean includeSimulated) {
+        int clampedDays = Math.max(1, Math.min(days, 30));
+        int clampedGap = Math.max(5, Math.min(dryGapMinutes, 720));
+        OffsetDateTime since = clock.instant().minus(Duration.ofDays(clampedDays)).atOffset(ZoneOffset.UTC);
+        List<RainEventSegmenter.RainInterval> rows = jdbc.query("""
+                select t.ts, t.value, d.is_simulated
+                  from telemetry_readings t
+                  join devices d on d.id = t.device_id
+                  join device_type_versions v on v.id = d.device_type_version_id
+                  join device_types dt on dt.id = v.device_type_id
+                 where t.farm_id = ?
+                   and dt.code in ('RAIN_GAUGE', 'WEATHER_STATION')
+                   and t.channel in ('rain_mm', 'rainfall_mm', 'gauge_rain_mm')
+                   and t.quality = 'measured'
+                   and t.ts >= ?
+                 order by t.ts asc
+                 limit 2000
+                """, (rs, i) -> {
+            OffsetDateTime ts = rs.getObject("ts", OffsetDateTime.class);
+            BigDecimal val = rs.getBigDecimal("value");
+            boolean sim = rs.getBoolean("is_simulated");
+            return new RainEventSegmenter.RainInterval(
+                    ts,
+                    ts == null ? null : ts.plusMinutes(RainEventSegmenter.DEFAULT_INTERVAL_MINUTES),
+                    val == null ? null : val.doubleValue(),
+                    sim ? "simulated" : "iot_sensor"
+            );
+        }, farmId, since);
+        return RainEventSegmenter.segment(rows, clampedGap, includeSimulated);
+    }
+
     /**
      * Closed periods only, oldest first, one point each: hours for 24h and 7d, the farm's days for 30d. A target of
      * another farm answers like an unknown one.

@@ -5,6 +5,9 @@ import com.bumi.agropastura.dto.PositionDtos.PaddockAlertDto;
 import com.bumi.agropastura.dto.PositionDtos.TrackerDto;
 import com.bumi.agropastura.iot.CollarImmobilityDetector.ImmobilityState;
 import com.bumi.agropastura.iot.CollarImmobilityDetector.TimedFix;
+import com.bumi.agropastura.iot.RainEventSegmenter.RainInterval;
+import com.bumi.agropastura.iot.RainExposureEvaluator.ExposureState;
+import java.math.BigDecimal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
@@ -37,6 +40,7 @@ public class PositionViewService {
     public List<TrackerDto> trackers(UUID farmId) {
         Instant now = clock.instant();
         String at = now.toString();
+        List<RainInterval> recentRain = loadRecentRain(farmId, now);
         return jdbc.query("""
                 select d.id, a.target_type, a.target_id,
                        case a.target_type
@@ -57,9 +61,19 @@ public class PositionViewService {
             UUID deviceId = rs.getObject("id", UUID.class);
             boolean isAnimal = "animal".equals(rs.getString("target_type"));
             FixDto latest = rs.getObject("ts") == null ? null : fix(rs);
+            boolean isStale = latest == null || Duration.between(latest.ts().toInstant(), now).compareTo(STALE_AFTER) > 0;
             ImmobilityState imm = latest == null
                     ? ImmobilityState.empty()
                     : computeImmobility(deviceId, isAnimal, latest.ts());
+            ExposureState exp = RainExposureEvaluator.evaluate(
+                    isAnimal,
+                    imm.lastKnownFixAt(),
+                    isStale,
+                    null, // shelter polygon check falls back cleanly to null until barn polygons are mapped
+                    recentRain,
+                    RainExposureEvaluator.DEFAULT_SUSTAINED_MINUTES,
+                    false
+            );
             return new TrackerDto(
                     deviceId,
                     isAnimal ? "animal" : "tractor",
@@ -67,7 +81,7 @@ public class PositionViewService {
                     rs.getString("label"),
                     latest,
                     rs.getBigDecimal("battery"),
-                    latest == null || Duration.between(latest.ts().toInstant(), now).compareTo(STALE_AFTER) > 0,
+                    isStale,
                     rs.getBoolean("outside"),
                     imm.immobile(),
                     imm.stationaryMinutes(),
@@ -75,9 +89,41 @@ public class PositionViewService {
                     imm.lastLat(),
                     imm.lastLon(),
                     imm.accuracyM(),
-                    imm.source()
+                    imm.source(),
+                    exp.rainingOutsideCue(),
+                    exp.rainMmWindow(),
+                    exp.rainSource(),
+                    exp.outsideShelter()
             );
         }, farmId, at);
+    }
+
+    private List<RainInterval> loadRecentRain(UUID farmId, Instant now) {
+        OffsetDateTime since = now.minus(Duration.ofMinutes(90)).atOffset(ZoneOffset.UTC);
+        return jdbc.query("""
+                select t.ts, t.value, d.is_simulated
+                  from telemetry_readings t
+                  join devices d on d.id = t.device_id
+                  join device_type_versions v on v.id = d.device_type_version_id
+                  join device_types dt on dt.id = v.device_type_id
+                 where t.farm_id = ?
+                   and dt.code in ('RAIN_GAUGE', 'WEATHER_STATION')
+                   and t.channel in ('rain_mm', 'rainfall_mm', 'gauge_rain_mm')
+                   and t.quality = 'measured'
+                   and t.ts >= ?
+                 order by t.ts asc
+                 limit 500
+                """, (rs, i) -> {
+            OffsetDateTime ts = rs.getObject("ts", OffsetDateTime.class);
+            BigDecimal val = rs.getBigDecimal("value");
+            boolean sim = rs.getBoolean("is_simulated");
+            return new RainInterval(
+                    ts,
+                    ts == null ? null : ts.plusMinutes(RainEventSegmenter.DEFAULT_INTERVAL_MINUTES),
+                    val == null ? null : val.doubleValue(),
+                    sim ? "simulated" : "iot_sensor"
+            );
+        }, farmId, since);
     }
 
     private ImmobilityState computeImmobility(UUID deviceId, boolean isAnimal, OffsetDateTime latestTs) {

@@ -21489,6 +21489,62 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/sensors/rain-events" : {
+      "get" : {
+        "tags" : [ "sensor-controller" ],
+        "operationId" : "rainEvents",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "days",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 7
+          }
+        }, {
+          "name" : "dryGapMinutes",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 60
+          }
+        }, {
+          "name" : "includeSimulated",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/RainEventDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/reference-prices/benchmarks" : {
       "get" : {
         "tags" : [ "market-price-controller" ],
@@ -47533,6 +47589,37 @@
           }
         }
       },
+      "RainEventDto" : {
+        "type" : "object",
+        "properties" : {
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "endedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "durationMin" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalMm" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "peakIntensityMmHr" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "includesSimulated" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "TemplateDto" : {
         "type" : "object",
         "properties" : {
@@ -47972,6 +48059,19 @@
           },
           "source" : {
             "type" : "string"
+          },
+          "rainingOutsideCue" : {
+            "type" : "boolean"
+          },
+          "rainMmWindow" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "rainSource" : {
+            "type" : "string"
+          },
+          "outsideShelter" : {
+            "type" : "boolean"
           }
         }
       },
