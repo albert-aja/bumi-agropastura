@@ -21,3 +21,6 @@ key.properties
 # Local IDE & agent configs
 .idea/
 .claude/
+
+docs/manual
+scripts/*manual*
