@@ -162,6 +162,8 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
               l10n.contractorJobsTitle,
               '/ops/contractor-jobs',
             ),
+          if ((farm?.isModuleEnabled('commerce_b2b') ?? false) && farm!.hasScope('commerce'))
+            open(Icons.handshake_outlined, l10n.handoverTitle, '/ops/handover'),
           if (fieldOps && farm!.hasScope('equipment')) ...[
             open(
               Icons.agriculture_outlined,

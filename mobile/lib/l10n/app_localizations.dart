@@ -1068,6 +1068,72 @@ abstract class AppLocalizations {
   /// **'Move Group'**
   String get actionMovement;
 
+  /// No description provided for @handoverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Handover receipt'**
+  String get handoverTitle;
+
+  /// No description provided for @handoverPickNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery note'**
+  String get handoverPickNote;
+
+  /// No description provided for @handoverEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No delivery note is waiting for a receipt.'**
+  String get handoverEmpty;
+
+  /// No description provided for @handoverNoAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have access to dispatch documents.'**
+  String get handoverNoAccess;
+
+  /// No description provided for @handoverSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get handoverSent;
+
+  /// No description provided for @handoverReceiver.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiver name'**
+  String get handoverReceiver;
+
+  /// No description provided for @handoverWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Received weight (kg)'**
+  String get handoverWeight;
+
+  /// No description provided for @handoverSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'Receiver signature'**
+  String get handoverSignature;
+
+  /// No description provided for @handoverClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear signature'**
+  String get handoverClear;
+
+  /// No description provided for @handoverPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery photo'**
+  String get handoverPhoto;
+
+  /// No description provided for @handoverNoPhotoReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Why there is no photo'**
+  String get handoverNoPhotoReason;
+
   /// No description provided for @opsSave.
   ///
   /// In en, this message translates to:
@@ -11965,6 +12031,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Copied from last entry: {fields}'**
   String repeatCopied(String fields);
+
+  /// No description provided for @devicePinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Install GPS pin'**
+  String get devicePinTitle;
+
+  /// No description provided for @devicePinMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'No install pin recorded (—)'**
+  String get devicePinMissing;
+
+  /// No description provided for @deviceOpenInMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Maps'**
+  String get deviceOpenInMaps;
+
+  /// No description provided for @deviceBearingAway.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} {direction}'**
+  String deviceBearingAway(Object direction, Object distance);
 }
 
 class _AppLocalizationsDelegate

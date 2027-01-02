@@ -35,6 +35,7 @@ ConflictPolicy policyForRecordType(String recordType) => switch (recordType) {
   'field_drill_sharing' ||
   'field_drill_badges' ||
   'goods_receipt' ||
+  'handover_receipt' ||
   'stock_count' ||
   'gate_check_in' ||
   'backup_power_drill' => ConflictPolicy.appendOnly,
@@ -49,6 +50,9 @@ const consumptionType = 'consumption_intent';
 
 /// Queue type of a delivery recorded against a purchase order.
 const goodsReceiptType = 'goods_receipt';
+
+/// Queue type of a buyer's handover receipt against a delivery note.
+const handoverReceiptType = 'handover_receipt';
 
 /// Queue type of a physical stock count.
 const stockCountType = 'stock_count';

@@ -285,6 +285,15 @@ mixin FieldWorkSync on StateNotifier<FieldWorkState> {
           }
         }
       }),
+      SyncStep('dispatch', () async {
+        if (!farm.isModuleEnabled('commerce_b2b') || !farm.hasScope('commerce')) return;
+        try {
+          final notes = await api.deliveryNotes(farm.id);
+          await db.cacheDocs(farm.id, 'delivery_note', notes.where((n) => n['handedOver'] != true).toList());
+        } catch (_) {
+          // older server: handover stays empty
+        }
+      }),
       SyncStep('briefing', () async {
         final existing = await db.readDocs(farm.id, 'briefing_cache');
         final markers = <String, Map<String, Object?>>{

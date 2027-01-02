@@ -29,6 +29,7 @@ class FieldWorkState {
     this.feedItems = const [],
     this.sprayItems = const [],
     this.stockOrders = const [],
+    this.deliveryNotes = const [],
     this.bins = const [],
     this.countSheet = const [],
     this.mapFeatures,
@@ -111,6 +112,9 @@ class FieldWorkState {
 
   /// Purchase orders still expecting goods, and the bins they can go to.
   final List<Map<String, Object?>> stockOrders;
+
+  /// Delivery notes still waiting for the buyer's receipt.
+  final List<Map<String, Object?>> deliveryNotes;
   final List<Map<String, Object?>> bins;
   final List<Map<String, Object?>> countSheet;
 

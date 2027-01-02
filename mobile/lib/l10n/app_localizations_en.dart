@@ -533,6 +533,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get actionMovement => 'Move Group';
 
   @override
+  String get handoverTitle => 'Handover receipt';
+
+  @override
+  String get handoverPickNote => 'Delivery note';
+
+  @override
+  String get handoverEmpty => 'No delivery note is waiting for a receipt.';
+
+  @override
+  String get handoverNoAccess =>
+      'You do not have access to dispatch documents.';
+
+  @override
+  String get handoverSent => 'Sent';
+
+  @override
+  String get handoverReceiver => 'Receiver name';
+
+  @override
+  String get handoverWeight => 'Received weight (kg)';
+
+  @override
+  String get handoverSignature => 'Receiver signature';
+
+  @override
+  String get handoverClear => 'Clear signature';
+
+  @override
+  String get handoverPhoto => 'Delivery photo';
+
+  @override
+  String get handoverNoPhotoReason => 'Why there is no photo';
+
+  @override
   String get opsSave => 'Save';
 
   @override
@@ -6671,5 +6705,19 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String repeatCopied(String fields) {
     return 'Copied from last entry: $fields';
+  }
+
+  @override
+  String get devicePinTitle => 'Install GPS pin';
+
+  @override
+  String get devicePinMissing => 'No install pin recorded (—)';
+
+  @override
+  String get deviceOpenInMaps => 'Open in Maps';
+
+  @override
+  String deviceBearingAway(Object direction, Object distance) {
+    return '$distance $direction';
   }
 }
