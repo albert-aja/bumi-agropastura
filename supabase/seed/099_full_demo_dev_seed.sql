@@ -1349,3 +1349,34 @@ select n.farm_id, 'crop_batch', b.id, 'nursery_batch', n.id, 'DEV DEMO transplan
          where farm_id = 'c0000000-0000-0000-0000-000000000001' order by sown_on, id limit 1) n
   join lateral (select id from batches where farm_id = n.farm_id order by start_date, id limit 1) b on true
  where not exists (select 1 from cohort_lineage_links where note = 'DEV DEMO transplant');
+
+-- ---------------------------------------------------------------------
+-- Forage (162): the demo dairy herd grazes a paddock with two measurements, a daily need and a minimum to leave
+-- ---------------------------------------------------------------------
+insert into lvs_grazing (id, farm_id, group_id, block_id, entered_on, recorded_by)
+select '99000000-0000-0000-0000-00000000c162', g.farm_id, g.id, 'd0000000-0000-0000-0000-000000000002',
+       current_date - 4, 'b0000000-0000-0000-0000-000000000003'
+  from animal_groups g
+ where g.id = '00000000-0000-0000-0012-000000000101'
+on conflict do nothing;
+
+update blocks b
+   set min_residual_kg_dm_ha = 600
+  from lvs_grazing gr
+ where gr.group_id = '00000000-0000-0000-0012-000000000101' and gr.exited_on is null
+   and b.id = gr.block_id and b.min_residual_kg_dm_ha is null;
+
+insert into forage_measurements (farm_id, block_id, measured_on, forage_kg_dm_ha, method, note, recorded_by)
+select gr.farm_id, gr.block_id, greatest(gr.entered_on, current_date - m.age), m.kg, m.method, 'DEV DEMO measurement',
+       'b0000000-0000-0000-0000-000000000003'
+  from lvs_grazing gr
+ cross join (values (4, 1800, 'visual'), (1, 1500, 'plate_meter')) as m(age, kg, method)
+ where gr.group_id = '00000000-0000-0000-0012-000000000101' and gr.exited_on is null
+   and not exists (select 1 from forage_measurements where note = 'DEV DEMO measurement')
+ order by m.age desc;
+
+insert into herd_forage_needs (farm_id, group_id, effective_from, kg_dm_head_day, source_note, recorded_by)
+select g.farm_id, g.id, current_date - 30, 9, 'DEV DEMO figure, not for real use', 'b0000000-0000-0000-0000-000000000002'
+  from animal_groups g
+ where g.id = '00000000-0000-0000-0012-000000000101'
+   and not exists (select 1 from herd_forage_needs where group_id = g.id);

@@ -59,9 +59,9 @@ alter table forage_measurements enable row level security;
 alter table herd_forage_needs enable row level security;
 
 create policy forage_measurements_sel on forage_measurements
-    for select to authenticated using (auth_has_farm_role(farm_id, 'field_operator'));
+    for select using (auth_has_farm_role_or_specialist(farm_id, 'field_operator', array['vet'], 'livestock'));
 create policy herd_forage_needs_sel on herd_forage_needs
-    for select to authenticated using (auth_has_farm_role(farm_id, 'field_operator'));
+    for select using (auth_has_farm_role_or_specialist(farm_id, 'field_operator', array['vet'], 'livestock'));
 
 revoke insert, update, delete on forage_measurements, herd_forage_needs from authenticated;
 grant select on forage_measurements, herd_forage_needs to authenticated;

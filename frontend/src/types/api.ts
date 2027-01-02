@@ -2133,6 +2133,17 @@ export interface PaddockRest {
   occupied: boolean
 }
 
+export interface ForageBudget {
+  blockId: string
+  blockCode: string
+  measuredOn: string | null
+  measurementAgeDays: number | null
+  usableKgDm: number | null
+  dailyNeedKgDm: number | null
+  daysLeft: number | null
+  missing: 'NO_MEASUREMENT' | 'NO_MIN_RESIDUAL' | 'NO_AREA' | 'NO_HERD' | 'NO_NEED' | null
+}
+
 export interface LivestockEvent {
   id: string
   lossStatus?: LossStatus | null
