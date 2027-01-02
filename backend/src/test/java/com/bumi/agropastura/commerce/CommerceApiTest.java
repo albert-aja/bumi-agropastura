@@ -156,6 +156,38 @@ class CommerceApiTest {
     }
 
     @Test
+    void operatorReadsSaleOrdersOnly_withoutPrices() throws Exception {
+        enableCommerce();
+        UUID operator = UUID.randomUUID();
+        jdbc.update("insert into auth.users(id) values (?)", operator);
+        jdbc.update("insert into organization_memberships (organization_id, user_id, role) values (?, ?, 'field_operator')", orgId, operator);
+        jdbc.update("insert into farm_memberships (farm_id, user_id, role, scopes) values (?, ?, 'field_operator', array['commerce'])", farmId, operator);
+        String cpId = json.readTree(postJson(manager, farmId, "/commerce/counterparties", UUID.randomUUID().toString(),
+                """
+                {"code":"CUST-09","name":"PT Both","partyKind":"both"}
+                """).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asText();
+        for (String direction : new String[]{"sale", "purchase"}) {
+            postJson(manager, farmId, "/commerce/orders", UUID.randomUUID().toString(), """
+                    {"orderCode":"O-%s","direction":"%s","counterpartyId":"%s","orderDate":"%s",
+                     "lines":[{"productCode":"FFB","quantity":10,"uomCode":"kg","unitPriceIdr":2500}]}
+                    """.formatted(direction, direction, cpId, LocalDate.now())).andExpect(status().isCreated());
+        }
+
+        mvc.perform(get("/api/v1/farms/" + farmId + "/commerce/orders")
+                        .with(jwt().jwt(j -> j.subject(operator.toString()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].direction").value("sale"))
+                .andExpect(jsonPath("$[0].lines[0].quantity").exists())
+                .andExpect(jsonPath("$[0].lines[0].unitPriceIdr").isEmpty())
+                .andExpect(jsonPath("$[0].lines[0].lineTotalIdr").isEmpty());
+        postJson(operator, farmId, "/commerce/orders", UUID.randomUUID().toString(), """
+                {"orderCode":"O-X","direction":"sale","counterpartyId":"%s","orderDate":"%s",
+                 "lines":[{"productCode":"FFB","quantity":1,"uomCode":"kg"}]}
+                """.formatted(cpId, LocalDate.now())).andExpect(status().isForbidden());
+    }
+
+    @Test
     void quarantinedLotDispatchBlocked_activeLotDispatches() throws Exception {
         enableCommerce();
         String cpId = json.readTree(postJson(manager, farmId, "/commerce/counterparties", UUID.randomUUID().toString(),
@@ -166,6 +198,7 @@ class CommerceApiTest {
                 {"orderCode":"SO-02","direction":"sale","counterpartyId":"%s","orderDate":"%s",
                  "lines":[{"productCode":"FFB","quantity":100,"uomCode":"kg"}]}
                 """.formatted(cpId, LocalDate.now())).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asText();
+        jdbc.update("update com_orders set status = 'confirmed' where id = ?", UUID.fromString(orderId));
 
         UUID quarantinedLot = UUID.randomUUID();
         UUID activeLot = UUID.randomUUID();
@@ -181,7 +214,8 @@ class CommerceApiTest {
         postJson(supervisor, farmId, "/commerce/dispatches", UUID.randomUUID().toString(), """
                 {"dispatchCode":"DSP-Q","orderId":"%s","traceLotId":"%s","quantity":100,"uomCode":"kg","dispatchedOn":"%s"}
                 """.formatted(orderId, quarantinedLot, LocalDate.now()))
-                .andExpect(status().isConflict());
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("LOT_HELD"));
 
         postJson(supervisor, farmId, "/commerce/dispatches", UUID.randomUUID().toString(), """
                 {"dispatchCode":"DSP-A","orderId":"%s","traceLotId":"%s","quantity":100,"uomCode":"kg","dispatchedOn":"%s"}

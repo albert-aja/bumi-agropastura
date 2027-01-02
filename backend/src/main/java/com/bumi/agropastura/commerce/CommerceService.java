@@ -86,8 +86,8 @@ public class CommerceService {
         return counterpartyService.updateQuoteStatus(farmId, quoteId, status);
     }
 
-    public List<OrderDto> listOrders(UUID farmId, boolean includePrices) {
-        return orderService.listOrders(farmId, includePrices);
+    public List<OrderDto> listOrders(UUID farmId, boolean includePrices, boolean saleOnly) {
+        return orderService.listOrders(farmId, includePrices, saleOnly);
     }
 
     public OrderDto createOrder(UUID farmId, UUID orgId, OrderCreateRequest req, UUID actor) {

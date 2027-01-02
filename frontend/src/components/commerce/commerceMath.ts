@@ -92,3 +92,30 @@ export function batchToCsvRows(batch: ExportBatch): CsvRow[] {
     currency: row.currency,
   }))
 }
+
+/** Gross labor lines of one batch. Unknown money stays an empty cell. */
+export function laborToCsvRows(batch: ExportBatch): CsvRow[] {
+  return batch.laborItems.map((row) => ({
+    batch_code: batch.batchCode,
+    period_from: batch.laborFrom,
+    period_to: batch.laborTo,
+    worker_code: row.workerCode,
+    worker_name: row.workerName,
+    worker_kind: row.workerKind,
+    contractor_company: row.contractorCompany,
+    crew_code: row.crewCode,
+    source: row.sourceType,
+    entries: row.entryCount,
+    days_present: row.daysPresent,
+    half_days: row.halfDays,
+    hours: row.totalHours,
+    amount_idr: row.amountIdr,
+    missing_reasons: row.missingReasons.join('; '),
+    approved_at: batch.approvedAt,
+  }))
+}
+
+export function laborReason(code: string, locale: Locale): string {
+  const [name, task, uom] = code.split(':')
+  return t(locale, `dsp.reason.${name}`, { task: task ?? '', uom: uom ?? '' })
+}

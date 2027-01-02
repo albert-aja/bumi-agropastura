@@ -59,6 +59,15 @@ const batch: ExportBatch = {
   totalAmountIdr: 8000000,
   exportedAt: '2026-12-26T08:00:00Z',
   items: [],
+      laborFrom: null,
+      laborTo: null,
+      laborWorkerCount: 0,
+      laborUnpricedCount: 0,
+      laborPricedIdr: null,
+      laborTotalIdr: null,
+      approvedBy: null,
+      approvedAt: null,
+      laborItems: [],
 }
 
 describe('CommerceView', () => {

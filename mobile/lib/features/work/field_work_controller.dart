@@ -83,6 +83,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState>
     final sprayItems = await db.readDocs(farm.id, 'spray_item');
     final stockOrders = await db.readDocs(farm.id, 'stock_order');
     final bins = await db.readDocs(farm.id, 'inv_bin');
+    final deliveryNotes = await db.readDocs(farm.id, 'delivery_note');
     final countSheet = await db.readDocs(farm.id, 'count_sheet');
     final vaccinationDue = await db.readDocs(farm.id, 'vaccination_due');
     final trips = await db.readDocs(farm.id, 'trip');
@@ -131,6 +132,7 @@ class FieldWorkController extends StateNotifier<FieldWorkState>
       feedItems: feedItems,
       sprayItems: sprayItems,
       stockOrders: stockOrders,
+      deliveryNotes: deliveryNotes,
       bins: bins,
       countSheet: countSheet,
       mapFeatures: map.firstOrNull,

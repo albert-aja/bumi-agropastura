@@ -535,6 +535,41 @@ class AppLocalizationsId extends AppLocalizations {
   String get actionMovement => 'Pindahkan kelompok';
 
   @override
+  String get handoverTitle => 'Serah terima';
+
+  @override
+  String get handoverPickNote => 'Surat jalan';
+
+  @override
+  String get handoverEmpty =>
+      'Tidak ada surat jalan yang menunggu serah terima.';
+
+  @override
+  String get handoverNoAccess =>
+      'Anda tidak punya akses ke dokumen pengiriman.';
+
+  @override
+  String get handoverSent => 'Dikirim';
+
+  @override
+  String get handoverReceiver => 'Nama penerima';
+
+  @override
+  String get handoverWeight => 'Berat diterima (kg)';
+
+  @override
+  String get handoverSignature => 'Tanda tangan penerima';
+
+  @override
+  String get handoverClear => 'Hapus tanda tangan';
+
+  @override
+  String get handoverPhoto => 'Foto pengiriman';
+
+  @override
+  String get handoverNoPhotoReason => 'Alasan tanpa foto';
+
+  @override
   String get opsSave => 'Simpan';
 
   @override

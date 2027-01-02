@@ -62,6 +62,13 @@ Roles form a strict 4-tier ladder (`field_operator < supervisor < manager < owne
 8. **Offline-first user isolation:** Mobile SQLite queues bind every unsent record and attachment to the authenticated `user_id`, refuse cross-user sync leakage on shared devices, and unlock offline via a PBKDF2-hashed 6-digit Shift PIN (with optional OS biometric unlock).
 9. **100% bilingual EN/ID & token-only styling:** All user-facing strings live in `frontend/src/i18n/{en,id}.ts` and `mobile/lib/l10n/app_{en,id}.arb` with automated key-parity tests. All UI colors come exclusively from `frontend/src/theme/colors.ts` and `mobile/lib/core/theme/app_colors.dart` (zero raw hex codes in components).
 
+**Scope boundaries for B2B trade and labor cost:**
+
+1. **In scope — physical chain of custody:** what was loaded, what left the farm, and what the buyer received (loading sheet, delivery note, handover receipt, §2.83).
+2. **Out of scope — payment execution:** no bank transfers, virtual accounts, payment gateways, balances or underwriting.
+3. **Out of scope — HR and payroll:** no recruitment, employment contracts, leave, BPJS, PPh 21, payslips or net salary. The labor export carries gross cost only.
+4. **Out of scope — statutory ledger and tax:** no double-entry general ledger, audited statements, depreciation, or e-Faktur/PPN filing.
+
 <a id="s-1-3"></a>
 
 ### 1.3 Architecture, Tech Stack & Repository Layout
@@ -160,7 +167,7 @@ Access to domain capabilities requires **both** an enabled organization module s
 | `field_ops` | Enabled (`true`) | **Active gate** | `FieldOpsController` (work orders/reports), `CrewController`, `EquipmentController`, `FireController` | `Fire`, `Work`, `Reports` |
 | `inventory` | Enabled (`true`) | **Active gate** | `InventoryController`, `FertilizerController`, `TransferController`, feeding/stock links | `Fertilizer`, `Inventory` |
 | `post_production` | **Opt-in (`false`)** | **Active gate** | `PostProductionController` (bulk storage, grading, processing runs, CoA, recall, handoffs) | `PostProd` |
-| `commerce_b2b` | **Opt-in (`false`)** | **Active gate** | `CommerceController` (counterparties, contracts, quotes, orders, weighbridge, invoices, CSV exports), `PartnershipController` (kemitraan: *inti–plasma* & *titip ternak / gaduhan* agreements, input advances, returns, management settlements), commercial fertilizer sales | `Commerce` |
+| `commerce_b2b` | **Opt-in (`false`)** | **Active gate** | `CommerceController` (counterparties, contracts, quotes, orders, weighbridge, invoices, CSV exports), `DispatchDocumentController` (loading sheets, delivery notes, handover receipts), `PartnershipController` (kemitraan: *inti–plasma* & *titip ternak / gaduhan* agreements, input advances, returns, management settlements), commercial fertilizer sales | `Commerce` |
 | `ag_business` | Enabled (`true`) | **Active gate** | `FinanceController` (budgets, expenses, margin, `costing.batch@1`), `CompanyAnalyticsController`, `RoleDashboardService` | `Finance`, `Company` |
 | `water_iot` | Enabled (`true`) | **Active gate** | `DeviceController`, `SensorController`, `PositionController`, `PlaceController` (`tanks`, `cold-rooms`, `pumps`) | `Sensors`, `Devices`, device-health polling & quick search |
 | `health_biosecurity` | Enabled (`true`) | **Active gate** | `HealthController` (`scouting`, `vet-visits`, `audit-pack`), `GateLogController` (`gate-logs`, [§2.72](#s-2-72)), `CoreOpsController` quarantine endpoints (`GET`/`POST .../quarantine`, `POST .../quarantine/release`) | Pest scouting tab (`Crops`), vet visits tab (`Livestock`), `GateLog`, phone **Gate check-in** |
@@ -515,7 +522,7 @@ $$
 
 ### 1.7 Database Schema, Migrations & Seed Reference
 
-All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`151` SQL files numbered `001`–`054`, `056`–`128`, and `131`–`154`; `055`, `129`, and `130` are unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
+All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`165` SQL files numbered `001`–`054`, `056`–`128`, and `131`–`168`; `055`, `129`, and `130` are unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
 
 | Migration | File | What it adds or changes |
 |---|---|---|
@@ -679,6 +686,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `163` | `163_forage_measurements.sql` | Append-only `forage_measurements` (grass per paddock) and `herd_forage_needs` (daily dry matter per head), nullable `blocks.min_residual_kg_dm_ha`, SELECT-only RLS for farm members and vets with livestock access; runs `call public.apply_api_policies();`. |
 | `164` | `164_specialist_farm_reads.sql` | Row security policies, for the API database role only, that let `vet` and `agronomist` memberships read and record what the routes open to them allow. Reads and writes are limited by scope and membership period; rows they only lock (`farms`, `animal_groups`, `inv_lots`) cannot be changed; harvest alerts and harvest write-offs stay hidden. Also grants `current_lvs_care_cases`, which no role could read; runs `call public.apply_api_policies();`. |
 | `167` | `167_scorecard_links_and_subjects.sql` | Adds nullable `aqua_cohort_id` and `animal_group_id` linkage on `crew_attendance` and `crew_piece_entries`, plus nullable `aqua_cohort_id`, `animal_group_id`, and `batch_id` on `equipment_logs`; recreates `current_crew_attendance` and `current_crew_piece_entries` views (`security_invoker = true`); extends `cycle_targets` and `cycle_scorecards` `subject_type` check constraints and RLS policies to support `hort_cycle`, `bioconversion_batch`, and `palm_block`; runs `call public.apply_api_policies();`. |
+| `168` | `168_b2b_document_pack.sql` | Loading sheets, delivery notes, handover receipts, labor cost lines in the export batch, and operator read policies on sales orders; runs `call public.apply_api_policies();`. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -724,7 +732,7 @@ Every capability below reflects the live state of `main`, grouped into 10 functi
 | [**4. Land, Water & Crops**](#domain-4) | [§2.17](#s-2-17)–[§2.22](#s-2-22) | Water balance `@1`/`@2`, irrigation planner, hydraulics, salinity, agronomy (`GDD`/`VPD`/risk/yield), NPK, PHI, oil palm, hydroponics |
 | [**5. Livestock & Animal Health**](#domain-5) | [§2.23](#s-2-23)–[§2.26](#s-2-26), [§2.47](#s-2-47), [§2.68](#s-2-68) | Herds, breeding, weights, dated species profiles, THI/stocking/ration, feeding stock, vet/PHI, vaccination, parasite control cues, movement trips, Qurban, feed nutrients and feed mill |
 | [**6. Aquaculture**](#domain-6) | [§2.27](#s-2-27)–[§2.29](#s-2-29), [§2.66](#s-2-66) | Water units, polyculture cohorts, profile limits, probes, Emerson `NH3-N`, alerts, feed from stock, `aqua.growth@1`, harvest grades, FCR |
-| [**7. Post-Production, Cold Chain & Commerce**](#domain-7) | [§2.30](#s-2-30)–[§2.33](#s-2-33) | Trace lots, lot holds, bulk storage, grading, processing mass balance, CoA/recall, `meat.carcass@1`, `cold.*@1`, B2B commerce & CSV export |
+| [**7. Post-Production, Cold Chain & Commerce**](#domain-7) | [§2.30](#s-2-30)–[§2.33](#s-2-33), [§2.83](#s-2-83) | Trace lots, lot holds, bulk storage, grading, processing mass balance, CoA/recall, `meat.carcass@1`, `cold.*@1`, B2B commerce & CSV export |
 | [**8. Operations, Inventory, Equipment, Circular & Finance**](#domain-8) | [§2.34](#s-2-34)–[§2.38](#s-2-38), [§2.63](#s-2-63), [§2.64](#s-2-64), [§2.65](#s-2-65), [§2.67](#s-2-67) | Work orders, photos, QR/NFC labels, equipment, crews/piecework, FEFO inventory, manure/biogas, fertilizer/compost, budgets & `costing.batch@1`, biological care cues, sign-off of costly losses |
 | [**9. Web App Guide**](#domain-9) | [§2.39](#s-2-39)–[§2.40](#s-2-40) | Complete 39-view `menuRegistry.ts` reference across 6 groups, design tokens, EN/ID localization, lazy loading, Error Boundary |
 | [**10. Mobile App Guide**](#domain-10) | [§2.41](#s-2-41)–[§2.43](#s-2-43) | 34 screens & 30 offline mutation types, alert detail & supervisor tools, Shift PIN + biometrics, user-isolated sync queue, offline Field Coach & 60-second drills |
@@ -1603,8 +1611,31 @@ Opt-in B2B commerce records counterparties, supply contracts, price quotes, mult
   - Gated by `commerce_b2b` module switch (opt-in) + `commerce` scope.
   - Lot dispatches refuse quarantined or PHI/withdrawal-held `trace_lots` and deduct available lot balance atomically.
   - Accounting CSV export batches track exported invoice/cost items in `com_export_batch_items` so re-downloading a batch is deterministic and already-exported rows are never exported twice by accident. Zero payment-gateway or bank-transfer integration exists by design.
-- **API routes:** 23 endpoints under `/api/v1/farms/{farmId}/commerce/*` (`CommerceController`).
+- **Dispatch rules:** dispatches need a sales order in status `confirmed` or `partial`. Held, quarantined and already-dispatched lots are refused.
+- **Roles:** field operators with scope `commerce` can read sales orders (never purchase orders, every `*_idr` field `null`) and work with weighbridge tickets. Creating and changing orders needs a manager.
+- **API routes:** `/api/v1/farms/{farmId}/commerce/*` (`CommerceController`, and `DispatchDocumentController` for the documents in §2.83).
 - **Web surfaces:** **Commerce** (`CommercePanel.tsx`) view under **Work & stock**.
+
+</details>
+
+---
+
+<a id="s-2-83"></a>
+
+#### §2.83 B2B Document Pack and Gross Labor Cost Export
+
+Three documents follow goods from the farm to the buyer: a **Loading Sheet**, a **Delivery Note** and a **Handover Receipt**. Managers can also add gross labor cost to the accounting CSV export.
+
+<details><summary>Technical detail</summary>
+
+- **Tables (`168`):** `com_loading_sheets`, `com_loading_sheet_lines`, `com_delivery_notes` (view `current_com_delivery_notes`), `com_handover_receipts`, `com_handover_receipt_lines`, `com_handover_proof_waivers`, plus labor fields on the export batch and a lock table for exported labor sources.
+- **Loading sheet:** `draft` → `checked` → `issued`, or `cancelled` before issue. Lines change only in a draft. A line is either a whole trace lot or live heads tied to a sale or slaughter trip. Checking records who and when.
+- **Delivery note:** issued from a checked sheet; it creates the lot dispatches. A trip with live heads must have departed, and its head counts are checked again at issue. A wrong plate, driver, seal or weighbridge ticket is corrected by a new row until a receipt exists. The web page prints it or saves it as PDF.
+- **Handover receipt:** append-only, with accepted and rejected amounts per line, receiver name, signature, and a photo or a stated reason for none. The difference stays empty when the rejected amount was not recorded. Files upload after the record; the receipt shows as waiting until they arrive. A stalled upload can be started again by anyone with access, also from the web page, and a promised photo that will never come can be replaced by a reason (`POST /handover-receipts/{id}/no-photo`). A file that has arrived is final, and the amounts never change.
+- **Access:** module `commerce_b2b` and scope `commerce`; field operators and above. No document shows a price. Every `POST` takes `Idempotency-Key`.
+- **Phone:** the handover receipt works offline: delivery notes waiting for a receipt are cached, and the record, signature and photo are queued.
+- **Labor export (managers):** attendance and piecework of a chosen period, approved at export time (`approved_by`, `approved_at`). Each source row is exported once. A worker without a pay rate gives an empty amount, never zero, and stays exportable. A source corrected after export, or voided and entered again, is listed for manual settlement and is not paid again. A period holding only such lines can still be exported, so the manager sees them. Crew names and pay in the batch list need the `field_ops` scope. Contractor jobs are not included; they are farm expenses.
+- **Dev seed:** one confirmed sale with a delivered loading sheet in `099_full_demo_dev_seed.sql`.
 
 </details>
 
@@ -1977,7 +2008,7 @@ A single declarative registry (`frontend/src/lib/menuRegistry.ts`) governs sideb
 | `work_stock` | `Lots` | Production lots | `field_operator` | `LOT_SCOPES` | — | Yes | `trace_lots` registry, parent/child genealogy graph, quarantine/hold status |
 | `work_stock` | `Bioconversion` | Bioconversion & Mushrooms | `field_operator` | `bioconversion` | `bioconversion_substrate` | Yes | Bioconversion and mushroom substrate batches, events, and outputs ([§2.48](#s-2-48)) |
 | `work_stock` | `PostProd` | Post-prod | `field_operator` | `post_production` | `post_production` | Yes | Bulk silos/rooms, grading runs, processing mass balance, CoA records, recall tree & bulk handoffs |
-| `work_stock` | `Commerce` | Commerce | `field_operator` | `commerce` | `commerce_b2b` | Yes | Buyers/suppliers, contracts, quotes, sales orders, weighbridge dispatches, invoices & accounting CSV batches |
+| `work_stock` | `Commerce` | Commerce | `field_operator` | `commerce` | `commerce_b2b` | Yes | Buyers/suppliers, contracts, quotes, sales orders, dispatch documents, weighbridge dispatches, invoices & accounting CSV batches |
 | `work_stock` | `Finance` | Finance | `manager` | `COMPANY_SCOPES` | `ag_business` | Yes | Seasonal budgets, expenses, allocation policies, enterprise margin & `costing.batch@1` break-even |
 | `company` | `Company` | Company | `manager` | `COMPANY_SCOPES` | `ag_business` | Yes | Multi-farm executive KPIs, cost breakdown, machine risk & interactive what-if margin simulator |
 | `company` | `Team` | Team | `owner` | — | — | No | Organization members, email invites, per-farm roles, 12-scope editor & soft revocation |
@@ -2521,6 +2552,14 @@ Remaining open code issues verified on `main`. File names are unique within `bac
 The debug build was used on an Android 14 phone against a live server, in both languages and both themes. Signing in, the PIN, the tool screens, offline work orders, reports, and readings, and the automatic upload after reconnecting work, and offline entries keep their original time.
 
 - **Not yet checked on a device:** restoring drafts and recovering a camera photo after Android destroys the screen or kills the process. Work-order and trip photos are queued at once and are not recovered if the app is killed while the camera is open.
+
+#### Dispatch documents and labor export
+
+- **Bulk handoffs skip holds.** `PostProductionService` ships lots through `pp_bulk_handoffs` without checking inventory holds.
+- **Batch cost ignores piecework.** `costing.batch@1` (`CostingBatchService.queryLaborCost`) counts zone attendance only, and a farm-wide run returns `0` labor instead of missing.
+- **Earnings list is capped.** `CrewService.earnings` silently stops at 500 attendance and 500 piecework rows. The labor export reads the rows itself.
+- **Whole lots only.** A dispatch document cannot carry part of a lot; lot splitting is not built.
+- **Direct dispatch of part of a lot.** `POST /commerce/dispatches` (`CommerceService.createDispatch`) accepts a quantity smaller than the lot and still marks the whole lot dispatched.
 
 #### Benchmark and offline map
 

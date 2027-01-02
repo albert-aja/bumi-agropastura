@@ -19,6 +19,7 @@ import 'features/home/home_screen.dart';
 import 'features/map/farm_map_screen.dart';
 import 'features/onboarding/permissions_screen.dart';
 import 'features/notifications/push_widgets.dart';
+import 'features/ops/handover_screen.dart';
 import 'features/ops/equipment_screen.dart';
 import 'features/ops/backup_power_screen.dart';
 import 'features/ops/contractor_jobs_screen.dart';
@@ -129,6 +130,10 @@ final _routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/ops/soil-test',
         builder: (_, _) => const SoilTestFormScreen(),
+      ),
+      GoRoute(
+        path: '/ops/handover',
+        builder: (_, _) => const HandoverScreen(),
       ),
       GoRoute(
         path: '/ops/contractor-jobs',

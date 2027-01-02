@@ -379,7 +379,7 @@ public class CrewService {
                 knownTotal.setScale(2, RoundingMode.HALF_UP), rows);
     }
 
-    private BigDecimal resolvePieceRate(List<PieceRateDto> rates, UUID crewId, String taskCode,
+    public static BigDecimal resolvePieceRate(List<PieceRateDto> rates, UUID crewId, String taskCode,
                                         String uomCode, LocalDate workDate) {
         PieceRateDto crewMatch = null;
         PieceRateDto farmMatch = null;

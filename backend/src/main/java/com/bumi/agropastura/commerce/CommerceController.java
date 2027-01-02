@@ -1,16 +1,12 @@
 package com.bumi.agropastura.commerce;
 
+import com.bumi.agropastura.commerce.CommerceAccess.Caller;
 import com.bumi.agropastura.commerce.CommerceDtos.*;
-import com.bumi.agropastura.entity.Farm;
-import com.bumi.agropastura.mapper.FarmMapper;
-import com.bumi.agropastura.security.FarmAccessGuard;
 import com.bumi.agropastura.security.Role;
 import com.bumi.agropastura.service.IdempotencyService;
-import com.bumi.agropastura.service.ModuleConfigService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -23,21 +19,12 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class CommerceController {
 
-    private final FarmAccessGuard guard;
-    private final FarmMapper farms;
-    private final ModuleConfigService modules;
+    private final CommerceAccess access;
     private final CommerceService service;
     private final IdempotencyService idempotency;
 
-    private record Caller(UUID user, UUID organizationId, Role role) {}
-
     private Caller requireCommerce(Authentication auth, UUID farmId, Role min) {
-        UUID user = FarmAccessGuard.userId(auth);
-        Role role = guard.requireScope(user, farmId, min, "commerce");
-        Farm farm = farms.selectById(farmId);
-        if (farm == null) throw new AccessDeniedException("access denied");
-        modules.requireEnabled(farm.getOrganizationId(), "commerce_b2b");
-        return new Caller(user, farm.getOrganizationId(), role);
+        return access.require(auth, farmId, min);
     }
 
     @GetMapping("/summary")
@@ -132,8 +119,9 @@ public class CommerceController {
 
     @GetMapping("/orders")
     public List<OrderDto> orders(Authentication auth, @PathVariable UUID farmId) {
-        Caller c = requireCommerce(auth, farmId, Role.SUPERVISOR);
-        return service.listOrders(farmId, c.role().atLeast(Role.MANAGER));
+        // A dispatch clerk reads sales orders to know what to load: no purchase orders, no prices.
+        Caller c = requireCommerce(auth, farmId, Role.FIELD_OPERATOR);
+        return service.listOrders(farmId, c.role().atLeast(Role.MANAGER), !c.role().atLeast(Role.SUPERVISOR));
     }
 
     @PostMapping("/orders")
@@ -157,7 +145,7 @@ public class CommerceController {
 
     @GetMapping("/weighbridge-tickets")
     public List<WeighbridgeTicketDto> weighbridgeTickets(Authentication auth, @PathVariable UUID farmId) {
-        requireCommerce(auth, farmId, Role.SUPERVISOR);
+        requireCommerce(auth, farmId, Role.FIELD_OPERATOR);
         return service.listWeighbridgeTickets(farmId);
     }
 
@@ -167,7 +155,7 @@ public class CommerceController {
             Authentication auth, @PathVariable UUID farmId,
             @RequestHeader(value = "Idempotency-Key", required = false) String key,
             @Valid @RequestBody WeighbridgeTicketCreateRequest req) {
-        Caller c = requireCommerce(auth, farmId, Role.SUPERVISOR);
+        Caller c = requireCommerce(auth, farmId, Role.FIELD_OPERATOR);
         return idempotency.executeAtomic(farmId, c.user(), "POST /commerce/weighbridge-tickets", key, req, 201,
                 () -> service.createWeighbridgeTicket(farmId, c.organizationId(), req, c.user()), WeighbridgeTicketDto.class);
     }
@@ -218,8 +206,10 @@ public class CommerceController {
 
     @GetMapping("/export-batches")
     public List<ExportBatchDto> exportBatches(Authentication auth, @PathVariable UUID farmId) {
-        requireCommerce(auth, farmId, Role.MANAGER);
-        return service.listExportBatches(farmId);
+        Caller c = requireCommerce(auth, farmId, Role.MANAGER);
+        List<ExportBatchDto> batches = service.listExportBatches(farmId);
+        return access.allows(c, farmId, Role.MANAGER, "field_ops")
+                ? batches : batches.stream().map(ExportBatchDto::withoutCrewPay).toList();
     }
 
     @GetMapping("/export-batches/{batchId}/rows")
@@ -236,6 +226,8 @@ public class CommerceController {
             @RequestHeader(value = "Idempotency-Key", required = false) String key,
             @Valid @RequestBody ExportBatchCreateRequest req) {
         Caller c = requireCommerce(auth, farmId, Role.MANAGER);
+        // Crew pay also needs the crew module and scope, as on the crew screens.
+        if (req.wantsLabor()) access.requireAlso(c, farmId, Role.MANAGER, "field_ops");
         return service.createExportBatch(farmId, c.organizationId(), req, key, c.user());
     }
 }

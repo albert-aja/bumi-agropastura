@@ -1741,6 +1741,32 @@ export const api = {
     request<LotDispatch[]>(`/farms/${farmId}/commerce/dispatches`),
   createCommerceDispatch: (farmId: string, body: unknown, key: string) =>
     post<LotDispatch>(`/farms/${farmId}/commerce/dispatches`, body, { 'Idempotency-Key': key }),
+  dispatchableLots: (farmId: string) =>
+    request<import('../types/api').DispatchableLot[]>(`/farms/${farmId}/commerce/dispatchable-lots`),
+  dispatchableTrips: (farmId: string) =>
+    request<import('../types/api').DispatchableTrip[]>(`/farms/${farmId}/commerce/dispatchable-trips`),
+  loadingSheets: (farmId: string) =>
+    request<import('../types/api').LoadingSheet[]>(`/farms/${farmId}/commerce/loading-sheets`),
+  createLoadingSheet: (farmId: string, body: unknown, key: string) =>
+    post<import('../types/api').LoadingSheet>(`/farms/${farmId}/commerce/loading-sheets`, body, { 'Idempotency-Key': key }),
+  updateLoadingSheet: (farmId: string, sheetId: string, body: unknown) =>
+    request<import('../types/api').LoadingSheet>(`/farms/${farmId}/commerce/loading-sheets/${sheetId}`, { method: 'PUT', body: JSON.stringify(body) }),
+  checkLoadingSheet: (farmId: string, sheetId: string) =>
+    post<import('../types/api').LoadingSheet>(`/farms/${farmId}/commerce/loading-sheets/${sheetId}/check`),
+  cancelLoadingSheet: (farmId: string, sheetId: string) =>
+    post<import('../types/api').LoadingSheet>(`/farms/${farmId}/commerce/loading-sheets/${sheetId}/cancel`),
+  deliveryNotes: (farmId: string) =>
+    request<import('../types/api').DeliveryNote[]>(`/farms/${farmId}/commerce/delivery-notes`),
+  issueDeliveryNote: (farmId: string, sheetId: string, body: unknown, key: string) =>
+    post<import('../types/api').DeliveryNote>(`/farms/${farmId}/commerce/loading-sheets/${sheetId}/delivery-note`, body, { 'Idempotency-Key': key }),
+  correctDeliveryNote: (farmId: string, noteId: string, body: unknown, key: string) =>
+    post<import('../types/api').DeliveryNote>(`/farms/${farmId}/commerce/delivery-notes/${noteId}/correct`, body, { 'Idempotency-Key': key }),
+  handoverReceipts: (farmId: string) =>
+    request<import('../types/api').HandoverReceipt[]>(`/farms/${farmId}/commerce/handover-receipts`),
+  createHandoverReceipt: (farmId: string, body: unknown, key: string) =>
+    post<import('../types/api').HandoverReceipt>(`/farms/${farmId}/commerce/handover-receipts`, body, { 'Idempotency-Key': key }),
+  waiveHandoverPhoto: (farmId: string, receiptId: string, reason: string, key: string) =>
+    post<import('../types/api').HandoverReceipt>(`/farms/${farmId}/commerce/handover-receipts/${receiptId}/no-photo`, { reason }, { 'Idempotency-Key': key }),
   commerceInvoices: (farmId: string) =>
     request<Invoice[]>(`/farms/${farmId}/commerce/invoices`),
   createCommerceInvoice: (farmId: string, body: unknown, key: string) =>

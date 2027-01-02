@@ -106,4 +106,25 @@ class SchemaParityTest {
         }
         assertTrue(columnExists("blocks", "min_residual_kg_dm_ha"));
     }
+
+    @Test
+    void b2bDocumentPackMatchesMigratedSchema() {
+        for (String tbl : new String[]{"com_loading_sheets", "com_loading_sheet_lines", "com_delivery_notes",
+                "current_com_delivery_notes", "com_handover_receipts", "com_handover_receipt_lines", "com_handover_proof_waivers",
+                "com_export_batch_labor_items", "com_export_batch_labor_sources"}) {
+            assertTrue(tableExists(tbl), tbl);
+        }
+        assertEquals("YES", jdbc.queryForObject(
+                "select is_nullable from information_schema.columns where table_schema = 'public'"
+                        + " and table_name = 'com_export_batches' and column_name = 'total_amount_idr'",
+                String.class));
+        for (String tbl : new String[]{"com_delivery_notes", "com_handover_receipts", "com_handover_receipt_lines",
+                "com_handover_proof_waivers",
+                "com_export_batch_labor_items", "com_export_batch_labor_sources"}) {
+            assertEquals(1, jdbc.queryForObject(
+                    "select count(*) from pg_trigger t join pg_proc p on p.oid = t.tgfoid"
+                            + " where t.tgrelid = to_regclass(?) and p.proname = 'forbid_mutation'",
+                    Integer.class, "public." + tbl), tbl + " must be append-only");
+        }
+    }
 }

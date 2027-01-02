@@ -10,6 +10,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/db/local_database.dart';
 import '../../core/sync/sync_engine.dart';
+import '../ops/handover_screen.dart' show handoverUploads;
 import '../farm_context/farm_context_provider.dart';
 import '../ops/ops_forms.dart';
 import 'field_capture.dart';
@@ -297,6 +298,32 @@ mixin FieldWorkActions on StateNotifier<FieldWorkState> {
     await load();
   }
 
+  /// Queues a handover receipt; its signature and photo upload under the ids it promised.
+  Future<void> submitHandoverReceipt(
+    Map<String, Object?> body,
+    CapturedPhoto signature,
+    CapturedPhoto? photo,
+  ) async {
+    final id = body['id']! as String;
+    // copy every file first: a receipt without its signature could never be completed
+    final files = [
+      for (final (clientId, file) in handoverUploads(body, signature, photo))
+        await _copyPhoto(handoverReceiptType, id, file, clientId: clientId),
+    ];
+    await enqueue(
+      handoverReceiptType,
+      'handover:$id',
+      '/commerce/handover-receipts',
+      body,
+      recordId: id,
+    );
+    for (final attachment in files) {
+      await (await database).enqueueAttachment(attachment);
+    }
+    await session.refreshCounts();
+    await load();
+  }
+
   /// Queues a count. Stock changes only when a supervisor posts it.
   Future<void> submitStockCount(Map<String, Object?> body) => enqueue(
     stockCountType,
@@ -573,16 +600,30 @@ mixin FieldWorkActions on StateNotifier<FieldWorkState> {
   Future<void> queuePhoto(
     String subjectType,
     String subjectId,
-    CapturedPhoto photo,
-  ) async {
+    CapturedPhoto photo, {
+    String? clientId,
+  }) async {
+    await (await database).enqueueAttachment(
+      await _copyPhoto(subjectType, subjectId, photo, clientId: clientId),
+    );
+    await session.refreshCounts();
+    await load();
+  }
+
+  /// Copies the file into the app's own folder and describes the upload still to queue.
+  Future<PendingAttachment> _copyPhoto(
+    String subjectType,
+    String subjectId,
+    CapturedPhoto photo, {
+    String? clientId,
+  }) async {
     final farm = sessionState.activeFarm!;
-    final id = uuid.v4();
+    final id = clientId ?? uuid.v4();
     final dir = Directory(p.join(await getDatabasesPath(), 'photos'));
     await dir.create(recursive: true);
     final copy = await File(photo.path).copy(p.join(dir.path, id));
     final bytes = await copy.readAsBytes();
-    await (await database).enqueueAttachment(
-      PendingAttachment(
+    return PendingAttachment(
         id: id,
         farmId: farm.id,
         subjectType: subjectType,
@@ -592,10 +633,7 @@ mixin FieldWorkActions on StateNotifier<FieldWorkState> {
         byteSize: bytes.length,
         sha256: sha256.convert(bytes).toString(),
         createdAt: DateTime.now().toUtc(),
-      ),
     );
-    await session.refreshCounts();
-    await load();
   }
 
   /// [keepPhotos] is set when the entry is sent again and its photos have moved on.
@@ -610,7 +648,7 @@ mixin FieldWorkActions on StateNotifier<FieldWorkState> {
     // a photo of a refused loss has no record to wait for and would be retried for ever
     if (!keepPhotos && refused && await find() == null) {
       for (final a in await db.pendingAttachments()) {
-        if (a.subjectId == localId && const {'livestock_event', 'aqua_event'}.contains(a.subjectType)) {
+        if (a.subjectId == localId && const {'livestock_event', 'aqua_event', handoverReceiptType}.contains(a.subjectType)) {
           await discardAttachment(a);
         }
       }

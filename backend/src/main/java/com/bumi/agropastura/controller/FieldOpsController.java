@@ -76,6 +76,12 @@ public class FieldOpsController {
             modules.requireEnabled(c.organizationId(), "inventory");
             return c;
         }
+        if ("loading_sheet".equals(subjectType) || "handover_receipt".equals(subjectType)) {
+            guard.requireScope(user, farmId, Role.FIELD_OPERATOR, "commerce");
+            Caller c = member(user, farmId);
+            modules.requireEnabled(c.organizationId(), "commerce_b2b");
+            return c;
+        }
         return caller(auth, farmId, Role.FIELD_OPERATOR);
     }
 

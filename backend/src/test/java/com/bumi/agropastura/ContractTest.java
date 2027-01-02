@@ -419,6 +419,15 @@ class ContractTest {
         pairs.put("Invoice", com.bumi.agropastura.commerce.CommerceDtos.InvoiceDto.class);
         pairs.put("ExportBatchItem", com.bumi.agropastura.commerce.CommerceDtos.ExportBatchItemDto.class);
         pairs.put("ExportBatch", com.bumi.agropastura.commerce.CommerceDtos.ExportBatchDto.class);
+        pairs.put("LaborItem", com.bumi.agropastura.commerce.CommerceDtos.LaborItemDto.class);
+        pairs.put("DispatchableLot", com.bumi.agropastura.commerce.dispatch.DispatchDtos.DispatchableLotDto.class);
+        pairs.put("TripHeads", com.bumi.agropastura.commerce.dispatch.DispatchDtos.TripHeadsDto.class);
+        pairs.put("DispatchableTrip", com.bumi.agropastura.commerce.dispatch.DispatchDtos.DispatchableTripDto.class);
+        pairs.put("LoadingSheetLine", com.bumi.agropastura.commerce.dispatch.DispatchDtos.LoadingSheetLineDto.class);
+        pairs.put("LoadingSheet", com.bumi.agropastura.commerce.dispatch.DispatchDtos.LoadingSheetDto.class);
+        pairs.put("DeliveryNote", com.bumi.agropastura.commerce.dispatch.DispatchDtos.DeliveryNoteDto.class);
+        pairs.put("HandoverLine", com.bumi.agropastura.commerce.dispatch.DispatchDtos.HandoverLineDto.class);
+        pairs.put("HandoverReceipt", com.bumi.agropastura.commerce.dispatch.DispatchDtos.HandoverReceiptDto.class);
         pairs.put("SeasonMetrics", com.bumi.agropastura.company.CompanyAnalyticsDtos.SeasonMetricsDto.class);
         pairs.put("FarmSeasonComparison", com.bumi.agropastura.company.CompanyAnalyticsDtos.FarmSeasonComparisonDto.class);
         pairs.put("SeasonComparison", com.bumi.agropastura.company.CompanyAnalyticsDtos.SeasonComparisonDto.class);

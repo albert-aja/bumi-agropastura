@@ -22,6 +22,7 @@ import type { CommerceForms } from './formContext'
 export function OrdersTables({
   locale,
   isManager,
+  showPrices = true,
   orders,
   dispatches,
   harvestDates,
@@ -29,6 +30,8 @@ export function OrdersTables({
 }: {
   locale: Locale
   isManager: boolean
+  /** False for a dispatch clerk, who sees neither prices nor the dispatch ledger. */
+  showPrices?: boolean
   orders: Order[]
   dispatches: LotDispatch[]
   harvestDates: Record<string, string>
@@ -48,8 +51,8 @@ export function OrdersTables({
               <th>{t(locale, 'com.counterparty')}</th>
               <th>{t(locale, 'com.date')}</th>
               <th>{t(locale, 'com.product')}</th>
-              <th>{t(locale, 'com.unitPrice')}</th>
-              <th>{t(locale, 'com.total')}</th>
+              {showPrices && <th>{t(locale, 'com.unitPrice')}</th>}
+              {showPrices && <th>{t(locale, 'com.total')}</th>}
               <th>{t(locale, 'com.status')}</th>
               {isManager && <th>{t(locale, 'com.actions')}</th>}
             </tr>
@@ -64,8 +67,8 @@ export function OrdersTables({
                   <td>{o.counterpartyName}</td>
                   <td>{fmtDate(o.orderDate, locale)}</td>
                   <td>{first ? `${first.productCode} · ${fmtNum(first.quantity, locale, 2)} ${first.uomCode}` : '—'}{o.lines.length > 1 ? ` (+${o.lines.length - 1})` : ''}</td>
-                  <td>{first ? fmtMoney(first.unitPriceIdr, locale) : '—'}</td>
-                  <td>{first ? fmtMoney(first.lineTotalIdr, locale) : '—'}</td>
+                  {showPrices && <td>{first ? fmtMoney(first.unitPriceIdr, locale) : '—'}</td>}
+                  {showPrices && <td>{first ? fmtMoney(first.lineTotalIdr, locale) : '—'}</td>}
                   <td><Badge tone={o.status === 'fulfilled' ? 'ok' : o.status === 'cancelled' ? 'neutral' : 'warn'}>{o.status}</Badge></td>
                   {isManager && (
                     <td>
@@ -93,8 +96,8 @@ export function OrdersTables({
         </TableCard>
       )}
 
-      <SectionHeader title={t(locale, 'com.dispatches')} />
-      {dispatches.length === 0 ? (
+      {showPrices && <SectionHeader title={t(locale, 'com.dispatches')} />}
+      {!showPrices ? null : dispatches.length === 0 ? (
         <EmptyState>{t(locale, 'com.empty')}</EmptyState>
       ) : (
         <TableCard>
