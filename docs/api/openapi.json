@@ -48059,6 +48059,19 @@
           },
           "source" : {
             "type" : "string"
+          },
+          "rainingOutsideCue" : {
+            "type" : "boolean"
+          },
+          "rainMmWindow" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "rainSource" : {
+            "type" : "string"
+          },
+          "outsideShelter" : {
+            "type" : "boolean"
           }
         }
       },

@@ -169,7 +169,12 @@ export default function WatchStationPanel({
     const sorted = sortDevices(devices ?? [])
     if (showAllDevices) return sorted
     return sorted.filter(
-      (d) => d.batteryServiceDue || d.stale || (d.alertCodes && d.alertCodes.length > 0) || trackersById.get(d.id)?.immobile === true,
+      (d) =>
+        d.batteryServiceDue ||
+        d.stale ||
+        (d.alertCodes && d.alertCodes.length > 0) ||
+        trackersById.get(d.id)?.immobile === true ||
+        trackersById.get(d.id)?.rainingOutsideCue === true,
     )
   }, [devices, showAllDevices, trackersById])
 
@@ -409,8 +414,16 @@ export default function WatchStationPanel({
                               : ' (—)'}
                           </Badge>
                         )}
+                        {trackersById.get(d.id)?.rainingOutsideCue && (
+                          <Badge tone="WARNING">
+                            {t(locale, 'watch.rainExposureBadge')}
+                            {trackersById.get(d.id)?.rainMmWindow != null
+                              ? ` (${trackersById.get(d.id)?.rainMmWindow} mm)`
+                              : ' (—)'}
+                          </Badge>
+                        )}
                         {d.stale && <Badge tone="WARNING">{t(locale, 'devices.stale')}</Badge>}
-                        {!d.batteryServiceDue && !d.stale && !trackersById.get(d.id)?.immobile && <Badge tone="OK">{t(locale, 'devices.online')}</Badge>}
+                        {!d.batteryServiceDue && !d.stale && !trackersById.get(d.id)?.immobile && !trackersById.get(d.id)?.rainingOutsideCue && <Badge tone="OK">{t(locale, 'devices.online')}</Badge>}
                         {d.simulated && <Badge>{t(locale, 'devices.simulated')}</Badge>}
                       </div>
                     </td>

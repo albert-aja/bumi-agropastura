@@ -15,7 +15,7 @@ export interface WatchMapPin {
 
 function pinTone(tracker: Tracker, device: DeviceHealth | null): 'bad' | 'warn' | 'ok' {
   if (tracker.outside || device?.batteryServiceDue) return 'bad'
-  if (tracker.stale || tracker.immobile || device?.stale) return 'warn'
+  if (tracker.stale || tracker.immobile || tracker.rainingOutsideCue || device?.stale) return 'warn'
   return 'ok'
 }
 
@@ -217,6 +217,7 @@ export default function WatchStationMap({
                 {selected.simulated && <Badge>{t(locale, 'devices.simulated')}</Badge>}
                 {selected.tracker.outside && <Badge tone="CRITICAL">{t(locale, 'watch.outsideBadge')}</Badge>}
                 {selected.tracker.immobile && <Badge tone="WARNING">{t(locale, 'watch.immobileBadge')}</Badge>}
+                {selected.tracker.rainingOutsideCue && <Badge tone="WARNING">{t(locale, 'watch.rainExposureBadge')}</Badge>}
                 {selected.tracker.stale && <Badge tone="WARNING">{t(locale, 'devices.stale')}</Badge>}
               </div>
               <div className="muted mt-1 text-xs tabular-nums">
@@ -239,6 +240,13 @@ export default function WatchStationMap({
               </div>
               {selected.tracker.immobile && (
                 <div className="muted mt-1 text-xs">{t(locale, 'watch.immobileHint')}</div>
+              )}
+              {selected.tracker.rainingOutsideCue && (
+                <div className="muted mt-1 text-xs">
+                  {t(locale, 'watch.rainExposureHint', {
+                    mm: selected.tracker.rainMmWindow != null ? fmtFixed(selected.tracker.rainMmWindow, locale, 1) : '—',
+                  })}
+                </div>
               )}
             </div>
             <button
