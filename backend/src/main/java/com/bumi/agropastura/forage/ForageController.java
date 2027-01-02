@@ -8,11 +8,15 @@ import com.bumi.agropastura.service.IdempotencyService;
 import com.bumi.agropastura.service.ModuleConfigService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @RestController
@@ -27,6 +31,15 @@ public class ForageController {
     private final FarmMapper farms;
     private final ForageService service;
     private final IdempotencyService idempotency;
+
+    @GetMapping("/budget")
+    public List<ForageBudgetDto> budget(Authentication auth, @PathVariable UUID farmId,
+                                        @RequestParam(required = false)
+                                        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate asOf) {
+        guard.requireRoleOrSpecialist(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR, Set.of(Role.VET), LIVESTOCK);
+        modules.requireEnabled(farms.selectById(farmId).getOrganizationId(), LIVESTOCK);
+        return service.budget(farmId, asOf);
+    }
 
     @PostMapping("/measurements")
     @ResponseStatus(HttpStatus.CREATED)

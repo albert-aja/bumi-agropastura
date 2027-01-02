@@ -24063,6 +24063,44 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/forage/budget" : {
+      "get" : {
+        "tags" : [ "forage-controller" ],
+        "operationId" : "budget",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "asOf",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ForageBudgetDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/fire/summary" : {
       "get" : {
         "tags" : [ "fire-controller" ],
@@ -51191,6 +51229,38 @@
             "type" : "string"
           },
           "unit" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ForageBudgetDto" : {
+        "type" : "object",
+        "properties" : {
+          "blockId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "blockCode" : {
+            "type" : "string"
+          },
+          "measuredOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "measurementAgeDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "usableKgDm" : {
+            "type" : "number"
+          },
+          "dailyNeedKgDm" : {
+            "type" : "number"
+          },
+          "daysLeft" : {
+            "type" : "number"
+          },
+          "missing" : {
             "type" : "string"
           }
         }

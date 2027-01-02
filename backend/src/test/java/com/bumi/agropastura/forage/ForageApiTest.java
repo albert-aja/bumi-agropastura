@@ -18,11 +18,14 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
@@ -174,7 +177,156 @@ class ForageApiTest {
         }
     }
 
+    @Test
+    void daysPassedAreSubtracted() throws Exception {
+        UUID herd = grazingHerd("A", 20, today.minusDays(5));
+        need(herd, today.minusDays(30), "1.2", "Vet", MANAGER, "n");
+        minimum(paddock, "600", MANAGER, "m");
+        measure(paddock, today.minusDays(3), "1500", null, "g");
+
+        Map<String, Object> row = budget(paddock);
+
+        assertThat(row.get("missing")).isNull();
+        assertThat(row.get("measuredOn")).isEqualTo(today.minusDays(3).toString());
+        assertThat(row.get("measurementAgeDays")).isEqualTo(3);
+        assertThat(number(row, "usableKgDm")).isEqualByComparingTo("450");
+        assertThat(number(row, "dailyNeedKgDm")).isEqualByComparingTo("24");
+        assertThat(number(row, "daysLeft")).isEqualByComparingTo("15.7");
+    }
+
+    @Test
+    void measurementBeforeEntryDoesNotCount() throws Exception {
+        UUID herd = grazingHerd("A", 20, today.minusDays(2));
+        need(herd, today.minusDays(30), "1.2", "Vet", MANAGER, "n");
+        minimum(paddock, "600", MANAGER, "m");
+        measure(paddock, today.minusDays(3), "1500", null, "before");
+
+        assertUnknown("NO_MEASUREMENT");
+
+        measure(paddock, today.minusDays(2), "1500", null, "on-entry-day");
+        assertThat(number(budget(paddock), "daysLeft")).isEqualByComparingTo("16.7");
+    }
+
+    @Test
+    void measurementBeforeAnotherHerdLeftDoesNotCount() throws Exception {
+        UUID herd = grazingHerd("A", 20, today.minusDays(9));
+        need(herd, today.minusDays(30), "1.2", "Vet", MANAGER, "n");
+        minimum(paddock, "600", MANAGER, "m");
+        measure(paddock, today.minusDays(6), "1500", null, "g");
+        graze(herd("B", 50), today.minusDays(5), today.minusDays(1));
+
+        assertUnknown("NO_MEASUREMENT");
+    }
+
+    @Test
+    void correctedMeasurementIsIgnored() throws Exception {
+        UUID herd = grazingHerd("A", 20, today.minusDays(5));
+        need(herd, today.minusDays(30), "1.2", "Vet", MANAGER, "n");
+        minimum(paddock, "600", MANAGER, "m");
+        String wrong = id(measure(paddock, today, "9000", null, "wrong"));
+        // the right figure belongs to an earlier day, so only the correction can hide the wrong one
+        measure(paddock, today.minusDays(3), "1500", wrong, "right");
+
+        assertThat(number(budget(paddock), "daysLeft")).isEqualByComparingTo("15.7");
+    }
+
+    @Test
+    void bothHerdsCountAndOneUnknownNeedHidesTheResult() throws Exception {
+        UUID goats = grazingHerd("A", 20, today);
+        UUID sheep = grazingHerd("B", 10, today);
+        need(goats, today, "1.2", "Vet", MANAGER, "na");
+        minimum(paddock, "600", MANAGER, "m");
+        measure(paddock, today, "1500", null, "g");
+
+        assertUnknown("NO_NEED");
+
+        need(sheep, today, "2.1", "Vet", MANAGER, "nb");
+        assertThat(number(budget(paddock), "daysLeft")).isEqualByComparingTo("10.0");
+    }
+
+    @Test
+    void theLatestNeedOnOrBeforeTheDayApplies() throws Exception {
+        UUID herd = grazingHerd("A", 20, today);
+        minimum(paddock, "600", MANAGER, "m");
+        measure(paddock, today, "1500", null, "g");
+        need(herd, today.minusDays(9), "5", "Old", MANAGER, "old");
+        need(herd, today.minusDays(1), "9", "Typing error", MANAGER, "typo");
+        need(herd, today.minusDays(1), "1.2", "Vet", MANAGER, "now");
+        need(herd, today.plusDays(1), "7", "Planned", MANAGER, "later");
+
+        assertThat(number(budget(paddock), "dailyNeedKgDm")).isEqualByComparingTo("24");
+    }
+
+    @Test
+    void anEmptyPaddockAndOneWithoutAreaSayWhy() throws Exception {
+        minimum(paddock, "600", MANAGER, "m");
+        measure(paddock, today, "1500", null, "g");
+        assertUnknown("NO_HERD");
+
+        UUID unmeasured = paddock(FARM, null);
+        minimum(unmeasured, "600", MANAGER, "mu");
+        measure(unmeasured, today, "1500", null, "gu");
+        assertThat(budget(unmeasured).get("missing")).isEqualTo("NO_AREA");
+    }
+
+    @Test
+    void budgetIsReadByWorkersButNotByStrangers() throws Exception {
+        assertThat(send(get(BASE + "/budget"), "", null, WORKER).getStatus()).isEqualTo(200);
+        assertThat(send(get(BASE + "/budget"), "", null, UUID.randomUUID().toString()).getStatus()).isEqualTo(403);
+    }
+
+    @Test
+    void aVetGetsTheSameAnswerAsForThePaddockTableAndCannotRecord() throws Exception {
+        String vet = UUID.randomUUID().toString();
+        jdbc.update("insert into auth.users (id) values (?::uuid)", vet);
+        jdbc.update("insert into organization_memberships (organization_id, user_id, role)"
+                + " values (?, ?::uuid, 'field_operator')", ORG, vet);
+        jdbc.update("insert into farm_memberships (farm_id, user_id, role, scopes)"
+                + " values (?, ?::uuid, 'vet', array['livestock'])", FARM, vet);
+
+        // both tables sit on one screen, so one must not refuse a person the other serves
+        int paddockTable = send(get("/api/v1/farms/" + FARM + "/livestock/paddock-rest"), "", null, vet).getStatus();
+
+        assertThat(send(get(BASE + "/budget"), "", null, vet).getStatus()).isEqualTo(paddockTable);
+        assertThat(send(post(BASE + "/measurements"), measurement(paddock, today, "1", null), "v-" + tag, vet)
+                .getStatus()).isEqualTo(403);
+    }
+
     // ------------------------------------------------------------------ helpers
+
+    private void assertUnknown(String missing) throws Exception {
+        Map<String, Object> row = budget(paddock);
+        assertThat(row.get("daysLeft")).isNull();
+        assertThat(row.get("missing")).isEqualTo(missing);
+    }
+
+    private Map<String, Object> budget(UUID block) throws Exception {
+        return budget(block, WORKER);
+    }
+
+    private Map<String, Object> budget(UUID block, String user) throws Exception {
+        MockHttpServletResponse r = send(get(BASE + "/budget"), "", null, user);
+        assertThat(r.getStatus()).as(r.getContentAsString()).isEqualTo(200);
+        List<Map<String, Object>> rows = JsonPath.read(r.getContentAsString(), "$[?(@.blockId == '" + block + "')]");
+        assertThat(rows).hasSize(1);
+        return rows.get(0);
+    }
+
+    private static BigDecimal number(Map<String, Object> row, String key) {
+        assertThat(row.get(key)).as(key + " in " + row).isNotNull();
+        return new BigDecimal(row.get(key).toString());
+    }
+
+    private UUID grazingHerd(String letter, int heads, LocalDate entered) {
+        UUID herd = herd(letter, heads);
+        graze(herd, entered, null);
+        return herd;
+    }
+
+    private void graze(UUID herd, LocalDate entered, LocalDate exited) {
+        jdbc.update("insert into lvs_grazing (farm_id, group_id, block_id, entered_on, exited_on, recorded_by)"
+                + " values (?, ?, ?, ?, ?, ?::uuid)", FARM, herd, paddock, entered, exited, SUPERVISOR);
+    }
 
     private UUID paddock(UUID farm, BigDecimal areaM2) {
         String code = "FP-" + UUID.randomUUID().toString().substring(0, 8);

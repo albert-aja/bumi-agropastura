@@ -37,4 +37,12 @@ public final class ForageDtos {
     public record MinResidualRequest(@PositiveOrZero @Digits(integer = 10, fraction = 2) BigDecimal minResidualKgDmHa) {}
 
     public record MinResidualDto(UUID blockId, BigDecimal minResidualKgDmHa) {}
+
+    /**
+     * {@code usableKgDm} is the grass on the day it was measured; {@code daysLeft} already leaves out the days since.
+     * An unknown figure is {@code null} and {@code missing} names the first input that is not there.
+     */
+    public record ForageBudgetDto(UUID blockId, String blockCode, LocalDate measuredOn, Integer measurementAgeDays,
+                                  BigDecimal usableKgDm, BigDecimal dailyNeedKgDm, BigDecimal daysLeft,
+                                  String missing) {}
 }
