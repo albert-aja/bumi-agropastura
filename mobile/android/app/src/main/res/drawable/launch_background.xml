@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modify this file to customize your launch splash screen -->
+<!-- Before the first Flutter frame. Night mode picks the dark colour and white logo. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- white in light and dark: the logo lettering is dark -->
-    <item android:drawable="@android:color/white" />
+    <item android:drawable="@color/splash_background" />
     <item>
         <bitmap
             android:gravity="center"

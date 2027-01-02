@@ -10,7 +10,7 @@ import {
   Mail,
   ShieldCheck,
 } from 'lucide-react'
-import logoMark from '../assets/logo-mark.png'
+import { BumiLogo } from './BumiLogo'
 import plantSoil from '../assets/plant-soil.jpg'
 import { t, type Locale } from '../i18n'
 import { signInWithPassword } from '../lib/auth'
@@ -72,7 +72,7 @@ export default function Login({ locale = 'en', onChangeLocale }: {
         <div className="auth-card">
           <div className="auth-brand">
             <span className="auth-logo-badge">
-              <img src={logoMark} alt="" />
+              <BumiLogo />
             </span>
             <div className="auth-wordmark">
               <span className="auth-wordmark-top">Bumi</span>

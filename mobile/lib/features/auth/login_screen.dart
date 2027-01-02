@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/buttons.dart';
+import '../../core/widgets/bumi_logo.dart';
 import '../../core/widgets/photo_banner.dart';
 import '../../core/widgets/states.dart';
 import '../../l10n/app_localizations.dart';
@@ -117,11 +118,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   color: context.colors.card,
                                   borderRadius: BorderRadius.circular(14),
                                 ),
-                                child: Image.asset(
-                                  'assets/logo.png',
-                                  height: 44,
-                                  excludeFromSemantics: true,
-                                ),
+                                child: const BumiLogo(height: 44),
                               ),
                               const SizedBox(width: 12),
                               Expanded(

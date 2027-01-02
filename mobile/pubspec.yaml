@@ -48,6 +48,7 @@ flutter:
   generate: true
   assets:
     - assets/logo.png
+    - assets/logo-white.png
     - assets/photos/
     - assets/map_glyphs/
   fonts:

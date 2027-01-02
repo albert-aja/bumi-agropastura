@@ -6704,4 +6704,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pushAlertCritical => 'Critical alert';
+
+  @override
+  String get commTitle => 'Device Commissioning';
+
+  @override
+  String get commSimulatedBadge => 'Simulated';
+
+  @override
+  String get commPacketVerified => 'First packet verified';
+
+  @override
+  String get commPacketSimulatedOnly => 'Simulated packet only';
+
+  @override
+  String get commPacketWaiting => 'Waiting for first packet';
+
+  @override
+  String get commSimulatedWarning =>
+      'Simulated telemetry is shown for preview only and never counts as hardware-verified commissioning.';
+
+  @override
+  String get commTargetLabel => 'Attached to';
+
+  @override
+  String get commFirstPacketLabel => 'Last packet';
+
+  @override
+  String get commBatteryLabel => 'Battery';
+
+  @override
+  String get commRunwayLabel => 'Battery runway';
+
+  @override
+  String get commLandmarkLabel => 'Landmark';
+
+  @override
+  String get commAdvisoryNote =>
+      'Commissioning confirms installation and field logs only — no hardware actuation commands are sent.';
+
+  @override
+  String get commPinCurrentGps => 'Pin current GPS';
+
+  @override
+  String get commActionLogReading => 'Log Reading';
+
+  @override
+  String get commActionBatterySwap => 'Log Battery Swap';
+
+  @override
+  String get commActionCleaning => 'Log Cleaning';
 }
