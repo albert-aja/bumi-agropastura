@@ -55,4 +55,13 @@ public class SensorController {
         requireWaterIot(auth, farmId);
         return sensors.telemetryDiagnostics(farmId, zoneId);
     }
+
+    @GetMapping("/farms/{farmId}/sensors/rain-events")
+    public List<RainEventDto> rainEvents(Authentication auth, @PathVariable UUID farmId,
+                                         @RequestParam(defaultValue = "7") int days,
+                                         @RequestParam(defaultValue = "60") int dryGapMinutes,
+                                         @RequestParam(defaultValue = "false") boolean includeSimulated) {
+        requireWaterIot(auth, farmId);
+        return sensors.rainEvents(farmId, days, dryGapMinutes, includeSimulated);
+    }
 }
