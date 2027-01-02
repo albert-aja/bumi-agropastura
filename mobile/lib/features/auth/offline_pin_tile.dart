@@ -9,6 +9,20 @@ import '../../core/theme/app_colors.dart';
 import '../../l10n/app_localizations.dart';
 import '../farm_context/farm_context_provider.dart';
 
+/// Bumped when a PIN is saved, so every place that shows PIN state reads it again.
+final pinRevisionProvider = StateProvider<int>((ref) => 0);
+
+/// The one PIN setup flow; true when a PIN was saved.
+Future<bool> showPinSetupDialog(BuildContext context, WidgetRef ref) async {
+  final saved = await showDialog<bool>(
+    context: context,
+    builder: (_) => const _PinSetupDialog(),
+  );
+  if (saved != true || !context.mounted) return false;
+  ref.read(pinRevisionProvider.notifier).state++;
+  return true;
+}
+
 /// Shows whether the offline shift PIN exists and lets the user set it.
 class OfflinePinTile extends ConsumerStatefulWidget {
   const OfflinePinTile({super.key});
@@ -56,21 +70,18 @@ class _OfflinePinTileState extends ConsumerState<OfflinePinTile> {
   Future<bool> _load() => ref.read(offlineSessionManagerProvider).hasPin();
 
   Future<void> _set() async {
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (_) => const _PinSetupDialog(),
-    );
-    if (saved == true && mounted) {
-      setState(() {
-        _hasPin = _load();
-      });
-      await _loadBiometric();
-    }
+    await showPinSetupDialog(context, ref);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    ref.listen(pinRevisionProvider, (_, _) {
+      setState(() {
+        _hasPin = _load();
+      });
+      unawaited(_loadBiometric());
+    });
     return FutureBuilder<bool>(
       future: _hasPin,
       builder: (_, snap) {

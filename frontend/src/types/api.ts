@@ -260,6 +260,10 @@ export interface Tracker {
   lastLon?: number | null
   accuracyM?: number | null
   source?: string | null
+  rainingOutsideCue?: boolean
+  rainMmWindow?: number | null
+  rainSource?: string | null
+  outsideShelter?: boolean | null
 }
 
 /** An alert in the cross-farm action queue. The client sets farmId on load: the API lists alerts per farm. */
@@ -6854,7 +6858,7 @@ export interface CommodityBenchmarks {
   syncHealth: CommoditySyncHealth[]
 }
 
-export type CycleType = 'aqua_cohort' | 'batch' | 'herd'
+export type CycleType = 'aqua_cohort' | 'batch' | 'herd' | 'hort_cycle' | 'bioconversion_batch' | 'palm_block'
 
 export interface CycleHistoryRow {
   subjectId: string

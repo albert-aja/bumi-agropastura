@@ -46,6 +46,14 @@ post_install do |installer|
       # Keep all pods aligned with minimum iOS deployment target for SQLCipher / Firebase / MapLibre.
       config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '13.0'
 
+      # permission_handler compiles only the prompts named here
+      if target.name == 'permission_handler_apple'
+        defs = config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= ['$(inherited)']
+        %w[PERMISSION_CAMERA=1 PERMISSION_LOCATION_WHENINUSE=1 PERMISSION_NOTIFICATIONS=1].each do |flag|
+          defs << flag unless defs.include?(flag)
+        end
+      end
+
       # Prevent accidental linking against system libsqlite3 alongside SQLCipher.
       # sqflite_sqlcipher bundles SQLCipher; remove bare -lsqlite3 if another pod injects it.
       if target.name == 'sqflite_sqlcipher' || target.name == 'SQLCipher'

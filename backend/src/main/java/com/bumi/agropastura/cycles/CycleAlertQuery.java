@@ -27,6 +27,13 @@ public class CycleAlertQuery {
                     + " from anomaly_alerts a join batches c on c.farm_id = a.farm_id and c.id = ?";
             case HERD -> "(strpos(a.dedup_key, c.id::text) > 0 or a.details ->> 'groupId' = c.id::text)"
                     + " from anomaly_alerts a join animal_groups c on c.farm_id = a.farm_id and c.id = ?";
+            case HORT_CYCLE -> "(a.zone_id = c.zone_id or strpos(a.dedup_key, c.id::text) > 0)"
+                    + " from anomaly_alerts a join hort_cycles c on c.farm_id = a.farm_id and c.id = ?";
+            case BIOCONVERSION_BATCH -> "(strpos(a.dedup_key, c.id::text) > 0 or strpos(a.dedup_key, c.substrate_unit_id::text) > 0)"
+                    + " from anomaly_alerts a join bioconversion_batches c on c.farm_id = a.farm_id and c.id = ?";
+            case PALM_BLOCK -> "(a.zone_id in (select z.id from zones z where z.farm_id = c.farm_id and z.block_id = c.id)"
+                    + " or strpos(a.dedup_key, c.id::text) > 0)"
+                    + " from anomaly_alerts a join blocks c on c.farm_id = a.farm_id and c.id = ?";
         };
         int split = subject.indexOf(" from ");
         String sql = "select a.code,"

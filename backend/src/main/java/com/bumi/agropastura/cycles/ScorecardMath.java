@@ -29,7 +29,7 @@ public final class ScorecardMath {
         out.add(metric("duration_days", planned, days(facts, facts.endedOn()), null, List.of()));
         out.add(metric("yield_kg", targets.yieldKg(), facts.yieldKg(), Better.HIGHER,
                 reasons(facts, YIELD_REASONS)));
-        if (type != CycleType.BATCH) {
+        if (type == CycleType.AQUA_COHORT || type == CycleType.HERD) {
             out.add(metric("survival_pct", targets.survivalPct(), facts.survivalPct(), Better.HIGHER,
                     reasons(facts, SURVIVAL_REASONS)));
             out.add(metric("fcr", targets.fcr(), facts.fcr(), Better.LOWER, reasons(facts, FCR_REASONS)));

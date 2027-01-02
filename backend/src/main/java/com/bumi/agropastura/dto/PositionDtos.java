@@ -27,7 +27,11 @@ public final class PositionDtos {
             Double lastLat,
             Double lastLon,
             Double accuracyM,
-            String source
+            String source,
+            boolean rainingOutsideCue,
+            Double rainMmWindow,
+            String rainSource,
+            Boolean outsideShelter
     ) {}
 
     /** Active or resolved PADDOCK_EXIT alert associated with an animal worn by a collar device. */

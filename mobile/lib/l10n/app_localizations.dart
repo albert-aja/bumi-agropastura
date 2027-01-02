@@ -12055,6 +12055,276 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{distance} {direction}'**
   String deviceBearingAway(Object direction, Object distance);
+
+  /// No description provided for @pushAlertToxicAmmonia.
+  ///
+  /// In en, this message translates to:
+  /// **'Toxic ammonia risk'**
+  String get pushAlertToxicAmmonia;
+
+  /// No description provided for @pushAlertAeratorRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Aerator check needed'**
+  String get pushAlertAeratorRequired;
+
+  /// No description provided for @pushAlertNegativeMargin.
+  ///
+  /// In en, this message translates to:
+  /// **'Negative margin warning'**
+  String get pushAlertNegativeMargin;
+
+  /// No description provided for @pushAlertPhiHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Harvest hold active'**
+  String get pushAlertPhiHold;
+
+  /// No description provided for @pushAlertDeviceStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensor data stale'**
+  String get pushAlertDeviceStale;
+
+  /// No description provided for @pushAlertCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical alert'**
+  String get pushAlertCritical;
+
+  /// No description provided for @loginBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in…'**
+  String get loginBusy;
+
+  /// No description provided for @loginSendingCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending code…'**
+  String get loginSendingCode;
+
+  /// No description provided for @scanTorchOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn flashlight on'**
+  String get scanTorchOn;
+
+  /// No description provided for @scanTorchOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn flashlight off'**
+  String get scanTorchOff;
+
+  /// No description provided for @pinNudgeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open faster with a Shift PIN'**
+  String get pinNudgeTitle;
+
+  /// No description provided for @pinNudgeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a 6-digit Shift PIN to skip the email and password sign-in each time you open the app, even offline. You can then add fingerprint or face unlock in Profile.'**
+  String get pinNudgeBody;
+
+  /// No description provided for @pinNudgeDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get pinNudgeDismiss;
+
+  /// No description provided for @permTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get ready for the field'**
+  String get permTitle;
+
+  /// No description provided for @permIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'These help you work out on the farm. You can allow them now or later; the app still works offline without them.'**
+  String get permIntro;
+
+  /// No description provided for @permCameraTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get permCameraTitle;
+
+  /// No description provided for @permCameraBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR labels and take proof photos for field reports, work orders and sick-animal care.'**
+  String get permCameraBody;
+
+  /// No description provided for @permPhotosTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get permPhotosTitle;
+
+  /// No description provided for @permPhotosBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach photos already on this phone to reports and checklists, even offline. Your phone\'s photo picker shares only what you choose.'**
+  String get permPhotosBody;
+
+  /// No description provided for @permLocationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location (GPS)'**
+  String get permLocationTitle;
+
+  /// No description provided for @permLocationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag field readings, patrol checkpoints and zone positions on the farm map, only while you use the app.'**
+  String get permLocationBody;
+
+  /// No description provided for @permNotificationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get permNotificationsTitle;
+
+  /// No description provided for @permNotificationsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Get critical alerts, care reminders and irrigation or withdrawal-period updates.'**
+  String get permNotificationsBody;
+
+  /// No description provided for @permAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get permAllow;
+
+  /// No description provided for @permAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed'**
+  String get permAllowed;
+
+  /// No description provided for @permAllowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow all'**
+  String get permAllowAll;
+
+  /// No description provided for @permContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get permContinue;
+
+  /// No description provided for @permSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Maybe later'**
+  String get permSkip;
+
+  /// No description provided for @permOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get permOpenSettings;
+
+  /// No description provided for @commTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Device Commissioning'**
+  String get commTitle;
+
+  /// No description provided for @commSimulatedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulated'**
+  String get commSimulatedBadge;
+
+  /// No description provided for @commPacketVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'First packet verified'**
+  String get commPacketVerified;
+
+  /// No description provided for @commPacketSimulatedOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulated packet only'**
+  String get commPacketSimulatedOnly;
+
+  /// No description provided for @commPacketWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for first packet'**
+  String get commPacketWaiting;
+
+  /// No description provided for @commSimulatedWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulated telemetry is shown for preview only and never counts as hardware-verified commissioning.'**
+  String get commSimulatedWarning;
+
+  /// No description provided for @commTargetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Attached to'**
+  String get commTargetLabel;
+
+  /// No description provided for @commFirstPacketLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Last packet'**
+  String get commFirstPacketLabel;
+
+  /// No description provided for @commBatteryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery'**
+  String get commBatteryLabel;
+
+  /// No description provided for @commRunwayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery runway'**
+  String get commRunwayLabel;
+
+  /// No description provided for @commLandmarkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Landmark'**
+  String get commLandmarkLabel;
+
+  /// No description provided for @commAdvisoryNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Commissioning confirms installation and field logs only — no hardware actuation commands are sent.'**
+  String get commAdvisoryNote;
+
+  /// No description provided for @commPinCurrentGps.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin current GPS'**
+  String get commPinCurrentGps;
+
+  /// No description provided for @commActionLogReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Log Reading'**
+  String get commActionLogReading;
+
+  /// No description provided for @commActionBatterySwap.
+  ///
+  /// In en, this message translates to:
+  /// **'Log Battery Swap'**
+  String get commActionBatterySwap;
+
+  /// No description provided for @commActionCleaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Log Cleaning'**
+  String get commActionCleaning;
 }
 
 class _AppLocalizationsDelegate
