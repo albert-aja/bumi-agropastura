@@ -25,6 +25,7 @@ import ActionQueue, { buildQueue, type QueueItem } from './components/ActionQueu
 import CareCueList from './components/care/CareCueList'
 const AlertsPanel = lazy(() => import('./components/AlertsPanel'))
 const DevicesPanel = lazy(() => import('./components/DevicesPanel'))
+const WatchStationPanel = lazy(() => import('./components/WatchStationPanel'))
 const DailyInputForm = lazy(() => import('./components/DailyInputForm'))
 import AppShell, { SINGLE_FARM, VIEWS, type View } from './components/shell/AppShell'
 import Dashboard from './components/Dashboard'
@@ -341,7 +342,7 @@ function Workspace({ email, startLocale, onLocaleChosen }: { email: string; star
     [farms, modulesByFarm],
   )
   useEffect(() => {
-    if ((view !== 'Devices' && view !== 'Dashboard') || !waterIotFarmIdsKey) return
+    if ((view !== 'Devices' && view !== 'Dashboard' && view !== 'WatchStation') || !waterIotFarmIdsKey) return
     setNow(new Date())
     return watchDeviceHealth(waterIotFarmIdsKey.split(','), api.deviceHealth, (farmId, state) => {
       setNow(new Date())
@@ -722,6 +723,28 @@ function Workspace({ email, startLocale, onLocaleChosen }: { email: string; star
           <SensorsPage key={active?.id} farms={shownFarms.filter((f) => modulesByFarm[f.id]?.water_iot === true)} locale={locale} />
           {active && <ColdSpoilageCard key={`cold-${active.id}`} farmId={active.id} locale={locale} />}
         </>
+      ) : view === 'WatchStation' ? (
+        active && modulesByFarm[active.id]?.water_iot === true ? (
+          <WatchStationPanel
+            key={active.id}
+            farm={active}
+            devices={devices[active.id]?.devices}
+            devicesError={devices[active.id]?.error}
+            zones={shownZones}
+            queue={queue}
+            scopes={scopesByFarm[active.id] ?? []}
+            modules={modulesByFarm[active.id]}
+            now={now}
+            locale={locale}
+            onRefreshDevices={() => setDeviceReload((n) => n + 1)}
+            onOpenMap={canAccessMenuItem('Map', accessCtx) ? () => setView('Map') : undefined}
+            onDispatched={() => { void loadAll() }}
+          />
+        ) : (
+          <section className="page">
+            <EmptyState>{t(locale, 'watch.moduleDisabled')}</EmptyState>
+          </section>
+        )
       ) : view === 'Labels' ? (
         <LabelsPanel key={active?.id} farms={shownFarms} zones={zones} locale={locale} />
       ) : view === 'Devices' ? (

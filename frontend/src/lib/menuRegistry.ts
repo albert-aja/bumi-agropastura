@@ -12,6 +12,7 @@ export const VIEWS = [
   'Irrigation',
   'Map',
   'Sensors',
+  'WatchStation',
   'Fire',
   'Crops',
   'Palm',
@@ -164,6 +165,7 @@ export const MENU_REGISTRY: readonly MenuItemSpec[] = [
   { id: 'Irrigation', group: 'land_water', labelKey: 'nav.irrigation', minRole: 'field_operator', scopes: ['water'], singleFarm: true },
   { id: 'Map', group: 'land_water', labelKey: 'nav.map', minRole: 'field_operator', scopes: ['map'], singleFarm: true },
   { id: 'Sensors', group: 'land_water', labelKey: 'nav.sensors', minRole: 'field_operator', specialists: ['agronomist'], scopes: ['sensors'], modules: ['water_iot'] },
+  { id: 'WatchStation', group: 'land_water', labelKey: 'nav.watchStation', minRole: 'field_operator', specialists: ['agronomist'], scopes: ['sensors'], modules: ['water_iot'], singleFarm: true },
   { id: 'Fire', group: 'land_water', labelKey: 'nav.fire', minRole: 'field_operator', scopes: ['field_ops'], modules: ['field_ops'], singleFarm: true },
 
   // Group: crops
