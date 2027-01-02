@@ -62,21 +62,24 @@ public class CropOpsService {
             return lots.existingForOrigin(farmId, ProductionLotService.ORIGIN_HARVEST, r.id());
         }
         boolean voided = records.requireCorrectable("harvest_reports", r.correctsId(), r.voided(), farmId);
-        // cancelling a record is not a harvest, so a pre-harvest interval does not stop it
-        List<CropTreatmentService.Hold> holds = voided
-                ? List.of() : treatments.gate(farmId, r.zoneId(), at, offlineSync);
-        jdbc.update("insert into harvest_reports (id, farm_id, zone_id, quantity, uom, grade, note,"
-                        + " observed_at, recorded_by, corrects_id, voided, rejected_quantity)"
-                        + " values (?,?,?,?,?,?,?,?,?,?,?,?)",
-                r.id(), farmId, r.zoneId(), r.quantity(), r.uom(), r.grade(), r.note(), at, user,
-                r.correctsId(), voided, r.rejectedQuantity());
-        treatments.hold(farmId, r.zoneId(), r.id(), holds);
         java.time.ZoneId tz = java.time.ZoneId.of(
                 jdbc.queryForObject("select timezone from farms where id = ?", String.class, farmId));
         LocalDate harvestDate = LocalDate.ofInstant(at.toInstant(), tz);
+        if (r.batchId() != null) {
+            validateHarvestBatch(farmId, r.zoneId(), r.batchId(), harvestDate);
+        }
+        // cancelling a record is not a harvest, so a pre-harvest interval does not stop it
+        List<CropTreatmentService.Hold> holds = voided
+                ? List.of() : treatments.gate(farmId, r.zoneId(), at, offlineSync);
+        jdbc.update("insert into harvest_reports (id, farm_id, zone_id, batch_id, quantity, uom, grade, note,"
+                        + " observed_at, recorded_by, corrects_id, voided, rejected_quantity)"
+                        + " values (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                r.id(), farmId, r.zoneId(), r.batchId(), r.quantity(), r.uom(), r.grade(), r.note(), at, user,
+                r.correctsId(), voided, r.rejectedQuantity());
+        treatments.hold(farmId, r.zoneId(), r.id(), holds);
         HarvestWriteDto lotDto = lots.onHarvestReport(
                 farmId, r.id(), r.zoneId(), harvestDate, r.quantity(), r.uom(),
-                r.grade(), r.rejectedQuantity(), !holds.isEmpty(), r.correctsId(), voided, user);
+                r.grade(), r.rejectedQuantity(), !holds.isEmpty(), r.correctsId(), voided, user, r.batchId());
         harvestJobs.harvestReport(farmId, r.zoneId(), at.toInstant());
         autoNpkFeeds.feedFromHarvestReport(farmId, r.id(), r.zoneId(), r.quantity(), r.uom(),
                 harvestDate, r.correctsId(), voided, user);
@@ -203,6 +206,29 @@ public class CropOpsService {
                         rs.getObject("zone_id", UUID.class), rs.getObject("id", UUID.class),
                         rs.getString("code"), rs.getString("name")),
                 farmId);
+    }
+
+    private void validateHarvestBatch(UUID farmId, UUID zoneId, UUID batchId, LocalDate harvestDate) {
+        var rows = jdbc.queryForList(
+                "select zone_id, status, start_date, end_date from batches where id = ? and farm_id = ?",
+                batchId, farmId);
+        if (rows.isEmpty()) {
+            throw new ConflictException("batch does not belong to this farm");
+        }
+        Map<String, Object> row = rows.get(0);
+        if (!zoneId.equals(row.get("zone_id"))) {
+            throw new ConflictException("batch does not belong to this zone");
+        }
+        String status = (String) row.get("status");
+        if (!"active".equals(status) && !"closed".equals(status)) {
+            throw new ConflictException("batch is not harvestable in status " + status);
+        }
+        LocalDate start = ((java.sql.Date) row.get("start_date")).toLocalDate();
+        java.sql.Date endSql = (java.sql.Date) row.get("end_date");
+        LocalDate end = endSql == null ? null : endSql.toLocalDate();
+        if (harvestDate.isBefore(start) || (end != null && !harvestDate.isBefore(end))) {
+            throw new ConflictException("harvest date is outside the batch dates");
+        }
     }
 
     private void requireSameRecord(String table, UUID id, UUID farmId, UUID user) {

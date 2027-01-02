@@ -1399,3 +1399,85 @@ insert into colony_inspections (id, farm_id, colony_id, inspected_on, queen_seen
      '99000000-0000-0000-0000-000000001613', current_date - 5, null, 'low', 'low', 'nervous', 'DEV DEMO phorid flies',
      'b0000000-0000-0000-0000-000000000003')
 on conflict do nothing;
+
+-- ---------------------------------------------------------------------
+-- 13. Crop strata (middle cocoa layer) and polyculture pond water layers
+-- ---------------------------------------------------------------------
+do $$
+declare
+    v_farm     uuid := 'c0000000-0000-0000-0000-000000000001';
+    v_zone     uuid;
+    v_cocoa_v  uuid;
+    v_stage    text;
+    v_prof_a   uuid;
+    v_prof_b   uuid;
+begin
+    select b.zone_id into v_zone
+      from batches b
+     where b.farm_id = v_farm and b.subarea_key = '' and b.status = 'active'
+     order by b.start_date desc limit 1;
+
+    select v.id into v_cocoa_v
+      from crop_profile_versions v
+      join crop_profiles p on p.id = v.crop_profile_id
+     where p.organization_id is null and p.code = 'COCOA'
+     order by v.version desc limit 1;
+
+    if v_zone is not null and v_cocoa_v is not null
+       and not exists (select 1 from batches where zone_id = v_zone and subarea_key = 'layer:middle' and status in ('planned', 'active')) then
+        select coalesce(
+            (select jsonb_array_elements_text(params -> 'lifecycle') from crop_profile_versions where id = v_cocoa_v limit 1),
+            'vegetative'
+        ) into v_stage;
+        insert into batches (id, farm_id, zone_id, subarea_key, stratum, crop_profile_version_id, status, start_date, stage, stage_updated_on, created_by)
+        values ('99000000-0000-0000-0000-000000001631', v_farm, v_zone, 'layer:middle', 'middle', v_cocoa_v,
+                'active', current_date - 45, v_stage, current_date - 45, 'b0000000-0000-0000-0000-000000000002')
+        on conflict do nothing;
+    end if;
+
+    select id into v_prof_a from aqua_profile_versions order by created_at asc limit 1;
+    select id into v_prof_b from aqua_profile_versions order by created_at desc limit 1;
+    if v_prof_a is not null and exists (select 1 from water_units where id = '99000000-0000-0000-0000-000000000402') then
+        insert into aqua_cohorts (id, farm_id, water_unit_id, aqua_profile_version_id, code, status, culture_mode,
+                                  sub_slot_key, water_layer, start_date, initial_count, initial_biomass_kg, created_by)
+        values
+            ('99000000-0000-0000-0000-000000001632', v_farm, '99000000-0000-0000-0000-000000000402', v_prof_a,
+             'AQ-POLY-SURF', 'active', 'polyculture', 'upper', 'surface', current_date - 20, 1200, 18.0,
+             'b0000000-0000-0000-0000-000000000003'),
+            ('99000000-0000-0000-0000-000000001633', v_farm, '99000000-0000-0000-0000-000000000402', coalesce(v_prof_b, v_prof_a),
+             'AQ-POLY-BOT', 'active', 'polyculture', 'lower', 'bottom', current_date - 20, 800, 12.0,
+             'b0000000-0000-0000-0000-000000000003')
+        on conflict do nothing;
+    end if;
+end $$;
+
+-- ---------------------------------------------------------------------
+-- Forage (163): the demo dairy herd grazes a paddock with two measurements, a daily need and a minimum to leave
+-- ---------------------------------------------------------------------
+insert into lvs_grazing (id, farm_id, group_id, block_id, entered_on, recorded_by)
+select '99000000-0000-0000-0000-00000000c162', g.farm_id, g.id, 'd0000000-0000-0000-0000-000000000002',
+       current_date - 4, 'b0000000-0000-0000-0000-000000000003'
+  from animal_groups g
+ where g.id = '00000000-0000-0000-0012-000000000101'
+on conflict do nothing;
+
+update blocks b
+   set min_residual_kg_dm_ha = 600
+  from lvs_grazing gr
+ where gr.group_id = '00000000-0000-0000-0012-000000000101' and gr.exited_on is null
+   and b.id = gr.block_id and b.min_residual_kg_dm_ha is null;
+
+insert into forage_measurements (farm_id, block_id, measured_on, forage_kg_dm_ha, method, note, recorded_by)
+select gr.farm_id, gr.block_id, greatest(gr.entered_on, current_date - m.age), m.kg, m.method, 'DEV DEMO measurement',
+       'b0000000-0000-0000-0000-000000000003'
+  from lvs_grazing gr
+ cross join (values (4, 1800, 'visual'), (1, 1500, 'plate_meter')) as m(age, kg, method)
+ where gr.group_id = '00000000-0000-0000-0012-000000000101' and gr.exited_on is null
+   and not exists (select 1 from forage_measurements where note = 'DEV DEMO measurement')
+ order by m.age desc;
+
+insert into herd_forage_needs (farm_id, group_id, effective_from, kg_dm_head_day, source_note, recorded_by)
+select g.farm_id, g.id, current_date - 30, 9, 'DEV DEMO figure, not for real use', 'b0000000-0000-0000-0000-000000000002'
+  from animal_groups g
+ where g.id = '00000000-0000-0000-0012-000000000101'
+   and not exists (select 1 from herd_forage_needs where group_id = g.id);

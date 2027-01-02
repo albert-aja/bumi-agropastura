@@ -958,6 +958,58 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/forage/paddocks/{blockId}/min-residual" : {
+      "put" : {
+        "tags" : [ "forage-controller" ],
+        "operationId" : "setMinResidual",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "blockId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MinResidualRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MinResidualDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/fire/settings" : {
       "get" : {
         "tags" : [ "fire-controller" ],
@@ -2272,6 +2324,94 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/zones/{zoneId}/layers" : {
+      "get" : {
+        "tags" : [ "strata-controller" ],
+        "operationId" : "list_6",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "zoneId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/LayerDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "strata-controller" ],
+        "operationId" : "plantLayer",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "zoneId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LayerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LayerDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/zone-attributes" : {
       "post" : {
         "tags" : [ "api-controller" ],
@@ -2983,7 +3123,7 @@
     "/api/v1/farms/{farmId}/transfers" : {
       "get" : {
         "tags" : [ "transfer-controller" ],
-        "operationId" : "list_6",
+        "operationId" : "list_7",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -3286,7 +3426,7 @@
     "/api/v1/farms/{farmId}/shift-handovers" : {
       "get" : {
         "tags" : [ "shift-handover-controller" ],
-        "operationId" : "list_8",
+        "operationId" : "list_9",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -5520,7 +5660,7 @@
     "/api/v1/farms/{farmId}/manure/lots" : {
       "get" : {
         "tags" : [ "manure-controller" ],
-        "operationId" : "list_9",
+        "operationId" : "list_10",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -6246,7 +6386,7 @@
     "/api/v1/farms/{farmId}/livestock/trips" : {
       "get" : {
         "tags" : [ "trip-controller" ],
-        "operationId" : "list_11",
+        "operationId" : "list_12",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -8585,7 +8725,7 @@
     "/api/v1/farms/{farmId}/inventory/feed-nutrients" : {
       "get" : {
         "tags" : [ "feed-nutrient-controller" ],
-        "operationId" : "list_12",
+        "operationId" : "list_13",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -8657,7 +8797,7 @@
     "/api/v1/farms/{farmId}/inventory/counts" : {
       "get" : {
         "tags" : [ "stock-count-controller" ],
-        "operationId" : "list_13",
+        "operationId" : "list_14",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -11107,6 +11247,94 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/forage/needs" : {
+      "post" : {
+        "tags" : [ "forage-controller" ],
+        "operationId" : "setNeed",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NeedRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NeedDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/forage/measurements" : {
+      "post" : {
+        "tags" : [ "forage-controller" ],
+        "operationId" : "measure_1",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MeasurementRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MeasurementDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/fire/points" : {
       "get" : {
         "tags" : [ "fire-controller" ],
@@ -12853,7 +13081,7 @@
     "/api/v1/farms/{farmId}/equipment" : {
       "get" : {
         "tags" : [ "equipment-controller" ],
-        "operationId" : "list_14",
+        "operationId" : "list_15",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -13079,7 +13307,7 @@
     "/api/v1/farms/{farmId}/devices" : {
       "get" : {
         "tags" : [ "device-controller" ],
-        "operationId" : "list_15",
+        "operationId" : "list_16",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -14406,7 +14634,7 @@
     "/api/v1/farms/{farmId}/commerce/partnerships" : {
       "get" : {
         "tags" : [ "partnership-controller" ],
-        "operationId" : "list_16",
+        "operationId" : "list_17",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -20605,7 +20833,7 @@
     "/api/v1/farms/{farmId}/trait-profiles/{engine}" : {
       "get" : {
         "tags" : [ "trait-contract-controller" ],
-        "operationId" : "list_7",
+        "operationId" : "list_8",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -21565,7 +21793,7 @@
     "/api/v1/farms/{farmId}/lots" : {
       "get" : {
         "tags" : [ "lot-controller" ],
-        "operationId" : "list_10",
+        "operationId" : "list_11",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -24027,6 +24255,44 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/forage/budget" : {
+      "get" : {
+        "tags" : [ "forage-controller" ],
+        "operationId" : "budget",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "asOf",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ForageBudgetDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/fire/summary" : {
       "get" : {
         "tags" : [ "fire-controller" ],
@@ -25262,7 +25528,7 @@
     "/api/v1/farms/{farmId}/colonies" : {
       "get" : {
         "tags" : [ "colony-controller" ],
-        "operationId" : "list_17",
+        "operationId" : "list_18",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -26247,7 +26513,7 @@
     "/api/v1/farms/{farmId}/admin/outbox" : {
       "get" : {
         "tags" : [ "outbox-admin-controller" ],
-        "operationId" : "list_18",
+        "operationId" : "list_19",
         "parameters" : [ {
           "name" : "farmId",
           "in" : "path",
@@ -27709,6 +27975,26 @@
           }
         }
       },
+      "MinResidualRequest" : {
+        "type" : "object",
+        "properties" : {
+          "minResidualKgDmHa" : {
+            "type" : "number"
+          }
+        }
+      },
+      "MinResidualDto" : {
+        "type" : "object",
+        "properties" : {
+          "blockId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "minResidualKgDmHa" : {
+            "type" : "number"
+          }
+        }
+      },
       "UpdateFireSettingsRequest" : {
         "type" : "object",
         "properties" : {
@@ -29060,6 +29346,55 @@
           },
           "rotationWarning" : {
             "$ref" : "#/components/schemas/RotationWarningDto"
+          }
+        }
+      },
+      "LayerRequest" : {
+        "required" : [ "cropProfileVersionId", "startDate", "stratum" ],
+        "type" : "object",
+        "properties" : {
+          "stratum" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "cropProfileVersionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "stage" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "LayerDto" : {
+        "type" : "object",
+        "properties" : {
+          "batchId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "stratum" : {
+            "type" : "string"
+          },
+          "mainCrop" : {
+            "type" : "boolean"
+          },
+          "cropCode" : {
+            "type" : "string"
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "status" : {
+            "type" : "string"
           }
         }
       },
@@ -36247,6 +36582,10 @@
             "minimum" : 0,
             "exclusiveMinimum" : false,
             "type" : "number"
+          },
+          "batchId" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },
@@ -37478,6 +37817,112 @@
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
+          }
+        }
+      },
+      "NeedRequest" : {
+        "required" : [ "effectiveFrom", "groupId", "kgDmHeadDay", "sourceNote" ],
+        "type" : "object",
+        "properties" : {
+          "groupId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "kgDmHeadDay" : {
+            "type" : "number"
+          },
+          "sourceNote" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "NeedDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "groupId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "effectiveFrom" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "kgDmHeadDay" : {
+            "type" : "number"
+          },
+          "sourceNote" : {
+            "type" : "string"
+          }
+        }
+      },
+      "MeasurementRequest" : {
+        "required" : [ "blockId", "forageKgDmHa", "measuredOn", "method" ],
+        "type" : "object",
+        "properties" : {
+          "blockId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "measuredOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "forageKgDmHa" : {
+            "type" : "number"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "cut_and_weigh", "plate_meter", "visual" ]
+          },
+          "correctsId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "note" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "MeasurementDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "blockId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "measuredOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "forageKgDmHa" : {
+            "type" : "number"
+          },
+          "method" : {
+            "type" : "string",
+            "enum" : [ "cut_and_weigh", "plate_meter", "visual" ]
+          },
+          "correctsId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "note" : {
+            "type" : "string"
           }
         }
       },
@@ -43090,6 +43535,10 @@
           "originLotId" : {
             "type" : "string",
             "format" : "uuid"
+          },
+          "waterLayer" : {
+            "pattern" : "surface|midwater|bottom",
+            "type" : "string"
           }
         }
       },
@@ -43180,6 +43629,9 @@
           "plannedHarvestOn" : {
             "type" : "string",
             "format" : "date"
+          },
+          "waterLayer" : {
+            "type" : "string"
           }
         }
       },
@@ -51193,6 +51645,38 @@
           }
         }
       },
+      "ForageBudgetDto" : {
+        "type" : "object",
+        "properties" : {
+          "blockId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "blockCode" : {
+            "type" : "string"
+          },
+          "measuredOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "measurementAgeDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "usableKgDm" : {
+            "type" : "number"
+          },
+          "dailyNeedKgDm" : {
+            "type" : "number"
+          },
+          "daysLeft" : {
+            "type" : "number"
+          },
+          "missing" : {
+            "type" : "string"
+          }
+        }
+      },
       "FireSummaryDto" : {
         "type" : "object",
         "properties" : {
@@ -53245,6 +53729,9 @@
             "format" : "date"
           },
           "status" : {
+            "type" : "string"
+          },
+          "stratum" : {
             "type" : "string"
           }
         }

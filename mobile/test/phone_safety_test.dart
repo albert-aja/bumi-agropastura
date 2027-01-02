@@ -19,6 +19,7 @@ import 'package:bumi_mobile/features/work/field_work_controller.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -356,7 +357,12 @@ void main() {
     });
 
     testWidgets('sign-in says the server is not reachable', (tester) async {
-      await tester.pumpWidget(_screen(const LoginScreen()));
+      // the screen reads the route to know whether somebody is being added
+      final router = GoRouter(initialLocation: '/login', routes: [
+        GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      ]);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(_screen(Router.withConfig(config: router)));
       await tester.pumpAndSettle();
       final button = find.widgetWithText(FilledButton, 'Sign In');
       await tester.ensureVisible(button);

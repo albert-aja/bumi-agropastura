@@ -95,4 +95,15 @@ class SchemaParityTest {
         }
         assertTrue(tableExists("current_cohort_lineage"));
     }
+
+    @Test
+    void forageMatchesMigratedSchema() {
+        for (String c : new String[]{"block_id", "measured_on", "forage_kg_dm_ha", "method", "corrects_id"}) {
+            assertTrue(columnExists("forage_measurements", c), c);
+        }
+        for (String c : new String[]{"group_id", "effective_from", "kg_dm_head_day", "source_note"}) {
+            assertTrue(columnExists("herd_forage_needs", c), c);
+        }
+        assertTrue(columnExists("blocks", "min_residual_kg_dm_ha"));
+    }
 }

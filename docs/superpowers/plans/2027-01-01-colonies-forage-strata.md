@@ -131,7 +131,7 @@
 
 **Files**
 
-- Create: `supabase/migrations/162_forage_measurements.sql`
+- Create: `supabase/migrations/163_forage_measurements.sql`
 - Create: `backend/src/main/java/com/bumi/agropastura/forage/{ForageDtos,ForageMath,ForageService,ForageController}.java`
 - Test: `backend/src/test/java/com/bumi/agropastura/forage/{ForageMathTest,ForageApiTest}.java`
 - Modify: `frontend/src/components/LivestockInsightsCard.tsx` and its test (the paddock rest table), `client.ts`, `api.ts`, both i18n files, the demo seed, `about_project.md`

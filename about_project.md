@@ -155,7 +155,7 @@ Access to domain capabilities requires **both** an enabled organization module s
 |---|---|---|---|---|
 | `crop_plantation` | Enabled (`true`) | **Active gate** | `CoreOpsController`, `FieldOpsController`, `PlantationController`, `PalmHarvestController`, `HarvestController`, `DeliveryController`, `SoilNutrientController` | `Crops`, `Palm`, `Harvest` |
 | `horticulture_hydroponics` | Enabled (`true`) | **Active gate** | `HorticultureController`, `HydroSolutionService`, horticulture hooks in `TransferService`, `FinanceService`, `ForecastService` | Horticulture & hydroponics sub-panels (under `Crops`) |
-| `livestock` | Enabled (`true`) | **Active gate** | `LivestockController`, `FeedNutrientController`, `FeedMillController`, `FeedingController`, `VaccinationController`, `TripController`, `HealthController`, `ManureController`, `ColdChainController` (`meat.carcass@1`) | `Livestock` |
+| `livestock` | Enabled (`true`) | **Active gate** | `LivestockController`, `ForageController`, `FeedNutrientController`, `FeedMillController`, `FeedingController`, `VaccinationController`, `TripController`, `HealthController`, `ManureController`, `ColdChainController` (`meat.carcass@1`) | `Livestock` |
 | `aquaculture` | **Opt-in (`false`)** | **Active gate** | `AquacultureController`, `AquaFeedingService`, `AquaGrowthService`, `AquaWaterQualityService`, `CohortPerformanceService`, `ProbeReadings`, `WaterLimitAlerts` | `Aquaculture` |
 | `field_ops` | Enabled (`true`) | **Active gate** | `FieldOpsController` (work orders/reports), `CrewController`, `EquipmentController`, `FireController` | `Fire`, `Work`, `Reports` |
 | `inventory` | Enabled (`true`) | **Active gate** | `InventoryController`, `FertilizerController`, `TransferController`, feeding/stock links | `Fertilizer`, `Inventory` |
@@ -502,6 +502,15 @@ $$
 
 - $D$ counts the first and the last day. $C_{\text{cycle}}$ is the total of `costing.batch@1` over the cycle dates. A missing or zero input leaves the figure empty with a reason.
 
+#### 1.6.13 Days of Grazing Left (`ForageMath`)
+
+$$
+G = \max(0,\ F - F_{\min}) \cdot \frac{A}{10000}, \qquad Q = \sum_{i} N_i \cdot q_i, \qquad T = \max\left(0,\ \frac{G}{Q} - t\right)
+$$
+
+- $G$ is the usable grass in kg of dry matter, $F$ the measured grass and $F_{\min}$ the grass that must stay (both kg of dry matter per hectare), and $A$ the paddock area in m². $Q$ is the daily need of all herds in the paddock, from heads $N_i$ and the entered need $q_i$ per head. $t$ is the number of days since the measurement.
+- $G / Q$ is rounded down to one decimal. Grass growth is not counted. A missing input leaves the result empty with a reason.
+
 <a id="s-1-7"></a>
 
 ### 1.7 Database Schema, Migrations & Seed Reference
@@ -666,6 +675,8 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `159` | `159_access_change_log.sql` | Append-only `access_change_logs` of module switches and team, farm access and invitation changes, written only by triggers ([§2.4](#s-2-4)). |
 | `160` | `160_cohort_lineage.sql` | Append-only `cohort_lineage_links` (parent and child cohort, `link` or `unlink`), view `current_cohort_lineage`, SELECT-only RLS; runs `call public.apply_api_policies();`. |
 | `161` | `161_bee_colonies.sql` | Adds nullable `lvs_animals.parent_colony_id` (the hive a split came from) and append-only `colony_inspections`, readable by farm members and vets with livestock scope; runs `call public.apply_api_policies();`. |
+| `162` | `162_strata.sql` | Adds nullable `batches.stratum` (`canopy`, `middle`, `ground`) with `subarea_key` consistency check and `uq_batches_id_farm`, nullable `harvest_reports.batch_id` FK to `batches(id, farm_id)`, and nullable `aqua_cohorts.water_layer` (`surface`, `midwater`, `bottom`) restricted to `polyculture`. |
+| `163` | `163_forage_measurements.sql` | Append-only `forage_measurements` (grass per paddock) and `herd_forage_needs` (daily dry matter per head), nullable `blocks.min_residual_kg_dm_ha`, SELECT-only RLS for farm members and vets with livestock access; runs `call public.apply_api_policies();`. |
 | `164` | `164_specialist_farm_reads.sql` | Row security policies, for the API database role only, that let `vet` and `agronomist` memberships read and record what the routes open to them allow. Reads and writes are limited by scope and membership period; rows they only lock (`farms`, `animal_groups`, `inv_lots`) cannot be changed; harvest alerts and harvest write-offs stay hidden. Also grants `current_lvs_care_cases`, which no role could read; runs `call public.apply_api_policies();`. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
@@ -943,7 +954,26 @@ Farms register sensors, meters, and probes across 19 standardized device types, 
 <details><summary>Technical detail</summary>
 
 - **Tables:** `device_types`, `device_type_versions`, `devices` (hashed device key, status, firmware, metadata), `device_attachments` (temporal place history with non-overlapping active intervals and `meter_role`), `telemetry_readings` (`forbid_mutation()`, `quality` in `measured | missing`), `telemetry_features` (`15m` and `1d` rollups with `revision`), `aggregation_state`, `aggregation_requests`, `tanks`, `cold_rooms` (`003`, `018`, `030`, `079`).
-- **Nineteen seeded device types:** `WEATHER_STATION`, `SOIL_PROBE`, `FLOW_METER`, `RAIN_GAUGE`, `WATER_QUALITY`, `PUMP_MONITOR`, `TANK_LEVEL`, `WATER_METER`, `COLD_ROOM_SENSOR`, `SILO_SENSOR`, `PEN_CLIMATE`, `ANIMAL_SCALE`, `WIND_SENSOR`, `SUNLIGHT_SENSOR`, `FUEL_TANK`, `EGG_COUNTER`, `ANIMAL_COLLAR`, `TRACTOR_TRACKER`, `BIOGAS_METER` (gas made per interval in $\text{m}^3$; attaches only to a digester).
+- **Nineteen seeded device types** (monitoring and metering only; advisory-only, with no downward actuator commands in core flows, keeping `source = 'simulated'` distinct from live hardware and blank/missing values as `NULL` / `—`, never `0`):
+  - `WEATHER_STATION`: rooftop or mast station logging ambient air temperature, humidity, wind, sunlight, and rain for evapotranspiration, condensation, and spray-window context ([§2.12](#s-2-12)).
+  - `SOIL_PROBE`: buried root-zone probe tracking volumetric soil moisture (and EC/temperature where equipped) to check water-balance drift against modeled storage ([§2.10](#s-2-10)).
+  - `FLOW_METER`: inline pipe meter measuring irrigation or line flow rate and total volume delivered to zones or blocks (pair with valves/sprinklers for observation only; no remote control).
+  - `RAIN_GAUGE`: tipping-bucket or optical gauge measuring rainfall depth per interval to feed block/zone precipitation precedence and future rain-spell summaries.
+  - `WATER_QUALITY`: pond, biofloc, or RAS probe tracking dissolved oxygen, pH, temperature, salinity, or ammonia limits to protect aquatic stock.
+  - `PUMP_MONITOR`: clamp or controller sensor watching pump status, motor temperature, current draw, or run hours to spot dry-run, overload, or overheating risk.
+  - `TANK_LEVEL`: ultrasonic or pressure sensor measuring liquid depth/volume in water, fertigation, or mixing tanks to flag low reserves or unexpected drops.
+  - `WATER_METER`: cumulative supply or utility meter tracking total water extracted or distributed across a farm line or facility.
+  - `COLD_ROOM_SENSOR`: probe guarding post-harvest cold-room temperature/humidity bands and door-open state to flag thermal excursions before spoilage.
+  - `SILO_SENSOR`: bin or silo sensor watching bulk grain/feed temperature, humidity, or fill level to catch spoilage risk and restock timing early.
+  - `PEN_CLIMATE`: barn or livestock-house sensor monitoring temperature, humidity, and air conditions (e.g., THI/heat-stress context) for housed animals.
+  - `ANIMAL_SCALE`: walk-over or platform scale capturing livestock body-weight readings to track growth and feed conversion without manual re-keying.
+  - `WIND_SENSOR`: anemometer measuring wind speed and direction to warn of spray drift or storm gusts on open blocks.
+  - `SUNLIGHT_SENSOR`: pyranometer or solar-radiation sensor measuring light intensity for crop canopy growth and evapotranspiration context.
+  - `FUEL_TANK`: level probe tracking diesel or fuel storage volume to compare tank drops against equipment logs and generator runs.
+  - `EGG_COUNTER`: inline belt or nest sensor counting egg output per house or shift for flock productivity tracking.
+  - `ANIMAL_COLLAR`: wearable GPS collar tracking individual livestock positions for grazing/paddock-exit alarms and trail history ([§2.16](#s-2-16)).
+  - `TRACTOR_TRACKER`: cab/chassis GPS tracker recording tractor and vehicle routes to verify field passes, coverage, and work hours ([§2.16](#s-2-16)).
+  - `BIOGAS_METER`: gas flow meter measuring digester methane/biogas output per interval in $\text{m}^3$; attaches only to a digester.
 - **Rules & invariants:**
   - Out-of-range channel payloads are stored with `quality = 'missing'` and `reject_reason` rather than dropped silently; blank values never coerce to `0`.
   - `AggregationService` (every `5 min`) computes `min`, `max`, `mean`, `sum`, and `time_above` features; late packets trigger bumped feature revisions and downstream `late_data` calculation jobs.
@@ -982,14 +1012,15 @@ An embedded or standalone Eclipse Paho MQTT bridge translates broker topics into
 
 <details><summary>Technical detail</summary>
 
-- **Components:** `backend/.../mqtt/` (`MqttBridge`, `MqttBridgeMain`, per-device key lookup via `mqtt-keys.properties`) and `backend/.../simulator/` (`SimulatorMain`, `CsvReplay`, `HttpIngestSink`, `simulator/farm/` continuous physics engine with `SimulatorState`).
+- **Components:** `backend/.../mqtt/` (`MqttBridge`, `MqttBridgeMain`, per-device key lookup via `mqtt-keys.properties`), `backend/.../simulator/` (`SimulatorMain`, `CsvReplay`, `HttpIngestSink`, `simulator/farm/` continuous physics engine with `SimulatorState`), and the standalone dev-only interactive sandbox (`tools/iot-sandbox/` + `backend/.../sandbox/`).
+- **Standalone dev-only IoT sandbox (`tools/iot-sandbox/` + `backend/.../sandbox/`):** Gated behind `@ConditionalOnProperty(name = "bumi.sandbox.enabled", havingValue = "true")` (default `false` in `application.yml`, returning `404` when disabled and excluded from `docs/api/openapi.json`), `SandboxController` exposes `/api/v1/farms/{farmId}/sandbox/{catalog,inject-telemetry,inject-position,evaluate}` (`FarmAccessGuard` `manager+` with `sensors` scope). `SandboxService` delegates to `IngestService.ingestWithSource` and `PositionIngestService.ingestWithSource` with `source = 'simulated'` (without mutating `devices` rows) and runs bounded synchronous evaluation (`AggregationService.runOnce` with 3 s budget, `PaddockAlarmService.evaluate`, and up to 15 passes / 5 s of `JobWorker.runOnce`). The standalone Vite + React + TypeScript app in `tools/iot-sandbox/` (port `5174`, proxying `/api` to `http://localhost:8080`, zero changes to `frontend/` or `mobile/`) covers all 19 device types across 7 domain tabs, Sandbox vs. Raw Device-Key ingest modes, an interactive SVG paddock geofence mini-map, global fault injection (24 h battery slope, stale/silent, impossible value `quality = 'missing'`, duplicate packet, `401` wrong device key), and a live system impact feed. See `tools/iot-sandbox/README.md` for local startup steps (`BUMI_SANDBOX_ENABLED=true` on `:8080`, main web on `:5173`, sandbox on `:5174`).
 - **Rules & invariants:**
   - The MQTT bridge subscribes in one batch to `bumi/+/readings`, `bumi/+/positions`, `bumi/v1/+/readings`, and `bumi/v1/+/positions`, forwarding telemetry to `POST /api/v1/ingest` and GPS fixes to `POST /api/v1/ingest/positions`. It validates coordinate ranges (`|lat| <= 90`, `|lon| <= 180`), non-negative nullable `accuracyM` (missing stays `NULL`), required timestamps, and allowed `source` values (`iot_sensor` or `simulated`).
   - Per-message and per-device errors (malformed payloads, unknown device keys, unauthorized responses, unexpected sink exceptions) are isolated with structured per-device counters (`accepted`, `dropped`, `retried`, `failures`) and bounded exponential retries (default max 8 retries, capped at 60 s wait) so one bad device never drops the subscription or starves others.
   - All simulated payloads tag `source = 'simulated'` so safety-critical alert writers (such as aquaculture `WaterLimitAlerts` when configured to exclude simulated streams) and audit trails distinguish synthetic traffic from live `iot_sensor` hardware.
   - Opt-in simulator state persistence (`--state-file=<json>` with `--mode=live`) atomically snapshots and reloads battery voltage, tank levels, soil moisture, cold-room temperature, pump motor temperature, recipe drift, `nextSlot`, and last collar/tracker positions via temp-file writes, falling back cleanly to cold defaults when missing or corrupt.
   - The `--escape=SIM-COL-01` live-mode scenario schedules an arming window inside the 50 m paddock, a sustained exit past the 5 m margin, and a return back inside, keeping missing `accuracyM` values `NULL` through JSON serialization.
-  - The MQTT bridge strictly consumes telemetry and position data and never publishes downward actuator commands.
+  - The MQTT bridge strictly consumes telemetry and position data and never publishes downward actuator commands (for example, it never switches sprinklers, irrigation valves, or pumps on or off; any future opt-in actuation stays strictly isolated under `§4.3`).
 - **Interfaces:** CLI flags and Spring profiles in `backend/` (no public user-facing REST endpoints).
 
 </details>
@@ -1832,6 +1863,44 @@ A bee herd can be managed hive by hive. A supervisor splits a hive into a new on
 
 </details>
 
+<a id="s-2-79"></a>
+
+#### §2.79 Multi-Strata Cropping & Pond Water Layers
+
+A land zone with an active main crop can hold additional crop layers (`canopy`, `middle`, `ground`) and record harvests per layer without altering the main crop's water, fertilizer, or stage calculations. Polyculture ponds can also label each cohort with its water layer (`surface`, `midwater`, `bottom`).
+
+<details>
+<summary>Technical detail</summary>
+
+- **Crop layers (`batches.stratum`, `162`):** the main crop keeps `stratum = null` and `subarea_key = ''`. Secondary layers use `subarea_key = 'layer:' || stratum` (`canopy`, `middle`, `ground`), so `batches_no_overlap` prevents two active or planned crops in the same layer at the same time.
+- **Reader isolation:** water balance, NPK feed, `CropHarvestAgeRule` (for untargeted harvests), `TreeRules`, and `MilestoneEstimatorService` remain scoped to the main crop (`subarea_key = ''`). `CropProtectionCatalogService` checks all active/overlapping layers on the application date and applies the strictest PHI override. `CycleCloseService`, `CostingBatchTrigger`, and `PassportService` list and process every layer with its stratum label.
+- **Harvest per layer (`harvest_reports.batch_id`):** optional `batchId` on `HarvestRequest` links a harvest and its `trace_lots.source_batch_id` (and `costing.batch@1` output) to that specific layer, rejecting batches from another zone or dates outside the batch period with `409`. Omitting `batchId` continues to credit the active main crop.
+- **Pond water layers (`aqua_cohorts.water_layer`):** optional `surface`, `midwater`, or `bottom` label allowed only when `culture_mode = 'polyculture'` (`400` otherwise). `sub_slot_key` remains the uniqueness key for sharing a pond, so multiple cohorts may share a water layer.
+- **API:** `GET /api/v1/farms/{farmId}/zones/{zoneId}/layers` (`field_operator`, `crop` scope, `field_ops` module) and `POST /api/v1/farms/{farmId}/zones/{zoneId}/layers` (`manager`, `Idempotency-Key` required).
+- **Web:** `ZoneLayers` in the zone workspace displays all active/planned layers with a notice that water, fertilizer, and stage calculations cover the main crop only, plus a manager form to plant a layer. `AquaculturePanel` adds the water-layer selector for polyculture cohorts and displays it in the cohort table.
+- **Not included:** water and fertilizer needs of lower crop layers are not calculated, and there are no phone screens for strata.
+
+</details>
+
+<a id="s-2-80"></a>
+
+#### §2.80 Days of Grazing Left
+
+The paddock table shows for how many more days the grass in a paddock feeds the herds in it. Supervisors record grass measurements, and managers enter the daily need of each herd and the grass that must stay. Nothing is assumed: a missing figure shows `—` with the reason.
+
+<details>
+<summary>Technical detail</summary>
+
+- **Recorded facts:** `forage_measurements` and `herd_forage_needs` (`163`) are append-only. A measurement is made by cutting and weighing, with a plate meter, or by eye, and a measured zero is kept as zero. A wrong measurement is replaced by a later row of the same paddock that names it in `corrects_id`, once. For a herd's need, the latest date on or before the day applies, then the latest entry, and every need states its source. The minimum to leave is `blocks.min_residual_kg_dm_ha`.
+- **Calculation:** `ForageMath` holds the formula in [Part 1](#s-1-6). All herds in the paddock count together, a herd without heads is ignored, and one herd without a need makes the result unknown.
+- **Which measurement counts:** the latest one that is not corrected and was taken on or after the last day a herd entered or left the paddock. An older one is ignored because the grass has been eaten from since.
+- **Missing inputs:** `NO_MEASUREMENT`, `NO_MIN_RESIDUAL`, `NO_AREA`, `NO_HERD`, `NO_NEED`. The first one that applies is returned, in this order.
+- **API:** `GET /api/v1/farms/{farmId}/forage/budget?asOf=` (the same access as paddock rest), `POST .../forage/measurements` (`supervisor`), `POST .../forage/needs` and `PUT .../forage/paddocks/{blockId}/min-residual` (`manager`). Every write needs an `Idempotency-Key`. Head counts are always the current ones, also for an earlier `asOf`. The current daily need is also applied to the days since the measurement, so a need or head count that changed in between shifts the result.
+- **Web:** the paddock rest table under Livestock insights has a "Grazing days left" column, and the three forms are below it.
+- **Not included:** grass growth is not estimated, and there is no phone screen.
+
+</details>
+
 ### Domain 9 — Web App Guide
 
 <a id="s-2-39"></a>
@@ -2403,6 +2472,7 @@ Migration `053_january_safety.sql` pins `water_balance` on `@1` so `water_balanc
 
 - **Gate passes are not verified:** a scanned gate pass only pre-fills the form. Its `pass` token is stored with the record and is not checked against any issuer, and there is no screen to create or print passes ([§2.72](#s-2-72)).
 - **Manual purchase requests:** the web creates requests from suggestions only. Requesting an item that was not suggested, and editing a draft, work on the server but have no screen.
+- **Forage corrections:** the API accepts a correction of a grass measurement and can clear a paddock's minimum, but the web has no screen for either. Entering the same date again replaces the figure. The web also does not show the current minimum or daily need before a manager replaces it ([§2.79](#s-2-79)).
 - **Organization digest email:** the only mail sender is `NoOpDigestMailSender`, so scheduled digests cannot be delivered (`OrgDigestService.java:136-157`).
 - **Push sources:** only fire alerts create phone notifications (`FireNotificationHandler.java:93`).
 - **Harvest write-offs on the web:** there is no list of write-offs. A photo can be added, and the status seen, only on the loss sign-off page, so a write-off that no rule flagged cannot get a photo ([§2.65](#s-2-65)).
@@ -2440,6 +2510,7 @@ The debug build was used on an Android 14 phone against a live server, in both l
 - Parts of the phone app that the pass on a physical Android phone did not cover: photos, GPS, QR and NFC scanning, biometric unlock, large system text, refused and conflicting entries, manager and owner accounts, a release build, and saving the livestock, aquaculture, harvest, and stock forms.
 - The batched phone download and the retry timer on a physical phone: that a saved entry causes one `/phone-cache` request, that Home and Trips match the web, and that a refused record stops the two-minute retry.
 - SMS code sign-in against a live Supabase project and SMS provider, and a browser and phone pass of the new sign-in and display-name screens.
+- **Crop strata water & nutrient needs ([§2.79](#s-2-79)):** water balance, fertilizer/NPK, and stage calculations cover the main crop (`subarea_key = ''`) only; water and nutrient adjustments for lower crop layers (`canopy`, `middle`, `ground`) are not calculated and require agronomic sign-off.
 - Physical MQTT broker and live field hardware (soil probes, flow meters, pen climate sensors, aquaculture water-quality probes, animal GPS collars, tractor trackers).
 - Offline maps: the licence for copying map extracts to phones is not confirmed and the feature must not be released until it is; the full Indonesia cut, its size and cut time, and iOS have not been tried.
 - Production S3 object storage for attachments, Firebase Cloud Messaging / APNs push delivery, and a live NASA FIRMS API map key.
@@ -2484,6 +2555,27 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 - [ ] 💡 **Loss and shrinkage signals** `M`: advisory outlier flags that compare tank and fuel records (`tanks`, `equipment_logs`) with tractor distance and engine hours, input use per hectare across similar blocks, loose-fruit ratios, and unusual mortality before holidays. Flags name places and periods, never people. No cross-check exists today.
 - [ ] 💡 **Road, bridge, and drainage access log** `M`: append-only map incidents (`road_impassable`, `bridge_weight_limit`, `canal_blocked`, `fence_breach`) that warn the harvest round planner and truck loads when a block's route is blocked. No table holds access incidents today.
 - [ ] 💡 **Fire and pest buffer around the boundary** `S`: hotspot alerts already use a configurable 1–50 km radius (`049_fire_settings.sql:7`), but measure from one farm point (`HotspotSyncService.java:71,96`). Measure from the estate boundary instead, and warn when pest scouting alerts appear on a neighboring block of the same farm.
+
+#### IoT, Device Operations & Watch Station
+
+- [ ] 💡 **Stationary device pinning & route-to-device** `M`: nullable `install_lat` / `install_lon` and a short landmark note on `device_attachments`, one-tap mobile GPS pinning, external maps handoff, offline last-mile distance and bearing on `FarmMapScreen` (extending [§2.55](#s-2-55)), plus last-known-fix recovery for silent collars and trackers.
+- [ ] 💡 **Device QR/NFC labels & commissioning mode** `M`: `bumi://v1/device/{id}` install flow that verifies first-packet arrival and records quick field readings, battery swaps, or cleaning logs without navigating full admin forms.
+- [ ] 💡 **Batch "Maintenance Round" work orders** `S`: group `BATTERY_SERVICE_DUE` and `DEVICE_STALE` devices into a single maintenance work order ordered along the estate map to cut field travel time.
+- [ ] 💡 **Append-only calibration & maintenance log** `M`: immutable before/after reference readings tied to `SENSOR_BIAS_SUSPECT` alerts ([§2.10](#s-2-10)) and hardware failure tracking so drift corrections and replacements stay auditable.
+- [ ] 💡 **Gateway / power-outage alert grouping** `S`: collapse simultaneous `DEVICE_STALE` events within the same block or gateway into one grouped outage alert to reduce notification noise.
+- [ ] 💡 **Collar immobility / dropped-collar cue** `S`: non-diagnostic cue for `ANIMAL_COLLAR` devices ([§2.16](#s-2-16)) showing prolonged lack of movement alongside the last recorded GPS pin.
+- [ ] 💡 **Tractor block-coverage summary & movement alerts** `M`: per-block coverage summaries plus after-hours and estate-exit movement alerts for `TRACTOR_TRACKER` devices ([§2.16](#s-2-16)).
+- [ ] 💡 **Fleet & contractor proof cross-check** `M`: compare `TRACTOR_TRACKER` and `equipment_logs` hours plus fuel draws against work orders or *borongan* progress to flag idle burn or unverified block claims (extends the tractor-coverage and fuel-drop checks here without auto-deducting pay).
+- [ ] 💡 **Fuel-drop vs. logged-use cross-check** `S`: automated comparison of `FUEL_TANK` telemetry drops against `equipment_logs` and generator load-transfer drills ([§2.61](#s-2-61)), complementing the tank-and-distance loss-and-shrinkage idea above.
+- [ ] 💡 **Neighbor-sensor sanity check** `S`: cross-check nearby `RAIN_GAUGE` and `WEATHER_STATION` units against each other to surface outliers, clogged funnels, stuck sensors, or local micro-faults.
+- [ ] 💡 **Rain-event duration & intensity rollups** `S`: derive storm and rain spells from `RAIN_GAUGE` / `WEATHER_STATION` intervals with a configurable dry-gap window (`started_at`, `ended_at`, `duration_min`, `total_mm`, `peak_intensity_mm_hr`, `source`), preserving `null` / `—` (never `0`) when readings are missing.
+- [ ] 💡 **Livestock "raining outside" awareness cue** `S`: scoped, non-diagnostic warning when sustained rain coincides with collared animals or cohorts outside shelter/barn polygons, respecting species/breed tolerances, debounce windows, and missing-data `—` rules (never an actuator command).
+- [ ] 💡 **Microclimate & spray-window cues** `S`: pair canopy/zone humidity, dew point ([§2.10](#s-2-10)), and wind-speed logs into non-diagnostic spray-drift or fungal-watch hints on field forms, complementing the forecast-based spray badges in [§2.12](#s-2-12).
+- [ ] 💡 **Cold-chain door & power continuity** `M`: distinguish brief restock door openings from true thermal excursions using compressor/generator runtime context ([§2.61](#s-2-61)), and flag unlogged energy spikes.
+- [ ] 💡 **Pond & biofloc/RAS pre-feed resilience cue** `S`: surface dissolved-oxygen drops, backup-power readiness ([§2.61](#s-2-61)), and recent feeding context before feed rounds.
+- [ ] 💡 **Automated sensor-backed proof badges & buyer dossiers** `M`: bundle sensor-backed compliance summaries (such as cold-room compliance percentage and temperature bands from `COLD_ROOM_SENSOR`), calibration history, and `source` provenance into read-only Asset Passports ([§2.52](#s-2-52)), audit packs, and buyer dossiers.
+- [ ] 💡 **IoT Watch Station (advisory-only)** `L`: dedicated wallboard/monitor combining device-health KPIs, a live collar/tracker/pinned-sensor map, a "Needs Attention" queue, and contextual suggestions (such as high temperature or dry soil) with one-click *Approve Plan & Dispatch Crew*. Strictly advisory-only — no hardware actuation.
+- [ ] 💡 **Opt-in remote & automated actuation (`iot_actuation`, separate from Watch Station above)** `L`: optional future module, gated behind explicit owner/manager opt-in and approval to extend the current advisory-only platform boundary, for downward commands and threshold-based auto-triggers (e.g., sprinkler activation when temperature > 45 °C). Requires debounce windows, cooldowns, safety-hold checks, hardware max-runtime watchdogs, emergency stop, flow/pump feedback verification, and immutable command audit logs.
 
 #### Worker Mastery & Offline Mobile Field Coach Extensions
 *(Core Mobile Field Coach, post-harvest SOPs/guides/drills, and opt-in supervisor badge sharing & Crew Readiness tab are live in [§2.43](#s-2-43).)*

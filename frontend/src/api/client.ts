@@ -9,7 +9,7 @@ import type {
   BreedingEvent, AquaCohort, AquaProfile, AquaSettleResult, AquaUnsettledFeedingsResponse, CalcConfigSummary, CohortEvent, PondPrepLog, PondPrepLogRequest, AquaHealthVisit, AquaHealthVisitRequest, WaterReading, WaterUnit, AllocationPolicy, AnimalGroup, Bootstrap, BudgetVariance, BulkHandoff, CoaRecord, CommerceSummary, Contract, Counterparty, Equipment, EquipmentCostSummary, EquipmentLog, BackupPowerOverview, GeneratorSpec, GeneratorSpecRequest, GeneratorAssetLinkRequest, TransferDrill, TransferDrillRequest, ExportBatch, ExportBatchItem, FarmBudget, FarmExpense, FarmIncome, FeedingResult, FieldReport, FinanceMarginSummary, ForecastRiskSummary, GradingRun, GroupAnalytics, GrowingMedium, HerdPerformance, HortCycle, HortSummary, CarcassAnalysis, CircularCompostAnalysis, CostingBatchAnalysis, ColdRoomSummary, ColdRoomSpec, ColdRoomEnergyLog, ColdHeatLoadAnalysis, ColdStorageAnalysis, ColdUnitCostAnalysis, ColdChainLot, ColdLotMovement, ColdProductProfile, HydroSolutionAdvice, InviteOutcome, Invoice, LivestockAnimal, LivestockBlock, LivestockEvent, LivestockGrazing, LivestockMating, LotDispatch, MachineRiskReport, ManagerDashboard, Member, NutrientReading, Order, OrgModuleConfig, OrgProfileDomain, OrgProfileSummary, OrgProfileVersion, CalibrationProposal, SharedSpaceRule, SharedSpaceSplit, OrgSettings, OrgTeam, OwnerDashboard, Pen, PenAnalytics, PostProdSummary, ProcessingRun, QuarantineHold, Quote, Ration, RecallTrace, ReferenceLists, ReportTemplate, SeasonComparison, ShiftHandover, StorageSensorPoint, StorageUnit, SupervisorDashboard, SustainabilityReport, UnsettledFeedingsResponse, SpeciesProfileOption, HerdProfileAssignment, WeighbridgeTicket, WhatIfResult, WorkOrder,
   FirePatrol, FirePatrolDetail, FireSettings, FireSummary, PatrolPoint, PatrolPointRequest, PatrolPointVisit, QurbanPlan, QurbanReservation,
   NameShotRequest, PostponeVaccinationRequest, UnnamedShot, Vaccination, VaccinationDemandForecast, VaccinationDue, VaccinationRequest,
-  VaccineSchedule, VaccineScheduleRequest,
+  VaccineSchedule, VaccineScheduleRequest, ZoneLayer,
 } from '../types/api'
 import type { BiogasRate, BiogasValuation, ManureSpread, BiogasSummary, Digester, GasLog, ManureLot, CropObservation, CropStageTimeline, FertAvailability, FertBatch, HarvestReport, IrrigationEvent, IrrigationLine, IrrigationPlan, IrrigationPlanCancelRequest, IrrigationPlanRejectRequest, IrrigationPlanReplaceRequest, NutrientCredit, ZoneAttribute, BlockBalance, BlockHold, FertPolicyOverview, NutrientEntry, PlanCoverage } from '../types/api'
 import type {
@@ -651,6 +651,14 @@ export const api = {
   createWaterUnit: (farmId: string, body: unknown) => post<WaterUnit>(`/farms/${farmId}/aquaculture/water-units`, body),
   setAquaPlannedHarvest: (farmId: string, cohortId: string, plannedHarvestOn: string | null) =>
     request<AquaCohort>(`/farms/${farmId}/aquaculture/cohorts/${cohortId}/planned-harvest`, { method: 'PATCH', body: JSON.stringify({ plannedHarvestOn }) }),
+  zoneLayers: (farmId: string, zoneId: string) =>
+    request<ZoneLayer[]>(`/farms/${farmId}/zones/${zoneId}/layers`),
+  plantZoneLayer: (
+    farmId: string,
+    zoneId: string,
+    body: { stratum: string; cropProfileVersionId: string; startDate: string; stage?: string },
+    key: string,
+  ) => post<ZoneLayer>(`/farms/${farmId}/zones/${zoneId}/layers`, body, { 'Idempotency-Key': key }),
   aquaCohorts: (farmId: string) => request<AquaCohort[]>(`/farms/${farmId}/aquaculture/cohorts`),
   createAquaCohort: (farmId: string, body: unknown) => post<AquaCohort>(`/farms/${farmId}/aquaculture/cohorts`, body),
   setAquaCohortStatus: (farmId: string, cohortId: string, status: string) =>
@@ -937,6 +945,14 @@ export const api = {
   salePlan: (farmId: string, groupId: string, targetWeightKg: number) =>
     request<TargetWeightPlan>(`/farms/${farmId}/livestock/groups/${groupId}/sale-plan?targetWeightKg=${encodeURIComponent(String(targetWeightKg))}`),
   paddockRest: (farmId: string) => request<PaddockRest[]>(`/farms/${farmId}/livestock/paddock-rest`),
+  forageBudget: (farmId: string) => request<import('../types/api').ForageBudget[]>(`/farms/${farmId}/forage/budget`),
+  recordForage: (farmId: string, body: unknown, key: string) =>
+    post<unknown>(`/farms/${farmId}/forage/measurements`, body, { 'Idempotency-Key': key }),
+  setForageNeed: (farmId: string, body: unknown, key: string) =>
+    post<unknown>(`/farms/${farmId}/forage/needs`, body, { 'Idempotency-Key': key }),
+  setMinResidual: (farmId: string, blockId: string, body: unknown, key: string) =>
+    request<unknown>(`/farms/${farmId}/forage/paddocks/${blockId}/min-residual`,
+      { method: 'PUT', body: JSON.stringify(body), headers: { 'Idempotency-Key': key } }),
   qurbanPlans: (farmId: string) => request<QurbanPlan[]>(`/farms/${farmId}/livestock/qurban/plans`),
   createQurbanPlan: (farmId: string, body: unknown) => post<QurbanPlan>(`/farms/${farmId}/livestock/qurban/plans`, body),
   reserveQurban: (farmId: string, body: unknown) => post<QurbanReservation>(`/farms/${farmId}/livestock/qurban/reservations`, body),

@@ -229,7 +229,9 @@ function UnitsTab({ farm, locale, units, cohorts, profiles, canManage, run }: {
     const ok = await run(() => api.createAquaCohort(farm.id, {
       code: cohort.code, waterUnitId: cohort.waterUnitId, profileVersionId: cohort.profileVersionId,
       status: cohort.status ?? 'planned', cultureMode: cohort.cultureMode ?? 'monoculture',
-      subSlotKey: poly ? cohort.subSlotKey : 'default', startDate: cohort.startDate,
+      subSlotKey: poly ? cohort.subSlotKey : 'default',
+      waterLayer: poly && cohort.waterLayer ? cohort.waterLayer : null,
+      startDate: cohort.startDate,
       endDate: cohort.endDate || undefined,
       initialCount: num(cohort.initialCount), initialBiomassKg: num(cohort.initialBiomassKg),
     }))
@@ -306,6 +308,14 @@ function UnitsTab({ farm, locale, units, cohorts, profiles, canManage, run }: {
               </select>
             </label>
             {poly && field(cohort, setCohort, 'subSlotKey', 'aqua.slot', { required: true, maxLength: 40 })}
+            {poly && (
+              <label>{t(locale, 'aqua.waterLayer')}
+                <select value={cohort.waterLayer ?? ''} onChange={(e) => setCohort({ ...cohort, waterLayer: e.target.value })}>
+                  <option value="">{t(locale, 'aqua.waterLayerNone')}</option>
+                  {['surface', 'midwater', 'bottom'].map((v) => <option key={v} value={v}>{t(locale, `aqua.waterLayerName.${v}`)}</option>)}
+                </select>
+              </label>
+            )}
             {field(cohort, setCohort, 'startDate', 'aqua.startDate', { type: 'date', required: true })}
             {field(cohort, setCohort, 'endDate', 'aqua.endDate', { type: 'date', min: cohort.startDate })}
             {field(cohort, setCohort, 'initialCount', 'aqua.initialCount', { type: 'number', min: '1', step: '1' })}
@@ -340,7 +350,10 @@ function UnitsTab({ farm, locale, units, cohorts, profiles, canManage, run }: {
                 </td>
                 <td>{t(locale, `aqua.groupName.${c.commodityGroup}`)}</td>
                 <td>{t(locale, `aqua.modeName.${c.cultureMode}`)}</td>
-                <td>{c.subSlotKey}</td>
+                <td>
+                  {c.subSlotKey}
+                  {c.waterLayer && <div className="muted text-xs">{t(locale, `aqua.waterLayerName.${c.waterLayer}`)}</div>}
+                </td>
                 <td>
                   <Badge tone={c.status === 'quarantined' ? 'warn' : 'flag'}>{t(locale, `aqua.statusName.${c.status}`)}</Badge>
                   {c.densityStatus === 'exceeded' && <div className="text-xs"><Badge tone="warn">{t(locale, 'aqua.densityExceeded')}</Badge></div>}

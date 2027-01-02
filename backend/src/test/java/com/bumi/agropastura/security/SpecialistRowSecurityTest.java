@@ -56,7 +56,7 @@ class SpecialistRowSecurityTest {
             "/livestock/matings", "/livestock/breeding-calendar", "/livestock/groups/{group}/ration",
             "/livestock/groups/{group}/performance", "/livestock/grazing",
             "/livestock/groups/{group}/production-curve", "/livestock/groups/{group}/sale-plan?targetWeightKg=500",
-            "/livestock/paddock-rest", "/livestock/qurban/plans",
+            "/livestock/paddock-rest", "/forage/budget", "/livestock/qurban/plans",
             "/livestock/parasite-control/cues", "/livestock/parasite-control/schedules",
             "/livestock/parasite-control/events",
             "/livestock/vaccinations", "/livestock/vaccinations/unnamed", "/livestock/vaccinations/due",
