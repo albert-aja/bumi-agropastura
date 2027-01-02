@@ -842,7 +842,7 @@ Each of the 66 parent stories has its own heading. Below it, the story is split 
   5. Scan a damaged label and one from another farm.
   6. Open a photo address without signing in.
 - **The story fails if:** A wrong asset opens, a photo is public or lost, or an operator can write tags.
-- **Story result (10 sub-cases):** [ ] PASS / [ ] FAIL / [ ] BLOCKED
+- **Story result (11 sub-cases):** [ ] PASS / [ ] FAIL / [ ] BLOCKED
 
 | ID & check | Surface | Role & state | Exact steps & edge input | Expected result | Fail criteria | Status, tester, date & evidence |
 |---|---|---|---|---|---|---|
@@ -852,6 +852,7 @@ Each of the 66 parent stories has its own heading. Below it, the story is split 
 | **BA-26-004**<br>Zone QR offline<br>_Positive_ | Mobile (Real Phone) | `field_operator` | Airplane Mode on; scan `bumi://v1/zone/{id}`. | The right **Asset Passport** opens with an offline notice. | Another asset opens, or there is no notice. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-26-005**<br>Write an NFC tag<br>_Positive_ | Mobile (Real Phone) | `supervisor` | Write a blank tag for an asset. | The tag is written. | The write fails. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-26-006**<br>Read an NFC tag<br>_Positive_ | Mobile (Real Phone) | `field_operator` | Tap the written tag. | The right **Asset Passport** opens. | Another asset opens. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
+| **BA-26-011**<br>Device QR/NFC commissioning & foreign-farm refusal<br>_Positive / Refusal_ | Mobile | `field_operator` | Scan `bumi://v1/device/{id}` for a live unreceived device, a `simulated` device, and a foreign-farm device ID. | Unreceived shows **Waiting for first packet** and `—`; `simulated` shows **Simulated packet only** and never counts as hardware-verified; foreign-farm device is refused without leaking data. | Missing shows `0`, simulated counts as verified, or foreign device opens. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-26-007**<br>Operator writes a tag<br>_Refusal_ | Mobile (Real Phone) | `field_operator` | Look for the NFC write action. | It is not offered. | The operator can write a tag. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-26-008**<br>Damaged label<br>_Refusal_ | Mobile (Real Phone) | `field_operator` | Scan a damaged label. | A clear message appears and nothing opens. | The app crashes, or another asset opens. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-26-009**<br>Foreign label<br>_Refusal_ | Mobile (Real Phone) | `field_operator` | Scan a label of another farm. | A clear message appears and nothing opens. | The foreign asset opens. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
