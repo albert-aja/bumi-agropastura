@@ -48,7 +48,9 @@ public class CropHarvestAgeRule implements CueRule {
                 select z.id, z.name, min(cp.code) as crop, min(h.observed_at) as oldest
                   from harvest_reports h
                   join zones z on z.id = h.zone_id and z.farm_id = h.farm_id
-                  join batches b on b.zone_id = h.zone_id and b.farm_id = h.farm_id
+                  join batches b on b.farm_id = h.farm_id
+                   and ((h.batch_id is not null and b.id = h.batch_id)
+                        or (h.batch_id is null and b.zone_id = h.zone_id and b.subarea_key = ''))
                   join crop_profile_versions v on v.id = b.crop_profile_version_id
                   join crop_profiles cp on cp.id = v.crop_profile_id
                  where h.farm_id = ? and not h.voided and h.quantity > 0 and h.observed_at > ?

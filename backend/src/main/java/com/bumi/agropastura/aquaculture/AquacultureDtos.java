@@ -109,7 +109,21 @@ public final class AquacultureDtos {
                                 Long initialCount, BigDecimal initialBiomassKg, UUID originLotId,
                                 LocalDate withdrawalUntilDate, boolean withdrawalActive, String densityStatus,
                                 BigDecimal stockingDensity, BigDecimal maxStockingDensity, String stockingUnit,
-                                LocalDate plannedHarvestOn) {}
+                                LocalDate plannedHarvestOn, String waterLayer) {
+        public AquaCohortDto(UUID id, String code, UUID waterUnitId, String waterUnitCode, String unitType,
+                             String profileCode, UUID profileVersionId, int profileVersionNo,
+                             String commodityGroup, boolean usesFeed, String status,
+                             String cultureMode, String subSlotKey, LocalDate startDate, LocalDate endDate,
+                             Long initialCount, BigDecimal initialBiomassKg, UUID originLotId,
+                             LocalDate withdrawalUntilDate, boolean withdrawalActive, String densityStatus,
+                             BigDecimal stockingDensity, BigDecimal maxStockingDensity, String stockingUnit,
+                             LocalDate plannedHarvestOn) {
+            this(id, code, waterUnitId, waterUnitCode, unitType, profileCode, profileVersionId, profileVersionNo,
+                    commodityGroup, usesFeed, status, cultureMode, subSlotKey, startDate, endDate,
+                    initialCount, initialBiomassKg, originLotId, withdrawalUntilDate, withdrawalActive,
+                    densityStatus, stockingDensity, maxStockingDensity, stockingUnit, plannedHarvestOn, null);
+        }
+    }
 
     /** Null clears the planned date. */
     public record PlannedHarvestRequest(LocalDate plannedHarvestOn) {}
@@ -125,7 +139,15 @@ public final class AquacultureDtos {
             LocalDate endDate,
             @Positive Long initialCount,
             @Positive BigDecimal initialBiomassKg,
-            UUID originLotId) {}
+            UUID originLotId,
+            @Pattern(regexp = "surface|midwater|bottom") String waterLayer) {
+        public AquaCohortRequest(String code, UUID waterUnitId, UUID profileVersionId, String status,
+                                 String cultureMode, String subSlotKey, LocalDate startDate, LocalDate endDate,
+                                 Long initialCount, BigDecimal initialBiomassKg, UUID originLotId) {
+            this(code, waterUnitId, profileVersionId, status, cultureMode, subSlotKey, startDate, endDate,
+                    initialCount, initialBiomassKg, originLotId, null);
+        }
+    }
 
     public record CohortStatusRequest(
             @NotNull @Pattern(regexp = "active|quarantined|harvested|cancelled") String status,

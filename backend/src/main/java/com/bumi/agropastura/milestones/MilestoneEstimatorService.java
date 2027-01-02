@@ -305,6 +305,9 @@ public class MilestoneEstimatorService {
         args.add(Date.valueOf(gddCutoff));
         args.add(Date.valueOf(asOf));
         args.add(farmId);
+        if (batchIdFilter == null) {
+            sql.append(" and b.subarea_key = ''");
+        }
         if (zoneIdFilter != null) {
             sql.append(" and b.zone_id = ?");
             args.add(zoneIdFilter);

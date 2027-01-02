@@ -111,12 +111,22 @@ public class ProductionLotService {
         return new HarvestWriteDto(entryId, saved.id(), saved.code(), saved.status());
     }
 
-    /** Creates or resolves the lot for a general harvest report, inside the caller's transaction. */
     @Transactional
     public HarvestWriteDto onHarvestReport(UUID farmId, UUID reportId, UUID zoneId,
                                            LocalDate harvestDate, BigDecimal quantity, String uom,
                                            String grade, BigDecimal rejectedQuantity,
                                            boolean phiHold, UUID correctsId, boolean voided, UUID userId) {
+        return onHarvestReport(farmId, reportId, zoneId, harvestDate, quantity, uom,
+                grade, rejectedQuantity, phiHold, correctsId, voided, userId, null);
+    }
+
+    /** Creates or resolves the lot for a general harvest report, inside the caller's transaction. */
+    @Transactional
+    public HarvestWriteDto onHarvestReport(UUID farmId, UUID reportId, UUID zoneId,
+                                           LocalDate harvestDate, BigDecimal quantity, String uom,
+                                           String grade, BigDecimal rejectedQuantity,
+                                           boolean phiHold, UUID correctsId, boolean voided, UUID userId,
+                                           UUID explicitBatchId) {
         UUID orgId = farmOrgId(farmId);
         UUID oldLotId = null;
         String oldLotCode = null;
@@ -133,7 +143,9 @@ public class ProductionLotService {
         }
 
         UUID blockId = jdbc.queryForObject("select block_id from zones where id = ?", UUID.class, zoneId);
-        BatchInfo batch = activeBatchInfo(zoneId, harvestDate);
+        BatchInfo batch = explicitBatchId != null
+                ? batchInfoById(farmId, explicitBatchId)
+                : activeBatchInfo(zoneId, harvestDate);
         String productCode = batch == null ? null : batch.cropCode();
         BigDecimal weightKg = massInKg(quantity, uom);
         BigDecimal rej = rejectedQuantity == null ? BigDecimal.ZERO : rejectedQuantity;
@@ -500,7 +512,7 @@ public class ProductionLotService {
         Timestamp startTs = Timestamp.from(from.atStartOfDay(tz).toInstant());
         Timestamp endTs = Timestamp.from(to.plusDays(1).atStartOfDay(tz).toInstant());
         List<Map<String, Object>> harvests = jdbc.queryForList(
-                "select r.id, r.zone_id, r.quantity, r.uom, r.grade, r.rejected_quantity, r.observed_at"
+                "select r.id, r.zone_id, r.batch_id, r.quantity, r.uom, r.grade, r.rejected_quantity, r.observed_at"
                         + " from current_harvest_reports c"
                         + " join harvest_reports r on r.id = c.id"
                         + " where r.farm_id = ? and r.observed_at >= ? and r.observed_at < ? order by r.observed_at, r.id",
@@ -516,7 +528,8 @@ public class ProductionLotService {
             boolean phi = hasActivePhiForZone(farmId, zoneId, day);
             HarvestWriteDto dto = onHarvestReport(
                     farmId, id, zoneId, day, (BigDecimal) r.get("quantity"), (String) r.get("uom"),
-                    (String) r.get("grade"), (BigDecimal) r.get("rejected_quantity"), phi, null, false, userId);
+                    (String) r.get("grade"), (BigDecimal) r.get("rejected_quantity"), phi, null, false, userId,
+                    (UUID) r.get("batch_id"));
             created++;
             if ("quarantined".equals(dto.lotStatus())) quarantined++;
         }
@@ -638,6 +651,16 @@ public class ProductionLotService {
     private UUID activeBatchId(UUID zoneId, LocalDate day) {
         BatchInfo info = activeBatchInfo(zoneId, day);
         return info == null ? null : info.id();
+    }
+
+    private BatchInfo batchInfoById(UUID farmId, UUID batchId) {
+        return jdbc.query(
+                "select b.id, cp.code from batches b"
+                        + " join crop_profile_versions cpv on cpv.id = b.crop_profile_version_id"
+                        + " join crop_profiles cp on cp.id = cpv.crop_profile_id"
+                        + " where b.farm_id = ? and b.id = ?",
+                (rs, i) -> new BatchInfo(rs.getObject("id", UUID.class), rs.getString("code")),
+                farmId, batchId).stream().findFirst().orElse(null);
     }
 
     private BatchInfo activeBatchInfo(UUID zoneId, LocalDate day) {

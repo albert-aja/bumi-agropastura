@@ -5197,6 +5197,16 @@ export interface AquaCohort {
   maxStockingDensity: number | null
   stockingUnit: string | null
   plannedHarvestOn: string | null
+  waterLayer?: 'surface' | 'midwater' | 'bottom' | null
+}
+
+export interface ZoneLayer {
+  batchId: string
+  stratum: 'canopy' | 'middle' | 'ground' | null
+  mainCrop: boolean
+  cropCode: string
+  startDate: string
+  status: string
 }
 
 export interface WaterReading {

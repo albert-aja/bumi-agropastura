@@ -57,7 +57,12 @@ public final class CycleDtos {
                                boolean automatic, OffsetDateTime createdAt) {}
 
     /** {@code lastDay} is empty while the crop is still growing. */
-    public record CropBatch(UUID id, String cropCode, LocalDate startedOn, LocalDate lastDay, String status) {}
+    public record CropBatch(UUID id, String cropCode, LocalDate startedOn, LocalDate lastDay, String status,
+                            String stratum) {
+        public CropBatch(UUID id, String cropCode, LocalDate startedOn, LocalDate lastDay, String status) {
+            this(id, cropCode, startedOn, lastDay, status, null);
+        }
+    }
 
     /** One past cycle of a profile, as its latest scorecard has it. */
     public record HistoryRow(UUID subjectId, String subjectType, String label, UUID profileVersionId,

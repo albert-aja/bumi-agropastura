@@ -31,10 +31,17 @@ public final class CoreOpsDtos {
                                  @NotNull @Pattern(regexp = "kg|t|bunch|crate|piece") String uom,
                                  @Size(max = 40) String grade, @Size(max = 2000) String note,
                                  @NotNull OffsetDateTime observedAt, UUID correctsId, Boolean voided,
-                                 @DecimalMin("0") @Digits(integer = 11, fraction = 3) BigDecimal rejectedQuantity) {
+                                 @DecimalMin("0") @Digits(integer = 11, fraction = 3) BigDecimal rejectedQuantity,
+                                 UUID batchId) {
         public HarvestRequest(UUID id, UUID zoneId, BigDecimal quantity, String uom, String grade, String note,
                               OffsetDateTime observedAt, UUID correctsId, Boolean voided) {
-            this(id, zoneId, quantity, uom, grade, note, observedAt, correctsId, voided, null);
+            this(id, zoneId, quantity, uom, grade, note, observedAt, correctsId, voided, null, null);
+        }
+
+        public HarvestRequest(UUID id, UUID zoneId, BigDecimal quantity, String uom, String grade, String note,
+                              OffsetDateTime observedAt, UUID correctsId, Boolean voided,
+                              BigDecimal rejectedQuantity) {
+            this(id, zoneId, quantity, uom, grade, note, observedAt, correctsId, voided, rejectedQuantity, null);
         }
     }
 
