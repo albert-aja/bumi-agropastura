@@ -1,4 +1,5 @@
 import React from 'react';
+import { computeGeoBounds, createGeoProjector } from '../lib/sandboxHelpers';
 import type { PaddockPolygon } from '../types';
 
 interface GpsMiniMapProps {
@@ -31,39 +32,15 @@ export const GpsMiniMap: React.FC<GpsMiniMapProps> = ({
   const width = 420;
   const height = 240;
 
-  // Compute bounding box from paddocks + current pin
-  const allPts: Array<[number, number]> = [[lon, lat]];
-  for (const p of paddocks) {
-    allPts.push([p.centroidLon, p.centroidLat]);
-    for (const ring of p.rings) {
-      for (const pt of ring) {
-        if (pt.length >= 2) allPts.push([pt[0], pt[1]]);
-      }
-    }
-  }
-
-  let minLon = Math.min(...allPts.map((p) => p[0]));
-  let maxLon = Math.max(...allPts.map((p) => p[0]));
-  let minLat = Math.min(...allPts.map((p) => p[1]));
-  let maxLat = Math.max(...allPts.map((p) => p[1]));
-
-  const spanLon = Math.max(maxLon - minLon, 0.002);
-  const spanLat = Math.max(maxLat - minLat, 0.002);
-  minLon -= spanLon * 0.35;
-  maxLon += spanLon * 0.35;
-  minLat -= spanLat * 0.35;
-  maxLat += spanLat * 0.35;
-
-  const toX = (xLon: number) => ((xLon - minLon) / (maxLon - minLon)) * width;
-  const toY = (yLat: number) => height - ((yLat - minLat) / (maxLat - minLat)) * height;
+  const bounds = computeGeoBounds(paddocks, lat, lon);
+  const { toX, toY, fromSvg } = createGeoProjector(bounds, width, height);
 
   const handleSvgClick = (e: React.MouseEvent<SVGSVGElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const px = ((e.clientX - rect.left) / rect.width) * width;
     const py = ((e.clientY - rect.top) / rect.height) * height;
-    const clickedLon = minLon + (px / width) * (maxLon - minLon);
-    const clickedLat = minLat + ((height - py) / height) * (maxLat - minLat);
-    onChangeCoords(Number(clickedLat.toFixed(6)), Number(clickedLon.toFixed(6)));
+    const clicked = fromSvg(px, py);
+    onChangeCoords(clicked.lat, clicked.lon);
   };
 
   const pinX = toX(lon);

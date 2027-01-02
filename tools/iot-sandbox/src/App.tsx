@@ -11,6 +11,13 @@ import {
 } from './api';
 import { GpsMiniMap } from './components/GpsMiniMap';
 import { ImpactFeed } from './components/ImpactFeed';
+import {
+  buildDrainBatteryPoints,
+  buildPositionPayload,
+  buildPresetChannels,
+  defaultValueForChannel,
+  serializeChannels,
+} from './lib/sandboxHelpers';
 import type {
   CatalogResponse,
   FarmOption,
@@ -20,15 +27,6 @@ import type {
   SandboxDeviceDto,
   ScenarioPreset,
 } from './types';
-
-function defaultValueForChannel(ch: { min: number | null; max: number | null; channel: string }): number {
-  if (ch.channel === 'battery_v') return 3.95;
-  if (ch.channel === 'running' || ch.channel === 'door_open') return 0;
-  if (ch.min != null && ch.max != null) {
-    return Number(((ch.min + ch.max) / 2).toFixed(2));
-  }
-  return 0;
-}
 
 export const App: React.FC = () => {
   const [baseUrl, setBaseUrl] = useState('/api');
@@ -171,18 +169,8 @@ export const App: React.FC = () => {
     }
   };
 
-  const buildChannelsPayload = (device: SandboxDeviceDto): Record<string, number | null> => {
-    const out: Record<string, number | null> = {};
-    for (const ch of device.channels) {
-      if (nullChannels[ch.channel]) {
-        out[ch.channel] = null;
-      } else {
-        const raw = channelValues[ch.channel];
-        out[ch.channel] = raw === '' || raw === undefined ? null : Number(raw);
-      }
-    }
-    return out;
-  };
+  const buildChannelsPayload = (device: SandboxDeviceDto): Record<string, number | null> =>
+    serializeChannels(device.channels, channelValues, nullChannels);
 
   const sendTelemetry = async (
     device: SandboxDeviceDto,
@@ -250,21 +238,7 @@ export const App: React.FC = () => {
       void runPaddockEscape(match);
       return;
     }
-    const nextVals: Record<string, string> = {};
-    const nextNulls: Record<string, boolean> = {};
-    for (const ch of match.channels) {
-      const pVal = preset.channels[ch.channel];
-      if (pVal === null) {
-        nextVals[ch.channel] = '';
-        nextNulls[ch.channel] = true;
-      } else if (pVal !== undefined) {
-        nextVals[ch.channel] = String(pVal);
-        nextNulls[ch.channel] = false;
-      } else {
-        nextVals[ch.channel] = String(defaultValueForChannel(ch));
-        nextNulls[ch.channel] = false;
-      }
-    }
+    const { values: nextVals, nulls: nextNulls } = buildPresetChannels(match, preset);
     setChannelValues(nextVals);
     setNullChannels(nextNulls);
   };
@@ -316,15 +290,9 @@ export const App: React.FC = () => {
     setBusy(true);
     setRawError(null);
     try {
-      const acc = omitAccuracy ? null : gpsAccuracy;
+      const payload = buildPositionPayload(device.id, gpsLat, gpsLon, gpsAccuracy, omitAccuracy, evaluateNow);
       if (mode === 'sandbox') {
-        const res = await injectPositionSandbox(baseUrl, token, farmId, {
-          deviceId: device.id,
-          lat: gpsLat,
-          lon: gpsLon,
-          accuracyM: acc,
-          evaluateNow,
-        });
+        const res = await injectPositionSandbox(baseUrl, token, farmId, payload);
         setLastIngest(res.ingestResult);
         setLastNotes(res.notes);
         if (res.impact) setImpact(res.impact);
@@ -334,9 +302,9 @@ export const App: React.FC = () => {
           {
             deviceSerial: device.serial,
             ts: new Date().toISOString(),
-            lat: gpsLat,
-            lon: gpsLon,
-            accuracyM: acc,
+            lat: payload.lat,
+            lon: payload.lon,
+            accuracyM: payload.accuracyM,
           },
         ]);
         setLastIngest(res);
@@ -378,15 +346,13 @@ export const App: React.FC = () => {
     try {
       const notes: string[] = [];
       let lastRes: IngestResult | null = null;
-      const nowMs = Date.now();
-      for (let i = 0; i < 24; i++) {
-        const ts = new Date(nowMs - (23 - i) * 3600 * 1000).toISOString();
-        const voltage = Number((4.15 - i * 0.04).toFixed(2));
+      const pts = buildDrainBatteryPoints(Date.now(), 24, 60, 4.15, 0.04);
+      for (let i = 0; i < pts.length; i++) {
         const res = await injectTelemetrySandbox(baseUrl, token, farmId, {
           deviceId: selectedDevice.id,
-          timestamp: ts,
-          channels: { battery_v: voltage },
-          evaluateNow: i === 23 && evaluateNow,
+          timestamp: pts[i].timestamp,
+          channels: { battery_v: pts[i].voltage },
+          evaluateNow: i === pts.length - 1 && evaluateNow,
         });
         lastRes = res.ingestResult;
         if (res.impact) setImpact(res.impact);
@@ -594,8 +560,8 @@ export const App: React.FC = () => {
               {activeDomain === 'aquaculture' && (
                 <div className="notice-box">
                   <strong>Aquaculture Provenance Notice:</strong> Sandbox injections are tagged{' '}
-                  <code>source = &apos;simulated&apos;</code>. Live aquaculture alerts distinguish{' '}
-                  <code>iot_sensor</code> hardware probes from <code>simulated</code> readings; no NH3/TAN channel exists on{' '}
+                  <code>source = &apos;simulated&apos;</code> and intentionally separated from hardware-only{' '}
+                  <code>WaterLimitAlerts</code> (<code>iot_sensor</code>). No TAN/NH3 channel exists on{' '}
                   <code>WATER_QUALITY</code> v2.
                 </div>
               )}
