@@ -33,13 +33,14 @@ public class CycleCloseService {
 
     /** The crops of one zone, newest first. */
     public List<CycleDtos.CropBatch> cropBatches(UUID farmId, UUID zoneId) {
-        return jdbc.query("select b.id, p.code, b.start_date, b.end_date - 1 as last_day, b.status"
+        return jdbc.query("select b.id, p.code, b.start_date, b.end_date - 1 as last_day, b.status, b.stratum"
                         + " from batches b join crop_profile_versions v on v.id = b.crop_profile_version_id"
                         + " join crop_profiles p on p.id = v.crop_profile_id"
-                        + " where b.farm_id = ? and b.zone_id = ? order by b.start_date desc",
+                        + " where b.farm_id = ? and b.zone_id = ?"
+                        + " order by b.start_date desc, (b.stratum is not null), b.stratum",
                 (rs, n) -> new CycleDtos.CropBatch(rs.getObject("id", UUID.class), rs.getString("code"),
                         rs.getObject("start_date", LocalDate.class), rs.getObject("last_day", LocalDate.class),
-                        rs.getString("status")),
+                        rs.getString("status"), rs.getString("stratum")),
                 farmId, zoneId);
     }
 

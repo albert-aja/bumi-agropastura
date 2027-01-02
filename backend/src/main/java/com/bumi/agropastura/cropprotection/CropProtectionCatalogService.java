@@ -289,13 +289,12 @@ public class CropProtectionCatalogService {
                 || (productOrgId != null && !farmOrgId.equals(productOrgId))) {
             throw new AccessDeniedException("access denied");
         }
-        String cropCode = activeCropCodeForZone(farmId, zoneId, appliedDate);
-        WaitingDaysResolution waiting = resolveWaitingDays(
+        WaitingDaysResolution waiting = resolveWaitingDaysForZone(
                 ((Number) row.get("default_phi_days")).intValue(),
                 row.get("default_rei_hours") == null ? null : ((Number) row.get("default_rei_hours")).intValue(),
                 parseOverrides((String) row.get("overrides_json")),
                 Boolean.TRUE.equals(row.get("is_placeholder")),
-                cropCode);
+                farmId, zoneId, appliedDate);
         return new ProductVersionResolution(
                 (UUID) row.get("version_id"),
                 (String) row.get("product_name"),
@@ -328,25 +327,43 @@ public class CropProtectionCatalogService {
                 || (productOrgId != null && !farmOrgId.equals(productOrgId))) {
             throw new AccessDeniedException("access denied");
         }
-        String cropCode = activeCropCodeForZone(farmId, zoneId, appliedDate);
-        return resolveWaitingDays(
+        return resolveWaitingDaysForZone(
                 ((Number) row.get("default_phi_days")).intValue(),
                 row.get("default_rei_hours") == null ? null : ((Number) row.get("default_rei_hours")).intValue(),
                 parseOverrides((String) row.get("overrides_json")),
                 Boolean.TRUE.equals(row.get("is_placeholder")),
-                cropCode);
+                farmId, zoneId, appliedDate);
     }
 
-    private String activeCropCodeForZone(UUID farmId, UUID zoneId, LocalDate appliedDate) {
-        List<String> codes = jdbc.queryForList(
-                "select cp.code from batches b"
+    private WaitingDaysResolution resolveWaitingDaysForZone(
+            int defaultPhiDays, Integer defaultReiHours, Map<String, Integer> overrides,
+            boolean isPlaceholder, UUID farmId, UUID zoneId, LocalDate appliedDate) {
+        List<String> codes = activeCropCodesForZone(farmId, zoneId, appliedDate);
+        if (codes.isEmpty()) {
+            return resolveWaitingDays(defaultPhiDays, defaultReiHours, overrides, isPlaceholder, null);
+        }
+        WaitingDaysResolution strictest = null;
+        for (String code : codes) {
+            WaitingDaysResolution candidate = resolveWaitingDays(
+                    defaultPhiDays, defaultReiHours, overrides, isPlaceholder, code);
+            if (strictest == null
+                    || candidate.phiDays() > strictest.phiDays()
+                    || (candidate.phiDays() == strictest.phiDays()
+                        && candidate.matchedCropOverride() && !strictest.matchedCropOverride())) {
+                strictest = candidate;
+            }
+        }
+        return strictest;
+    }
+
+    private List<String> activeCropCodesForZone(UUID farmId, UUID zoneId, LocalDate appliedDate) {
+        return jdbc.queryForList(
+                "select distinct cp.code from batches b"
                         + " join crop_profile_versions cpv on cpv.id = b.crop_profile_version_id"
                         + " join crop_profiles cp on cp.id = cpv.crop_profile_id"
                         + " where b.farm_id = ? and b.zone_id = ? and b.status in ('active', 'closed')"
-                        + " and b.start_date <= ? and (b.end_date is null or b.end_date > ?)"
-                        + " order by b.start_date desc limit 1",
+                        + " and b.start_date <= ? and (b.end_date is null or b.end_date > ?)",
                 String.class, farmId, zoneId, Date.valueOf(appliedDate), Date.valueOf(appliedDate));
-        return codes.isEmpty() ? null : codes.get(0);
     }
 
     private void requireOrgMember(UUID userId, UUID orgId) {

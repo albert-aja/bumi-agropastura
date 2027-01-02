@@ -207,12 +207,13 @@ public class PassportService {
         lineage.add(new PassportLineageNodeDto("zone", zoneId, str(zone.get("code")), str(zone.get("name")), "self"));
 
         List<Map<String, Object>> batchRows = jdbc.queryForList(
-                "select b.id, b.status, b.stage, cp.name as crop_name"
+                "select b.id, b.status, b.stage, b.stratum, cp.name as crop_name"
                         + " from batches b"
                         + " left join crop_profile_versions cpv on cpv.id = b.crop_profile_version_id"
                         + " left join crop_profiles cp on cp.id = cpv.crop_profile_id"
                         + " where b.farm_id = ? and b.zone_id = ?"
-                        + " order by case when b.status = 'active' then 0 else 1 end, b.start_date desc limit 5",
+                        + " order by case when b.status = 'active' then 0 else 1 end,"
+                        + "          (b.stratum is not null), b.start_date desc limit 20",
                 farmId, zoneId);
         String profileName = str(zone.get("soil_profile_name"));
         List<UUID> batchIds = new ArrayList<>();
@@ -221,10 +222,15 @@ public class PassportService {
             if (bId != null) {
                 batchIds.add(bId);
                 String cropName = str(b.get("crop_name"));
-                if (cropName != null && (profileName == null || "active".equals(str(b.get("status"))))) {
+                String stratum = str(b.get("stratum"));
+                if (cropName != null && stratum == null && (profileName == null || "active".equals(str(b.get("status"))))) {
                     profileName = cropName;
                 }
-                lineage.add(new PassportLineageNodeDto("batch", bId, str(b.get("status")), cropName != null ? cropName : str(b.get("stage")), "child"));
+                String label = cropName != null ? cropName : str(b.get("stage"));
+                if (stratum != null) {
+                    label = (label != null ? label + " " : "") + "[" + stratum + "]";
+                }
+                lineage.add(new PassportLineageNodeDto("batch", bId, str(b.get("status")), label, "child"));
             }
         }
 

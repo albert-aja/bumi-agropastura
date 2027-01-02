@@ -675,7 +675,8 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `159` | `159_access_change_log.sql` | Append-only `access_change_logs` of module switches and team, farm access and invitation changes, written only by triggers ([§2.4](#s-2-4)). |
 | `160` | `160_cohort_lineage.sql` | Append-only `cohort_lineage_links` (parent and child cohort, `link` or `unlink`), view `current_cohort_lineage`, SELECT-only RLS; runs `call public.apply_api_policies();`. |
 | `161` | `161_bee_colonies.sql` | Adds nullable `lvs_animals.parent_colony_id` (the hive a split came from) and append-only `colony_inspections`, readable by farm members and vets with livestock scope; runs `call public.apply_api_policies();`. |
-| `162` | `162_forage_measurements.sql` | Append-only `forage_measurements` (grass per paddock) and `herd_forage_needs` (daily dry matter per head), nullable `blocks.min_residual_kg_dm_ha`, SELECT-only RLS for farm members and vets with livestock access; runs `call public.apply_api_policies();`. |
+| `162` | `162_strata.sql` | Adds nullable `batches.stratum` (`canopy`, `middle`, `ground`) with `subarea_key` consistency check and `uq_batches_id_farm`, nullable `harvest_reports.batch_id` FK to `batches(id, farm_id)`, and nullable `aqua_cohorts.water_layer` (`surface`, `midwater`, `bottom`) restricted to `polyculture`. |
+| `163` | `163_forage_measurements.sql` | Append-only `forage_measurements` (grass per paddock) and `herd_forage_needs` (daily dry matter per head), nullable `blocks.min_residual_kg_dm_ha`, SELECT-only RLS for farm members and vets with livestock access; runs `call public.apply_api_policies();`. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
@@ -1842,14 +1843,33 @@ A bee herd can be managed hive by hive. A supervisor splits a hive into a new on
 
 <a id="s-2-79"></a>
 
-#### §2.79 Days of Grazing Left
+#### §2.79 Multi-Strata Cropping & Pond Water Layers
+
+A land zone with an active main crop can hold additional crop layers (`canopy`, `middle`, `ground`) and record harvests per layer without altering the main crop's water, fertilizer, or stage calculations. Polyculture ponds can also label each cohort with its water layer (`surface`, `midwater`, `bottom`).
+
+<details>
+<summary>Technical detail</summary>
+
+- **Crop layers (`batches.stratum`, `162`):** the main crop keeps `stratum = null` and `subarea_key = ''`. Secondary layers use `subarea_key = 'layer:' || stratum` (`canopy`, `middle`, `ground`), so `batches_no_overlap` prevents two active or planned crops in the same layer at the same time.
+- **Reader isolation:** water balance, NPK feed, `CropHarvestAgeRule` (for untargeted harvests), `TreeRules`, and `MilestoneEstimatorService` remain scoped to the main crop (`subarea_key = ''`). `CropProtectionCatalogService` checks all active/overlapping layers on the application date and applies the strictest PHI override. `CycleCloseService`, `CostingBatchTrigger`, and `PassportService` list and process every layer with its stratum label.
+- **Harvest per layer (`harvest_reports.batch_id`):** optional `batchId` on `HarvestRequest` links a harvest and its `trace_lots.source_batch_id` (and `costing.batch@1` output) to that specific layer, rejecting batches from another zone or dates outside the batch period with `409`. Omitting `batchId` continues to credit the active main crop.
+- **Pond water layers (`aqua_cohorts.water_layer`):** optional `surface`, `midwater`, or `bottom` label allowed only when `culture_mode = 'polyculture'` (`400` otherwise). `sub_slot_key` remains the uniqueness key for sharing a pond, so multiple cohorts may share a water layer.
+- **API:** `GET /api/v1/farms/{farmId}/zones/{zoneId}/layers` (`field_operator`, `crop` scope, `field_ops` module) and `POST /api/v1/farms/{farmId}/zones/{zoneId}/layers` (`manager`, `Idempotency-Key` required).
+- **Web:** `ZoneLayers` in the zone workspace displays all active/planned layers with a notice that water, fertilizer, and stage calculations cover the main crop only, plus a manager form to plant a layer. `AquaculturePanel` adds the water-layer selector for polyculture cohorts and displays it in the cohort table.
+- **Not included:** water and fertilizer needs of lower crop layers are not calculated, and there are no phone screens for strata.
+
+</details>
+
+<a id="s-2-80"></a>
+
+#### §2.80 Days of Grazing Left
 
 The paddock table shows for how many more days the grass in a paddock feeds the herds in it. Supervisors record grass measurements, and managers enter the daily need of each herd and the grass that must stay. Nothing is assumed: a missing figure shows `—` with the reason.
 
 <details>
 <summary>Technical detail</summary>
 
-- **Recorded facts:** `forage_measurements` and `herd_forage_needs` (`162`) are append-only. A measurement is made by cutting and weighing, with a plate meter, or by eye, and a measured zero is kept as zero. A wrong measurement is replaced by a later row of the same paddock that names it in `corrects_id`, once. For a herd's need, the latest date on or before the day applies, then the latest entry, and every need states its source. The minimum to leave is `blocks.min_residual_kg_dm_ha`.
+- **Recorded facts:** `forage_measurements` and `herd_forage_needs` (`163`) are append-only. A measurement is made by cutting and weighing, with a plate meter, or by eye, and a measured zero is kept as zero. A wrong measurement is replaced by a later row of the same paddock that names it in `corrects_id`, once. For a herd's need, the latest date on or before the day applies, then the latest entry, and every need states its source. The minimum to leave is `blocks.min_residual_kg_dm_ha`.
 - **Calculation:** `ForageMath` holds the formula in [Part 1](#s-1-6). All herds in the paddock count together, a herd without heads is ignored, and one herd without a need makes the result unknown.
 - **Which measurement counts:** the latest one that is not corrected and was taken on or after the last day a herd entered or left the paddock. An older one is ignored because the grass has been eaten from since.
 - **Missing inputs:** `NO_MEASUREMENT`, `NO_MIN_RESIDUAL`, `NO_AREA`, `NO_HERD`, `NO_NEED`. The first one that applies is returned, in this order.
@@ -2468,6 +2488,7 @@ The debug build was used on an Android 14 phone against a live server, in both l
 - Parts of the phone app that the pass on a physical Android phone did not cover: photos, GPS, QR and NFC scanning, biometric unlock, large system text, refused and conflicting entries, manager and owner accounts, a release build, and saving the livestock, aquaculture, harvest, and stock forms.
 - The batched phone download and the retry timer on a physical phone: that a saved entry causes one `/phone-cache` request, that Home and Trips match the web, and that a refused record stops the two-minute retry.
 - SMS code sign-in against a live Supabase project and SMS provider, and a browser and phone pass of the new sign-in and display-name screens.
+- **Crop strata water & nutrient needs ([§2.79](#s-2-79)):** water balance, fertilizer/NPK, and stage calculations cover the main crop (`subarea_key = ''`) only; water and nutrient adjustments for lower crop layers (`canopy`, `middle`, `ground`) are not calculated and require agronomic sign-off.
 - Physical MQTT broker and live field hardware (soil probes, flow meters, pen climate sensors, aquaculture water-quality probes, animal GPS collars, tractor trackers).
 - Offline maps: the licence for copying map extracts to phones is not confirmed and the feature must not be released until it is; the full Indonesia cut, its size and cut time, and iOS have not been tried.
 - Production S3 object storage for attachments, Firebase Cloud Messaging / APNs push delivery, and a live NASA FIRMS API map key.
