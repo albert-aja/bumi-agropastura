@@ -23,8 +23,13 @@ public final class ForageDtos {
                                      @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 2) BigDecimal forageKgDmHa,
                                      @NotNull ForageMethod method, UUID correctsId, @Size(max = 500) String note) {}
 
-    public record MeasurementDto(UUID id, UUID blockId, LocalDate measuredOn, BigDecimal forageKgDmHa,
-                                 ForageMethod method, UUID correctsId, String note) {}
+    public record MeasurementDto(UUID id, UUID blockId, String blockCode, LocalDate measuredOn,
+                                 BigDecimal forageKgDmHa, ForageMethod method, UUID correctsId, String note) {
+        public MeasurementDto(UUID id, UUID blockId, LocalDate measuredOn, BigDecimal forageKgDmHa,
+                              ForageMethod method, UUID correctsId, String note) {
+            this(id, blockId, null, measuredOn, forageKgDmHa, method, correctsId, note);
+        }
+    }
 
     /** {@code sourceNote} says where the figure comes from; the app never proposes one. */
     public record NeedRequest(@NotNull UUID groupId, @NotNull LocalDate effectiveFrom,
@@ -44,5 +49,11 @@ public final class ForageDtos {
      */
     public record ForageBudgetDto(UUID blockId, String blockCode, LocalDate measuredOn, Integer measurementAgeDays,
                                   BigDecimal usableKgDm, BigDecimal dailyNeedKgDm, BigDecimal daysLeft,
-                                  String missing) {}
+                                  String missing, BigDecimal minResidualKgDmHa) {
+        public ForageBudgetDto(UUID blockId, String blockCode, LocalDate measuredOn, Integer measurementAgeDays,
+                               BigDecimal usableKgDm, BigDecimal dailyNeedKgDm, BigDecimal daysLeft,
+                               String missing) {
+            this(blockId, blockCode, measuredOn, measurementAgeDays, usableKgDm, dailyNeedKgDm, daysLeft, missing, null);
+        }
+    }
 }

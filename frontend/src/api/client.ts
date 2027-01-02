@@ -946,6 +946,12 @@ export const api = {
     request<TargetWeightPlan>(`/farms/${farmId}/livestock/groups/${groupId}/sale-plan?targetWeightKg=${encodeURIComponent(String(targetWeightKg))}`),
   paddockRest: (farmId: string) => request<PaddockRest[]>(`/farms/${farmId}/livestock/paddock-rest`),
   forageBudget: (farmId: string) => request<import('../types/api').ForageBudget[]>(`/farms/${farmId}/forage/budget`),
+  forageMeasurements: (farmId: string, blockId?: string) => {
+    const qs = blockId ? `?blockId=${encodeURIComponent(blockId)}` : ''
+    return request<import('../types/api').ForageMeasurement[]>(`/farms/${farmId}/forage/measurements` + qs)
+  },
+  harvestWriteOffs: (farmId: string) =>
+    request<import('../types/api').HarvestWriteOff[]>(`/farms/${farmId}/harvest/write-offs`),
   recordForage: (farmId: string, body: unknown, key: string) =>
     post<unknown>(`/farms/${farmId}/forage/measurements`, body, { 'Idempotency-Key': key }),
   setForageNeed: (farmId: string, body: unknown, key: string) =>
@@ -1030,6 +1036,9 @@ export const api = {
   prcRequests: (farmId: string) => request<import('../types/api').PurchaseRequest[]>(`/farms/${farmId}/procurement/requests`),
   prcCreateRequest: (farmId: string, body: unknown, key: string) =>
     post<import('../types/api').PurchaseRequest>(`/farms/${farmId}/procurement/requests`, body, { 'Idempotency-Key': key }),
+  prcUpdateRequest: (farmId: string, requestId: string, body: unknown) =>
+    request<import('../types/api').PurchaseRequest>(`/farms/${farmId}/procurement/requests/${requestId}`,
+      { method: 'PUT', body: JSON.stringify(body) }),
   prcRequestAction: (farmId: string, requestId: string, action: 'submit' | 'approve' | 'reject' | 'cancel', body?: unknown) =>
     action === 'submit' ? post<import('../types/api').PurchaseRequest>(`/farms/${farmId}/procurement/requests/${requestId}/submit`, body)
     : action === 'approve' ? post<import('../types/api').PurchaseRequest>(`/farms/${farmId}/procurement/requests/${requestId}/approve`, body)

@@ -2142,6 +2142,34 @@ export interface ForageBudget {
   dailyNeedKgDm: number | null
   daysLeft: number | null
   missing: 'NO_MEASUREMENT' | 'NO_MIN_RESIDUAL' | 'NO_AREA' | 'NO_HERD' | 'NO_NEED' | null
+  minResidualKgDmHa?: number | null
+}
+
+export interface ForageMeasurement {
+  id: string
+  blockId: string
+  blockCode: string | null
+  measuredOn: string
+  forageKgDmHa: number
+  method: 'cut_and_weigh' | 'plate_meter' | 'visual'
+  correctsId: string | null
+  note: string | null
+}
+
+export interface HarvestWriteOff {
+  id: string
+  zoneId: string
+  zoneCode: string
+  zoneName: string
+  bunches: number
+  reason: string
+  note: string | null
+  alertId: string | null
+  recordedBy: string
+  recordedByName: string | null
+  createdAt: string
+  lossStatus: LossStatus | null
+  photos: AttachmentRef[]
 }
 
 export interface LivestockEvent {

@@ -41,6 +41,14 @@ public class ForageController {
         return service.budget(farmId, asOf);
     }
 
+    @GetMapping("/measurements")
+    public List<MeasurementDto> measurements(Authentication auth, @PathVariable UUID farmId,
+                                             @RequestParam(required = false) UUID blockId) {
+        guard.requireRoleOrSpecialist(FarmAccessGuard.userId(auth), farmId, Role.FIELD_OPERATOR, Set.of(Role.VET), LIVESTOCK);
+        modules.requireEnabled(farms.selectById(farmId).getOrganizationId(), LIVESTOCK);
+        return service.measurements(farmId, blockId);
+    }
+
     @PostMapping("/measurements")
     @ResponseStatus(HttpStatus.CREATED)
     public MeasurementDto measure(Authentication auth, @PathVariable UUID farmId,

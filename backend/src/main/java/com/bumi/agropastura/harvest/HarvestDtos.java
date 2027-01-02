@@ -164,4 +164,9 @@ public final class HarvestDtos {
     public record HarvestAdvisoriesDto(List<StaleBunchWeightAlertDto> staleBunchWeights,
                                        List<OverdueHarvestRoundAlertDto> overdueHarvestRounds,
                                        int bunchWeightStaleDays, int harvestRoundOverdueDays) {}
+
+    public record HarvestWriteOffDto(UUID id, UUID zoneId, String zoneCode, String zoneName, BigDecimal bunches,
+                                     String reason, String note, UUID alertId, UUID recordedBy, String recordedByName,
+                                     OffsetDateTime createdAt, String lossStatus,
+                                     List<com.bumi.agropastura.dto.FieldOpsDtos.AttachmentRefDto> photos) {}
 }

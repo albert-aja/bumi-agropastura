@@ -25,13 +25,14 @@ import type {
 } from '../types/api'
 import DeliveryPanel from './DeliveryPanel'
 import { HarvestEnhancementsSection } from './harvest/HarvestEnhancementsSection'
+import HarvestWriteOffsCard from './harvest/HarvestWriteOffsCard'
 import { TraceSteps } from './TraceViewer'
 import { Badge, Button, Card, EmptyState, Notice, SegmentedTabs, SlideOverDrawer, TableCard } from './ui'
 import { atLeast } from '../lib/roles'
 import { farmTodayIso } from '../lib/farmDate'
 import { addDays } from '../lib/dates'
 
-type HarvestTab = 'trips' | 'blocks' | 'counts' | 'setup' | 'payment'
+type HarvestTab = 'trips' | 'blocks' | 'counts' | 'writeOffs' | 'setup' | 'payment'
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -522,6 +523,7 @@ export default function HarvestPanel({
     { id: 'trips', label: t(locale, 'harvest.tabTrips') },
     { id: 'blocks', label: t(locale, 'harvest.tabBlocks') },
     { id: 'counts', label: t(locale, 'harvest.tabCounts') },
+    { id: 'writeOffs', label: t(locale, 'harvest.tabWriteOffs') },
     ...(showPayment ? [{ id: 'payment' as HarvestTab, label: t(locale, 'delivery.tabPayment') }] : []),
     { id: 'setup', label: t(locale, 'harvest.tabSetup') },
   ]
@@ -576,6 +578,8 @@ export default function HarvestPanel({
       {tab === 'trips' && <TripTable trips={data?.trips ?? []} locale={locale} onSelect={openTrip} />}
       {tab === 'blocks' && <BlockTable blocks={data?.blocks ?? []} locale={locale} />}
       {tab === 'payment' && showPayment && <DeliveryPanel farmId={farmId} from={from} to={to} locale={locale} timeZone={farm.timezone} />}
+
+      {tab === 'writeOffs' && <HarvestWriteOffsCard farmId={farmId} locale={locale} />}
 
       {tab === 'counts' && (
         <div className="grid gap-4">

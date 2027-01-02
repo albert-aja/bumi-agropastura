@@ -26,6 +26,7 @@ public class HarvestController {
     private final HarvestSetupService setup;
     private final HarvestRecordService records;
     private final HarvestQueryService queries;
+    private final HarvestReviewService reviews;
 
     private UUID require(Authentication auth, UUID farmId, Role min) {
         UUID user = FarmAccessGuard.userId(auth);
@@ -125,6 +126,12 @@ public class HarvestController {
             @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate to) {
         require(auth, farmId, Role.SUPERVISOR);
         return queries.reconciliation(farmId, from, to);
+    }
+
+    @GetMapping("/farms/{farmId}/harvest/write-offs")
+    public List<HarvestWriteOffDto> writeOffs(Authentication auth, @PathVariable UUID farmId) {
+        require(auth, farmId, Role.FIELD_OPERATOR);
+        return reviews.writeOffs(farmId);
     }
 
     @GetMapping("/farms/{farmId}/truck-loads/{rootId}/history")

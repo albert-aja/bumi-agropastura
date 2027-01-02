@@ -11292,6 +11292,42 @@
       }
     },
     "/api/v1/farms/{farmId}/forage/measurements" : {
+      "get" : {
+        "tags" : [ "forage-controller" ],
+        "operationId" : "measurements",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "blockId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/MeasurementDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       "post" : {
         "tags" : [ "forage-controller" ],
         "operationId" : "measure_1",
@@ -23599,6 +23635,36 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/AuditEvidencePackDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/harvest/write-offs" : {
+      "get" : {
+        "tags" : [ "harvest-controller" ],
+        "operationId" : "writeOffs",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/HarvestWriteOffDto"
+                  }
                 }
               }
             }
@@ -38291,6 +38357,9 @@
             "type" : "string",
             "format" : "uuid"
           },
+          "blockCode" : {
+            "type" : "string"
+          },
           "measuredOn" : {
             "type" : "string",
             "format" : "date"
@@ -50729,6 +50798,58 @@
           }
         }
       },
+      "HarvestWriteOffDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "zoneId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "zoneCode" : {
+            "type" : "string"
+          },
+          "zoneName" : {
+            "type" : "string"
+          },
+          "bunches" : {
+            "type" : "number"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "alertId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "recordedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "recordedByName" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "lossStatus" : {
+            "type" : "string"
+          },
+          "photos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AttachmentRefDto"
+            }
+          }
+        }
+      },
       "MillComparisonDto" : {
         "type" : "object",
         "properties" : {
@@ -52449,6 +52570,9 @@
           },
           "missing" : {
             "type" : "string"
+          },
+          "minResidualKgDmHa" : {
+            "type" : "number"
           }
         }
       },

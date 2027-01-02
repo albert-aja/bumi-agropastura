@@ -247,7 +247,7 @@ export default function LivestockInsightsCard({ farm, locale }: { farm: Farm; lo
         <p className="muted mb-3">{t(locale, 'lvsInsights.restHelp')}</p>
         <PaddockRestTable paddocks={paddocks} budgets={budgets} locale={locale} />
       </Card>
-      <ForageForms farm={farm} paddocks={paddocks} groups={groups} locale={locale} onSaved={reloadForage} />
+      <ForageForms farm={farm} paddocks={paddocks} budgets={budgets} groups={groups} locale={locale} onSaved={reloadForage} />
     </section>
   )
 }
