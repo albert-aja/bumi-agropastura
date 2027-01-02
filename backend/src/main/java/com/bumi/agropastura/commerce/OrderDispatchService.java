@@ -1,5 +1,6 @@
 package com.bumi.agropastura.commerce;
 
+import com.bumi.agropastura.commerce.dispatch.LotDispatchGuard;
 import com.bumi.agropastura.commerce.CommerceDtos.*;
 import com.bumi.agropastura.events.DomainEventPublisher;
 import com.bumi.agropastura.service.ConflictException;
@@ -24,16 +25,17 @@ class OrderDispatchService {
     private final JdbcTemplate jdbc;
     private final DomainEventPublisher events;
     private final CommerceRows rows;
+    private final LotDispatchGuard dispatchGuard;
 
     // --------------------------------------------------------- Slice 15: Orders, Weighbridge, Lot Dispatch
 
-    public List<OrderDto> listOrders(UUID farmId, boolean includePrices) {
+    public List<OrderDto> listOrders(UUID farmId, boolean includePrices, boolean saleOnly) {
         List<OrderDto> headers = jdbc.query("""
                 select o.id, o.farm_id, o.order_code, o.direction, o.counterparty_id, cp.name as counterparty_name,
                        o.contract_id, o.quote_id, o.order_date, o.expected_date, o.status, o.notes, o.created_at
                   from com_orders o
                   join com_counterparties cp on cp.id = o.counterparty_id and cp.farm_id = o.farm_id
-                 where o.farm_id = ?
+                 where o.farm_id = ? and (not ? or o.direction = 'sale')
                  order by o.order_date desc, o.created_at desc
                  limit 500
                 """, (rs, i) -> new OrderDto(
@@ -50,7 +52,7 @@ class OrderDispatchService {
                 rs.getString("status"),
                 rs.getString("notes"),
                 List.of(),
-                toInstant(rs.getTimestamp("created_at"))), farmId);
+                toInstant(rs.getTimestamp("created_at"))), farmId, saleOnly);
         if (headers.isEmpty()) return headers;
 
         Map<UUID, List<OrderLineDto>> linesByOrder = new HashMap<>();
@@ -214,37 +216,8 @@ class OrderDispatchService {
 
     @Transactional
     public LotDispatchDto createDispatch(UUID farmId, UUID orgId, LotDispatchCreateRequest req, UUID actor) {
-        String orderStatus = jdbc.query("select status from com_orders where farm_id = ? and id = ?",
-                rs -> rs.next() ? rs.getString(1) : null, farmId, req.orderId());
-        if (orderStatus == null) throw new IllegalArgumentException("order not found");
-        if ("cancelled".equals(orderStatus)) {
-            throw new ConflictException("cannot dispatch against a cancelled order");
-        }
-        String lotStatus = jdbc.query("select status from trace_lots where farm_id = ? and id = ? for update",
-                rs -> rs.next() ? rs.getString(1) : null, farmId, req.traceLotId());
-        if (lotStatus == null) throw new IllegalArgumentException("trace lot not found");
-        if (!"active".equals(lotStatus)) {
-            throw new ConflictException("LOT_HELD", "cannot dispatch lot in status: " + lotStatus);
-        }
-        Boolean invHeld = jdbc.queryForObject("""
-                select exists (
-                    select 1
-                    from inv_lot_trace_links lnk
-                    where lnk.farm_id = ?
-                      and lnk.trace_lot_id = ?
-                      and (
-                          select h.action
-                          from inv_lot_hold_events h
-                          where h.farm_id = lnk.farm_id and h.lot_id = lnk.inv_lot_id
-                          order by h.created_at desc, h.id desc
-                          limit 1
-                      ) = 'hold'
-                )
-                """, Boolean.class, farmId, req.traceLotId());
-        if (Boolean.TRUE.equals(invHeld)) {
-            throw new ConflictException("LOT_HELD",
-                    "cannot dispatch trace lot linked to an inventory lot currently on hold");
-        }
+        dispatchGuard.requireSaleOrder(farmId, req.orderId());
+        dispatchGuard.requireDispatchable(farmId, req.traceLotId());
         if (req.weighbridgeTicketId() != null) {
             rows.requireExists(farmId, "com_weighbridge_tickets", req.weighbridgeTicketId(), "weighbridge ticket not found");
         }
