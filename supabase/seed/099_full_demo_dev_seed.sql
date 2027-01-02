@@ -1499,3 +1499,93 @@ select '00000000-0000-0000-0016-000000000001',
  where not exists (select 1 from actuation_rules where id = '00000000-0000-0000-0016-000000000001')
  limit 1;
 
+
+-- B2B document pack and labor export (167): a confirmed sale, one delivered sheet,
+-- one checked sheet waiting for its delivery note, and one labor-only export batch.
+do $$
+declare
+    v_org     uuid := 'a0000000-0000-0000-0000-000000000001';
+    v_farm    uuid := 'c0000000-0000-0000-0000-000000000001';
+    v_user    uuid := 'b0000000-0000-0000-0000-000000000003';
+    v_manager uuid := 'b0000000-0000-0000-0000-000000000002';
+    v_buyer   uuid := '99000000-0000-0000-0000-00000000d001';
+    v_order   uuid := '99000000-0000-0000-0000-00000000d011';
+    v_lot1    uuid := '99000000-0000-0000-0000-00000000d021';
+    v_lot2    uuid := '99000000-0000-0000-0000-00000000d022';
+    v_sheet1  uuid := '99000000-0000-0000-0000-00000000d031';
+    v_sheet2  uuid := '99000000-0000-0000-0000-00000000d032';
+    v_line1   uuid := '99000000-0000-0000-0000-00000000d041';
+    v_note    uuid := '99000000-0000-0000-0000-00000000d051';
+    v_receipt uuid := '99000000-0000-0000-0000-00000000d061';
+    v_batch   uuid := '99000000-0000-0000-0000-00000000d071';
+    v_item1   uuid := '99000000-0000-0000-0000-00000000d081';
+    v_item2   uuid := '99000000-0000-0000-0000-00000000d082';
+    v_worker  uuid := '99000000-0000-0000-0000-000000000111';
+begin
+    if not exists (select 1 from farms where id = v_farm)
+       or not exists (select 1 from crew_workers where id = v_worker)
+       or exists (select 1 from com_counterparties where id = v_buyer) then
+        return;
+    end if;
+
+    insert into com_counterparties (id, organization_id, farm_id, code, name, party_kind, address, notes, created_by)
+    values (v_buyer, v_org, v_farm, 'CUS-DEMO', 'DEV DEMO Palm Oil Mill', 'customer',
+            'DEV DEMO Jalan Pabrik 1, Riau', 'DEV DEMO', v_manager);
+    insert into com_orders (id, organization_id, farm_id, order_code, direction, counterparty_id, order_date,
+                            expected_date, status, created_by)
+    values (v_order, v_org, v_farm, 'SO-DEMO-1', 'sale', v_buyer, current_date - 2, current_date + 2,
+            'confirmed', v_manager);
+    insert into com_order_lines (organization_id, farm_id, order_id, line_no, product_code, quantity, uom_code)
+    values (v_org, v_farm, v_order, 1, 'FFB', 2000, 'kg');
+
+    insert into trace_lots (id, organization_id, farm_id, lot_code, lot_kind, origin_domain, quantity, uom_code,
+                            weight_kg, status, created_by)
+    values (v_lot1, v_org, v_farm, 'DEMO-DOC-LOT-1', 'crop_harvest', 'crop', 800, 'kg', 800, 'dispatched', v_user),
+           (v_lot2, v_org, v_farm, 'DEMO-DOC-LOT-2', 'crop_harvest', 'crop', 750, 'kg', 750, 'active', v_user);
+
+    insert into com_loading_sheets (id, organization_id, farm_id, sheet_no, order_id, vehicle_plate, driver_name,
+                                    seal_number, created_by)
+    values (v_sheet1, v_org, v_farm, 'LS-DEMO-1', v_order, 'BM 1234 DE', 'DEV DEMO Driver', 'SEAL-DEMO-1', v_user),
+           (v_sheet2, v_org, v_farm, 'LS-DEMO-2', v_order, 'BM 5678 DE', 'DEV DEMO Driver 2', null, v_user);
+    insert into com_loading_sheet_lines (id, organization_id, farm_id, sheet_id, line_no, trace_lot_id, quantity,
+                                         uom_code, weight_kg, origin_label, created_by)
+    values (v_line1, v_org, v_farm, v_sheet1, 1, v_lot1, 800, 'kg', 800, 'DEV DEMO block A1', v_user),
+           (gen_random_uuid(), v_org, v_farm, v_sheet2, 1, v_lot2, 750, 'kg', null, 'DEV DEMO block A2', v_user);
+    update com_loading_sheets set status = 'checked', checked_by = v_user, checked_at = now() - interval '1 day'
+     where id in (v_sheet1, v_sheet2);
+    update com_loading_sheets set status = 'issued' where id = v_sheet1;
+
+    insert into com_delivery_notes (id, organization_id, farm_id, note_no, sheet_id, dispatched_at, vehicle_plate,
+                                    driver_name, seal_number, created_by)
+    values (v_note, v_org, v_farm, 'DN-DEMO-1', v_sheet1, now() - interval '1 day', 'BM 1234 DE',
+            'DEV DEMO Driver', 'SEAL-DEMO-1', v_user);
+    insert into com_lot_dispatches (organization_id, farm_id, dispatch_code, order_id, trace_lot_id, quantity,
+                                    uom_code, weight_kg, dispatched_on, created_by)
+    values (v_org, v_farm, 'DN-DEMO-1-1', v_order, v_lot1, 800, 'kg', 800, current_date - 1, v_user);
+
+    insert into com_handover_receipts (id, organization_id, farm_id, receipt_no, sheet_id, delivery_note_id,
+                                       received_at, receiver_name, received_weight_kg, signature_client_id,
+                                       no_photo_reason, created_by)
+    values (v_receipt, v_org, v_farm, 'HR-DEMO-1', v_sheet1, v_note, now() - interval '20 hours',
+            'DEV DEMO Receiver', null, gen_random_uuid(), 'DEV DEMO', v_user);
+    insert into com_handover_receipt_lines (organization_id, farm_id, receipt_id, sheet_line_id, accepted_qty,
+                                            rejected_qty, reject_reason, created_by)
+    values (v_org, v_farm, v_receipt, v_line1, 790, 10, 'damaged', v_user);
+
+    insert into com_export_batches (id, organization_id, farm_id, batch_code, invoice_count, total_amount_idr,
+                                    labor_from, labor_to, labor_worker_count, labor_unpriced_count,
+                                    labor_priced_idr, labor_total_idr, approved_by, approved_at, exported_by)
+    values (v_batch, v_org, v_farm, 'EXP-LABOR-DEMO', 0, null, date '2026-01-01', date '2026-01-07', 1, 1,
+            150000, null, v_manager, now(), v_manager);
+    insert into com_export_batch_labor_items (id, organization_id, farm_id, batch_id, worker_id, worker_code,
+                                              worker_name, worker_kind, source_type, entry_count, days_present,
+                                              half_days, amount_idr, missing_reasons, created_by)
+    values (v_item1, v_org, v_farm, v_batch, v_worker, 'W-001', 'Agus Salim', 'employee', 'crew_attendance', 1,
+            1, 0, 150000, '{}', v_manager),
+           (v_item2, v_org, v_farm, v_batch, v_worker, 'W-001', 'Agus Salim', 'employee', 'crew_piece_entries', 1,
+            null, null, null, array['MISSING_PIECE_RATE:DEMO:kg'], v_manager);
+    insert into com_export_batch_labor_sources (organization_id, farm_id, batch_id, item_id, source_type,
+                                                source_id, amount_idr, created_by)
+    values (v_org, v_farm, v_batch, v_item1, 'crew_attendance', '99000000-0000-0000-0000-00000000d0f1',
+            150000, v_manager);
+end $$;
