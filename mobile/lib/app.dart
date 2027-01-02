@@ -17,6 +17,7 @@ import 'features/harvest/mill_ticket_screen.dart';
 import 'features/harvest/truck_load_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/map/farm_map_screen.dart';
+import 'features/onboarding/permissions_screen.dart';
 import 'features/notifications/push_widgets.dart';
 import 'features/ops/equipment_screen.dart';
 import 'features/ops/backup_power_screen.dart';
@@ -175,6 +176,7 @@ final _routerProvider = Provider<GoRouter>((ref) {
           assetId: state.pathParameters['id']!,
         ),
       ),
+      GoRoute(path: '/permissions', builder: (_, _) => const PermissionsScreen()),
       GoRoute(path: '/fire', builder: (_, _) => const FireScreen()),
       GoRoute(path: '/care-guide', builder: (_, _) => const CareGuideScreen()),
       GoRoute(

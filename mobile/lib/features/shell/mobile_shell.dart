@@ -17,6 +17,8 @@ import '../../core/sync/sync_engine.dart';
 import '../../core/sync/sync_schedule.dart';
 import '../work/field_work_controller.dart';
 import '../work/sync_sheet.dart';
+import '../auth/shift_pin_nudge.dart';
+import '../onboarding/permission_gateway.dart';
 
 /// Sign-out keeps unsent work for its owner; deleting it is asked twice.
 Future<void> confirmAndSignOut(BuildContext context, WidgetRef ref) async {
@@ -92,6 +94,7 @@ class _MobileShellState extends ConsumerState<MobileShell> {
   @override
   void initState() {
     super.initState();
+    unawaited(_offerPermissions());
     _schedule.start();
     // Coming back into coverage flushes the queue without the user doing anything.
     _network = Connectivity().onConnectivityChanged.listen((results) {
@@ -106,6 +109,16 @@ class _MobileShellState extends ConsumerState<MobileShell> {
     _network?.cancel();
     _schedule.dispose();
     super.dispose();
+  }
+
+  /// Once per phone, after the first sign-in.
+  Future<void> _offerPermissions() async {
+    try {
+      if (await ref.read(primerStoreProvider).isDone()) return;
+      if (mounted) unawaited(context.push('/permissions'));
+    } catch (_) {
+      // an unreadable phone database must not block the app
+    }
   }
 
   int _indexForLocation(String location) {
@@ -238,6 +251,7 @@ class _MobileShellState extends ConsumerState<MobileShell> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const GloveModeBanner(),
+            if (!onMap) const ShiftPinNudge(),
             Expanded(child: widget.child),
           ],
         ),

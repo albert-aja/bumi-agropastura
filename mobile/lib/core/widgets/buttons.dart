@@ -9,16 +9,32 @@ class PrimaryButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon,
+    this.busyLabel,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
 
+  /// Set while the action runs: the button is off and shows a spinner with this text.
+  final String? busyLabel;
+
   @override
   Widget build(BuildContext context) => SizedBox(
     width: double.infinity,
-    child: icon == null
+    child: busyLabel != null
+        ? FilledButton.icon(
+            onPressed: null,
+            icon: SizedBox.square(
+              dimension: 18,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.5,
+                color: context.colors.brand,
+              ),
+            ),
+            label: Text(busyLabel!, textAlign: TextAlign.center),
+          )
+        : icon == null
         ? FilledButton(
             onPressed: onPressed,
             child: Text(label, textAlign: TextAlign.center),

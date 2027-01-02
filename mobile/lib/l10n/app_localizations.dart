@@ -12026,6 +12026,144 @@ abstract class AppLocalizations {
   /// **'Critical alert'**
   String get pushAlertCritical;
 
+  /// No description provided for @loginBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in…'**
+  String get loginBusy;
+
+  /// No description provided for @loginSendingCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending code…'**
+  String get loginSendingCode;
+
+  /// No description provided for @scanTorchOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn flashlight on'**
+  String get scanTorchOn;
+
+  /// No description provided for @scanTorchOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn flashlight off'**
+  String get scanTorchOff;
+
+  /// No description provided for @pinNudgeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open faster with a Shift PIN'**
+  String get pinNudgeTitle;
+
+  /// No description provided for @pinNudgeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a 6-digit Shift PIN to skip the email and password sign-in each time you open the app, even offline. You can then add fingerprint or face unlock in Profile.'**
+  String get pinNudgeBody;
+
+  /// No description provided for @pinNudgeDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get pinNudgeDismiss;
+
+  /// No description provided for @permTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get ready for the field'**
+  String get permTitle;
+
+  /// No description provided for @permIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'These help you work out on the farm. You can allow them now or later; the app still works offline without them.'**
+  String get permIntro;
+
+  /// No description provided for @permCameraTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get permCameraTitle;
+
+  /// No description provided for @permCameraBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR labels and take proof photos for field reports, work orders and sick-animal care.'**
+  String get permCameraBody;
+
+  /// No description provided for @permPhotosTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get permPhotosTitle;
+
+  /// No description provided for @permPhotosBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach photos already on this phone to reports and checklists, even offline. Your phone\'s photo picker shares only what you choose.'**
+  String get permPhotosBody;
+
+  /// No description provided for @permLocationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location (GPS)'**
+  String get permLocationTitle;
+
+  /// No description provided for @permLocationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag field readings, patrol checkpoints and zone positions on the farm map, only while you use the app.'**
+  String get permLocationBody;
+
+  /// No description provided for @permNotificationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get permNotificationsTitle;
+
+  /// No description provided for @permNotificationsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Get critical alerts, care reminders and irrigation or withdrawal-period updates.'**
+  String get permNotificationsBody;
+
+  /// No description provided for @permAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get permAllow;
+
+  /// No description provided for @permAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed'**
+  String get permAllowed;
+
+  /// No description provided for @permAllowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow all'**
+  String get permAllowAll;
+
+  /// No description provided for @permContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get permContinue;
+
+  /// No description provided for @permSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Maybe later'**
+  String get permSkip;
+
+  /// No description provided for @permOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get permOpenSettings;
+
   /// No description provided for @commTitle.
   ///
   /// In en, this message translates to:

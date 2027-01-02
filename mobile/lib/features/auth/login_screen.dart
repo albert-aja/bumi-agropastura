@@ -25,6 +25,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   bool _busy = false;
+  bool _smsBusy = false;
   bool _obscurePassword = true;
   String? _error;
   bool _usePhone = false;
@@ -76,7 +77,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       FocusManager.instance.primaryFocus?.unfocus();
       if (mounted) context.go('/home');
     } catch (e) {
-      setState(() => _error = problemText(l10n, problemOf(e, signingIn: true)));
+      if (mounted) {
+        setState(() => _error = problemText(l10n, problemOf(e, signingIn: true)));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -88,6 +91,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final locale = ref.watch(sessionControllerProvider.select((s) => s.locale));
     // The Scaffold already shrinks by the keyboard height; this only adds room under the form.
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    // leaving the screen or switching method would drop a sign-in in flight
+    final locked = _busy || _smsBusy;
 
     return Scaffold(
       backgroundColor: context.colors.side,
@@ -187,18 +192,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             style: const ButtonStyle(
                               minimumSize: WidgetStatePropertyAll(Size(48, 48)),
                             ),
-                            onSelectionChanged: (s) => setState(() {
-                              _usePhone = s.first;
-                              _error = null;
-                            }),
+                            onSelectionChanged: locked
+                                ? null
+                                : (s) => setState(() {
+                                    _usePhone = s.first;
+                                    _error = null;
+                                  }),
                           ),
                           const SizedBox(height: AppSpace.gap),
                           if (_usePhone)
-                            const SmsSignInForm()
+                            SmsSignInForm(
+                              onBusy: (busy) {
+                                if (mounted) setState(() => _smsBusy = busy);
+                              },
+                            )
                           else ...[
                             TextField(
                               controller: _emailCtrl,
                               scrollPadding: const EdgeInsets.only(bottom: 120),
+                              enabled: !_busy,
                               keyboardType: TextInputType.emailAddress,
                               textInputAction: TextInputAction.next,
                               decoration: InputDecoration(
@@ -210,6 +222,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             TextField(
                               controller: _passwordCtrl,
                               scrollPadding: const EdgeInsets.only(bottom: 120),
+                              enabled: !_busy,
                               obscureText: _obscurePassword,
                               textInputAction: TextInputAction.done,
                               onSubmitted: (_) {
@@ -237,13 +250,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             if (_error != null) ErrorBanner(message: _error!),
                             PrimaryButton(
                               label: l10n.loginButton,
-                              onPressed: _busy ? null : _signIn,
+                              busyLabel: _busy ? l10n.loginBusy : null,
+                              onPressed: _signIn,
                               icon: Icons.login,
                             ),
                           ],
                           const SizedBox(height: 8),
                           TextButton.icon(
-                            onPressed: () => context.push('/pin-unlock'),
+                            onPressed: locked ? null : () => context.push('/pin-unlock'),
                             icon: const Icon(Icons.pin_outlined),
                             label: Text(
                               l10n.loginOfflineHint,
@@ -251,7 +265,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ),
                           ),
                           TextButton.icon(
-                            onPressed: () => context.push('/switch-person'),
+                            onPressed: locked
+                                ? null
+                                : () => context.push('/switch-person'),
                             icon: const Icon(Icons.switch_account_outlined),
                             label: Text(l10n.switchPersonTitle),
                           ),

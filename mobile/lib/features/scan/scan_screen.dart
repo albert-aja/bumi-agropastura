@@ -172,6 +172,12 @@ class _ManureLotCard extends ConsumerWidget {
   }
 }
 
+/// Makes the camera controller; tests swap in one without a camera.
+final scannerControllerFactoryProvider =
+    Provider<MobileScannerController Function()>(
+      (ref) => MobileScannerController.new,
+    );
+
 class ScanScreen extends ConsumerStatefulWidget {
   const ScanScreen({super.key, this.pick = false});
 
@@ -182,7 +188,10 @@ class ScanScreen extends ConsumerStatefulWidget {
   ConsumerState<ScanScreen> createState() => _ScanScreenState();
 }
 
-class _ScanScreenState extends ConsumerState<ScanScreen> {
+class _ScanScreenState extends ConsumerState<ScanScreen>
+    with WidgetsBindingObserver {
+  late final MobileScannerController _camera =
+      ref.read(scannerControllerFactoryProvider)();
   bool _handling = false;
   bool _nfcReady = false;
   NfcReader? _nfc;
@@ -190,7 +199,20 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     unawaited(_initNfc());
+  }
+
+  /// The scanner widget leaves the lifecycle of a given controller to its owner.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!_camera.value.hasCameraPermission) return;
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_camera.start());
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      unawaited(_camera.stop());
+    }
   }
 
   Future<void> _initNfc() async {
@@ -206,7 +228,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     unawaited(_nfc?.stop());
+    unawaited(_camera.dispose());
     super.dispose();
   }
 
@@ -458,6 +482,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
         fit: StackFit.expand,
         children: [
           MobileScanner(
+            controller: _camera,
+            // continuous autofocus is the camera default; a tap refocuses
+            tapToFocus: true,
             onDetect: (capture) =>
                 _found(capture.barcodes.firstOrNull?.rawValue),
             errorBuilder: (_, _) => ColoredBox(
@@ -519,31 +546,68 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
             bottom: 36,
             child: SafeArea(
               top: false,
-              child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: context.colors.brand.withValues(alpha: 0.9),
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                  ),
-                  child: Text(
-                    _nfcReady ? l10n.scanHintWithNfc : l10n.scanHint,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: context.colors.onDark,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _TorchButton(camera: _camera),
+                  const SizedBox(height: AppSpace.gap),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: context.colors.brand.withValues(alpha: 0.9),
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
+                    child: Text(
+                      _nfcReady ? l10n.scanHintWithNfc : l10n.scanHint,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: context.colors.onDark,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Flashlight switch for dim barns and gates; absent when the phone has no torch.
+class _TorchButton extends StatelessWidget {
+  const _TorchButton({required this.camera});
+
+  final MobileScannerController camera;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return ValueListenableBuilder<MobileScannerState>(
+      valueListenable: camera,
+      builder: (context, state, _) {
+        if (state.torchState == TorchState.unavailable) {
+          return const SizedBox.shrink();
+        }
+        final on = state.torchState == TorchState.on;
+        return IconButton.filled(
+          constraints: const BoxConstraints(minWidth: 56, minHeight: 56),
+          style: IconButton.styleFrom(
+            backgroundColor: on ? context.colors.sun : context.colors.brand,
+            foregroundColor: on ? context.colors.side : context.colors.onDark,
+          ),
+          isSelected: on,
+          tooltip: on ? l10n.scanTorchOff : l10n.scanTorchOn,
+          icon: Icon(on ? Icons.flash_on : Icons.flash_off),
+          onPressed: () => camera.toggleTorch(),
+        );
+      },
     );
   }
 }
