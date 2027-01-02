@@ -206,8 +206,10 @@ public class CommerceController {
 
     @GetMapping("/export-batches")
     public List<ExportBatchDto> exportBatches(Authentication auth, @PathVariable UUID farmId) {
-        requireCommerce(auth, farmId, Role.MANAGER);
-        return service.listExportBatches(farmId);
+        Caller c = requireCommerce(auth, farmId, Role.MANAGER);
+        List<ExportBatchDto> batches = service.listExportBatches(farmId);
+        return access.allows(c, farmId, Role.MANAGER, "field_ops")
+                ? batches : batches.stream().map(ExportBatchDto::withoutCrewPay).toList();
     }
 
     @GetMapping("/export-batches/{batchId}/rows")

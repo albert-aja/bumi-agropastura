@@ -28,6 +28,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.reset;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -131,6 +132,51 @@ class LaborExportApiTest {
 
     private int count(String table) {
         return jdbc.queryForObject("select count(*) from " + table + " where farm_id = ?", Integer.class, farmId);
+    }
+
+    /** A new revision of an attendance row, voiding it. */
+    private void voidAttendance(UUID id) {
+        jdbc.update("insert into crew_attendance (id, farm_id, worker_id, work_date, status, recorded_by, corrects_id, voided)"
+                + " select gen_random_uuid(), farm_id, worker_id, work_date, status, recorded_by, id, true"
+                + " from crew_attendance where id = ?", id);
+    }
+
+    @Test
+    void voidedAndEnteredAgainAfterExport_isNotPaidTwice() throws Exception {
+        UUID worker = worker("W1", "daily", 100000);
+        UUID first = attendance(worker, DAY);
+        created(export("B1"));
+        voidAttendance(first);
+        attendance(worker, DAY);
+
+        JsonNode again = created(export("B2"));
+        assertThat(again.get("laborPricedIdr").isNull()).isTrue();
+        assertThat(again.get("laborItems")).hasSize(1);
+        assertThat(again.get("laborItems").get(0).get("missingReasons").toString()).contains("CORRECTED_AFTER_EXPORT");
+    }
+
+    @Test
+    void labor_takesTheCrewLockBeforeReading() throws Exception {
+        attendance(worker("W1", "daily", 100000), DAY);
+        String held = "select count(*) from pg_locks where locktype = 'advisory' and pid = pg_backend_pid() and objsubid = 1"
+                + " and ((classid::bigint << 32) | objid::bigint) = hashtextextended(?, 0)";
+        assertThat(jdbc.queryForObject(held, Integer.class, "crews:" + farmId)).isZero();
+        created(export("B1"));
+        assertThat(jdbc.queryForObject(held, Integer.class, "crews:" + farmId)).isPositive();
+    }
+
+    @Test
+    void batchList_hidesCrewPayFromAManagerWithoutFieldOps() throws Exception {
+        attendance(worker("W1", "daily", 100000), DAY);
+        created(export("B1"));
+
+        mvc.perform(get("/api/v1/farms/" + farmId + "/commerce/export-batches")
+                        .with(jwt().jwt(j -> j.subject(commerceOnly.toString()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].batchCode").value("B1"))
+                .andExpect(jsonPath("$[0].laborItems.length()").value(0))
+                .andExpect(jsonPath("$[0].laborPricedIdr").doesNotExist())
+                .andExpect(jsonPath("$[0].laborTotalIdr").doesNotExist());
     }
 
     @Test

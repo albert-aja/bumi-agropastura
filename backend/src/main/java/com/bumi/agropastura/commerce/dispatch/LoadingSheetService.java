@@ -53,7 +53,10 @@ public class LoadingSheetService {
 
     public List<DispatchableTripDto> dispatchableTrips(UUID farmId) {
         return jdbc.query("select t.id, t.code, t.purpose, t.status, t.vehicle_plate, t.driver from lvs_trips t"
-                        + " where t.farm_id = ? and t.purpose in ('sale', 'slaughter') and t.status in ('draft', 'left')"
+                        + " where t.farm_id = ? and t.purpose in ('sale', 'slaughter') and (t.status in ('draft', 'left')"
+                        // a sale trip is closed the moment it leaves; offer it until a sheet has used it
+                        + " or (t.status = 'closed' and t.left_on is not null and not exists (select 1 from com_loading_sheets s"
+                        + " where s.trip_id = t.id and s.farm_id = t.farm_id and s.status = 'issued')))"
                         + " and not exists (select 1 from com_loading_sheets s where s.farm_id = t.farm_id"
                         + "   and s.trip_id = t.id and s.status in ('checked', 'issued'))"
                         + " order by t.created_at desc limit 200",
@@ -281,8 +284,10 @@ public class LoadingSheetService {
         }
     }
 
-    private void requireTripHeads(UUID farmId, UUID tripId, Map<UUID, Integer> heads) {
-        String trip = jdbc.query("select purpose || ':' || status from lvs_trips where farm_id = ? and id = ?",
+    /** Locks the trip, so it cannot be edited and no second sheet can claim it meanwhile. */
+    void requireTripHeads(UUID farmId, UUID tripId, Map<UUID, Integer> heads) {
+        String trip = jdbc.query("select purpose || ':' || case when status = 'closed' and left_on is not null"
+                        + " then 'left' else status end from lvs_trips where farm_id = ? and id = ? for update",
                 rs -> rs.next() ? rs.getString(1) : null, farmId, tripId);
         if (trip == null) throw new IllegalArgumentException("movement trip not found");
         if (!trip.matches("(sale|slaughter):(draft|left)")) {

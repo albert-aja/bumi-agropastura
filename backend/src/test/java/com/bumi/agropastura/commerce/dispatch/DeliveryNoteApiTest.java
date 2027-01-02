@@ -147,6 +147,41 @@ class DeliveryNoteApiTest extends DispatchApiFixture {
         assertThat(count("com_lot_dispatches")).isZero();
     }
 
+    /** What TripService does when a sale trip departs: it goes straight to closed. */
+    private void depart(UUID trip) {
+        jdbc.update("update lvs_trips set status = 'closed', left_on = current_date, left_by = ?, closed_on = current_date,"
+                + " closed_by = ? where id = ?", manager, manager, trip);
+    }
+
+    @Test
+    void headsSheet_issuesAfterTheSaleTripDeparted() throws Exception {
+        UUID order = order("sale", "confirmed");
+        UUID group = herd();
+        UUID trip = trip("sale", group, 5);
+        depart(trip);
+        call(clerk, "/dispatchable-trips").andExpect(jsonPath("$[0].id").value(trip.toString()));
+        JsonNode sheet = read(send(clerk, "/loading-sheets", headsBody(trip, order, group, 5))
+                .andExpect(status().isCreated()));
+        String sheetPath = "/loading-sheets/" + sheet.get("id").asText();
+        send(clerk, sheetPath + "/check", "{}").andExpect(status().isOk());
+        send(clerk, sheetPath + "/delivery-note", "{}").andExpect(status().isCreated());
+    }
+
+    @Test
+    void headsChangedOnTheTripAfterCheck_blocksTheNote() throws Exception {
+        UUID order = order("sale", "confirmed");
+        UUID group = herd();
+        UUID trip = trip("sale", group, 5);
+        JsonNode sheet = read(send(clerk, "/loading-sheets", headsBody(trip, order, group, 5))
+                .andExpect(status().isCreated()));
+        String sheetPath = "/loading-sheets/" + sheet.get("id").asText();
+        send(clerk, sheetPath + "/check", "{}").andExpect(status().isOk());
+        jdbc.update("update lvs_trip_heads set heads = 4 where trip_id = ?", trip);
+        depart(trip);
+        send(clerk, sheetPath + "/delivery-note", "{}")
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("HEADS_MISMATCH"));
+    }
+
     @Test
     void correction_replacesCurrentNote_withoutNewDispatch() throws Exception {
         JsonNode note = note(checkedSheet(order("sale", "confirmed"), lotLine(lot("L-1", 100), 100)));

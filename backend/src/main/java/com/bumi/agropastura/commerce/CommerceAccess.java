@@ -32,6 +32,16 @@ public class CommerceAccess {
         return new Caller(user, farm.getOrganizationId(), role);
     }
 
+    /** {@link #requireAlso} as a question, for fields that are left out instead of refused. */
+    public boolean allows(Caller caller, UUID farmId, Role min, String scopeAndModule) {
+        try {
+            requireAlso(caller, farmId, min, scopeAndModule);
+            return true;
+        } catch (AccessDeniedException e) {
+            return false;
+        }
+    }
+
     /** A second scope and module, named alike, on top of the commerce gate. */
     public void requireAlso(Caller caller, UUID farmId, Role min, String scopeAndModule) {
         guard.requireScope(caller.user(), farmId, min, scopeAndModule);

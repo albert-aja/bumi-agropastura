@@ -33,8 +33,8 @@ public final class LaborExportLines {
     public record SourceKey(String sourceType, UUID sourceId) {}
 
     /** The current revision of an attendance row; {@code corrects} holds every id it replaced. */
-    public record AttendanceSource(UUID id, Set<UUID> corrects, boolean voided, UUID workerId, String status,
-                                   BigDecimal hoursWorked) {}
+    public record AttendanceSource(UUID id, Set<UUID> corrects, boolean voided, UUID workerId, LocalDate workDate,
+                                   String status, BigDecimal hoursWorked) {}
 
     public record PieceSource(UUID id, Set<UUID> corrects, boolean voided, UUID workerId, UUID crewId,
                               LocalDate workDate, String taskCode, String uomCode, BigDecimal quantity) {}
@@ -63,6 +63,17 @@ public final class LaborExportLines {
         Map<BucketKey, Bucket> buckets = new LinkedHashMap<>();
         Set<UUID> present = new LinkedHashSet<>();
 
+        // A paid row that was later voided and typed in again has no link to the new row, so the new
+        // row for that day is left for the manager instead of being paid a second time.
+        Set<List<Object>> voidedDays = attendance.stream()
+                .filter(a -> a.voided() && paidBefore(ATTENDANCE, a.corrects(), exported))
+                .map(a -> List.<Object>of(a.workerId(), a.workDate()))
+                .collect(Collectors.toSet());
+        Set<List<Object>> voidedPieces = pieces.stream()
+                .filter(p -> p.voided() && paidBefore(PIECE, p.corrects(), exported))
+                .map(p -> List.<Object>of(p.workerId(), p.workDate(), p.taskCode(), p.uomCode()))
+                .collect(Collectors.toSet());
+
         for (AttendanceSource a : attendance) {
             WorkerDto w = byId.get(a.workerId());
             if (w == null) continue;
@@ -70,7 +81,8 @@ public final class LaborExportLines {
             if (worked) present.add(w.id());
             SourceKey key = new SourceKey(ATTENDANCE, a.id());
             if (exported.contains(key)) continue;
-            if (paidBefore(ATTENDANCE, a.corrects(), exported)) {
+            if (paidBefore(ATTENDANCE, a.corrects(), exported)
+                    || (worked && voidedDays.contains(List.<Object>of(a.workerId(), a.workDate())))) {
                 unpriced(buckets, w.id(), ATTENDANCE, "CORRECTED_AFTER_EXPORT", a);
                 continue;
             }
@@ -93,7 +105,8 @@ public final class LaborExportLines {
             if (!p.voided()) hasPieces.add(w.id());
             SourceKey key = new SourceKey(PIECE, p.id());
             if (exported.contains(key)) continue;
-            if (paidBefore(PIECE, p.corrects(), exported)) {
+            if (paidBefore(PIECE, p.corrects(), exported) || (!p.voided()
+                    && voidedPieces.contains(List.<Object>of(p.workerId(), p.workDate(), p.taskCode(), p.uomCode())))) {
                 unpriced(buckets, w.id(), PIECE, "CORRECTED_AFTER_EXPORT", null);
                 continue;
             }

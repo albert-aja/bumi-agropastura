@@ -61,16 +61,18 @@ public class LaborExportService {
     }
 
     public Plan plan(UUID farmId, LocalDate from, LocalDate to) {
+        // The crew screens take this lock to write, so no row is corrected while it is read and exported.
+        jdbc.query("select pg_advisory_xact_lock(hashtextextended(?, 0))", rs -> {}, "crews:" + farmId);
         // Own queries without a row limit: the crew screens stop at 500 rows, an export must not.
         Map<UUID, UUID> attendanceChain = corrections("crew_attendance", farmId);
-        List<AttendanceSource> attendance = jdbc.query("select a.id, a.worker_id, a.status, a.hours_worked, a.voided"
+        List<AttendanceSource> attendance = jdbc.query("select a.id, a.worker_id, a.work_date, a.status, a.hours_worked, a.voided"
                         + " from crew_attendance a where a.farm_id = ? and a.work_date between ? and ?"
                         + " and not exists (select 1 from crew_attendance c where c.corrects_id = a.id)"
                         + " order by a.work_date, a.id",
                 (rs, i) -> {
                     UUID id = rs.getObject("id", UUID.class);
                     return new AttendanceSource(id, replaced(attendanceChain, id), rs.getBoolean("voided"),
-                            rs.getObject("worker_id", UUID.class), rs.getString("status"),
+                            rs.getObject("worker_id", UUID.class), rs.getObject("work_date", LocalDate.class), rs.getString("status"),
                             rs.getBigDecimal("hours_worked"));
                 }, farmId, Date.valueOf(from), Date.valueOf(to));
         Map<UUID, UUID> pieceChain = corrections("crew_piece_entries", farmId);

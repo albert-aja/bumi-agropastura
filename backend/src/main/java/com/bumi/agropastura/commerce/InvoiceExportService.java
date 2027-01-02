@@ -242,7 +242,10 @@ class InvoiceExportService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2, RoundingMode.HALF_UP);
         LaborExportService.Plan plan = req.wantsLabor()
                 ? labor.plan(farmId, req.laborFrom(), req.laborTo()) : null;
-        if (rows.isEmpty() && (plan == null || plan.pricedIdr() == null)) {
+        // a correction of exported pay has no price, but the manager has to see it
+        boolean correction = plan != null && plan.lines().stream()
+                .anyMatch(l -> l.missingReasons().contains("CORRECTED_AFTER_EXPORT"));
+        if (rows.isEmpty() && !correction && (plan == null || plan.pricedIdr() == null)) {
             throw new ConflictException("NOTHING_TO_EXPORT", "there is no new invoice and no priced work to export");
         }
         UUID batchId = UUID.randomUUID();

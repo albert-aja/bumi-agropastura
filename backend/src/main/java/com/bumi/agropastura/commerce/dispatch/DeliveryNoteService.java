@@ -54,11 +54,15 @@ public class DeliveryNoteService {
         }
         guard.requireSaleOrder(farmId, sheet.orderId());
         if (sheet.tripId() != null) {
-            String trip = jdbc.queryForObject("select status from lvs_trips where farm_id = ? and id = ?",
+            String trip = jdbc.queryForObject("select case when status = 'closed' and left_on is not null then 'left'"
+                    + " else status end from lvs_trips where farm_id = ? and id = ? for update",
                     String.class, farmId, sheet.tripId());
             if (!"left".equals(trip)) {
                 throw new ConflictException("TRIP_NOT_LEFT", "the animals have not left yet (trip is " + trip + ")");
             }
+            // the trip could still be edited after check-off; the note must state what left
+            sheets.requireTripHeads(farmId, sheet.tripId(), sheet.lines().stream().filter(n -> n.groupId() != null)
+                    .collect(Collectors.toMap(LoadingSheetLineDto::groupId, LoadingSheetLineDto::headCount)));
         }
         String plate = blankToNull(r.vehiclePlate()) != null ? blankToNull(r.vehiclePlate()) : sheet.vehiclePlate();
         String driver = blankToNull(r.driverName()) != null ? blankToNull(r.driverName()) : sheet.driverName();

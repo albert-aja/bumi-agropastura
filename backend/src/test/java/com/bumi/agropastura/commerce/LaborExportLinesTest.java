@@ -26,7 +26,7 @@ class LaborExportLinesTest {
     }
 
     private static AttendanceSource attendance(WorkerDto w, String status) {
-        return new AttendanceSource(UUID.randomUUID(), Set.of(), false, w.id(), status, null);
+        return new AttendanceSource(UUID.randomUUID(), Set.of(), false, w.id(), DAY, status, null);
     }
 
     private static PieceSource piece(WorkerDto w, String task, String quantity) {
@@ -104,7 +104,7 @@ class LaborExportLinesTest {
         UUID paid = UUID.randomUUID();
         Set<SourceKey> exported = Set.of(new SourceKey("crew_attendance", paid));
         for (boolean voided : new boolean[]{false, true}) {
-            AttendanceSource correction = new AttendanceSource(UUID.randomUUID(), Set.of(paid), voided, w.id(), "present", null);
+            AttendanceSource correction = new AttendanceSource(UUID.randomUUID(), Set.of(paid), voided, w.id(), DAY, "present", null);
             assertThat(LaborExportLines.build(List.of(w), List.of(correction), List.of(), List.of(), exported))
                     .singleElement().satisfies(l -> {
                         assertThat(l.amountIdr()).isNull();
@@ -118,7 +118,7 @@ class LaborExportLinesTest {
     void correctedBeforeExport_paysTheCorrectionOnly_andExportedRowIsSkipped() {
         WorkerDto w = worker("daily", "100000");
         AttendanceSource correction = new AttendanceSource(UUID.randomUUID(), Set.of(UUID.randomUUID()), false,
-                w.id(), "half_day", null);
+                w.id(), DAY, "half_day", null);
         assertThat(LaborExportLines.build(List.of(w), List.of(correction), List.of(), List.of(), Set.of()))
                 .singleElement().satisfies(l -> assertThat(l.amountIdr()).isEqualByComparingTo("50000.00"));
         assertThat(LaborExportLines.build(List.of(w), List.of(correction), List.of(), List.of(),

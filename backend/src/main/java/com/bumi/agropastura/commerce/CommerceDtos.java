@@ -331,7 +331,12 @@ public final class CommerceDtos {
             UUID approvedBy,
             Instant approvedAt,
             List<LaborItemDto> laborItems
-    ) {}
+    ) {
+        /** For a manager who may not see crew pay: the batch without its labor amounts and lines. */
+        public ExportBatchDto withoutCrewPay() {
+            return new ExportBatchDto(id, farmId, batchCode, targetSystem, fromDate, toDate, invoiceCount, totalAmountIdr, exportedAt, items, laborFrom, laborTo, laborWorkerCount, laborUnpricedCount, null, null, approvedBy, approvedAt, List.of());
+        }
+    }
 
     /** Gross pay of one worker from one kind of record; {@code amountIdr} is null when it cannot be worked out. */
     public record LaborItemDto(
