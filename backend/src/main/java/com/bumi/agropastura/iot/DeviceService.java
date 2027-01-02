@@ -117,6 +117,8 @@ public class DeviceService {
         }
 
         requirePairing(d, r);
+        validatePin(r.installLat(), r.installLon());
+        String landmark = (r.landmarkNote() == null || r.landmarkNote().isBlank()) ? null : r.landmarkNote().trim();
 
         Timestamp from = Timestamp.from(r.from().toInstant());
         Map<String, Object> open = jdbc.queryForList(
@@ -134,14 +136,50 @@ public class DeviceService {
         a.setTargetType(r.targetType());
         a.setTargetId(r.targetId());
         a.setMeterRole(r.meterRole());
-        jdbc.update("insert into device_attachments (id, farm_id, device_id, target_type, target_id, meter_role, valid_during) " +
-                        "values (?, ?, ?, ?, ?, ?, tstzrange(?, null))",
-                a.getId(), farmId, deviceId, r.targetType(), r.targetId(), r.meterRole(), from);
+        jdbc.update("insert into device_attachments (id, farm_id, device_id, target_type, target_id, meter_role, valid_during, install_lat, install_lon, landmark_note) " +
+                        "values (?, ?, ?, ?, ?, ?, tstzrange(?, null), ?, ?, ?)",
+                a.getId(), farmId, deviceId, r.targetType(), r.targetId(), r.meterRole(), from,
+                r.installLat(), r.installLon(), landmark);
         // the row just written, which is not the current one when it starts in the future
         return jdbc.queryForObject("""
                 select a.target_type, a.target_id, a.meter_role, lower(a.valid_during) as from_ts,
+                       a.install_lat, a.install_lon, a.landmark_note,
                 """ + TARGET_NAME + " as target_name from device_attachments a where a.id = ?",
                 (rs, i) -> attachment(rs), a.getId());
+    }
+
+    @Transactional
+    public AttachmentDto updatePin(UUID farmId, UUID deviceId, PinUpdateRequest r) {
+        inFarm(farmId, deviceId);
+        validatePin(r.installLat(), r.installLon());
+        String landmark = (r.landmarkNote() == null || r.landmarkNote().isBlank()) ? null : r.landmarkNote().trim();
+        int updated = jdbc.update("""
+                update device_attachments
+                   set install_lat = ?, install_lon = ?, landmark_note = ?
+                 where farm_id = ? and device_id = ? and valid_during @> now()""",
+                r.installLat(), r.installLon(), landmark, farmId, deviceId);
+        if (updated == 0) {
+            throw new IllegalArgumentException("device has no active attachment to pin");
+        }
+        return jdbc.queryForObject("""
+                select a.target_type, a.target_id, a.meter_role, lower(a.valid_during) as from_ts,
+                       a.install_lat, a.install_lon, a.landmark_note,
+                """ + TARGET_NAME + """
+                 as target_name from device_attachments a
+                where a.farm_id = ? and a.device_id = ? and a.valid_during @> now()""",
+                (rs, i) -> attachment(rs), farmId, deviceId);
+    }
+
+    private static void validatePin(Double lat, Double lon) {
+        if ((lat == null) != (lon == null)) {
+            throw new IllegalArgumentException("installLat and installLon must both be provided or both null");
+        }
+        if (lat != null && (lat < -90.0 || lat > 90.0)) {
+            throw new IllegalArgumentException("installLat must be between -90 and 90");
+        }
+        if (lon != null && (lon < -180.0 || lon > 180.0)) {
+            throw new IllegalArgumentException("installLon must be between -180 and 180");
+        }
     }
 
     @Transactional(readOnly = true)
@@ -151,6 +189,7 @@ public class DeviceService {
                 select a.id, a.target_type, a.target_id, a.meter_role,
                        case when isempty(a.valid_during) then null else lower(a.valid_during) end as from_ts,
                        case when isempty(a.valid_during) or upper_inf(a.valid_during) then null else upper(a.valid_during) end as to_ts,
+                       a.install_lat, a.install_lon, a.landmark_note,
                        case
                          when isempty(a.valid_during) then 'cancelled'
                          when a.valid_during @> now() or upper_inf(a.valid_during) then 'active'
@@ -172,7 +211,10 @@ public class DeviceService {
                             rs.getString("meter_role"),
                             from == null ? null : from.withOffsetSameInstant(ZoneOffset.UTC),
                             to == null ? null : to.withOffsetSameInstant(ZoneOffset.UTC),
-                            rs.getString("status"));
+                            rs.getString("status"),
+                            (Double) rs.getObject("install_lat"),
+                            (Double) rs.getObject("install_lon"),
+                            rs.getString("landmark_note"));
                 }, farmId, deviceId);
     }
 
@@ -258,8 +300,15 @@ public class DeviceService {
               when 'biogas_digester' then (select name from biogas_digesters where id = a.target_id) end""";
 
     private static AttachmentDto attachment(ResultSet rs) throws SQLException {
-        return new AttachmentDto(rs.getString("target_type"), rs.getObject("target_id", UUID.class),
-                rs.getString("target_name"), rs.getString("meter_role"), rs.getObject("from_ts", OffsetDateTime.class));
+        return new AttachmentDto(
+                rs.getString("target_type"),
+                rs.getObject("target_id", UUID.class),
+                rs.getString("target_name"),
+                rs.getString("meter_role"),
+                rs.getObject("from_ts", OffsetDateTime.class),
+                (Double) rs.getObject("install_lat"),
+                (Double) rs.getObject("install_lon"),
+                rs.getString("landmark_note"));
     }
 
     /** Devices matching {@code where} (over alias d) with type, last seen, battery and current attachment, in one query. */
@@ -279,6 +328,7 @@ public class DeviceService {
                     order by ts desc, seq desc limit 1) bat on true
                 left join lateral (
                     select a.target_type, a.target_id, a.meter_role, lower(a.valid_during) as from_ts,
+                           a.install_lat, a.install_lon, a.landmark_note,
                     """ + TARGET_NAME + """
                      as target_name
                     from device_attachments a

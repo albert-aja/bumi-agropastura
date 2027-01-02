@@ -21,14 +21,26 @@ public final class IotDtos {
     public record AttachRequest(@NotNull @Pattern(regexp = "zone|irrigation_line|pump|cold_room|tank|herd_pen|warehouse|animal|equipment|water_unit|biogas_digester") String targetType,
                                 @NotNull UUID targetId,
                                 @Pattern(regexp = "line_meter|zone_meter") String meterRole,
-                                @NotNull OffsetDateTime from) {}
+                                @NotNull OffsetDateTime from,
+                                @DecimalMin("-90") @DecimalMax("90") Double installLat,
+                                @DecimalMin("-180") @DecimalMax("180") Double installLon,
+                                @Size(max = 200) String landmarkNote) {
+        public AttachRequest(String targetType, UUID targetId, String meterRole, OffsetDateTime from) {
+            this(targetType, targetId, meterRole, from, null, null, null);
+        }
+    }
+
+    public record PinUpdateRequest(@DecimalMin("-90") @DecimalMax("90") Double installLat,
+                                   @DecimalMin("-180") @DecimalMax("180") Double installLon,
+                                   @Size(max = 200) String landmarkNote) {}
 
     public record AttachmentDto(String targetType, UUID targetId, String targetName, String meterRole,
-                                OffsetDateTime from) {}
+                                OffsetDateTime from, Double installLat, Double installLon, String landmarkNote) {}
 
     /** Full attachment timeline row; {@code status} is active, ended, or cancelled (never took effect). */
     public record AttachmentHistoryDto(UUID id, String targetType, UUID targetId, String targetName, String meterRole,
-                                       OffsetDateTime attachedFrom, OffsetDateTime attachedTo, String status) {}
+                                       OffsetDateTime attachedFrom, OffsetDateTime attachedTo, String status,
+                                       Double installLat, Double installLon, String landmarkNote) {}
 
     public record DeviceDto(UUID id, String serial, String name, String typeCode, String status, boolean simulated,
                             AttachmentDto attachment, OffsetDateTime lastSeenAt, BigDecimal lastBatteryV) {}

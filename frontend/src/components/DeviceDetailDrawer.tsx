@@ -77,6 +77,29 @@ export default function DeviceDetailDrawer({
           </span>
         </div>
 
+        <section className="rounded border p-3 text-xs space-y-1" style={{ borderColor: 'var(--c-line)' }}>
+          <div className="font-semibold">{t(locale, 'devices.pinHeading')}</div>
+          {device.attachment?.installLat != null && device.attachment?.installLon != null ? (
+            <>
+              <div className="tabular-nums">
+                {device.attachment.installLat.toFixed(6)}, {device.attachment.installLon.toFixed(6)}
+                {' · '}
+                <a
+                  href={`https://www.google.com/maps?q=${device.attachment.installLat},${device.attachment.installLon}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline"
+                >
+                  {t(locale, 'devices.openInMaps')}
+                </a>
+              </div>
+              <div className="muted">{device.attachment.landmarkNote ?? '—'}</div>
+            </>
+          ) : (
+            <div className="muted">{t(locale, 'devices.pinMissing')}</div>
+          )}
+        </section>
+
         <details open className="rounded border border-[var(--c-line)] p-3">
           <summary className="cursor-pointer font-semibold text-sm">
             {t(locale, 'diagChart.batteryTitle')}
@@ -108,6 +131,7 @@ export default function DeviceDetailDrawer({
                   <th>{t(locale, 'devices.colMeterRole')}</th>
                   <th>{t(locale, 'devices.colFrom')}</th>
                   <th>{t(locale, 'devices.colTo')}</th>
+                  <th>{t(locale, 'devices.colPin')}</th>
                   <th>{t(locale, 'devices.colStatus')}</th>
                 </tr>
               </thead>
@@ -122,6 +146,14 @@ export default function DeviceDetailDrawer({
                     <td className="tabular-nums">{formatDateTime(row.attachedFrom, locale)}</td>
                     <td className="tabular-nums">
                       {row.status === 'active' ? t(locale, 'devices.attStatus.active') : formatDateTime(row.attachedTo, locale)}
+                    </td>
+                    <td className="tabular-nums text-xs">
+                      {row.installLat != null && row.installLon != null ? (
+                        <div>
+                          <div>{row.installLat.toFixed(5)}, {row.installLon.toFixed(5)}</div>
+                          {row.landmarkNote && <div className="muted">{row.landmarkNote}</div>}
+                        </div>
+                      ) : '—'}
                     </td>
                     <td>
                       <Badge tone={row.status === 'active' ? 'OK' : row.status === 'cancelled' ? 'WARNING' : 'nodata'}>

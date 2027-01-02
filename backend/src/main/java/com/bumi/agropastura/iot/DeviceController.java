@@ -88,6 +88,13 @@ public class DeviceController {
         return devices.attach(farmId, id, r);
     }
 
+    @PatchMapping("/farms/{farmId}/devices/{id}/pin")
+    public AttachmentDto updatePin(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id,
+                                   @Valid @RequestBody PinUpdateRequest r) {
+        requireWaterIot(auth, farmId, Role.MANAGER);
+        return devices.updatePin(farmId, id, r);
+    }
+
     @PostMapping("/farms/{farmId}/devices/{id}/retire")
     public void retire(Authentication auth, @PathVariable UUID farmId, @PathVariable UUID id) {
         requireWaterIot(auth, farmId, Role.MANAGER);

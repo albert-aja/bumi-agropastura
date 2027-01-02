@@ -19614,6 +19614,51 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/devices/{id}/pin" : {
+      "patch" : {
+        "tags" : [ "device-controller" ],
+        "operationId" : "updatePin",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PinUpdateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AttachmentDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/crews/workers/{workerId}" : {
       "patch" : {
         "tags" : [ "crew-controller" ],
@@ -39915,6 +39960,27 @@
           "from" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "installLat" : {
+            "maximum" : 90,
+            "exclusiveMaximum" : false,
+            "minimum" : -90,
+            "exclusiveMinimum" : false,
+            "type" : "number",
+            "format" : "double"
+          },
+          "installLon" : {
+            "maximum" : 180,
+            "exclusiveMaximum" : false,
+            "minimum" : -180,
+            "exclusiveMinimum" : false,
+            "type" : "number",
+            "format" : "double"
+          },
+          "landmarkNote" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
           }
         }
       },
@@ -45500,6 +45566,32 @@
           },
           "notes" : {
             "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "PinUpdateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "installLat" : {
+            "maximum" : 90,
+            "exclusiveMaximum" : false,
+            "minimum" : -90,
+            "exclusiveMinimum" : false,
+            "type" : "number",
+            "format" : "double"
+          },
+          "installLon" : {
+            "maximum" : 180,
+            "exclusiveMaximum" : false,
+            "minimum" : -180,
+            "exclusiveMinimum" : false,
+            "type" : "number",
+            "format" : "double"
+          },
+          "landmarkNote" : {
+            "maxLength" : 200,
             "minLength" : 0,
             "type" : "string"
           }
@@ -53917,6 +54009,17 @@
             "format" : "date-time"
           },
           "status" : {
+            "type" : "string"
+          },
+          "installLat" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "installLon" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "landmarkNote" : {
             "type" : "string"
           }
         }

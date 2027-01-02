@@ -465,6 +465,11 @@ export const api = {
   attachDevice: (farmId: string, id: string, body: unknown) => post<unknown>(`/farms/${farmId}/devices/${id}/attachments`, body),
   deviceAttachments: (farmId: string, id: string) =>
     request<import('../types/api').AttachmentHistory[]>(`/farms/${farmId}/devices/${id}/attachments`),
+  updateDevicePin: (farmId: string, id: string, body: { installLat: number | null; installLon: number | null; landmarkNote: string | null }) =>
+    request<import('../types/api').Attachment>(`/farms/${farmId}/devices/${id}/pin`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
   paddockAlerts: (farmId: string, deviceId: string) =>
     request<import('../types/api').PaddockAlert[]>(`/farms/${farmId}/positions/${deviceId}/paddock-alerts`),
   zoneTelemetryDiagnostics: (farmId: string, zoneId: string) =>
