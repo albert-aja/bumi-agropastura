@@ -1499,3 +1499,23 @@ select '00000000-0000-0000-0016-000000000001',
  where not exists (select 1 from actuation_rules where id = '00000000-0000-0000-0016-000000000001')
  limit 1;
 
+
+-- ---------------------------------------------------------------------
+-- Power supplies and pump loads (dev), so the Power Limits screen has data
+-- ---------------------------------------------------------------------
+insert into power_supplies (id, farm_id, code, name, created_by) values
+    ('99000000-0000-0000-0000-00000000a001', 'c0000000-0000-0000-0000-000000000001', 'PWR-GRID', 'Grid connection (DEV)', 'b0000000-0000-0000-0000-000000000003'),
+    ('99000000-0000-0000-0000-00000000a002', 'c0000000-0000-0000-0000-000000000001', 'PWR-GENSET', 'Backup genset (DEV)', 'b0000000-0000-0000-0000-000000000003')
+on conflict do nothing;
+
+insert into power_supply_versions (id, farm_id, power_supply_id, effective_from, max_power_w, created_by) values
+    ('99000000-0000-0000-0000-00000000a011', 'c0000000-0000-0000-0000-000000000001', '99000000-0000-0000-0000-00000000a001', date '2026-01-01', 13200, 'b0000000-0000-0000-0000-000000000003'),
+    ('99000000-0000-0000-0000-00000000a012', 'c0000000-0000-0000-0000-000000000001', '99000000-0000-0000-0000-00000000a002', date '2026-01-01', 48000, 'b0000000-0000-0000-0000-000000000003')
+on conflict do nothing;
+
+insert into pump_power_versions (id, farm_id, pump_id, power_supply_id, effective_from, rated_power_w, created_by)
+select v.id::uuid, p.farm_id, p.id, '99000000-0000-0000-0000-00000000a001', date '2026-01-01', v.watts, 'b0000000-0000-0000-0000-000000000003'
+  from (values ('99000000-0000-0000-0000-00000000a021', 'f1000000-0000-0000-0000-000000000001', 1500),
+               ('99000000-0000-0000-0000-00000000a022', 'f1000000-0000-0000-0000-000000000002', 2200)) as v(id, pump_id, watts)
+  join pumps p on p.id = v.pump_id::uuid
+on conflict do nothing;

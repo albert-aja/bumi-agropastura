@@ -254,38 +254,18 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
                     ),
                     const SizedBox(height: 8),
                     SizedBox(
-                      height: 88,
+                      height: PhotoThumb.size + RemovablePhoto.overhang,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         itemCount: _photos.length,
                         separatorBuilder: (_, _) => const SizedBox(width: 8),
                         itemBuilder: (_, idx) {
-                          return Stack(
-                            children: [
-                              PhotoThumb(
-                                photos: [for (final ph in _photos) LocalPhoto(ph.path)],
-                                index: idx,
-                              ),
-                              Positioned(
-                                top: 0,
-                                right: 0,
-                                child: IconButton(
-                                  tooltip: l10n.photoRemove,
-                                  style: IconButton.styleFrom(
-                                    minimumSize: const Size(36, 36),
-                                    backgroundColor: context.colors.card
-                                        .withValues(alpha: 0.9),
-                                  ),
-                                  icon: Icon(
-                                    Icons.close,
-                                    size: 16,
-                                    color: context.colors.criticalDark,
-                                  ),
-                                  onPressed: () =>
-                                      setState(() => _photos.removeAt(idx)),
-                                ),
-                              ),
-                            ],
+                          return RemovablePhoto(
+                            onRemove: () => setState(() => _photos.removeAt(idx)),
+                            child: PhotoThumb(
+                              photos: [for (final ph in _photos) LocalPhoto(ph.path)],
+                              index: idx,
+                            ),
                           );
                         },
                       ),
@@ -353,4 +333,38 @@ class _ReportScreenState extends ConsumerState<ReportScreen>
         );
     }
   }
+}
+
+/// A thumbnail with a remove button on its corner, kept clear of the middle so that
+/// tapping the picture opens it.
+class RemovablePhoto extends StatelessWidget {
+  const RemovablePhoto({super.key, required this.child, required this.onRemove});
+
+  static const overhang = 12.0;
+
+  final Widget child;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(top: overhang, right: overhang),
+        child: child,
+      ),
+      Positioned(
+        top: 0,
+        right: 0,
+        child: IconButton(
+          tooltip: AppLocalizations.of(context)!.photoRemove,
+          style: IconButton.styleFrom(
+            minimumSize: const Size(36, 36),
+            backgroundColor: context.colors.card.withValues(alpha: 0.9),
+          ),
+          icon: Icon(Icons.close, size: 16, color: context.colors.criticalDark),
+          onPressed: onRemove,
+        ),
+      ),
+    ],
+  );
 }

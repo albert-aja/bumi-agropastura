@@ -330,7 +330,7 @@ class HomeScreen extends ConsumerWidget {
               SectionHeader(
                 l10n.myWorkTitle,
                 actionLabel: l10n.seeAll,
-                onAction: () => context.go('/tasks'),
+                onAction: () => context.push('/tasks'),
               ),
               if (mine.isEmpty && serviceDue.isEmpty)
                 AppCard(child: Text(l10n.myWorkEmpty)),

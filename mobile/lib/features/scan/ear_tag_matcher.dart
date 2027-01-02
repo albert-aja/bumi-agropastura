@@ -25,8 +25,9 @@ class EarTagMatch {
 /// Exact matches sort ahead of trailing-digit partial matches (min 4 chars).
 List<EarTagMatch> matchEarTags(
   String query,
-  Iterable<Map<String, Object?>> groups,
-) {
+  Iterable<Map<String, Object?>> groups, {
+  Iterable<Map<String, Object?>> animals = const [],
+}) {
   final needle = normalizeEarTag(query);
   if (needle.isEmpty) return const [];
 
@@ -36,9 +37,13 @@ List<EarTagMatch> matchEarTags(
   for (final group in groups) {
     final groupId = group['id'] as String?;
     final groupName = '${group['name'] ?? groupId ?? ''}';
-    final animals = group['animals'];
-    if (animals is List) {
-      for (final item in animals) {
+    // the phone caches animals apart from their herds
+    final members = [
+      ...(group['animals'] as List? ?? const []),
+      ...animals.where((a) => a['groupId'] == groupId),
+    ];
+    {
+      for (final item in members) {
         if (item is! Map) continue;
         final animalId = item['id'] as String?;
         final tag = '${item['tag'] ?? item['earTag'] ?? item['rfidUid'] ?? ''}'.trim();

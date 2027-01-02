@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/network/api_problem.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/buttons.dart';
@@ -198,6 +201,11 @@ class _ContractorJobSheetState extends ConsumerState<_ContractorJobSheet> {
       setState(() => _error = l10n.contractorSignOffInvalid);
       return;
     }
+    // the server refuses an approval with nothing to approve
+    if (_decision == 'approved' && widget.job['latestProgressPct'] == null) {
+      setState(() => _error = l10n.contractorSignOffNeedsProgress);
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -219,10 +227,15 @@ class _ContractorJobSheetState extends ConsumerState<_ContractorJobSheet> {
         },
         _uuid.v4(),
       );
-      await ref.read(fieldWorkProvider.notifier).sync();
-      if (mounted) Navigator.of(context).pop();
+      // the decision is stored; the download that refreshes the list can take long
+      unawaited(ref.read(fieldWorkProvider.notifier).sync());
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.contractorSignOffSaved)));
+        Navigator.of(context).pop();
+      }
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      // never the exception text: it is a page of English internals
+      if (mounted) setState(() => _error = problemText(l10n, problemOf(e)));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

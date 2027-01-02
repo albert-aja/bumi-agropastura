@@ -20,7 +20,7 @@ class SyncReport {
   bool get complete => stop == null && failed.isEmpty;
 }
 
-/// Runs the steps in order. No reply or a refused sign-in ends the run, since
+/// Runs the steps in order. No connection or a refused sign-in ends the run, since
 /// every later step would fail the same way.
 Future<SyncReport> runSteps(List<SyncStep> steps, {bool Function()? stillCurrent}) async {
   final failed = <String>{};
@@ -32,7 +32,10 @@ Future<SyncReport> runSteps(List<SyncStep> steps, {bool Function()? stillCurrent
       await step.run();
     } on DioException catch (e) {
       failed.add(step.name);
-      if (e.response == null) return SyncReport(failed: failed, stop: SyncStop.serverUnreachable);
+      // a late reply still means the server is there
+      if (e.response == null && e.type != DioExceptionType.receiveTimeout) {
+        return SyncReport(failed: failed, stop: SyncStop.serverUnreachable);
+      }
       if (e.response?.statusCode == 401) return SyncReport(failed: failed, stop: SyncStop.signInNeeded);
     } catch (_) {
       failed.add(step.name);

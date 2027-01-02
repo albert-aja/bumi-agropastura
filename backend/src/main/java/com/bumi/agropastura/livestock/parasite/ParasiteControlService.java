@@ -209,6 +209,7 @@ public class ParasiteControlService {
                 this::mapEvent, req.id());
     }
 
+    @Transactional(readOnly = true) // one connection for all the reads
     public CueListDto evaluate(UUID farmId) {
         ZoneId zone = farmZone(farmId);
         LocalDate today = LocalDate.ofInstant(clock.instant(), zone);
@@ -286,7 +287,7 @@ public class ParasiteControlService {
                             rs.getString("reason"), rs.getObject("created_at", OffsetDateTime.class)));
                 }, farmId);
 
-        Map<UUID, RotationHintDto> hints = new HashMap<>();
+        Map<UUID, RotationCheckDto> rotations = rotation.previewForHerds(farmId);
         List<CueRowDto> cues = new ArrayList<>();
 
         for (HerdRow herd : herds) {
@@ -295,8 +296,7 @@ public class ParasiteControlService {
             Integer intervalDays = sched == null ? null : sched.intervalDays();
             int dueSoonDays = sched == null ? ParasiteControlMath.DEFAULT_DUE_SOON_DAYS : sched.dueSoonDays();
             LocalDate lastDate = lastTreatments.get(herd.id());
-            RotationHintDto hint = rotationHint(farmId, herd.id());
-            hints.put(herd.id(), hint);
+            RotationHintDto hint = rotationHint(rotations.get(herd.id()));
 
             // 1. V1 Interval cue (always included per herd so unscheduled herds render clearly as —)
             String intervalKey = ParasiteControlMath.intervalCueKey(farmId, herd.id());
@@ -394,7 +394,7 @@ public class ParasiteControlService {
             boolean deferred = deferUntil != null && !deferUntil.isBefore(today);
             String state = deferred ? ParasiteControlMath.STATE_DEFERRED : ParasiteControlMath.STATE_FOLLOW_UP_DUE;
             int daysUntil = (int) ChronoUnit.DAYS.between(today, fu.followUpDate());
-            RotationHintDto hint = hints.computeIfAbsent(fu.groupId(), gid -> rotationHint(farmId, gid));
+            RotationHintDto hint = rotationHint(rotations.get(fu.groupId()));
             cues.add(new CueRowDto(
                     cueKey,
                     ParasiteControlMath.TYPE_FOLLOW_UP,
@@ -419,8 +419,9 @@ public class ParasiteControlService {
         return new CueListDto(today, zone.getId(), cues);
     }
 
-    private RotationHintDto rotationHint(UUID farmId, UUID groupId) {
-        RotationCheckDto check = rotation.previewForHerd(farmId, groupId, null);
+    /** A herd with no treatment history is absent from the batch. */
+    private static RotationHintDto rotationHint(RotationCheckDto check) {
+        if (check == null) return new RotationHintDto(null, 0, false, null);
         return new RotationHintDto(
                 check.modeOfActionGroup(),
                 check.consecutiveCount(),

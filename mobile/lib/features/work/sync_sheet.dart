@@ -113,6 +113,8 @@ class SyncSheet extends ConsumerWidget {
     'livestock_head_event' => l10n.syncItemHeadEvent,
     'livestock_birth' => l10n.syncItemBirth,
     'equipment_log' => l10n.actionEquipment,
+    'digester_feed' => l10n.actionDigesterFeed,
+    'gas_log' => l10n.actionGasLog,
     consumptionType => l10n.actionConsumption,
     goodsReceiptType => l10n.receiptTitle,
     stockCountType => l10n.countTitle,

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -333,6 +334,11 @@ class SessionController extends StateNotifier<SessionState> {
         unawaited(_ref.read(pushControllerProvider.notifier).onSignedIn());
       }
       return true;
+    } on DioException catch (e) {
+      // the server refused the stored sign-in: waiting for signal will not help
+      final status = e.response?.statusCode;
+      if (status == 400 || status == 401) state = state.copyWith(authRefreshRequired: true);
+      return false;
     } catch (_) {
       return false;
     }
