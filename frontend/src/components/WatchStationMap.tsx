@@ -15,7 +15,7 @@ export interface WatchMapPin {
 
 function pinTone(tracker: Tracker, device: DeviceHealth | null): 'bad' | 'warn' | 'ok' {
   if (tracker.outside || device?.batteryServiceDue) return 'bad'
-  if (tracker.stale || device?.stale) return 'warn'
+  if (tracker.stale || tracker.immobile || device?.stale) return 'warn'
   return 'ok'
 }
 
@@ -73,7 +73,7 @@ export default function WatchStationMap({
       mapped.push({
         tracker: tracker as Tracker & { latest: Fix },
         device,
-        simulated: device?.simulated === true,
+        simulated: tracker.source === 'simulated' || device?.simulated === true,
         tone: pinTone(tracker, device),
       })
     }
@@ -216,6 +216,7 @@ export default function WatchStationMap({
                 </Badge>
                 {selected.simulated && <Badge>{t(locale, 'devices.simulated')}</Badge>}
                 {selected.tracker.outside && <Badge tone="CRITICAL">{t(locale, 'watch.outsideBadge')}</Badge>}
+                {selected.tracker.immobile && <Badge tone="WARNING">{t(locale, 'watch.immobileBadge')}</Badge>}
                 {selected.tracker.stale && <Badge tone="WARNING">{t(locale, 'devices.stale')}</Badge>}
               </div>
               <div className="muted mt-1 text-xs tabular-nums">
@@ -227,7 +228,18 @@ export default function WatchStationMap({
                 {selected.tracker.batteryV != null && Number.isFinite(selected.tracker.batteryV)
                   ? `${fmtFixed(selected.tracker.batteryV, locale, 2)} V`
                   : '—'}
+                {selected.tracker.immobile && (
+                  <>
+                    {' · '}
+                    {selected.tracker.stationaryMinutes != null
+                      ? t(locale, 'watch.stationaryDuration', { min: selected.tracker.stationaryMinutes })
+                      : t(locale, 'watch.stationaryNoDuration')}
+                  </>
+                )}
               </div>
+              {selected.tracker.immobile && (
+                <div className="muted mt-1 text-xs">{t(locale, 'watch.immobileHint')}</div>
+              )}
             </div>
             <button
               type="button"

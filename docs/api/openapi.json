@@ -47854,6 +47854,32 @@
           },
           "outside" : {
             "type" : "boolean"
+          },
+          "immobile" : {
+            "type" : "boolean"
+          },
+          "stationaryMinutes" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lastKnownFixAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "lastLat" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "lastLon" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "accuracyM" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "source" : {
+            "type" : "string"
           }
         }
       },

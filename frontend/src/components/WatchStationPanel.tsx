@@ -159,11 +159,19 @@ export default function WatchStationPanel({
     }
   }, [devices])
 
+  const trackersById = useMemo(() => {
+    const map = new Map<string, Tracker>()
+    for (const tr of trackers) map.set(tr.deviceId, tr)
+    return map
+  }, [trackers])
+
   const attentionDevices = useMemo(() => {
     const sorted = sortDevices(devices ?? [])
     if (showAllDevices) return sorted
-    return sorted.filter((d) => d.batteryServiceDue || d.stale || (d.alertCodes && d.alertCodes.length > 0))
-  }, [devices, showAllDevices])
+    return sorted.filter(
+      (d) => d.batteryServiceDue || d.stale || (d.alertCodes && d.alertCodes.length > 0) || trackersById.get(d.id)?.immobile === true,
+    )
+  }, [devices, showAllDevices, trackersById])
 
   const zonesById = useMemo(() => {
     const map = new Map<string, ZoneSummary>()
@@ -393,8 +401,16 @@ export default function WatchStationPanel({
                     <td>
                       <div className="flex flex-wrap gap-1">
                         {d.batteryServiceDue && <Badge tone="CRITICAL">{t(locale, 'devices.serviceDue')}</Badge>}
+                        {trackersById.get(d.id)?.immobile && (
+                          <Badge tone="WARNING">
+                            {t(locale, 'watch.immobileBadge')}
+                            {trackersById.get(d.id)?.stationaryMinutes != null
+                              ? ` (${trackersById.get(d.id)?.stationaryMinutes}m)`
+                              : ' (—)'}
+                          </Badge>
+                        )}
                         {d.stale && <Badge tone="WARNING">{t(locale, 'devices.stale')}</Badge>}
-                        {!d.batteryServiceDue && !d.stale && <Badge tone="OK">{t(locale, 'devices.online')}</Badge>}
+                        {!d.batteryServiceDue && !d.stale && !trackersById.get(d.id)?.immobile && <Badge tone="OK">{t(locale, 'devices.online')}</Badge>}
                         {d.simulated && <Badge>{t(locale, 'devices.simulated')}</Badge>}
                       </div>
                     </td>
