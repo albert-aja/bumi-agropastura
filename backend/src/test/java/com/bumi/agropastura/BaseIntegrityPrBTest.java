@@ -264,7 +264,7 @@ class BaseIntegrityPrBTest {
                                 {"itemId":"%s","quantity":40,"referenceType":"zone","referenceId":"%s","reservationId":"%s"}
                                 """.formatted(itemId, ZONE_B, reservationId)))
                 .andExpect(status().isConflict())
-                .andExpect(status().reason(org.hamcrest.Matchers.containsString("RESERVATION_CONSUMER_MISMATCH")));
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("RESERVATION_CONSUMER_MISMATCH")));
 
         // Drawing against that reservation for ZONE_A succeeds
         mvc.perform(post(inv + "/issues")

@@ -51,6 +51,11 @@ done
 
 psql_in -c "alter database postgres set bumi.allow_demo_seed = 'on';"
 for f in $(printf '%s\n' "${SEEDS[@]}" | sort); do
+  # the mixed pilot scenarios add readings, runs and alerts that tests on a clean farm do not expect
+  if [[ "$f" == */015_mixed_pilot_test_seed.sql && "${BUMI_TEST_DB:-}" == 1 ]]; then
+    echo "skipping seed/$(basename "$f") (BUMI_TEST_DB=1)"
+    continue
+  fi
   # 43 extra devices make SimulatorE2ETest's aggregation about three times slower, so they are opt-in
   if [[ "$f" == *_iot_devices_seed.sql && "${BUMI_SIM_FARM:-}" != 1 ]]; then
     echo "skipping seed/$(basename "$f") (set BUMI_SIM_FARM=1 for the full simulated farm)"
