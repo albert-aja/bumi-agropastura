@@ -224,6 +224,8 @@ public class CommerceController {
             @RequestHeader(value = "Idempotency-Key", required = false) String key,
             @Valid @RequestBody ExportBatchCreateRequest req) {
         Caller c = requireCommerce(auth, farmId, Role.MANAGER);
+        // Crew pay also needs the crew module and scope, as on the crew screens.
+        if (req.wantsLabor()) access.requireAlso(c, farmId, Role.MANAGER, "field_ops");
         return service.createExportBatch(farmId, c.organizationId(), req, key, c.user());
     }
 }

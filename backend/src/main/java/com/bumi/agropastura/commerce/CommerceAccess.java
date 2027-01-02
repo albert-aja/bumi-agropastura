@@ -31,4 +31,10 @@ public class CommerceAccess {
         modules.requireEnabled(farm.getOrganizationId(), "commerce_b2b");
         return new Caller(user, farm.getOrganizationId(), role);
     }
+
+    /** A second scope and module, named alike, on top of the commerce gate. */
+    public void requireAlso(Caller caller, UUID farmId, Role min, String scopeAndModule) {
+        guard.requireScope(caller.user(), farmId, min, scopeAndModule);
+        modules.requireEnabled(caller.organizationId(), scopeAndModule);
+    }
 }

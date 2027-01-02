@@ -12,7 +12,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Date;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.*;
 import static com.bumi.agropastura.commerce.CommerceMath.*;
 import static com.bumi.agropastura.commerce.CommerceRows.*;
@@ -25,6 +28,7 @@ class InvoiceExportService {
     private final JdbcTemplate jdbc;
     private final DomainEventPublisher events;
     private final CommerceRows rows;
+    private final LaborExportService labor;
 
     // --------------------------------------------------------- Slice 16: Invoices & Repeat-Safe CSV Export
 
@@ -101,25 +105,30 @@ class InvoiceExportService {
         return getInvoice(farmId, invoiceId);
     }
 
+    private static final String BATCH_COLUMNS =
+            "select id, farm_id, batch_code, target_system, from_date, to_date, invoice_count, total_amount_idr,"
+                    + " exported_at, labor_from, labor_to, labor_worker_count, labor_unpriced_count, labor_priced_idr,"
+                    + " labor_total_idr, approved_by, approved_at from com_export_batches";
+
+    private ExportBatchDto mapBatch(ResultSet rs, List<ExportBatchItemDto> items, List<LaborItemDto> laborItems)
+            throws SQLException {
+        return new ExportBatchDto(
+                rs.getObject("id", UUID.class), rs.getObject("farm_id", UUID.class),
+                rs.getString("batch_code"), rs.getString("target_system"),
+                toLocalDate(rs.getDate("from_date")), toLocalDate(rs.getDate("to_date")),
+                rs.getInt("invoice_count"), rs.getBigDecimal("total_amount_idr"),
+                toInstant(rs.getTimestamp("exported_at")), items,
+                toLocalDate(rs.getDate("labor_from")), toLocalDate(rs.getDate("labor_to")),
+                rs.getInt("labor_worker_count"), rs.getInt("labor_unpriced_count"),
+                rs.getBigDecimal("labor_priced_idr"), rs.getBigDecimal("labor_total_idr"),
+                rs.getObject("approved_by", UUID.class), toInstant(rs.getTimestamp("approved_at")), laborItems);
+    }
+
     public List<ExportBatchDto> listExportBatches(UUID farmId) {
-        List<ExportBatchDto> batches = jdbc.query("""
-                select id, farm_id, batch_code, target_system, from_date, to_date,
-                       invoice_count, total_amount_idr, exported_at
-                  from com_export_batches
-                 where farm_id = ?
-                 order by exported_at desc
-                 limit 500
-                """, (rs, i) -> new ExportBatchDto(
-                rs.getObject("id", UUID.class),
-                rs.getObject("farm_id", UUID.class),
-                rs.getString("batch_code"),
-                rs.getString("target_system"),
-                toLocalDate(rs.getDate("from_date")),
-                toLocalDate(rs.getDate("to_date")),
-                rs.getInt("invoice_count"),
-                rs.getBigDecimal("total_amount_idr"),
-                toInstant(rs.getTimestamp("exported_at")),
-                List.of()), farmId);
+        Map<UUID, List<LaborItemDto>> laborItems = labor.items(farmId, null);
+        List<ExportBatchDto> batches = jdbc.query(BATCH_COLUMNS + " where farm_id = ? order by exported_at desc limit 500",
+                (rs, i) -> mapBatch(rs, List.of(),
+                        laborItems.getOrDefault(rs.getObject("id", UUID.class), List.of())), farmId);
         if (batches.isEmpty()) return batches;
         Map<UUID, List<ExportBatchItemDto>> items = new HashMap<>();
         jdbc.query("""
@@ -134,8 +143,9 @@ class InvoiceExportService {
         }, farmId);
         return batches.stream().map(b -> new ExportBatchDto(
                 b.id(), b.farmId(), b.batchCode(), b.targetSystem(), b.fromDate(), b.toDate(),
-                b.invoiceCount(), b.totalAmountIdr(), b.exportedAt(),
-                items.getOrDefault(b.id(), List.of()))).toList();
+                b.invoiceCount(), b.totalAmountIdr(), b.exportedAt(), items.getOrDefault(b.id(), List.of()),
+                b.laborFrom(), b.laborTo(), b.laborWorkerCount(), b.laborUnpricedCount(), b.laborPricedIdr(),
+                b.laborTotalIdr(), b.approvedBy(), b.approvedAt(), b.laborItems())).toList();
     }
 
     public List<ExportBatchItemDto> listExportBatchRows(UUID farmId, UUID batchId) {
@@ -165,8 +175,16 @@ class InvoiceExportService {
             throw new IllegalArgumentException("toDate must be >= fromDate");
         }
 
+        boolean includeInvoices = !Boolean.FALSE.equals(req.includeInvoices());
+        if (!includeInvoices && !req.wantsLabor()) {
+            throw new IllegalArgumentException("choose invoices, labor or both");
+        }
+        if (req.wantsLabor()) requireLaborPeriod(farmId, req);
+
         List<UUID> candidateIds;
-        if (req.invoiceIds() != null && !req.invoiceIds().isEmpty()) {
+        if (!includeInvoices) {
+            candidateIds = List.of();
+        } else if (req.invoiceIds() != null && !req.invoiceIds().isEmpty()) {
             candidateIds = req.invoiceIds().stream().filter(Objects::nonNull).distinct().toList();
         } else {
             StringBuilder sql = new StringBuilder("""
@@ -191,7 +209,9 @@ class InvoiceExportService {
         Set<UUID> alreadyExported = new HashSet<>(jdbc.query(
                 "select invoice_id from com_export_batch_items where farm_id = ?",
                 (rs, i) -> rs.getObject(1, UUID.class), farmId));
-        List<UUID> selectedIds = selectExportableInvoiceIds(candidateIds, alreadyExported);
+        // A batch may hold crew pay only; an invoice-only request still needs at least one invoice.
+        List<UUID> selectedIds = candidateIds.isEmpty() && req.wantsLabor()
+                ? List.of() : selectExportableInvoiceIds(candidateIds, alreadyExported);
 
         record InvoiceSnapshot(UUID id, String invoiceNo, String direction, String cpCode, String cpName,
                                LocalDate issuedOn, LocalDate dueOn, BigDecimal subtotal, BigDecimal tax,
@@ -218,19 +238,31 @@ class InvoiceExportService {
             rows.add(snap);
         }
 
-        BigDecimal totalAmount = rows.stream().map(InvoiceSnapshot::total)
+        BigDecimal totalAmount = rows.isEmpty() ? null : rows.stream().map(InvoiceSnapshot::total)
                 .reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2, RoundingMode.HALF_UP);
+        LaborExportService.Plan plan = req.wantsLabor()
+                ? labor.plan(farmId, req.laborFrom(), req.laborTo()) : null;
+        if (rows.isEmpty() && (plan == null || plan.pricedIdr() == null)) {
+            throw new ConflictException("NOTHING_TO_EXPORT", "there is no new invoice and no priced work to export");
+        }
         UUID batchId = UUID.randomUUID();
         try {
             jdbc.update("""
                     insert into com_export_batches (
                         id, organization_id, farm_id, batch_code, target_system, from_date, to_date,
-                        invoice_count, total_amount_idr, idempotency_key, exported_by
-                    ) values (?, ?, ?, ?, 'plain_csv', ?, ?, ?, ?, ?, ?)
+                        invoice_count, total_amount_idr, idempotency_key, exported_by,
+                        labor_from, labor_to, labor_worker_count, labor_unpriced_count, labor_priced_idr,
+                        labor_total_idr, approved_by, approved_at
+                    ) values (?, ?, ?, ?, 'plain_csv', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                              case when ? then now() end)
                     """, batchId, orgId, farmId, req.batchCode().trim(),
                     req.fromDate() == null ? null : Date.valueOf(req.fromDate()),
                     req.toDate() == null ? null : Date.valueOf(req.toDate()),
-                    rows.size(), totalAmount, idem, actor);
+                    rows.size(), totalAmount, idem, actor,
+                    plan == null ? null : Date.valueOf(plan.from()), plan == null ? null : Date.valueOf(plan.to()),
+                    plan == null ? 0 : plan.workerCount(), plan == null ? 0 : plan.unpricedCount(),
+                    plan == null ? null : plan.pricedIdr(), plan == null ? null : plan.totalIdr(),
+                    plan == null ? null : actor, plan != null);
             for (InvoiceSnapshot s : rows) {
                 jdbc.update("""
                         insert into com_export_batch_items (
@@ -248,11 +280,27 @@ class InvoiceExportService {
         } catch (DataIntegrityViolationException e) {
             throw new ConflictException("export batch code exists or invoice already exported");
         }
+        if (plan != null) labor.write(farmId, orgId, batchId, plan, actor);
 
         events.publish(farmId, DomainEventPublisher.COMMERCE_EXPORT_BATCH_CREATED, "com_export_batches", batchId,
                 Map.of("batchId", batchId.toString(), "invoiceCount", rows.size(),
-                        "totalAmountIdr", totalAmount.toPlainString()));
+                        "totalAmountIdr", totalAmount == null ? "" : totalAmount.toPlainString()));
         return getExportBatch(farmId, batchId);
+    }
+
+    /** A manager signs off a closed period of at most a year. */
+    private void requireLaborPeriod(UUID farmId, ExportBatchCreateRequest req) {
+        if (req.laborFrom() == null || req.laborTo() == null) {
+            throw new IllegalArgumentException("laborFrom and laborTo are both required");
+        }
+        if (!Boolean.TRUE.equals(req.laborApproved())) {
+            throw new IllegalArgumentException("approve the labor before exporting it");
+        }
+        String zone = jdbc.queryForObject("select timezone from farms where id = ?", String.class, farmId);
+        if (req.laborTo().isBefore(req.laborFrom()) || req.laborTo().isAfter(LocalDate.now(ZoneId.of(zone)))
+                || req.laborFrom().plusDays(365).isBefore(req.laborTo())) {
+            throw new IllegalArgumentException("the labor period must be at most 366 days and not in the future");
+        }
     }
 
     private InvoiceDto getInvoice(UUID farmId, UUID id) {
@@ -270,16 +318,8 @@ class InvoiceExportService {
 
     private ExportBatchDto getExportBatch(UUID farmId, UUID batchId) {
         List<ExportBatchItemDto> items = listExportBatchRows(farmId, batchId);
-        return jdbc.queryForObject("""
-                select id, farm_id, batch_code, target_system, from_date, to_date,
-                       invoice_count, total_amount_idr, exported_at
-                  from com_export_batches
-                 where farm_id = ? and id = ?
-                """, (rs, i) -> new ExportBatchDto(
-                rs.getObject("id", UUID.class), rs.getObject("farm_id", UUID.class),
-                rs.getString("batch_code"), rs.getString("target_system"),
-                toLocalDate(rs.getDate("from_date")), toLocalDate(rs.getDate("to_date")),
-                rs.getInt("invoice_count"), rs.getBigDecimal("total_amount_idr"),
-                toInstant(rs.getTimestamp("exported_at")), items), farmId, batchId);
+        List<LaborItemDto> laborItems = labor.items(farmId, batchId).getOrDefault(batchId, List.of());
+        return jdbc.queryForObject(BATCH_COLUMNS + " where farm_id = ? and id = ?",
+                (rs, i) -> mapBatch(rs, items, laborItems), farmId, batchId);
     }
 }

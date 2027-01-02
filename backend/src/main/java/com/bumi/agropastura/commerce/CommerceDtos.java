@@ -321,13 +321,49 @@ public final class CommerceDtos {
             int invoiceCount,
             BigDecimal totalAmountIdr,
             Instant exportedAt,
-            List<ExportBatchItemDto> items
+            List<ExportBatchItemDto> items,
+            LocalDate laborFrom,
+            LocalDate laborTo,
+            int laborWorkerCount,
+            int laborUnpricedCount,
+            BigDecimal laborPricedIdr,
+            BigDecimal laborTotalIdr,
+            UUID approvedBy,
+            Instant approvedAt,
+            List<LaborItemDto> laborItems
+    ) {}
+
+    /** Gross pay of one worker from one kind of record; {@code amountIdr} is null when it cannot be worked out. */
+    public record LaborItemDto(
+            UUID id,
+            UUID batchId,
+            UUID workerId,
+            String workerCode,
+            String workerName,
+            String workerKind,
+            String contractorCompany,
+            String crewCode,
+            String sourceType,
+            int entryCount,
+            Integer daysPresent,
+            Integer halfDays,
+            BigDecimal totalHours,
+            BigDecimal amountIdr,
+            List<String> missingReasons
     ) {}
 
     public record ExportBatchCreateRequest(
             @NotBlank @Size(max = 40) String batchCode,
             LocalDate fromDate,
             LocalDate toDate,
-            List<UUID> invoiceIds
-    ) {}
+            List<UUID> invoiceIds,
+            Boolean includeInvoices,
+            LocalDate laborFrom,
+            LocalDate laborTo,
+            Boolean laborApproved
+    ) {
+        public boolean wantsLabor() {
+            return laborFrom != null || laborTo != null;
+        }
+    }
 }
