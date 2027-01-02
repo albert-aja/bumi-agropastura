@@ -6195,6 +6195,8 @@ export const en = {
   'watch.stationaryDuration': 'Stationary: {min} min',
   'watch.stationaryNoDuration': 'Stationary: —',
   'watch.immobileHint': 'Non-diagnostic movement cue only — check last GPS pin (possible rest or dropped collar).',
+  'watch.rainExposureBadge': 'Rain exposure cue',
+  'watch.rainExposureHint': 'Advisory cue only: sustained rain ({mm} mm) while collar is outside shelter or no shelter polygon is mapped.',
   'watch.inspectDevice': 'Inspect device',
   'watch.attentionTitle': 'Needs Attention',
   'watch.showAttentionOnly': 'Attention only',

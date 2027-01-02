@@ -6197,6 +6197,8 @@ export const id: Record<TranslationKey, string> = {
   'watch.stationaryDuration': 'Diam: {min} mnt',
   'watch.stationaryNoDuration': 'Diam: —',
   'watch.immobileHint': 'Isyarat pergerakan non-diagnostik saja — periksa titik GPS terakhir (mungkin istirahat atau kalung terlepas).',
+  'watch.rainExposureBadge': 'Isyarat kehujanan',
+  'watch.rainExposureHint': 'Hanya isyarat saran: hujan berkelanjutan ({mm} mm) saat kalung di luar kandang atau poligon kandang belum dipetakan.',
   'watch.inspectDevice': 'Periksa perangkat',
   'watch.attentionTitle': 'Perlu Perhatian',
   'watch.showAttentionOnly': 'Perlu perhatian saja',
