@@ -12068,18 +12068,6 @@ abstract class AppLocalizations {
   /// **'Not now'**
   String get pinNudgeDismiss;
 
-  /// No description provided for @permTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Get ready for the field'**
-  String get permTitle;
-
-  /// No description provided for @permIntro.
-  ///
-  /// In en, this message translates to:
-  /// **'These help you work out on the farm. You can allow them now or later; the app still works offline without them.'**
-  String get permIntro;
-
   /// No description provided for @permCameraTitle.
   ///
   /// In en, this message translates to:
@@ -12089,7 +12077,7 @@ abstract class AppLocalizations {
   /// No description provided for @permCameraBody.
   ///
   /// In en, this message translates to:
-  /// **'Scan QR labels and take proof photos for field reports, work orders and sick-animal care.'**
+  /// **'Scan QR labels and take proof photos for field reports, work orders, and sick-animal care.'**
   String get permCameraBody;
 
   /// No description provided for @permPhotosTitle.
@@ -12113,7 +12101,7 @@ abstract class AppLocalizations {
   /// No description provided for @permLocationBody.
   ///
   /// In en, this message translates to:
-  /// **'Tag field readings, patrol checkpoints and zone positions on the farm map, only while you use the app.'**
+  /// **'Tag field readings, patrol checkpoints, and zone positions on the farm map, only while you use the app.'**
   String get permLocationBody;
 
   /// No description provided for @permNotificationsTitle.
@@ -12125,7 +12113,7 @@ abstract class AppLocalizations {
   /// No description provided for @permNotificationsBody.
   ///
   /// In en, this message translates to:
-  /// **'Get critical alerts, care reminders and irrigation or withdrawal-period updates.'**
+  /// **'Get critical alerts, care reminders, and irrigation or withdrawal-period updates.'**
   String get permNotificationsBody;
 
   /// No description provided for @permAllow.
@@ -12140,17 +12128,29 @@ abstract class AppLocalizations {
   /// **'Allowed'**
   String get permAllowed;
 
-  /// No description provided for @permAllowAll.
+  /// No description provided for @permNext.
   ///
   /// In en, this message translates to:
-  /// **'Allow all'**
-  String get permAllowAll;
+  /// **'Next'**
+  String get permNext;
 
-  /// No description provided for @permContinue.
+  /// No description provided for @permGetStarted.
   ///
   /// In en, this message translates to:
-  /// **'Continue'**
-  String get permContinue;
+  /// **'Get Started'**
+  String get permGetStarted;
+
+  /// No description provided for @permSkipAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get permSkipAll;
+
+  /// No description provided for @permStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {current} of {total}'**
+  String permStep(int current, int total);
 
   /// No description provided for @permSkip.
   ///

@@ -6728,18 +6728,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pinNudgeDismiss => 'Not now';
 
   @override
-  String get permTitle => 'Get ready for the field';
-
-  @override
-  String get permIntro =>
-      'These help you work out on the farm. You can allow them now or later; the app still works offline without them.';
-
-  @override
   String get permCameraTitle => 'Camera';
 
   @override
   String get permCameraBody =>
-      'Scan QR labels and take proof photos for field reports, work orders and sick-animal care.';
+      'Scan QR labels and take proof photos for field reports, work orders, and sick-animal care.';
 
   @override
   String get permPhotosTitle => 'Photos';
@@ -6753,14 +6746,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get permLocationBody =>
-      'Tag field readings, patrol checkpoints and zone positions on the farm map, only while you use the app.';
+      'Tag field readings, patrol checkpoints, and zone positions on the farm map, only while you use the app.';
 
   @override
   String get permNotificationsTitle => 'Notifications';
 
   @override
   String get permNotificationsBody =>
-      'Get critical alerts, care reminders and irrigation or withdrawal-period updates.';
+      'Get critical alerts, care reminders, and irrigation or withdrawal-period updates.';
 
   @override
   String get permAllow => 'Allow';
@@ -6769,10 +6762,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get permAllowed => 'Allowed';
 
   @override
-  String get permAllowAll => 'Allow all';
+  String get permNext => 'Next';
 
   @override
-  String get permContinue => 'Continue';
+  String get permGetStarted => 'Get Started';
+
+  @override
+  String get permSkipAll => 'Skip';
+
+  @override
+  String permStep(int current, int total) {
+    return 'Step $current of $total';
+  }
 
   @override
   String get permSkip => 'Maybe later';
