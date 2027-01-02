@@ -194,6 +194,18 @@ public class AttachmentService {
                 r.clientId(), farmId, r.subjectType(), r.subjectId(), r.fileName(), r.contentType(),
                 r.byteSize(), r.sha256(), user);
         Row row = find("farm_id = ? and client_id = ?", farmId, r.clientId());
+        if (r.subjectType().equals("handover_receipt")) {
+            // Arrived proof is final. An upload that stalled may be started again, by anyone and with
+            // another file, or the receipt would wait for a device that never comes back.
+            if (row.status.equals("complete")) return row.dto();
+            if (!row.uploadedBy.equals(user) || row.byteSize != r.byteSize() || !row.sha256.equals(r.sha256())) {
+                jdbc.update("update attachments set uploaded_by = ?, file_name = ?, content_type = ?, byte_size = ?,"
+                                + " sha256 = ?, received_bytes = 0, storage_provider = 'local', storage_key = null"
+                                + " where id = ? and status <> 'complete'",
+                        user, r.fileName(), r.contentType(), r.byteSize(), r.sha256(), row.id);
+                return find("id = ?", row.id).dto();
+            }
+        }
         if (!row.uploadedBy.equals(user) || row.byteSize != r.byteSize() || !row.sha256.equals(r.sha256())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "clientId already used for another file");
         }

@@ -1565,9 +1565,11 @@ begin
 
     insert into com_handover_receipts (id, organization_id, farm_id, receipt_no, sheet_id, delivery_note_id,
                                        received_at, receiver_name, received_weight_kg, signature_client_id,
-                                       no_photo_reason, created_by)
+                                       photo_client_id, created_by)
     values (v_receipt, v_org, v_farm, 'HR-DEMO-1', v_sheet1, v_note, now() - interval '20 hours',
-            'DEV DEMO Receiver', null, gen_random_uuid(), 'DEV DEMO', v_user);
+            'DEV DEMO Receiver', null, gen_random_uuid(), gen_random_uuid(), v_user);
+    insert into com_handover_proof_waivers (organization_id, farm_id, receipt_id, no_photo_reason, created_by)
+    values (v_org, v_farm, v_receipt, 'DEV DEMO', v_user);
     insert into com_handover_receipt_lines (organization_id, farm_id, receipt_id, sheet_line_id, accepted_qty,
                                             rejected_qty, reject_reason, created_by)
     values (v_org, v_farm, v_receipt, v_line1, 790, 10, 'damaged', v_user);

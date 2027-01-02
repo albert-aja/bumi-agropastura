@@ -98,9 +98,12 @@ public final class DispatchDtos {
             UUID sheetLineId, int lineNo, String lotCode, String groupCode, String uomCode, BigDecimal sentQty,
             BigDecimal acceptedQty, BigDecimal rejectedQty, String rejectReason, BigDecimal differenceQty) {}
 
+    public record NoPhotoRequest(@NotBlank @Size(max = 500) String reason) {}
+
     public record HandoverReceiptDto(
             UUID id, UUID farmId, String receiptNo, UUID sheetId, String sheetNo, UUID deliveryNoteId, String noteNo,
             String orderCode, String buyerName, Instant receivedAt, String receiverName, BigDecimal receivedWeightKg,
-            String noPhotoReason, String notes, String proofStatus, AttachmentRefDto signature, AttachmentRefDto photo,
+            String noPhotoReason, String notes, String proofStatus, UUID signatureClientId, UUID photoClientId,
+            AttachmentRefDto signature, AttachmentRefDto photo,
             List<HandoverLineDto> lines, Instant createdAt) {}
 }

@@ -12,6 +12,7 @@ import DeliveryNotePrint from './DeliveryNotePrint'
 import type { CommerceForms } from './formContext'
 import HandoverForm, { type HandoverSubmission } from './HandoverForm'
 import LoadingSheetForm, { type LoadingSheetBody } from './LoadingSheetForm'
+import MissingProof from './MissingProof'
 
 export interface DispatchActions {
   onEdit?: (sheet: LoadingSheet) => void
@@ -23,6 +24,8 @@ export interface DispatchActions {
   onCorrect?: (sheet: LoadingSheet, note: DeliveryNote) => void
   onHandover?: (note: DeliveryNote) => void
   onRetry?: (receiptId: string) => void
+  onProofFile?: (receiptId: string, clientId: string, file: File) => void
+  onNoPhoto?: (receiptId: string, reason: string) => void
 }
 
 /** One list of loading sheets; each row offers the next step of the chain. */
@@ -89,7 +92,14 @@ export function DispatchView({
                 )}
                 {receipt?.proofStatus === 'waiting_upload' && (retryable.includes(receipt.id)
                   ? <Button disabled={busy} onClick={() => actions.onRetry?.(receipt.id)}>{t(locale, 'dsp.retry')}</Button>
-                  : <div>{t(locale, 'dsp.waitingElsewhere')}</div>)}
+                  : (
+                    <>
+                      <div>{t(locale, 'dsp.waitingElsewhere')}</div>
+                      <MissingProof locale={locale} busy={busy} receipt={receipt}
+                        onFile={(clientId, file) => actions.onProofFile?.(receipt.id, clientId, file)}
+                        onNoPhoto={(reason) => actions.onNoPhoto?.(receipt.id, reason)} />
+                    </>
+                  ))}
                 {s.status !== 'cancelled' && (
                   <label>
                     {t(locale, 'dsp.addPhoto')} ({s.photos.length})
@@ -245,7 +255,7 @@ export default function DispatchTab({
       {open?.kind === 'handover' && (
         <HandoverForm key={open.note.id} locale={locale} busy={busy} note={open.note} onSubmit={saveHandover} />
       )}
-      {open?.kind === 'print' && <DeliveryNotePrint key={open.note.id} note={open.note} farmName={farm.name} />}
+      {open?.kind === 'print' && <DeliveryNotePrint key={open.note.id} note={open.note} farmName={farm.name} timeZone={farm.timezone} />}
       <SectionHeader title={t(locale, 'dsp.title')} />
       <DispatchView
         locale={locale} sheets={sheets} notes={notes} receipts={receipts} busy={busy} retryable={Object.keys(pending)}
@@ -259,6 +269,8 @@ export default function DispatchTab({
           onCorrect: (sheet, note) => setOpen({ kind: 'correct', sheet, note }),
           onHandover: (note) => setOpen({ kind: 'handover', note }),
           onRetry: (receiptId) => void run(() => uploadFiles(receiptId, pending[receiptId])),
+          onProofFile: (receiptId, clientId, file) => void run(() => uploadFiles(receiptId, [{ clientId, file }])),
+          onNoPhoto: (receiptId, reason) => void run(() => api.waiveHandoverPhoto(farm.id, receiptId, reason, keyFor(`nophoto:${receiptId}`, reason))),
         }}
       />
     </div>

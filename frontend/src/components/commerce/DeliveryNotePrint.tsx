@@ -1,15 +1,17 @@
 import { useState } from 'react'
 import { t, type Locale } from '../../i18n'
+import { farmTodayIso } from '../../lib/farmDate'
 import { fmtDate, fmtNum } from '../../lib/locale'
 import type { DeliveryNote } from '../../types/api'
 import { Button } from '../ui'
 
 /** A4 delivery note, Bahasa Indonesia first with its own language switch. Carries no prices. */
 export default function DeliveryNotePrint({
-  note, farmName, initialLang = 'id',
+  note, farmName, timeZone, initialLang = 'id',
 }: {
   note: DeliveryNote
   farmName: string
+  timeZone: string
   initialLang?: Locale
 }) {
   const [lang, setLang] = useState<Locale>(initialLang)
@@ -36,7 +38,7 @@ export default function DeliveryNotePrint({
         <p>
           {farmName}<br />
           {t(lang, 'dsp.buyer')}: {note.buyerName}{note.buyerAddress ? `, ${note.buyerAddress}` : ''}<br />
-          {t(lang, 'dsp.order')}: {note.orderCode} · {fmtDate(note.dispatchedAt.slice(0, 10), lang)}<br />
+          {t(lang, 'dsp.order')}: {note.orderCode} · {fmtDate(farmTodayIso(timeZone, new Date(note.dispatchedAt)), lang)}<br />
           {t(lang, 'dsp.plate')}: {note.vehiclePlate} · {t(lang, 'dsp.driver')}: {note.driverName}<br />
           {t(lang, 'dsp.seal')}: {note.sealNumber ?? '—'} · {t(lang, 'com.ticket')}: {note.ticketNo ?? '—'}
         </p>

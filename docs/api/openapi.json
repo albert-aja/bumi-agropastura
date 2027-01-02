@@ -15472,6 +15472,58 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/commerce/handover-receipts/{receiptId}/no-photo" : {
+      "post" : {
+        "tags" : [ "dispatch-document-controller" ],
+        "operationId" : "waiveHandoverPhoto",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "receiptId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NoPhotoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HandoverReceiptDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/farms/{farmId}/commerce/export-batches" : {
       "get" : {
         "tags" : [ "commerce-controller" ],
@@ -42752,6 +42804,14 @@
           "proofStatus" : {
             "type" : "string"
           },
+          "signatureClientId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "photoClientId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
           "signature" : {
             "$ref" : "#/components/schemas/AttachmentRefDto"
           },
@@ -42767,6 +42827,17 @@
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
+          }
+        }
+      },
+      "NoPhotoRequest" : {
+        "required" : [ "reason" ],
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
           }
         }
       },

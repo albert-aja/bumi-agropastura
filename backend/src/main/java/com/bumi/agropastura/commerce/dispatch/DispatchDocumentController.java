@@ -131,4 +131,15 @@ public class DispatchDocumentController {
         return idempotency.executeAtomic(farmId, c.user(), "POST /commerce/handover-receipts", key, req, 201,
                 () -> receipts.create(farmId, c.organizationId(), req, c.user()), HandoverReceiptDto.class);
     }
+
+    @PostMapping("/handover-receipts/{receiptId}/no-photo")
+    public HandoverReceiptDto waiveHandoverPhoto(
+            Authentication auth, @PathVariable UUID farmId, @PathVariable UUID receiptId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key,
+            @Valid @RequestBody NoPhotoRequest req) {
+        Caller c = clerk(auth, farmId);
+        return idempotency.executeAtomic(farmId, c.user(), "POST /commerce/handover-receipts/" + receiptId + "/no-photo",
+                key, req, 200, () -> receipts.waivePhoto(farmId, c.organizationId(), receiptId, req.reason(), c.user()),
+                HandoverReceiptDto.class);
+    }
 }

@@ -86,6 +86,25 @@ public class HandoverReceiptService {
         return get(farmId, r.id());
     }
 
+    /** Says why a promised photo will never come. The receipt and its quantities are not touched. */
+    @Transactional
+    public HandoverReceiptDto waivePhoto(UUID farmId, UUID orgId, UUID receiptId, String reason, UUID actor) {
+        // one waiver per receipt: lock it so two requests cannot both write
+        jdbc.query("select pg_advisory_xact_lock(hashtextextended(?, 0))", rs -> {}, "handover:" + receiptId);
+        if (jdbc.queryForList("select id from com_handover_receipts where farm_id = ? and id = ?", farmId, receiptId)
+                .isEmpty()) {
+            throw new IllegalArgumentException("handover receipt not found");
+        }
+        HandoverReceiptDto receipt = get(farmId, receiptId);
+        if (reason.trim().equals(receipt.noPhotoReason())) return receipt;
+        if (receipt.photoClientId() == null || receipt.photo() != null || receipt.noPhotoReason() != null) {
+            throw new ConflictException("PHOTO_NOT_MISSING", "this receipt is not waiting for a photo");
+        }
+        jdbc.update("insert into com_handover_proof_waivers (organization_id, farm_id, receipt_id, no_photo_reason,"
+                + " created_by) values (?,?,?,?,?)", orgId, farmId, receiptId, reason.trim(), actor);
+        return get(farmId, receiptId);
+    }
+
     private static String rejectReason(HandoverLineRequest line) {
         return line.rejectedQty() == null || line.rejectedQty().signum() == 0 ? null : line.rejectReason();
     }
@@ -104,12 +123,13 @@ public class HandoverReceiptService {
     }
 
     private boolean sameReceipt(HandoverReceiptDto saved, UUID farmId, HandoverReceiptRequest r, String reason) {
-        Map<String, Object> proof = jdbc.queryForMap("select signature_client_id, photo_client_id"
+        // compare with the reason the receipt was signed with, not with one added later
+        Map<String, Object> proof = jdbc.queryForMap("select signature_client_id, photo_client_id, no_photo_reason"
                 + " from com_handover_receipts where farm_id = ? and id = ?", farmId, r.id());
         if (!r.signatureClientId().equals(proof.get("signature_client_id"))
                 || !Objects.equals(r.photoClientId(), proof.get("photo_client_id"))
                 || !saved.receiverName().equals(r.receiverName().trim())
-                || !Objects.equals(saved.noPhotoReason(), reason)
+                || !Objects.equals(proof.get("no_photo_reason"), reason)
                 || !sameNumber(saved.receivedWeightKg(), r.receivedWeightKg())) {
             return false;
         }
@@ -161,8 +181,10 @@ public class HandoverReceiptService {
                 }, farmId);
         return jdbc.query("select r.id, r.receipt_no, r.sheet_id, s.sheet_no, r.delivery_note_id, d.note_no,"
                         + " o.order_code, cp.name as buyer_name, r.received_at, r.receiver_name, r.received_weight_kg,"
-                        + " r.signature_client_id, r.photo_client_id, r.no_photo_reason, r.notes, r.created_at"
+                        + " r.signature_client_id, r.photo_client_id, coalesce(r.no_photo_reason, w.no_photo_reason)"
+                        + " as no_photo_reason, r.notes, r.created_at"
                         + " from com_handover_receipts r"
+                        + " left join com_handover_proof_waivers w on w.receipt_id = r.id and w.farm_id = r.farm_id"
                         + " join com_loading_sheets s on s.id = r.sheet_id and s.farm_id = r.farm_id"
                         + " join com_delivery_notes d on d.id = r.delivery_note_id and d.farm_id = r.farm_id"
                         + " join com_orders o on o.id = s.order_id and o.farm_id = s.farm_id"
@@ -175,14 +197,16 @@ public class HandoverReceiptService {
                     UUID photoClientId = rs.getObject("photo_client_id", UUID.class);
                     AttachmentRefDto signature = mine.get(rs.getObject("signature_client_id", UUID.class));
                     AttachmentRefDto photo = photoClientId == null ? null : mine.get(photoClientId);
-                    boolean complete = signature != null && (photoClientId == null || photo != null);
+                    boolean complete = signature != null
+                            && (photoClientId == null || photo != null || rs.getString("no_photo_reason") != null);
                     return new HandoverReceiptDto(id, farmId, rs.getString("receipt_no"),
                             rs.getObject("sheet_id", UUID.class), rs.getString("sheet_no"),
                             rs.getObject("delivery_note_id", UUID.class), rs.getString("note_no"),
                             rs.getString("order_code"), rs.getString("buyer_name"),
                             rs.getTimestamp("received_at").toInstant(), rs.getString("receiver_name"),
                             rs.getBigDecimal("received_weight_kg"), rs.getString("no_photo_reason"),
-                            rs.getString("notes"), complete ? "complete" : "waiting_upload", signature, photo,
+                            rs.getString("notes"), complete ? "complete" : "waiting_upload",
+                            rs.getObject("signature_client_id", UUID.class), photoClientId, signature, photo,
                             lines.getOrDefault(id, List.of()), rs.getTimestamp("created_at").toInstant());
                 }, args.toArray());
     }

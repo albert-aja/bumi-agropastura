@@ -1765,6 +1765,8 @@ export const api = {
     request<import('../types/api').HandoverReceipt[]>(`/farms/${farmId}/commerce/handover-receipts`),
   createHandoverReceipt: (farmId: string, body: unknown, key: string) =>
     post<import('../types/api').HandoverReceipt>(`/farms/${farmId}/commerce/handover-receipts`, body, { 'Idempotency-Key': key }),
+  waiveHandoverPhoto: (farmId: string, receiptId: string, reason: string, key: string) =>
+    post<import('../types/api').HandoverReceipt>(`/farms/${farmId}/commerce/handover-receipts/${receiptId}/no-photo`, { reason }, { 'Idempotency-Key': key }),
   commerceInvoices: (farmId: string) =>
     request<Invoice[]>(`/farms/${farmId}/commerce/invoices`),
   createCommerceInvoice: (farmId: string, body: unknown, key: string) =>

@@ -82,6 +82,69 @@ class HandoverReceiptApiTest extends DispatchApiFixture {
                 .andExpect(status().isOk());
     }
 
+    private org.springframework.test.web.servlet.ResultActions initAs(UUID user, UUID clientId, UUID receipt, byte[] file)
+            throws Exception {
+        return mvc.perform(post(attachmentBase() + "/init").with(jwt().jwt(j -> j.subject(user.toString())))
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"clientId":"%s","subjectType":"handover_receipt","subjectId":"%s","fileName":"b.jpg",
+                         "contentType":"image/jpeg","byteSize":%d,"sha256":"%s"}
+                        """.formatted(clientId, receipt, file.length, IdempotencyService.sha256Hex(file))));
+    }
+
+    @Test
+    void stalledUpload_canBeSuppliedAgainByAnotherUserWithAnotherFile() throws Exception {
+        UUID receipt = receive(body(UUID.randomUUID(), null, "camera broke", signature, allAccepted()));
+        // the first device announced a file and never sent it
+        initAs(clerk, signature, receipt, new byte[]{1, 2, 3}).andExpect(status().isOk());
+
+        String url = attachmentBase() + "/" + read(initAs(manager, signature, receipt, PHOTO)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.receivedBytes").value(0))).get("id").asText();
+        mvc.perform(put(url + "/chunks?offset=0").with(jwt().jwt(j -> j.subject(manager.toString())))
+                .contentType(MediaType.APPLICATION_OCTET_STREAM).content(PHOTO)).andExpect(status().isOk());
+        mvc.perform(post(url + "/complete").with(jwt().jwt(j -> j.subject(manager.toString()))))
+                .andExpect(status().isOk());
+        call(clerk, "/handover-receipts").andExpect(jsonPath("$[0].proofStatus").value("complete"))
+                .andExpect(jsonPath("$[0].signatureClientId").value(signature.toString()));
+    }
+
+    @Test
+    void anArrivedFile_isNeverReplaced() throws Exception {
+        UUID receipt = receive(body(UUID.randomUUID(), null, "camera broke", signature, allAccepted()));
+        upload(signature, receipt);
+
+        initAs(manager, signature, receipt, new byte[]{1, 2, 3}).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("complete"));
+        assertThat(jdbc.queryForObject("select sha256 from attachments where farm_id = ? and client_id = ?",
+                String.class, farmId, signature)).isEqualTo(IdempotencyService.sha256Hex(PHOTO));
+    }
+
+    @Test
+    void missingPhoto_canBeReplacedByAReason() throws Exception {
+        UUID id = UUID.randomUUID();
+        String original = body(id, photo, null, signature, allAccepted());
+        receive(original);
+        upload(signature, id);
+        String path = "/handover-receipts/" + id + "/no-photo";
+
+        send(clerk, path, "{\"reason\":\" \"}").andExpect(status().isBadRequest());
+        send(clerk, path, "{\"reason\":\"phone was lost\"}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.proofStatus").value("complete"))
+                .andExpect(jsonPath("$.noPhotoReason").value("phone was lost"))
+                .andExpect(jsonPath("$.lines[0].acceptedQty").value(100.0));
+        send(clerk, path, "{\"reason\":\"phone was lost\"}").andExpect(status().isOk());
+        send(clerk, path, "{\"reason\":\"other\"}").andExpect(status().isConflict());
+        // the phone that recorded it may still resend the receipt
+        send(clerk, "/handover-receipts", original).andExpect(status().isCreated());
+    }
+
+    @Test
+    void reason_isRefusedOnceThePhotoArrived() throws Exception {
+        UUID receipt = receive(body(UUID.randomUUID(), photo, null, signature, allAccepted()));
+        upload(photo, receipt);
+        send(clerk, "/handover-receipts/" + receipt + "/no-photo", "{\"reason\":\"x\"}")
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PHOTO_NOT_MISSING"));
+    }
+
     @Test
     void receipt_needsPhotoOrReason_andSignatureId() throws Exception {
         send(clerk, "/handover-receipts", body(UUID.randomUUID(), null, null, signature, allAccepted()))

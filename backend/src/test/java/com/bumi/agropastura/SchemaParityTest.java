@@ -110,7 +110,7 @@ class SchemaParityTest {
     @Test
     void b2bDocumentPackMatchesMigratedSchema() {
         for (String tbl : new String[]{"com_loading_sheets", "com_loading_sheet_lines", "com_delivery_notes",
-                "current_com_delivery_notes", "com_handover_receipts", "com_handover_receipt_lines",
+                "current_com_delivery_notes", "com_handover_receipts", "com_handover_receipt_lines", "com_handover_proof_waivers",
                 "com_export_batch_labor_items", "com_export_batch_labor_sources"}) {
             assertTrue(tableExists(tbl), tbl);
         }
@@ -119,6 +119,7 @@ class SchemaParityTest {
                         + " and table_name = 'com_export_batches' and column_name = 'total_amount_idr'",
                 String.class));
         for (String tbl : new String[]{"com_delivery_notes", "com_handover_receipts", "com_handover_receipt_lines",
+                "com_handover_proof_waivers",
                 "com_export_batch_labor_items", "com_export_batch_labor_sources"}) {
             assertEquals(1, jdbc.queryForObject(
                     "select count(*) from pg_trigger t join pg_proc p on p.oid = t.tgfoid"

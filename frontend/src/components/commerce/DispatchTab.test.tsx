@@ -88,7 +88,7 @@ describe.each<[Locale, Record<string, string>]>([
   })
 
   it('prints unknown weights as a dash', () => {
-    const html = renderToStaticMarkup(<DeliveryNotePrint note={note} farmName="Kebun" initialLang={locale} />)
+    const html = renderToStaticMarkup(<DeliveryNotePrint note={note} farmName="Kebun" initialLang={locale} timeZone="Asia/Jakarta" />)
     expect(html.match(/<td data-weight="[a-z]+">—<\/td>/g)).toHaveLength(3)
   })
 
@@ -134,5 +134,41 @@ describe('handover proof', () => {
     expect(photoTooLarge({ size: 0 })).toBe(true)
     expect(photoTooLarge({ size: 500_000 })).toBe(false)
     expect(photoTooLarge(null)).toBe(false)
+  })
+})
+
+describe('a receipt still waiting for its proof', () => {
+  const waiting = {
+    id: 'r', receiptNo: 'HR-1', proofStatus: 'waiting_upload', signature: null, photo: null, noPhotoReason: null,
+    signatureClientId: 'sig', photoClientId: 'pic', lines: [],
+  } as unknown as HandoverReceipt
+  const view = (receipt: HandoverReceipt) => renderToStaticMarkup(
+    <DispatchView locale="en" sheets={[{ ...sheet, status: 'issued', receiptId: 'r' }]} notes={[]}
+      receipts={[receipt]} busy={false} retryable={[]} />,
+  )
+
+  it('offers to add the missing signature, photo or reason', () => {
+    const html = view(waiting)
+    expect(html).toContain('data-missing="signature"')
+    expect(html).toContain('data-missing="photo"')
+    expect(html).toContain('data-missing="reason"')
+  })
+
+  it('asks only for what has not arrived', () => {
+    const html = view({ ...waiting, signature: { id: 'a' } } as unknown as HandoverReceipt)
+    expect(html).not.toContain('data-missing="signature"')
+    expect(html).toContain('data-missing="photo"')
+  })
+})
+
+describe('printed delivery date', () => {
+  it('is the day on the farm, not the UTC day', () => {
+    const note = {
+      noteNo: 'DN-1', orderCode: 'SO-1', buyerName: 'B', dispatchedAt: '2027-01-01T22:00:00Z', lines: [],
+      grossKg: null, tareKg: null, netKg: null,
+    } as unknown as DeliveryNote
+    const html = renderToStaticMarkup(<DeliveryNotePrint note={note} farmName="F" timeZone="Asia/Jakarta" initialLang="en" />)
+    expect(html).toMatch(/2 Jan|Jan 2,|02\/01|2027-01-02/)
+    expect(html).not.toMatch(/1 Jan|Jan 1,|01\/01|2027-01-01/)
   })
 })

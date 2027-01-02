@@ -5337,6 +5337,8 @@ export interface HandoverReceipt {
   noPhotoReason: string | null
   notes: string | null
   proofStatus: 'complete' | 'waiting_upload'
+  signatureClientId: string
+  photoClientId: string | null
   signature: AttachmentRef | null
   photo: AttachmentRef | null
   lines: HandoverLine[]

@@ -192,6 +192,20 @@ create table com_handover_receipt_lines (
 create trigger trg_com_handover_receipt_lines_append_only before update or delete on com_handover_receipt_lines
     for each row execute function forbid_mutation();
 
+-- A promised photo that never arrived can be explained afterwards. The receipt itself stays as signed.
+create table com_handover_proof_waivers (
+    id              uuid primary key default gen_random_uuid(),
+    organization_id uuid not null references organizations(id),
+    farm_id         uuid not null references farms(id),
+    receipt_id      uuid not null unique,
+    no_photo_reason text not null check (length(btrim(no_photo_reason)) between 1 and 500),
+    created_by      uuid,
+    created_at      timestamptz not null default now(),
+    foreign key (receipt_id, farm_id) references com_handover_receipts(id, farm_id)
+);
+create trigger trg_com_handover_proof_waivers_append_only before update or delete on com_handover_proof_waivers
+    for each row execute function forbid_mutation();
+
 -- Labor in export batches. A labor line has no invoice, so it gets its own tables.
 alter table com_export_batches
     drop constraint com_export_batches_invoice_count_check,
@@ -264,6 +278,7 @@ alter table com_loading_sheet_lines         enable row level security;
 alter table com_delivery_notes              enable row level security;
 alter table com_handover_receipts           enable row level security;
 alter table com_handover_receipt_lines      enable row level security;
+alter table com_handover_proof_waivers      enable row level security;
 alter table com_export_batch_labor_items    enable row level security;
 alter table com_export_batch_labor_sources  enable row level security;
 
@@ -276,6 +291,8 @@ create policy com_delivery_notes_sel on com_delivery_notes
 create policy com_handover_receipts_sel on com_handover_receipts
     for select using (auth_has_farm_role(farm_id, 'field_operator'));
 create policy com_handover_receipt_lines_sel on com_handover_receipt_lines
+    for select using (auth_has_farm_role(farm_id, 'field_operator'));
+create policy com_handover_proof_waivers_sel on com_handover_proof_waivers
     for select using (auth_has_farm_role(farm_id, 'field_operator'));
 create policy com_export_batch_labor_items_sel on com_export_batch_labor_items
     for select using (auth_has_farm_role(farm_id, 'manager'));
@@ -297,11 +314,11 @@ create policy com_lot_dispatches_api_sel on com_lot_dispatches for select to bum
     using (auth_has_farm_role(farm_id, 'field_operator'));
 
 revoke insert, update, delete on com_loading_sheets, com_loading_sheet_lines, com_delivery_notes,
-    com_handover_receipts, com_handover_receipt_lines, com_export_batch_labor_items,
-    com_export_batch_labor_sources from authenticated;
+    com_handover_receipts, com_handover_receipt_lines, com_handover_proof_waivers,
+    com_export_batch_labor_items, com_export_batch_labor_sources from authenticated;
 grant select on com_loading_sheets, com_loading_sheet_lines, com_delivery_notes, current_com_delivery_notes,
-    com_handover_receipts, com_handover_receipt_lines, com_export_batch_labor_items,
-    com_export_batch_labor_sources to authenticated;
+    com_handover_receipts, com_handover_receipt_lines, com_handover_proof_waivers,
+    com_export_batch_labor_items, com_export_batch_labor_sources to authenticated;
 
 -- Photos and signatures of dispatch documents.
 alter table attachments drop constraint attachments_subject_type_check;
