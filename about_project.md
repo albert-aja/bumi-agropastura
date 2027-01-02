@@ -2507,6 +2507,23 @@ Completes the remaining operational setup, lifecycle, and mobile ergonomics work
 
 ---
 
+<a id="s-2-84"></a>
+
+### §2.84 Mobile Permission Onboarding
+
+After the first sign-in the mobile app walks the user through four swipeable slides (camera, photos, location, notifications), each with a farm illustration and one button to allow that permission. Nothing is required: the user can pass a single slide or skip the whole screen, and the app keeps working offline without any of these permissions.
+
+<details><summary>Technical detail</summary>
+
+- `PermissionsScreen` (`/permissions`) is a `PageView` with a Skip action, a pill progress indicator and one primary button per slide: Allow, then auto-advance; Next or Get Started when already granted; Open Settings after a permanent refusal.
+- Photos come from the system photo picker, so that slide is always shown as allowed.
+- Completion and Skip are both stored in local `app_settings` (`onboarding.permissions`), which a data wipe keeps.
+- Illustrations are in `mobile/assets/onboarding/`; only the four used by the slides are bundled.
+
+</details>
+
+---
+
 <a id="s-3"></a>
 
 ## 3. Open Risks & Known Gaps
