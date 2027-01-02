@@ -39,4 +39,18 @@ public final class SensorDtos {
                                         Double persistenceThresholdMm, List<ResidualDayDto> days) {}
 
     public record ZoneTelemetryDiagnosticsDto(DewPointDiagnosticDto dewPoint, ResidualDiagnosticDto residual) {}
+
+    /**
+     * Segmented rain spell derived from RAIN_GAUGE / WEATHER_STATION intervals.
+     * Missing or zero-duration fields stay null (never coerced to 0).
+     */
+    public record RainEventDto(
+            OffsetDateTime startedAt,
+            OffsetDateTime endedAt,
+            Long durationMin,
+            Double totalMm,
+            Double peakIntensityMmHr,
+            String source,
+            boolean includesSimulated
+    ) {}
 }
