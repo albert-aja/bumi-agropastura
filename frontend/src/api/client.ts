@@ -985,7 +985,12 @@ export const api = {
     const data = await request<PageResponse<WorkOrder> | WorkOrder[]>(`/farms/${farmId}/work-orders?${params.toString()}`)
     return toPage(data, limit, offset)
   },
-  createWorkOrder: (farmId: string, body: unknown) => post<{ id: string }>(`/farms/${farmId}/work-orders`, body),
+  createWorkOrder: (farmId: string, body: unknown, idempotencyKey?: string) =>
+    post<{ id: string }>(
+      `/farms/${farmId}/work-orders`,
+      body,
+      idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    ),
   beginWorkOrder: (farmId: string, id: string, at: string) =>
     post<WorkOrder>(`/farms/${farmId}/work-orders/${id}/begin`, { at }),
   completeWorkOrder: (farmId: string, id: string, at: string, note?: string) =>

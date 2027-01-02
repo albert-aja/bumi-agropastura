@@ -37,9 +37,9 @@ const fullAccess = (overrides: Partial<MenuAccessContext> = {}): MenuAccessConte
 })
 
 describe('menuRegistry', () => {
-  it('covers all 37 views with unique IDs, valid groups, valid minRole, and EN/ID label keys', () => {
-    expect(VIEWS.length).toBe(37)
-    expect(MENU_REGISTRY.length).toBe(37)
+  it('covers all 38 views with unique IDs, valid groups, valid minRole, and EN/ID label keys', () => {
+    expect(VIEWS.length).toBe(38)
+    expect(MENU_REGISTRY.length).toBe(38)
 
     const seen = new Set<ViewId>()
     const validGroups = new Set(MENU_GROUP_ORDER)
@@ -72,7 +72,7 @@ describe('menuRegistry', () => {
       ['post_production', ['PostProd']],
       ['commerce_b2b', ['Commerce']],
       ['field_ops', ['Fire', 'Work', 'Reports']],
-      ['water_iot', ['Sensors', 'Devices']],
+      ['water_iot', ['Sensors', 'WatchStation', 'Devices']],
     ]
 
     for (const [moduleKey, expectedHidden] of cases) {
@@ -115,7 +115,7 @@ describe('menuRegistry', () => {
     expect(cropVisible.has('Map')).toBe(false)
 
     const allScope = fullAccess({ role: 'owner', scopes: ['all'] })
-    expect(getVisibleMenuItems(allScope).length).toBe(37)
+    expect(getVisibleMenuItems(allScope).length).toBe(38)
   })
 
   it('enforces minRole so lower roles cannot see manager+ or supervisor+ views', () => {
@@ -188,7 +188,7 @@ describe('menuRegistry', () => {
 
     const agroCtx = fullAccess({ role: 'agronomist', scopes: ['crop', 'water', 'sensors'] })
     const agroVisible = new Set(getVisibleMenuItems(agroCtx).map((i) => i.id))
-    expect(agroVisible).toEqual(new Set<ViewId>(['Zones', 'Compare', 'Sensors', 'Crops', 'Help']))
+    expect(agroVisible).toEqual(new Set<ViewId>(['Zones', 'Compare', 'Sensors', 'WatchStation', 'Crops', 'Help']))
     expect(agroVisible.has('Finance')).toBe(false)
     expect(agroVisible.has('Commerce')).toBe(false)
     expect(agroVisible.has('Work')).toBe(false)
