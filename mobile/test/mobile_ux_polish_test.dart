@@ -338,6 +338,15 @@ void main() {
       expect(primer.done, isFalse);
     });
 
+    testWidgets('each slide shows its own picture', (tester) async {
+      await open(tester, _Gateway());
+      for (final name in ['camera', 'gallery', 'gps', 'notification']) {
+        final image = tester.widget<Image>(find.byType(Image)).image as ResizeImage;
+        expect((image.imageProvider as AssetImage).assetName, 'assets/onboarding/$name.png');
+        if (name != 'notification') await swipe(tester);
+      }
+    });
+
     testWidgets('Allow asks for this slide only, then moves on; the last one finishes', (tester) async {
       final gateway = _Gateway();
       await open(tester, gateway);

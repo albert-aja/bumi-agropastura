@@ -11,7 +11,6 @@ import '../../core/widgets/buttons.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../l10n/app_localizations.dart';
 import 'permission_gateway.dart';
-import 'permission_scenes.dart';
 
 /// Shown once after the first sign-in, one permission per slide. Nothing here is
 /// required: the app works without any of these permissions.
@@ -189,6 +188,23 @@ class _Slide extends StatelessWidget {
   final AppPermission permission;
   final bool granted;
 
+  Widget _picture(BuildContext context, double size) {
+    final name = switch (permission) {
+      AppPermission.camera => 'camera',
+      AppPermission.photos => 'gallery',
+      AppPermission.location => 'gps',
+      AppPermission.notifications => 'notification',
+    };
+    return Image.asset(
+      'assets/onboarding/$name.png',
+      width: size,
+      height: size,
+      // the files are far larger than the slot; decode only what is shown
+      cacheWidth: math.max(1, (size * MediaQuery.devicePixelRatioOf(context)).round()),
+      excludeFromSemantics: true,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -209,7 +225,7 @@ class _Slide extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              PermissionScene(permission: permission, size: math.min(box.maxWidth * .72, box.maxHeight * .52)),
+              _picture(context, math.min(box.maxWidth * .8, box.maxHeight * .55)),
               const SizedBox(height: 28),
               Text(title, textAlign: TextAlign.center, style: BumiTheme.editorialHeadline(context)),
               const SizedBox(height: 12),
