@@ -3,6 +3,8 @@ package com.bumi.agropastura.iot;
 import com.bumi.agropastura.dto.PositionDtos.FixDto;
 import com.bumi.agropastura.dto.PositionDtos.PaddockAlertDto;
 import com.bumi.agropastura.dto.PositionDtos.TrackerDto;
+import com.bumi.agropastura.iot.CollarImmobilityDetector.ImmobilityState;
+import com.bumi.agropastura.iot.CollarImmobilityDetector.TimedFix;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
@@ -47,18 +49,57 @@ public class PositionViewService {
                           and al.dedup_key = a.farm_id || ':PADDOCK_EXIT:' || a.target_id) as outside
                 from device_attachments a
                 join devices d on d.id = a.device_id and d.status <> 'retired'
-                left join lateral (select ts, lat, lon, accuracy_m from device_positions p
+                left join lateral (select ts, lat, lon, accuracy_m, source from device_positions p
                      where p.device_id = d.id and p.ts >= lower(a.valid_during) order by p.ts desc limit 1) f on true
                 where a.farm_id = ? and a.target_type in ('animal', 'equipment') and a.valid_during @> ?::timestamptz
                 order by a.target_type, label, d.id
                 """, (rs, i) -> {
+            UUID deviceId = rs.getObject("id", UUID.class);
+            boolean isAnimal = "animal".equals(rs.getString("target_type"));
             FixDto latest = rs.getObject("ts") == null ? null : fix(rs);
-            return new TrackerDto(rs.getObject("id", UUID.class),
-                    "animal".equals(rs.getString("target_type")) ? "animal" : "tractor",
-                    rs.getObject("target_id", UUID.class), rs.getString("label"), latest, rs.getBigDecimal("battery"),
+            ImmobilityState imm = latest == null
+                    ? ImmobilityState.empty()
+                    : computeImmobility(deviceId, isAnimal, latest.ts());
+            return new TrackerDto(
+                    deviceId,
+                    isAnimal ? "animal" : "tractor",
+                    rs.getObject("target_id", UUID.class),
+                    rs.getString("label"),
+                    latest,
+                    rs.getBigDecimal("battery"),
                     latest == null || Duration.between(latest.ts().toInstant(), now).compareTo(STALE_AFTER) > 0,
-                    rs.getBoolean("outside"));
+                    rs.getBoolean("outside"),
+                    imm.immobile(),
+                    imm.stationaryMinutes(),
+                    imm.lastKnownFixAt(),
+                    imm.lastLat(),
+                    imm.lastLon(),
+                    imm.accuracyM(),
+                    imm.source()
+            );
         }, farmId, at);
+    }
+
+    private ImmobilityState computeImmobility(UUID deviceId, boolean isAnimal, OffsetDateTime latestTs) {
+        OffsetDateTime since = latestTs.minusHours(24).withOffsetSameInstant(ZoneOffset.UTC);
+        List<TimedFix> recent = jdbc.query(
+                "select ts, lat, lon, accuracy_m, source from device_positions"
+                        + " where device_id = ? and ts >= ? order by ts desc limit 200",
+                (rs, row) -> new TimedFix(
+                        rs.getObject("ts", OffsetDateTime.class),
+                        rs.getDouble("lat"),
+                        rs.getDouble("lon"),
+                        (Double) rs.getObject("accuracy_m"),
+                        rs.getString("source")
+                ),
+                deviceId, since
+        );
+        return CollarImmobilityDetector.evaluate(
+                isAnimal,
+                recent,
+                CollarImmobilityDetector.DEFAULT_THRESHOLD_MINUTES,
+                CollarImmobilityDetector.DEFAULT_JITTER_RADIUS_M
+        );
     }
 
     /** Today's fixes of one tracker, "today" being the farm's day, oldest first. */

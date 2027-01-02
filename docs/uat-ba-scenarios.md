@@ -1324,7 +1324,7 @@ Simulated data is enough for a first pass. Live hardware rows stay BLOCKED until
   3. Send an impossible value, then a wrong key.
   4. Move the device to another zone and back.
 - **The story fails if:** Duplicates, a bad value shown as real or as 0, or data accepted with a wrong key.
-- **Story result (11 sub-cases):** [ ] PASS / [ ] FAIL / [ ] BLOCKED
+- **Story result (12 sub-cases):** [ ] PASS / [ ] FAIL / [ ] BLOCKED
 
 | ID & check | Surface | Role & state | Exact steps & edge input | Expected result | Fail criteria | Status, tester, date & evidence |
 |---|---|---|---|---|---|---|
@@ -1339,6 +1339,7 @@ Simulated data is enough for a first pass. Live hardware rows stay BLOCKED until
 | **BA-42-009**<br>Move and return<br>_Unchangeable_ | Web | `manager` | Move the device to another zone and back; open its history. | Every move is listed. | A move is missing. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-42-010**<br>Watch Station advisory smoke check<br>_Positive / Safety_ | Web | `field_operator`, `supervisor` | Open **Land & water → Watch Station** with simulated and real/missing devices; check KPIs, map, Needs Attention queue, and suggestions as both roles. | Non-actuation disclosure is visible; missing/unloaded KPIs show `—` (never `0`); simulated markers show the **Simulated** badge; **Approve Plan & Dispatch Crew** is hidden below `supervisor` and never triggers physical hardware. | Any actuator control appears, a missing KPI shows `0`, simulated markers lack the badge, or `field_operator` sees dispatch actions. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-42-011**<br>Opt-in actuation (`iot_actuation`) gate & interlocks<br>_Refusal / Safety_ | Web, API | `supervisor`, `manager`, `owner` | With `iot_actuation` OFF, call `GET /farms/{farmId}/actuation/overview`. Then enable `iot_actuation` as `owner`, check menu as `supervisor` vs `manager`, and test Emergency Stop + blocked command log. | OFF returns `403`; `supervisor` cannot see **Actuation**; `manager`/`owner` see the **NON-ADVISORY** badge, two-step **Emergency Stop**, and immutable command log while `BA-08-013` advisory approval remains non-actuating. | Route opens when disabled, `supervisor` accesses console, or `BA-08-013` triggers hardware. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
+| **BA-42-012**<br>Collar immobility / dropped-collar cue<br>_Positive / Non-diagnostic_ | Web, API | `field_operator`, `supervisor` | Send stationary `ANIMAL_COLLAR` fixes within 8 m for over 120 min, then check `GET /farms/{farmId}/positions` and **Watch Station**. Send a move > 8 m and re-check. | Stationary collar sets `immobile: true`, shows **Stationary cue** with duration and last GPS pin, preserves `null` accuracy (`—`) and `simulated` label, and resets on movement without veterinary diagnosis. | Jitter triggers false cue, missing accuracy becomes `0`, simulated label disappears, or movement fails to reset. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 
 <a id="ba-43"></a>
 

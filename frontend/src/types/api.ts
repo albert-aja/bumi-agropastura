@@ -253,6 +253,13 @@ export interface Tracker {
   batteryV: number | null
   stale: boolean
   outside: boolean
+  immobile?: boolean
+  stationaryMinutes?: number | null
+  lastKnownFixAt?: string | null
+  lastLat?: number | null
+  lastLon?: number | null
+  accuracyM?: number | null
+  source?: string | null
 }
 
 /** An alert in the cross-farm action queue. The client sets farmId on load: the API lists alerts per farm. */
