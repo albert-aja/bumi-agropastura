@@ -1481,3 +1481,21 @@ select g.farm_id, g.id, current_date - 30, 9, 'DEV DEMO figure, not for real use
   from animal_groups g
  where g.id = '00000000-0000-0000-0012-000000000101'
    and not exists (select 1 from herd_forage_needs where group_id = g.id);
+
+-- DEV DEMO opt-in actuation rule (module iot_actuation stays FALSE and rule stays disabled)
+insert into actuation_rules (
+    id, organization_id, farm_id, zone_id, name, channel, operator, threshold_value,
+    action_type, debounce_sec, cooldown_sec, max_runtime_sec, stale_after_sec,
+    require_feedback_check, enabled, created_by
+)
+select '00000000-0000-0000-0016-000000000001',
+       f.organization_id, f.id, z.id,
+       'DEV DEMO heat sprinkler (> 45 C)',
+       'temp_c', 'gt', 45.0,
+       'sprinkler_on', 120, 600, 300, 300,
+       true, false, 'b0000000-0000-0000-0000-000000000002'
+  from farms f
+  join zones z on z.farm_id = f.id
+ where not exists (select 1 from actuation_rules where id = '00000000-0000-0000-0016-000000000001')
+ limit 1;
+

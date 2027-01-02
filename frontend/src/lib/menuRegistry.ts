@@ -13,6 +13,7 @@ export const VIEWS = [
   'Map',
   'Sensors',
   'WatchStation',
+  'Actuation',
   'Fire',
   'Crops',
   'Palm',
@@ -92,6 +93,7 @@ export const MODULE_KEYS = [
   'ag_business',
   'aquaculture',
   'bioconversion_substrate',
+  'iot_actuation',
 ] as const
 
 export type ModuleKey = (typeof MODULE_KEYS)[number]
@@ -166,6 +168,7 @@ export const MENU_REGISTRY: readonly MenuItemSpec[] = [
   { id: 'Map', group: 'land_water', labelKey: 'nav.map', minRole: 'field_operator', scopes: ['map'], singleFarm: true },
   { id: 'Sensors', group: 'land_water', labelKey: 'nav.sensors', minRole: 'field_operator', specialists: ['agronomist'], scopes: ['sensors'], modules: ['water_iot'] },
   { id: 'WatchStation', group: 'land_water', labelKey: 'nav.watchStation', minRole: 'field_operator', specialists: ['agronomist'], scopes: ['sensors'], modules: ['water_iot'], singleFarm: true },
+  { id: 'Actuation', group: 'land_water', labelKey: 'nav.actuation', minRole: 'manager', scopes: ['sensors'], modules: ['iot_actuation'], singleFarm: true },
   { id: 'Fire', group: 'land_water', labelKey: 'nav.fire', minRole: 'field_operator', scopes: ['field_ops'], modules: ['field_ops'], singleFarm: true },
 
   // Group: crops

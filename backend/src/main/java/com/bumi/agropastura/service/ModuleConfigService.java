@@ -20,12 +20,13 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ModuleConfigService {
 
-    /** Matches seed_default_org_modules() in migration 114_bioconversion_substrate.sql. */
+    /** Matches seed_default_org_modules() in migrations 114 and 165. */
     public static final Set<String> OPT_IN_MODULES = Set.of(
             "post_production",
             "commerce_b2b",
             "aquaculture",
-            "bioconversion_substrate"
+            "bioconversion_substrate",
+            "iot_actuation"
     );
 
     public record OrgModuleConfigDto(

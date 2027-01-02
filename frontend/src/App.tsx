@@ -26,6 +26,7 @@ import CareCueList from './components/care/CareCueList'
 const AlertsPanel = lazy(() => import('./components/AlertsPanel'))
 const DevicesPanel = lazy(() => import('./components/DevicesPanel'))
 const WatchStationPanel = lazy(() => import('./components/WatchStationPanel'))
+const ActuationPanel = lazy(() => import('./components/ActuationPanel'))
 const DailyInputForm = lazy(() => import('./components/DailyInputForm'))
 import AppShell, { SINGLE_FARM, VIEWS, type View } from './components/shell/AppShell'
 import Dashboard from './components/Dashboard'
@@ -743,6 +744,14 @@ function Workspace({ email, startLocale, onLocaleChosen }: { email: string; star
         ) : (
           <section className="page">
             <EmptyState>{t(locale, 'watch.moduleDisabled')}</EmptyState>
+          </section>
+        )
+      ) : view === 'Actuation' ? (
+        active && canAccessMenuItem('Actuation', accessCtx) ? (
+          <ActuationPanel key={active.id} farm={active} zones={shownZones} locale={locale} />
+        ) : (
+          <section className="page">
+            <EmptyState>{t(locale, 'actuation.moduleDisabled')}</EmptyState>
           </section>
         )
       ) : view === 'Labels' ? (
