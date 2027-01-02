@@ -288,8 +288,9 @@ void main() {
   group('permissions primer', () {
     late _Primer primer;
 
-    Future<void> open(WidgetTester tester, _Gateway gateway) async {
-      tester.view.physicalSize = const Size(360, 2000);
+    Future<void> open(WidgetTester tester, _Gateway gateway,
+        {Size size = const Size(360, 800), Locale locale = const Locale('en'), double scale = 1}) async {
+      tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       primer = _Primer();
@@ -301,6 +302,8 @@ void main() {
           ],
           state: session(),
           initial: '/permissions',
+          locale: locale,
+          textScale: scale,
           overrides: [
             permissionGatewayProvider.overrideWithValue(gateway),
             primerStoreProvider.overrideWithValue(primer),
@@ -310,52 +313,119 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('lists four permissions and allows one', (tester) async {
+    double dot(WidgetTester tester, int i) => tester.getSize(find.byKey(ValueKey('perm-dot-$i'))).width;
+
+    void onStep(WidgetTester tester, int step) {
+      for (var i = 0; i < 4; i++) {
+        expect(dot(tester, i), i == step ? greaterThan(dot(tester, (i + 1) % 4)) : lessThan(dot(tester, step)));
+      }
+    }
+
+    Future<void> swipe(WidgetTester tester) async {
+      await tester.fling(find.byType(PageView), const Offset(-300, 0), 1000);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('swipes through four slides and the dots follow', (tester) async {
       final gateway = _Gateway();
       await open(tester, gateway);
-      for (final title in ['Camera', 'Photos', 'Location (GPS)', 'Notifications']) {
+      for (final (step, title) in ['Camera', 'Photos', 'Location (GPS)', 'Notifications'].indexed) {
         expect(find.text(title), findsOneWidget);
+        onStep(tester, step);
+        if (step < 3) await swipe(tester);
       }
-      // photos need no permission
-      expect(find.text('Allowed'), findsOneWidget);
-      expect(find.text('Allow'), findsNWidgets(3));
-
-      await tester.tap(find.text('Allow').first);
-      await tester.pumpAndSettle();
-      expect(gateway.asked, [AppPermission.camera]);
-      expect(find.text('Allowed'), findsNWidgets(2));
+      expect(gateway.asked, isEmpty);
+      expect(primer.done, isFalse);
     });
 
-    testWidgets('allow all asks the rest, then continues home', (tester) async {
+    testWidgets('each slide shows its own picture', (tester) async {
+      await open(tester, _Gateway());
+      for (final name in ['camera', 'gallery', 'gps', 'notification']) {
+        final image = tester.widget<Image>(find.byType(Image)).image as ResizeImage;
+        expect((image.imageProvider as AssetImage).assetName, 'assets/onboarding/$name.png');
+        if (name != 'notification') await swipe(tester);
+      }
+    });
+
+    testWidgets('Allow asks for this slide only, then moves on; the last one finishes', (tester) async {
       final gateway = _Gateway();
       await open(tester, gateway);
-      await tester.tap(find.text('Allow all'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Allow'));
+      await tester.pumpAndSettle();
+      expect(gateway.asked, [AppPermission.camera]);
+      onStep(tester, 1);
+
+      // photos need no permission
+      expect(find.text('Allowed').hitTestable(), findsOneWidget);
+      expect(find.text('Maybe later').hitTestable(), findsNothing);
+      await tester.tap(find.widgetWithText(FilledButton, 'Next'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Allow'));
+      await tester.pumpAndSettle();
+      onStep(tester, 3);
+      await tester.tap(find.widgetWithText(FilledButton, 'Allow'));
       await tester.pumpAndSettle();
       expect(gateway.asked, [AppPermission.camera, AppPermission.location, AppPermission.notifications]);
-      await tester.tap(find.text('Continue'));
-      await tester.pumpAndSettle();
       expect(primer.done, isTrue);
       expect(find.text('at /home'), findsOneWidget);
     });
 
-    testWidgets('a permanent refusal offers Settings', (tester) async {
-      final gateway = _Gateway(refuses: {AppPermission.camera});
+    testWidgets('an already allowed last slide offers Get Started', (tester) async {
+      final gateway = _Gateway()..granted.addAll(AppPermission.values);
       await open(tester, gateway);
-      await tester.tap(find.text('Allow').first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Open Settings'));
-      await tester.pumpAndSettle();
-      expect(gateway.settingsOpened, 1);
-    });
-
-    testWidgets('Maybe later skips, asks nothing and is remembered', (tester) async {
-      final gateway = _Gateway();
-      await open(tester, gateway);
-      await tester.tap(find.text('Maybe later'));
+      expect(find.text('Allowed').hitTestable(), findsOneWidget);
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.widgetWithText(FilledButton, 'Next'));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.widgetWithText(FilledButton, 'Get Started'));
       await tester.pumpAndSettle();
       expect(gateway.asked, isEmpty);
       expect(primer.done, isTrue);
       expect(find.text('at /home'), findsOneWidget);
+    });
+
+    testWidgets('a permanent refusal stays on the slide and offers Settings', (tester) async {
+      final gateway = _Gateway(refuses: {AppPermission.camera});
+      await open(tester, gateway);
+      await tester.tap(find.widgetWithText(FilledButton, 'Allow'));
+      await tester.pumpAndSettle();
+      onStep(tester, 0);
+      await tester.tap(find.widgetWithText(FilledButton, 'Open Settings'));
+      await tester.pumpAndSettle();
+      expect(gateway.settingsOpened, 1);
+    });
+
+    testWidgets('Maybe later passes one permission and stays in the slider', (tester) async {
+      final gateway = _Gateway();
+      await open(tester, gateway);
+      await tester.tap(find.text('Maybe later'));
+      await tester.pumpAndSettle();
+      onStep(tester, 1);
+      expect(gateway.asked, isEmpty);
+      expect(primer.done, isFalse);
+    });
+
+    testWidgets('Skip is a full touch target, asks nothing and is remembered', (tester) async {
+      final gateway = _Gateway();
+      await open(tester, gateway);
+      final skip = find.widgetWithText(TextButton, 'Skip');
+      expect(tester.getSize(skip).height, greaterThanOrEqualTo(48));
+      expect(tester.getSize(skip).width, greaterThanOrEqualTo(48));
+      await tester.tap(skip);
+      await tester.pumpAndSettle();
+      expect(gateway.asked, isEmpty);
+      expect(primer.done, isTrue);
+      expect(find.text('at /home'), findsOneWidget);
+    });
+
+    testWidgets('fits a small phone with large Indonesian text', (tester) async {
+      await open(tester, _Gateway(), size: const Size(320, 560), locale: const Locale('id'), scale: 1.6);
+      for (var i = 0; i < 3; i++) {
+        await swipe(tester);
+        expect(tester.takeException(), isNull);
+      }
     });
 
     test('the choice is kept in app_settings and survives a data wipe', () async {

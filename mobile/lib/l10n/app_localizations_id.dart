@@ -6791,13 +6791,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get pinNudgeDismiss => 'Nanti saja';
 
   @override
-  String get permTitle => 'Siapkan untuk di lapangan';
-
-  @override
-  String get permIntro =>
-      'Izin ini membantu pekerjaan di kebun. Anda bisa mengizinkan sekarang atau nanti; aplikasi tetap bisa dipakai offline tanpa izin ini.';
-
-  @override
   String get permCameraTitle => 'Kamera';
 
   @override
@@ -6832,10 +6825,18 @@ class AppLocalizationsId extends AppLocalizations {
   String get permAllowed => 'Diizinkan';
 
   @override
-  String get permAllowAll => 'Izinkan semua';
+  String get permNext => 'Lanjut';
 
   @override
-  String get permContinue => 'Lanjutkan';
+  String get permGetStarted => 'Mulai';
+
+  @override
+  String get permSkipAll => 'Lewati';
+
+  @override
+  String permStep(int current, int total) {
+    return 'Langkah $current dari $total';
+  }
 
   @override
   String get permSkip => 'Nanti saja';

@@ -8,11 +8,12 @@ import 'package:go_router/go_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/buttons.dart';
+import '../../core/widgets/status_chip.dart';
 import '../../l10n/app_localizations.dart';
 import 'permission_gateway.dart';
 
-/// Shown once after the first sign-in. Nothing here is required: the app works
-/// without any of these permissions.
+/// Shown once after the first sign-in, one permission per slide. Nothing here is
+/// required: the app works without any of these permissions.
 class PermissionsScreen extends ConsumerStatefulWidget {
   const PermissionsScreen({super.key});
 
@@ -23,6 +24,8 @@ class PermissionsScreen extends ConsumerStatefulWidget {
 class _PermissionsScreenState extends ConsumerState<PermissionsScreen>
     with WidgetsBindingObserver {
   final _states = <AppPermission, PermissionState>{};
+  final _pages = PageController();
+  int _page = 0;
   bool _asking = false;
 
   @override
@@ -35,6 +38,7 @@ class _PermissionsScreenState extends ConsumerState<PermissionsScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _pages.dispose();
     super.dispose();
   }
 
@@ -62,19 +66,30 @@ class _PermissionsScreenState extends ConsumerState<PermissionsScreen>
     }
   }
 
-  Future<void> _ask(Iterable<AppPermission> permissions) async {
+  static const _slides = AppPermission.values;
+
+  /// Asks for the slide's permission and moves on, unless only Settings can grant it now.
+  Future<void> _ask(int page) async {
     if (_asking) return;
     setState(() => _asking = true);
-    final gateway = ref.read(permissionGatewayProvider);
-    // one system prompt at a time
-    for (final p in permissions.toList()) {
-      try {
-        final result = await gateway.request(p);
-        if (!mounted) return;
-        setState(() => _states[p] = result);
-      } catch (_) {}
+    PermissionState? result;
+    try {
+      result = await ref.read(permissionGatewayProvider).request(_slides[page]);
+    } catch (_) {
+      // the phone could not ask; the slide stays as it was
     }
-    if (mounted) setState(() => _asking = false);
+    if (!mounted) return;
+    setState(() {
+      _asking = false;
+      if (result != null) _states[_slides[page]] = result;
+    });
+    // a swipe while the system prompt was up already moved them
+    if (result != null && result != PermissionState.permanentlyDenied && page == _page) await _next();
+  }
+
+  Future<void> _next() async {
+    if (_page >= _slides.length - 1) return _leave();
+    await _pages.nextPage(duration: const Duration(milliseconds: 320), curve: Curves.easeInOutCubic);
   }
 
   Future<void> _remember() async {
@@ -94,12 +109,17 @@ class _PermissionsScreenState extends ConsumerState<PermissionsScreen>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final text = Theme.of(context).textTheme;
-    final askable = AppPermission.values.where(
-      (p) =>
-          _states[p] != PermissionState.granted &&
-          _states[p] != PermissionState.permanentlyDenied,
-    );
+    final state = _states[_slides[_page]];
+    final granted = state == PermissionState.granted;
+    final last = _page == _slides.length - 1;
+    final (label, action) = switch (state) {
+      PermissionState.granted => (last ? l10n.permGetStarted : l10n.permNext, _next),
+      PermissionState.permanentlyDenied => (
+        l10n.permOpenSettings,
+        () => ref.read(permissionGatewayProvider).openSettings(),
+      ),
+      _ => (l10n.permAllow, () => _ask(_page)),
+    };
 
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
@@ -111,54 +131,46 @@ class _PermissionsScreenState extends ConsumerState<PermissionsScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: TextButton(
+                    style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
+                    onPressed: _leave,
+                    child: Text(l10n.permSkipAll),
+                  ),
+                ),
+              ),
               Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.all(AppSpace.screen),
+                child: PageView(
+                  controller: _pages,
+                  onPageChanged: (page) => setState(() => _page = page),
                   children: [
-                    const SizedBox(height: 8),
-                    Text(l10n.permTitle, style: text.headlineSmall),
-                    const SizedBox(height: 8),
-                    Text(l10n.permIntro),
-                    const SizedBox(height: AppSpace.section),
-                    for (final p in AppPermission.values)
-                      _PermissionCard(
-                        permission: p,
-                        state: _states[p],
-                        onAllow: _asking ? null : () => _ask([p]),
-                        onSettings: () =>
-                            ref.read(permissionGatewayProvider).openSettings(),
-                      ),
+                    for (final p in _slides) _Slide(permission: p, granted: _states[p] == PermissionState.granted),
                   ],
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpace.screen,
-                  8,
-                  AppSpace.screen,
-                  8,
-                ),
+                padding: const EdgeInsets.fromLTRB(AppSpace.screen, 8, AppSpace.screen, 8),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    PrimaryButton(
-                      label: askable.isEmpty
-                          ? l10n.permContinue
-                          : l10n.permAllowAll,
-                      onPressed: _asking
-                          ? null
-                          : askable.isEmpty
-                          ? _leave
-                          : () => _ask(askable),
-                    ),
-                    if (askable.isNotEmpty)
-                      TextButton(
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size.fromHeight(48),
-                        ),
-                        onPressed: _leave,
+                    _Dots(count: _slides.length, current: _page),
+                    const SizedBox(height: AppSpace.section),
+                    PrimaryButton(label: label, onPressed: _asking ? null : action),
+                    // keeps its room when hidden, so the main button does not jump
+                    Visibility(
+                      visible: !granted,
+                      maintainSize: true,
+                      maintainAnimation: true,
+                      maintainState: true,
+                      child: TextButton(
+                        style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                        onPressed: _asking ? null : _next,
                         child: Text(l10n.permSkip),
                       ),
+                    ),
                   ],
                 ),
               ),
@@ -170,163 +182,98 @@ class _PermissionsScreenState extends ConsumerState<PermissionsScreen>
   }
 }
 
-class _PermissionCard extends StatelessWidget {
-  const _PermissionCard({
-    required this.permission,
-    required this.state,
-    required this.onAllow,
-    required this.onSettings,
-  });
+class _Slide extends StatelessWidget {
+  const _Slide({required this.permission, required this.granted});
 
   final AppPermission permission;
-  final PermissionState? state;
-  final VoidCallback? onAllow;
-  final VoidCallback onSettings;
+  final bool granted;
+
+  Widget _picture(BuildContext context, double size) {
+    final name = switch (permission) {
+      AppPermission.camera => 'camera',
+      AppPermission.photos => 'gallery',
+      AppPermission.location => 'gps',
+      AppPermission.notifications => 'notification',
+    };
+    return Image.asset(
+      'assets/onboarding/$name.png',
+      width: size,
+      height: size,
+      // the files are far larger than the slot; decode only what is shown
+      cacheWidth: math.max(1, (size * MediaQuery.devicePixelRatioOf(context)).round()),
+      excludeFromSemantics: true,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final text = Theme.of(context).textTheme;
-    final (icon, title, body) = switch (permission) {
-      AppPermission.camera => (
-        Icons.photo_camera_outlined,
-        l10n.permCameraTitle,
-        l10n.permCameraBody,
-      ),
-      AppPermission.photos => (
-        Icons.photo_library_outlined,
-        l10n.permPhotosTitle,
-        l10n.permPhotosBody,
-      ),
-      AppPermission.location => (
-        Icons.location_on_outlined,
-        l10n.permLocationTitle,
-        l10n.permLocationBody,
-      ),
-      AppPermission.notifications => (
-        Icons.notifications_active_outlined,
-        l10n.permNotificationsTitle,
-        l10n.permNotificationsBody,
-      ),
+    final (title, body) = switch (permission) {
+      AppPermission.camera => (l10n.permCameraTitle, l10n.permCameraBody),
+      AppPermission.photos => (l10n.permPhotosTitle, l10n.permPhotosBody),
+      AppPermission.location => (l10n.permLocationTitle, l10n.permLocationBody),
+      AppPermission.notifications => (l10n.permNotificationsTitle, l10n.permNotificationsBody),
     };
-    final buttonStyle = OutlinedButton.styleFrom(minimumSize: const Size(48, 48));
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppSpace.gap),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: context.colors.card,
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: context.colors.border),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _Illustration(icon: icon),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: text.titleSmall),
-                const SizedBox(height: 4),
-                Text(body, style: text.bodySmall),
-                const SizedBox(height: 8),
-                switch (state) {
-                  PermissionState.granted => Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.check_circle, color: context.colors.ok),
-                      const SizedBox(width: 6),
-                      Text(
-                        l10n.permAllowed,
-                        style: TextStyle(
-                          color: context.colors.okDark,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                  PermissionState.permanentlyDenied => OutlinedButton.icon(
-                    style: buttonStyle,
-                    onPressed: onSettings,
-                    icon: const Icon(Icons.settings_outlined),
-                    label: Text(l10n.permOpenSettings),
-                  ),
-                  _ => OutlinedButton(
-                    style: buttonStyle,
-                    onPressed: onAllow,
-                    child: Text(l10n.permAllow),
-                  ),
-                },
-              ],
-            ),
+    // centred when there is room, scrolls on a small phone or with large text
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.screen * 2),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: box.maxHeight),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _picture(context, math.min(box.maxWidth * .8, box.maxHeight * .55)),
+              const SizedBox(height: 28),
+              Text(title, textAlign: TextAlign.center, style: BumiTheme.editorialHeadline(context)),
+              const SizedBox(height: 12),
+              Text(body, textAlign: TextAlign.center, style: text.bodyLarge?.copyWith(color: context.colors.secondary)),
+              const SizedBox(height: 16),
+              // the same height with or without the badge, so slides line up
+              Visibility(
+                visible: granted,
+                maintainSize: true,
+                maintainAnimation: true,
+                maintainState: true,
+                child: StatusChip(label: l10n.permAllowed, tone: Tone.ok),
+              ),
+              const SizedBox(height: 8),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// A flat vector scene: warm circle, sage field furrows and sun, green linework.
-class _Illustration extends StatelessWidget {
-  const _Illustration({required this.icon});
+/// The active step is a pill, the others dots.
+class _Dots extends StatelessWidget {
+  const _Dots({required this.count, required this.current});
 
-  final IconData icon;
+  final int count;
+  final int current;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: CustomPaint(
-      size: const Size.square(64),
-      painter: _ScenePainter(
-        ground: context.colors.warningTint,
-        accent: context.colors.sage,
-        sun: context.colors.sun,
-      ),
-      child: SizedBox.square(
-        dimension: 64,
-        child: Center(
-          child: Icon(icon, size: 30, color: context.colors.brand),
-        ),
-      ),
+  Widget build(BuildContext context) => Semantics(
+    label: AppLocalizations.of(context)!.permStep(current + 1, count),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (var i = 0; i < count; i++)
+          AnimatedContainer(
+            key: ValueKey('perm-dot-$i'),
+            duration: const Duration(milliseconds: 250),
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+            width: i == current ? 24 : 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: i == current ? context.colors.brand : context.colors.borderStrong,
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+            ),
+          ),
+      ],
     ),
   );
-}
-
-class _ScenePainter extends CustomPainter {
-  const _ScenePainter({
-    required this.ground,
-    required this.accent,
-    required this.sun,
-  });
-
-  final Color ground;
-  final Color accent;
-  final Color sun;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final centre = size.center(Offset.zero);
-    canvas.drawCircle(centre, w / 2, Paint()..color = ground);
-    canvas.drawCircle(Offset(w * .77, w * .22), w * .08, Paint()..color = sun);
-    final furrow = Paint()
-      ..color = accent
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 2.5;
-    for (final radius in [w * .34, w * .43]) {
-      canvas.drawArc(
-        Rect.fromCircle(center: centre, radius: radius),
-        math.pi * .2,
-        math.pi * .6,
-        false,
-        furrow,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_ScenePainter old) =>
-      old.ground != ground || old.accent != accent || old.sun != sun;
 }
