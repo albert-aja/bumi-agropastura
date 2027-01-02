@@ -58,4 +58,18 @@ public final class DispatchDtos {
             String tripCode, String vehiclePlate, String driverName, String sealNumber, String status,
             UUID checkedBy, Instant checkedAt, String notes, UUID deliveryNoteId, UUID receiptId,
             List<LoadingSheetLineDto> lines, List<AttachmentRefDto> photos, Instant createdAt) {}
+
+    public record DeliveryNoteRequest(
+            @Size(max = 32) String vehiclePlate,
+            @Size(max = 120) String driverName,
+            @Size(max = 60) String sealNumber,
+            UUID weighbridgeTicketId,
+            @Size(max = 1000) String notes) {}
+
+    public record DeliveryNoteDto(
+            UUID id, UUID farmId, String noteNo, UUID sheetId, String sheetNo, UUID orderId, String orderCode,
+            String buyerName, String buyerAddress, Instant dispatchedAt, String vehiclePlate, String driverName,
+            String sealNumber, UUID weighbridgeTicketId, String ticketNo, BigDecimal grossKg, BigDecimal tareKg,
+            BigDecimal netKg, UUID correctsId, String notes, boolean handedOver, List<LoadingSheetLineDto> lines,
+            List<AttachmentRefDto> photos, Instant createdAt) {}
 }

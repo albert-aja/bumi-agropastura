@@ -22,6 +22,7 @@ public class DispatchDocumentController {
 
     private final CommerceAccess access;
     private final LoadingSheetService sheets;
+    private final DeliveryNoteService notes;
     private final IdempotencyService idempotency;
 
     private Caller clerk(Authentication auth, UUID farmId) {
@@ -81,5 +82,35 @@ public class DispatchDocumentController {
         Caller c = clerk(auth, farmId);
         return idempotency.executeAtomic(farmId, c.user(), "POST /commerce/loading-sheets/" + sheetId + "/cancel", key,
                 sheetId, 200, () -> sheets.cancel(farmId, sheetId), LoadingSheetDto.class);
+    }
+
+    @GetMapping("/delivery-notes")
+    public List<DeliveryNoteDto> deliveryNotes(Authentication auth, @PathVariable UUID farmId) {
+        clerk(auth, farmId);
+        return notes.list(farmId);
+    }
+
+    @PostMapping("/loading-sheets/{sheetId}/delivery-note")
+    @ResponseStatus(HttpStatus.CREATED)
+    public DeliveryNoteDto issueDeliveryNote(
+            Authentication auth, @PathVariable UUID farmId, @PathVariable UUID sheetId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key,
+            @Valid @RequestBody DeliveryNoteRequest req) {
+        Caller c = clerk(auth, farmId);
+        return idempotency.executeAtomic(farmId, c.user(), "POST /commerce/loading-sheets/" + sheetId + "/delivery-note",
+                key, req, 201, () -> notes.issue(farmId, c.organizationId(), sheetId, req, c.user()),
+                DeliveryNoteDto.class);
+    }
+
+    @PostMapping("/delivery-notes/{noteId}/correct")
+    @ResponseStatus(HttpStatus.CREATED)
+    public DeliveryNoteDto correctDeliveryNote(
+            Authentication auth, @PathVariable UUID farmId, @PathVariable UUID noteId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String key,
+            @Valid @RequestBody DeliveryNoteRequest req) {
+        Caller c = clerk(auth, farmId);
+        return idempotency.executeAtomic(farmId, c.user(), "POST /commerce/delivery-notes/" + noteId + "/correct",
+                key, req, 201, () -> notes.correct(farmId, c.organizationId(), noteId, req, c.user()),
+                DeliveryNoteDto.class);
     }
 }

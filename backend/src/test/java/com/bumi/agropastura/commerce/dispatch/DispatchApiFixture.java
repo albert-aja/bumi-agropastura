@@ -159,4 +159,47 @@ abstract class DispatchApiFixture {
         send(clerk, "/loading-sheets/" + id + "/check", "{}").andExpect(status().isOk());
         return id;
     }
+
+    UUID herd() {
+        UUID pen = jdbc.queryForObject("insert into livestock_pens (farm_id, code, name) values (?, 'P1', 'Pen') returning id",
+                UUID.class, farmId);
+        return jdbc.queryForObject("insert into animal_groups (farm_id, pen_id, code, name, species, initial_head)"
+                + " values (?, ?, 'G1', 'Herd', 'cattle', 10) returning id", UUID.class, farmId, pen);
+    }
+
+    UUID trip(String purpose, UUID group, int heads) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("insert into lvs_trips (id, organization_id, farm_id, code, purpose, route, species, created_by)"
+                        + " values (?, ?, ?, ?, ?, 'within_regency', 'cattle', ?)",
+                id, orgId, farmId, "T-" + id.toString().substring(0, 6), purpose, manager);
+        jdbc.update("insert into lvs_trip_heads (trip_id, farm_id, group_id, heads) values (?, ?, ?, ?)",
+                id, farmId, group, heads);
+        return id;
+    }
+
+    static String headsBody(UUID trip, UUID order, UUID group, int heads) {
+        return """
+                {"id":"%s","orderId":"%s","tripId":%s,"vehiclePlate":"BM 1 AA","driverName":"Budi",
+                 "lines":[{"groupId":"%s","headCount":%d}]}
+                """.formatted(UUID.randomUUID(), order, trip == null ? "null" : "\"" + trip + "\"", group, heads);
+    }
+
+    void holdLot(UUID lot) {
+        jdbc.update("update trace_lots set status = 'quarantined', quarantine_reason = 'PHI_HOLD' where id = ?", lot);
+    }
+
+    UUID ticket(int gross, int tare, UUID orderId) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("insert into com_weighbridge_tickets (id, organization_id, farm_id, ticket_no, order_id, vehicle_plate,"
+                        + " gross_kg, tare_kg, weighed_at) values (?, ?, ?, ?, ?, 'BM 1 AA', ?, ?, now())",
+                id, orgId, farmId, "T-" + id.toString().substring(0, 8), orderId, gross, tare);
+        return id;
+    }
+
+    /** Issues the delivery note of a checked sheet and returns the response. */
+    JsonNode note(UUID sheetId) throws Exception {
+        ResultActions result = send(clerk, "/loading-sheets/" + sheetId + "/delivery-note", "{}");
+        result.andExpect(status().isCreated());
+        return read(result);
+    }
 }

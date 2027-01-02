@@ -148,29 +148,6 @@ class LoadingSheetApiTest extends DispatchApiFixture {
                 .andExpect(jsonPath("$.lines[0].groupCode").value("G1"));
     }
 
-    private static String headsBody(UUID trip, UUID order, UUID group, int heads) {
-        return """
-                {"id":"%s","orderId":"%s","tripId":%s,"lines":[{"groupId":"%s","headCount":%d}]}
-                """.formatted(UUID.randomUUID(), order, trip == null ? "null" : "\"" + trip + "\"", group, heads);
-    }
-
-    private UUID herd() {
-        UUID pen = jdbc.queryForObject("insert into livestock_pens (farm_id, code, name) values (?, 'P1', 'Pen') returning id",
-                UUID.class, farmId);
-        return jdbc.queryForObject("insert into animal_groups (farm_id, pen_id, code, name, species, initial_head)"
-                + " values (?, ?, 'G1', 'Herd', 'cattle', 10) returning id", UUID.class, farmId, pen);
-    }
-
-    private UUID trip(String purpose, UUID group, int heads) {
-        UUID id = UUID.randomUUID();
-        jdbc.update("insert into lvs_trips (id, organization_id, farm_id, code, purpose, route, species, created_by)"
-                        + " values (?, ?, ?, ?, ?, 'within_regency', 'cattle', ?)",
-                id, orgId, farmId, "T-" + id.toString().substring(0, 6), purpose, manager);
-        jdbc.update("insert into lvs_trip_heads (trip_id, farm_id, group_id, heads) values (?, ?, ?, ?)",
-                id, farmId, group, heads);
-        return id;
-    }
-
     @Test
     void checkedSheet_linesAreFrozen() throws Exception {
         UUID order = order("sale", "confirmed");

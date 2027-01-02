@@ -32,6 +32,7 @@ public class DomainEventPublisher {
     public static final String LOT_RECALL_QUARANTINED = "LOT_RECALL_QUARANTINED";
     public static final String COMMERCE_ORDER_CONFIRMED = "COMMERCE_ORDER_CONFIRMED";
     public static final String COMMERCE_LOT_DISPATCHED = "COMMERCE_LOT_DISPATCHED";
+    public static final String COMMERCE_DELIVERY_NOTE_ISSUED = "COMMERCE_DELIVERY_NOTE_ISSUED";
     public static final String COMMERCE_EXPORT_BATCH_CREATED = "COMMERCE_EXPORT_BATCH_CREATED";
 
     /** A pond, crop batch or flock ended. The aggregate is the cycle; the payload names its type. */
