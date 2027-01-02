@@ -1,6 +1,9 @@
 server:
   port: 8080
   shutdown: ${BUMI_SERVER_SHUTDOWN:graceful}
+  # Set to "native" or "framework" when running behind a trusted reverse proxy so request.getRemoteAddr()
+  # reflects the client IP for per-IP rate limiting (e.g. SMS OTP). Leave "none" when exposed directly.
+  forward-headers-strategy: ${SERVER_FORWARD_HEADERS_STRATEGY:none}
 
 spring:
   lifecycle:
@@ -90,6 +93,8 @@ bumi:
     supabase-anon-key: ${SUPABASE_ANON_KEY:}
     # Dedicated platform-bootstrap secret for /api/v1/admin/bootstrap/** (blank = disabled / 503).
     bootstrap-key: ${BUMI_BOOTSTRAP_KEY:}
+    # Global cap on accepted /api/v1/auth/otp/request calls per 15-minute window per instance (0 = disabled).
+    otp-global-per-window: ${BUMI_OTP_GLOBAL_PER_WINDOW:100}
   limits:
     # Per-minute token buckets in memory; 0 switches a limit off.
     user-per-minute: ${BUMI_LIMIT_USER_PER_MINUTE:600}
@@ -124,6 +129,7 @@ bumi:
     dir: ${BUMI_MAP_PACKS_DIR:data/map-packs}
     tool: ${BUMI_MAP_PACKS_TOOL:pmtiles}
     max-bytes: ${BUMI_MAP_PACKS_MAX_BYTES:104857600}
+    max-span-km: ${BUMI_MAP_PACKS_MAX_SPAN_KM:100}
   attachments:
     # where chunks are staged, and where photos stay when storage is local
     dir: ${BUMI_ATTACHMENTS_DIR:data/attachments}

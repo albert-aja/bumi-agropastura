@@ -2,6 +2,7 @@ package com.bumi.agropastura.gis.service;
 
 import com.bumi.agropastura.gis.dto.MapPackDto;
 import com.bumi.agropastura.gis.mapper.SpatialQueryDao;
+import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +26,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
@@ -38,6 +40,7 @@ public class MapPackService {
 
     private static final Logger log = LoggerFactory.getLogger(MapPackService.class);
     private static final int PADDING_KM = 2;
+    private static final double DEFAULT_MAX_SPAN_KM = 100.0;
     private static final Duration RETRY_AFTER = Duration.ofMinutes(5);
     private static final int CUTS_AT_ONCE = 2;
 
@@ -46,10 +49,12 @@ public class MapPackService {
     private final Path dir;
     private final String tool;
     private final long maxBytes;
+    private final double maxSpanKm;
     private final Runner runner;
     private final Map<UUID, Object> locks = new ConcurrentHashMap<>();
     /** Keyed by file name, which holds the version, so a changed farm never reuses an old answer. */
     private final Map<String, MapPackDto> known = new ConcurrentHashMap<>();
+    private final Set<Process> activeProcesses = ConcurrentHashMap.newKeySet();
 
     private final Map<String, Instant> failedUntil = new ConcurrentHashMap<>();
     private final Semaphore cuts = new Semaphore(CUTS_AT_ONCE);
@@ -65,12 +70,26 @@ public class MapPackService {
                           @Value("${bumi.map-packs.source:}") String source,
                           @Value("${bumi.map-packs.dir:data/map-packs}") String dir,
                           @Value("${bumi.map-packs.tool:pmtiles}") String tool,
-                          @Value("${bumi.map-packs.max-bytes:104857600}") long maxBytes) {
-        this(dao, source, dir, tool, maxBytes, MapPackService::execute, Instant::now, Duration.ofSeconds(10));
+                          @Value("${bumi.map-packs.max-bytes:104857600}") long maxBytes,
+                          @Value("${bumi.map-packs.max-span-km:100}") double maxSpanKm) {
+        this.clock = Instant::now;
+        this.busyWait = Duration.ofSeconds(10);
+        this.dao = dao;
+        this.source = source.strip();
+        this.dir = Path.of(dir);
+        this.tool = tool;
+        this.maxBytes = maxBytes;
+        this.maxSpanKm = maxSpanKm;
+        this.runner = this::execute;
     }
 
     public MapPackService(SpatialQueryDao dao, String source, String dir, String tool, long maxBytes, Runner runner,
                           Supplier<Instant> clock, Duration busyWait) {
+        this(dao, source, dir, tool, maxBytes, DEFAULT_MAX_SPAN_KM, runner, clock, busyWait);
+    }
+
+    public MapPackService(SpatialQueryDao dao, String source, String dir, String tool, long maxBytes, double maxSpanKm,
+                          Runner runner, Supplier<Instant> clock, Duration busyWait) {
         this.clock = clock;
         this.busyWait = busyWait;
         this.dao = dao;
@@ -78,6 +97,7 @@ public class MapPackService {
         this.dir = Path.of(dir);
         this.tool = tool;
         this.maxBytes = maxBytes;
+        this.maxSpanKm = maxSpanKm;
         this.runner = runner;
     }
 
@@ -121,6 +141,13 @@ public class MapPackService {
 
         MapPackDto cached = known.get(name);
         if (cached != null && (!cached.available() || Files.isRegularFile(file))) return cached;
+
+        if (!isBoxWithinLimit(box, maxSpanKm)) {
+            log.warn("map pack bbox for farm {} exceeds max span {} km", farmId, maxSpanKm);
+            MapPackDto tooLarge = MapPackDto.unavailable("too_large");
+            known.put(name, tooLarge);
+            return tooLarge;
+        }
 
         if (!Files.isRegularFile(file)) {
             // without this every phone that opens the map would start the same slow cut again
@@ -190,13 +217,41 @@ public class MapPackService {
         return HexFormat.of().formatHex(digest.digest());
     }
 
+    /** True when the [west, south, east, north] box is finite and within maxSpanKm on both axes. */
+    public static boolean isBoxWithinLimit(double[] box, double maxSpanKm) {
+        if (box == null || box.length != 4 || maxSpanKm <= 0) return false;
+        double west = box[0], south = box[1], east = box[2], north = box[3];
+        if (!Double.isFinite(west) || !Double.isFinite(south) || !Double.isFinite(east) || !Double.isFinite(north)) {
+            return false;
+        }
+        double heightKm = (north - south) * 111.32;
+        double widthKm = (east - west) * 111.32 * Math.max(0.01, Math.cos(Math.toRadians((south + north) / 2)));
+        return heightKm >= 0 && widthKm >= 0 && heightKm <= maxSpanKm && widthKm <= maxSpanKm;
+    }
+
+    /** Stops any running pmtiles extract subprocesses cleanly on server shutdown. */
+    @PreDestroy
+    public void destroyActiveProcesses() {
+        for (Process process : activeProcesses) {
+            try {
+                if (process.isAlive()) {
+                    process.destroyForcibly();
+                }
+            } finally {
+                activeProcesses.remove(process);
+            }
+        }
+    }
+
     /** Argument list, never a shell string; output is discarded so a chatty tool cannot block. */
-    private static int execute(List<String> command) {
+    private int execute(List<String> command) {
+        Process process = null;
         try {
-            Process process = new ProcessBuilder(command)
+            process = new ProcessBuilder(command)
                     .redirectOutput(ProcessBuilder.Redirect.DISCARD)
                     .redirectError(ProcessBuilder.Redirect.DISCARD)
                     .start();
+            activeProcesses.add(process);
             if (!process.waitFor(60, TimeUnit.SECONDS)) {
                 process.destroyForcibly().waitFor(5, TimeUnit.SECONDS);
                 return -1;
@@ -206,8 +261,15 @@ public class MapPackService {
             log.warn("map pack tool could not run", e);
             return -1;
         } catch (InterruptedException e) {
+            if (process != null && process.isAlive()) {
+                process.destroyForcibly();
+            }
             Thread.currentThread().interrupt();
             return -1;
+        } finally {
+            if (process != null) {
+                activeProcesses.remove(process);
+            }
         }
     }
 }

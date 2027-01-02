@@ -212,4 +212,24 @@ class MapPackServiceTest {
     void aVersionWithDotsAndSlashesFindsNothing() {
         assertThat(service().file(farm, "../indonesia")).isEmpty();
     }
+
+    @Test
+    void farAwayShapeExceedsMaxSpanAndRunsNothing() {
+        // 2 degrees apart near the equator is ~222 km > default 100 km max span.
+        when(dao.farmBbox(farm)).thenReturn(List.of(106.0, -0.01, 108.0, 0.01));
+
+        MapPackDto info = service().info(farm);
+
+        assertThat(info.available()).isFalse();
+        assertThat(info.reason()).isEqualTo("too_large");
+        assertThat(commands).isEmpty();
+    }
+
+    @Test
+    void isBoxWithinLimitRejectsInvalidOrOversizedBoxes() {
+        assertThat(MapPackService.isBoxWithinLimit(new double[]{106.8, -6.2, 106.9, -6.1}, 50)).isTrue();
+        assertThat(MapPackService.isBoxWithinLimit(new double[]{106.0, -6.2, 108.0, -6.1}, 100)).isFalse();
+        assertThat(MapPackService.isBoxWithinLimit(new double[]{Double.NaN, -6.2, 106.9, -6.1}, 100)).isFalse();
+        assertThat(MapPackService.isBoxWithinLimit(null, 100)).isFalse();
+    }
 }

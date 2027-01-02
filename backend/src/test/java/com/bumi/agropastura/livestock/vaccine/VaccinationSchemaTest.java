@@ -3,6 +3,7 @@ package com.bumi.agropastura.livestock.vaccine;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,6 +47,7 @@ class VaccinationSchemaTest {
 
     @Autowired JdbcTemplate jdbc;
     @Autowired MockMvc mvc;
+    @Autowired VaccinationService vaccinations;
 
     private String group;
     private String animal;
@@ -168,5 +170,36 @@ class VaccinationSchemaTest {
 
         expectVisibleRows(OPERATOR, 1);
         expectVisibleRows(outsider, 0);
+    }
+
+    @Test
+    void demandForecastReadsLedgerQuantityWhenScheduleLinksInventoryItem() {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        String uom = jdbc.queryForObject("select code from uom_definitions limit 1", String.class);
+        String wh = insert("insert into inv_warehouses (organization_id, farm_id, code, name, created_by)"
+                + " values (?::uuid, ?::uuid, ?, 'Vet Store', ?::uuid)", ORG, FARM, "WH-" + suffix, OPERATOR);
+        String bin = insert("insert into inv_bins (warehouse_id, farm_id, code, created_by)"
+                + " values (?::uuid, ?::uuid, ?, ?::uuid)", wh, FARM, "BIN-" + suffix, OPERATOR);
+        String item = insert("insert into inv_items (organization_id, code, name, category, uom_code, created_by)"
+                + " values (?::uuid, ?, 'PMK Vaccine', 'veterinary', ?, ?::uuid)", ORG, "VAC-" + suffix, uom, OPERATOR);
+        String lot = insert("insert into inv_lots (organization_id, farm_id, item_id, lot_code, created_by)"
+                + " values (?::uuid, ?::uuid, ?::uuid, ?, ?::uuid)", ORG, FARM, item, "LOT-" + suffix, OPERATOR);
+        jdbc.update("insert into inv_ledger (farm_id, item_id, lot_id, bin_id, movement_type, quantity,"
+                + " reference_type, recorded_by) values (?::uuid, ?::uuid, ?::uuid, ?::uuid, 'receipt', 12,"
+                + " 'manual', ?::uuid)", FARM, item, lot, bin, OPERATOR);
+        jdbc.update("insert into lvs_vaccine_schedules (farm_id, disease, active, species, first_age_days,"
+                + " first_age_dam_days, dose2_gap_days, repeat_days, vet_name, confirmed_on, valid_from,"
+                + " inv_item_id, created_by) values (?::uuid, 'PMK', true, array['cattle'], 90, 90, 28, 180,"
+                + " 'drh. Sari', current_date, current_date, ?::uuid, ?::uuid)", FARM, item, OPERATOR);
+
+        VaccinationDtos.VaccinationDemandForecastDto forecast =
+                vaccinations.demandForecast(UUID.fromString(FARM), 30);
+        assertEquals(30, forecast.horizonDays());
+        for (VaccinationDtos.VaccinationDemandItemDto row : forecast.items()) {
+            if ("PMK".equals(row.disease())) {
+                assertEquals(UUID.fromString(item), row.invItemId());
+                assertEquals(0, BigDecimal.valueOf(12).compareTo(row.availableDoses()));
+            }
+        }
     }
 }
