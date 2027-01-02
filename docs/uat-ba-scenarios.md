@@ -87,7 +87,7 @@ Each of the 66 parent stories has its own heading. Below it, the story is split 
 
 | ID & check | Surface | Role & state | Exact steps & edge input | Expected result | Fail criteria | Status, tester, date & evidence |
 |---|---|---|---|---|---|---|
-| **BA-01-001**<br>Owner sees the full web menu<br>_Positive_ | Web | `owner` | Sign in and list the sidebar. | All 38 views of section 4.1 are listed, including **Team**, **Modules**, and **Watch Station** (`land_water`, right after **Sensors**). | A view is missing. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
+| **BA-01-001**<br>Owner sees the full web menu<br>_Positive_ | Web | `owner` | Sign in and list the sidebar. | All 39 views of section 4.1 are listed, including **Team**, **Modules**, **Watch Station**, and **Actuation** (when `iot_actuation` is enabled). | A view is missing. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-01-002**<br>Manager web menu<br>_Positive_ | Web | `manager` | Sign in and list the sidebar. | Every view except **Team** and **Modules** is listed. | **Team** or **Modules** is shown, or another view is missing. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-01-003**<br>Supervisor web menu<br>_Positive_ | Web | `supervisor` | Sign in and list the sidebar. | **Loss sign-off** and **Harvest check** are listed; Team, Modules, Finance, Company, Settings, Profiles and Audit log are not. | A manager or owner view is listed, or an entitled view is missing. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-01-004**<br>Field operator web menu<br>_Positive_ | Web | `field_operator` | Sign in and list the sidebar. | Team, Modules, Finance, Company, Settings, Profiles, Audit log, Loss sign-off and Harvest check are absent; the other views are listed. | Any of the nine views is listed, or an entitled view is missing. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
@@ -1324,7 +1324,7 @@ Simulated data is enough for a first pass. Live hardware rows stay BLOCKED until
   3. Send an impossible value, then a wrong key.
   4. Move the device to another zone and back.
 - **The story fails if:** Duplicates, a bad value shown as real or as 0, or data accepted with a wrong key.
-- **Story result (10 sub-cases):** [ ] PASS / [ ] FAIL / [ ] BLOCKED
+- **Story result (11 sub-cases):** [ ] PASS / [ ] FAIL / [ ] BLOCKED
 
 | ID & check | Surface | Role & state | Exact steps & edge input | Expected result | Fail criteria | Status, tester, date & evidence |
 |---|---|---|---|---|---|---|
@@ -1338,6 +1338,7 @@ Simulated data is enough for a first pass. Live hardware rows stay BLOCKED until
 | **BA-42-008**<br>Wrong key<br>_Refusal_ | API | Wrong device key | Send a reading. | The reading is refused. | It is stored. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-42-009**<br>Move and return<br>_Unchangeable_ | Web | `manager` | Move the device to another zone and back; open its history. | Every move is listed. | A move is missing. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-42-010**<br>Watch Station advisory smoke check<br>_Positive / Safety_ | Web | `field_operator`, `supervisor` | Open **Land & water → Watch Station** with simulated and real/missing devices; check KPIs, map, Needs Attention queue, and suggestions as both roles. | Non-actuation disclosure is visible; missing/unloaded KPIs show `—` (never `0`); simulated markers show the **Simulated** badge; **Approve Plan & Dispatch Crew** is hidden below `supervisor` and never triggers physical hardware. | Any actuator control appears, a missing KPI shows `0`, simulated markers lack the badge, or `field_operator` sees dispatch actions. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
+| **BA-42-011**<br>Opt-in actuation (`iot_actuation`) gate & interlocks<br>_Refusal / Safety_ | Web, API | `supervisor`, `manager`, `owner` | With `iot_actuation` OFF, call `GET /farms/{farmId}/actuation/overview`. Then enable `iot_actuation` as `owner`, check menu as `supervisor` vs `manager`, and test Emergency Stop + blocked command log. | OFF returns `403`; `supervisor` cannot see **Actuation**; `manager`/`owner` see the **NON-ADVISORY** badge, two-step **Emergency Stop**, and immutable command log while `BA-08-013` advisory approval remains non-actuating. | Route opens when disabled, `supervisor` accesses console, or `BA-08-013` triggers hardware. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 
 <a id="ba-43"></a>
 
@@ -2058,12 +2059,12 @@ The baseline wording was adjusted in these places:
 
 ## 4. Coverage
 
-### 4.1 Web views (all 38)
+### 4.1 Web views (all 39)
 
 | Group | View → scenarios |
 |---|---|
 | Today | `Dashboard` BA-48 · `Alerts` BA-27 · `Losses` BA-27 · `Morning` BA-48 · `Calendar` BA-48 |
-| Land & water | `Zones` BA-06, 07, 35 · `Compare` BA-60 · `Irrigation` BA-08 · `Map` BA-09, 10, 61 · `Sensors` BA-10, 42, 43 · `WatchStation` BA-01, 42 · `Fire` BA-10 |
+| Land & water | `Zones` BA-06, 07, 35 · `Compare` BA-60 · `Irrigation` BA-08 · `Map` BA-09, 10, 61 · `Sensors` BA-10, 42, 43 · `WatchStation` BA-01, 42 · `Actuation` BA-01, 42 · `Fire` BA-10 |
 | Crops | `Crops` BA-12, 36 · `Palm` BA-13 · `Harvest` BA-13, 31, 39 · `Fertilizer` BA-14, 41 |
 | Animals | `Livestock` BA-15 to 20, 37, 52, 53 · `Aquaculture` BA-21 to 23, 38 |
 | Work & stock | `Work` BA-49 to 51 · `Reports` BA-49 · `Inventory` BA-28, 55, 56 · `Lots` BA-23, 29 · `Bioconversion` BA-54 · `PostProd` BA-29 · `Commerce` BA-30 · `Finance` BA-40, 60 |

@@ -18,7 +18,7 @@
 
 | Backend & Engine | Web Application | Mobile Application | Data & IoT Catalog |
 |---|---|---|---|
-| **625** API endpoints across **73** REST controllers (+ **3** exception advice handlers) | **38** registered views across **6** navigation groups (`menuRegistry.ts`) | **40** feature screens & **33** offline-queued mutation types | **270** PostgreSQL + PostGIS tables (+ **23** views) |
+| **625** API endpoints across **73** REST controllers (+ **3** exception advice handlers) | **39** registered views across **6** navigation groups (`menuRegistry.ts`) | **40** feature screens & **33** offline-queued mutation types | **270** PostgreSQL + PostGIS tables (+ **23** views) |
 | **29** calculation module descriptors (**26** keys; `water_balance` `@1` & `@2`, `fauna.ration` `@1`–`@3`) | **5,890** translation keys with 100% EN/ID parity (`en.ts` / `id.ts`) | **1,948** translation keys with 100% EN/ID parity (`app_en.arb` / `app_id.arb`) | **151** SQL migration files (`001`–`054`, `056`–`128`, `131`–`154`; `055`, `129`, `130` unused) + **16** dev-only seed files |
 | **23** `@Scheduled` background workers | Light & dark design-token theme (`theme/colors.ts`), lazy-loaded views | Offline SQLCipher DB, Shift PIN + biometric unlock, offline Field Coach & 10-drill hub | **19** sensor & GPS tracker types; **93** seeded global crop, soil, medium, species, aqua, product, crop-protection & bioconversion profiles |
 
@@ -725,7 +725,7 @@ Every capability below reflects the live state of `main`, grouped into 10 functi
 | [**6. Aquaculture**](#domain-6) | [§2.27](#s-2-27)–[§2.29](#s-2-29), [§2.66](#s-2-66) | Water units, polyculture cohorts, profile limits, probes, Emerson `NH3-N`, alerts, feed from stock, `aqua.growth@1`, harvest grades, FCR |
 | [**7. Post-Production, Cold Chain & Commerce**](#domain-7) | [§2.30](#s-2-30)–[§2.33](#s-2-33) | Trace lots, lot holds, bulk storage, grading, processing mass balance, CoA/recall, `meat.carcass@1`, `cold.*@1`, B2B commerce & CSV export |
 | [**8. Operations, Inventory, Equipment, Circular & Finance**](#domain-8) | [§2.34](#s-2-34)–[§2.38](#s-2-38), [§2.63](#s-2-63), [§2.64](#s-2-64), [§2.65](#s-2-65), [§2.67](#s-2-67) | Work orders, photos, QR/NFC labels, equipment, crews/piecework, FEFO inventory, manure/biogas, fertilizer/compost, budgets & `costing.batch@1`, biological care cues, sign-off of costly losses |
-| [**9. Web App Guide**](#domain-9) | [§2.39](#s-2-39)–[§2.40](#s-2-40) | Complete 38-view `menuRegistry.ts` reference across 6 groups, design tokens, EN/ID localization, lazy loading, Error Boundary |
+| [**9. Web App Guide**](#domain-9) | [§2.39](#s-2-39)–[§2.40](#s-2-40) | Complete 39-view `menuRegistry.ts` reference across 6 groups, design tokens, EN/ID localization, lazy loading, Error Boundary |
 | [**10. Mobile App Guide**](#domain-10) | [§2.41](#s-2-41)–[§2.43](#s-2-43) | 34 screens & 30 offline mutation types, alert detail & supervisor tools, Shift PIN + biometrics, user-isolated sync queue, offline Field Coach & 60-second drills |
 
 ---
@@ -1133,6 +1133,21 @@ Dedicated **Watch Station** monitor (`land_water` navigation group) combining de
   - Live map plots `ANIMAL_COLLAR` and `TRACTOR_TRACKER` fixes colored by health/geofence state (dashed border + `Simulated` badge for `source = 'simulated'`), tracks unmapped count, and opens `DeviceDetailDrawer` on click.
   - **Needs Attention** queue reuses `sortDevices` (battery service due first, then stale/silent, then remaining), matching mobile `DeviceHealthScreen`.
   - Contextual advisory suggestions surface `suggested` / `pending_approval` irrigation plans, farm-scoped stress/heat/dry-soil/paddock-exit alerts, and `STRESS` / `CRITICAL` water-balance zones with clear non-actuation disclosure and bilingual EN/ID strings (`nav.watchStation`, `watch.*`).
+
+</details>
+
+<a id="s-2-82"></a>
+
+#### §2.82 Opt-In Remote & Automated Actuation (`iot_actuation`)
+
+Separate, opt-in hardware control console and backend module (**default `false` / off**) gated behind the `iot_actuation` organization module switch, `manager+` role with `sensors` scope, fail-safe interlocks, and append-only audit ledgers. Existing advisory-only flows (`BA-08-013`, irrigation plan approval, `WatchStation`, and `MqttBridge` telemetry-only subscriptions) stay completely unchanged.
+
+<details><summary>Technical detail</summary>
+
+- **Migration & tables (`165_iot_actuation.sql`):** extends `org_module_configs` and `seed_default_org_modules()` with `'iot_actuation'` (`false` default), adds `actuation_rules` (rules default `enabled = false`), and three `forbid_mutation()` append-only ledgers: `actuation_commands`, `actuation_command_events`, and `actuation_rule_evaluations` (preserving `NULL` `observed_value`). Ends with `call public.apply_api_policies();`.
+- **Backend (`iot/actuation/`):** `ActuationController` (`/api/v1/farms/{farmId}/actuation/...` requiring `Role.MANAGER`, `sensors` scope, and `iot_actuation` enabled), `ActuationSafetyService` (module, emergency stop, `crop_treatments` PHI hold, `quarantine_holds`, missing/stale/simulated telemetry, debounce, cooldown, runtime cap `1..3600s`, and `FLOW_METER`/`PUMP_MONITOR` feedback reconciliation), `ActuationService`, and `ActuationPublisher` (default `NoOpActuationPublisher` dry-run log; `MqttBridge` never publishes downward commands).
+- **Web UI:** `ActuationPanel.tsx` registered as `Actuation` in `menuRegistry.ts` (`land_water`, `minRole: 'manager'`, `scopes: ['sensors']`, `modules: ['iot_actuation']`, `singleFarm: true`), featuring the **NON-ADVISORY** badge, two-step **Emergency Stop**, manual command dispatch with runtime cap, rules toggle table, and immutable command/ACK audit log with bilingual EN/ID parity (`modules.*.iot_actuation`, `nav.actuation`, `actuation.*`).
+- **Dev seed (`099_full_demo_dev_seed.sql`):** adds one disabled demo heat-sprinkler rule (`temp_c > 45.0`) while leaving `iot_actuation` switched off.
 
 </details>
 
@@ -1930,7 +1945,7 @@ A single declarative registry (`frontend/src/lib/menuRegistry.ts`) governs sideb
 <details><summary>Technical detail</summary>
 
 - **Client-side gating contract:** `MENU_REGISTRY` mirrors backend `FarmAccessGuard` + `org_module_configs` for clean UX (while backend Java guards and PostgreSQL RLS remain authoritative). `COMPANY_SCOPES` = `crop | livestock | inventory | equipment | field_ops | commerce`; `LOT_SCOPES` = `crop | livestock | post_production | commerce`.
-- **Complete 38-view registry (`frontend/src/lib/menuRegistry.ts`):**
+- **Complete 39-view registry (`frontend/src/lib/menuRegistry.ts`):**
 
 | Nav Group | View ID | Menu Label (EN) | Min Role | Required Scopes (`all` or any listed) | Required Module Switch | Single-Farm Required | Primary Purpose |
 |---|---|---|---|---|---|---|---|
@@ -1945,6 +1960,7 @@ A single declarative registry (`frontend/src/lib/menuRegistry.ts`) governs sideb
 | `land_water` | `Map` | Map | `field_operator` | `map` | — | Yes | PostGIS MapLibre workspace, GeoJSON/KML/SHP/GPKG import-export, hydraulics, terrain, NDVI, GPS trails |
 | `land_water` | `Sensors` | Sensors | `field_operator` | `sensors` | — | No | Live/rolled-up telemetry charts, dew point, soil probe residual diagnostics |
 | `land_water` | `WatchStation` | Watch Station | `field_operator` | `sensors` | `water_iot` | Yes | Advisory-only IoT monitor: health KPIs, live tracker map, Needs Attention queue, approve-plan & dispatch-crew actions |
+| `land_water` | `Actuation` | Actuation | `manager` | `sensors` | `iot_actuation` | Yes | Opt-in non-advisory control console (default OFF): rules, runtime caps, two-step emergency stop, immutable command/ACK log |
 | `land_water` | `Fire` | Fire watch | `field_operator` | `field_ops` | `field_ops` | Yes | Canadian FWI danger codes, dry-day counters, NASA FIRMS hotspots, patrol checkpoints & logs |
 | `crops` | `Crops` | Crops | `field_operator` | `crop` | `crop_plantation` | Yes | Crop batches, `ZoneAgronomyCard` (`GDD`/`VPD`/risk/FAO-33), NPK ledger, scouting, PHI, hydroponics |
 | `crops` | `Palm` | Palm harvest | `field_operator` | `crop` | `crop_plantation` | Yes | Oil palm FFB rounds, yield/palm, rotation, perennial stands & age bands, nursery, replanting |
@@ -2591,7 +2607,6 @@ Unscheduled product concepts (`💡`). Every item below requires explicit approv
 - [ ] 💡 **Cold-chain door & power continuity** `M`: distinguish brief restock door openings from true thermal excursions using compressor/generator runtime context ([§2.61](#s-2-61)), and flag unlogged energy spikes.
 - [ ] 💡 **Pond & biofloc/RAS pre-feed resilience cue** `S`: surface dissolved-oxygen drops, backup-power readiness ([§2.61](#s-2-61)), and recent feeding context before feed rounds.
 - [ ] 💡 **Automated sensor-backed proof badges & buyer dossiers** `M`: bundle sensor-backed compliance summaries (such as cold-room compliance percentage and temperature bands from `COLD_ROOM_SENSOR`), calibration history, and `source` provenance into read-only Asset Passports ([§2.52](#s-2-52)), audit packs, and buyer dossiers.
-- [ ] 💡 **Opt-in remote & automated actuation (`iot_actuation`, separate from advisory-only [§2.81](#s-2-81))** `L`: optional future module, gated behind explicit owner/manager opt-in and approval to extend the current advisory-only platform boundary, for downward commands and threshold-based auto-triggers (e.g., sprinkler activation when temperature > 45 °C). Requires debounce windows, cooldowns, safety-hold checks, hardware max-runtime watchdogs, emergency stop, flow/pump feedback verification, and immutable command audit logs.
 
 #### Worker Mastery & Offline Mobile Field Coach Extensions
 *(Core Mobile Field Coach, post-harvest SOPs/guides/drills, and opt-in supervisor badge sharing & Crew Readiness tab are live in [§2.43](#s-2-43).)*

@@ -26,6 +26,7 @@ const ALL_MODULES: Record<ModuleKey, boolean> = {
   ag_business: true,
   aquaculture: true,
   bioconversion_substrate: true,
+  iot_actuation: true,
 }
 
 const fullAccess = (overrides: Partial<MenuAccessContext> = {}): MenuAccessContext => ({
@@ -37,9 +38,9 @@ const fullAccess = (overrides: Partial<MenuAccessContext> = {}): MenuAccessConte
 })
 
 describe('menuRegistry', () => {
-  it('covers all 38 views with unique IDs, valid groups, valid minRole, and EN/ID label keys', () => {
-    expect(VIEWS.length).toBe(38)
-    expect(MENU_REGISTRY.length).toBe(38)
+  it('covers all 39 views with unique IDs, valid groups, valid minRole, and EN/ID label keys', () => {
+    expect(VIEWS.length).toBe(39)
+    expect(MENU_REGISTRY.length).toBe(39)
 
     const seen = new Set<ViewId>()
     const validGroups = new Set(MENU_GROUP_ORDER)
@@ -73,6 +74,7 @@ describe('menuRegistry', () => {
       ['commerce_b2b', ['Commerce']],
       ['field_ops', ['Fire', 'Work', 'Reports']],
       ['water_iot', ['Sensors', 'WatchStation', 'Devices']],
+      ['iot_actuation', ['Actuation']],
     ]
 
     for (const [moduleKey, expectedHidden] of cases) {
@@ -115,7 +117,7 @@ describe('menuRegistry', () => {
     expect(cropVisible.has('Map')).toBe(false)
 
     const allScope = fullAccess({ role: 'owner', scopes: ['all'] })
-    expect(getVisibleMenuItems(allScope).length).toBe(38)
+    expect(getVisibleMenuItems(allScope).length).toBe(39)
   })
 
   it('enforces minRole so lower roles cannot see manager+ or supervisor+ views', () => {

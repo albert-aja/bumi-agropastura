@@ -18537,6 +18537,319 @@
         }
       }
     },
+    "/api/v1/farms/{farmId}/actuation/rules" : {
+      "get" : {
+        "tags" : [ "actuation-controller" ],
+        "operationId" : "rules",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/RuleDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "actuation-controller" ],
+        "operationId" : "createRule",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RuleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RuleDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/actuation/rules/{ruleId}/evaluate" : {
+      "post" : {
+        "tags" : [ "actuation-controller" ],
+        "operationId" : "evaluateRule",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "ruleId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EvaluateRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RuleEvaluationDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/actuation/emergency-stop" : {
+      "post" : {
+        "tags" : [ "actuation-controller" ],
+        "operationId" : "emergencyStop",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EmergencyStopRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommandDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/actuation/commands" : {
+      "get" : {
+        "tags" : [ "actuation-controller" ],
+        "operationId" : "commands",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 100
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CommandDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "actuation-controller" ],
+        "operationId" : "dispatchCommand",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ManualCommandRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommandDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/actuation/commands/{commandId}/reconcile" : {
+      "post" : {
+        "tags" : [ "actuation-controller" ],
+        "operationId" : "reconcile",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "commandId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FeedbackCheckResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/actuation/commands/{commandId}/events" : {
+      "post" : {
+        "tags" : [ "actuation-controller" ],
+        "operationId" : "recordEvent_1",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "commandId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CommandEventRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommandEventDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/refresh" : {
       "post" : {
         "tags" : [ "auth-controller" ],
@@ -19962,6 +20275,51 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/actuation/rules/{ruleId}/toggle" : {
+      "patch" : {
+        "tags" : [ "actuation-controller" ],
+        "operationId" : "toggleRule",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "name" : "ruleId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RuleToggleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RuleDto"
+                }
+              }
+            }
           }
         }
       }
@@ -26563,6 +26921,33 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/OutboxPageDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/farms/{farmId}/actuation/overview" : {
+      "get" : {
+        "tags" : [ "actuation-controller" ],
+        "operationId" : "overview_2",
+        "parameters" : [ {
+          "name" : "farmId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OverviewDto"
                 }
               }
             }
@@ -44183,6 +44568,387 @@
           }
         }
       },
+      "RuleRequest" : {
+        "required" : [ "actionType", "channel", "name", "operator", "thresholdValue" ],
+        "type" : "object",
+        "properties" : {
+          "zoneId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "maxLength" : 160,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "sourceDeviceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "channel" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "operator" : {
+            "pattern" : "gt|gte|lt|lte",
+            "type" : "string"
+          },
+          "thresholdValue" : {
+            "type" : "number"
+          },
+          "targetDeviceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "actionType" : {
+            "pattern" : "sprinkler_on|sprinkler_off|valve_open|valve_close|pump_on|pump_off|fan_on|fan_off",
+            "type" : "string"
+          },
+          "debounceSec" : {
+            "maximum" : 3600,
+            "minimum" : 0,
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cooldownSec" : {
+            "maximum" : 86400,
+            "minimum" : 0,
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "maxRuntimeSec" : {
+            "maximum" : 3600,
+            "minimum" : 1,
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "staleAfterSec" : {
+            "maximum" : 86400,
+            "minimum" : 10,
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "requireFeedbackCheck" : {
+            "type" : "boolean"
+          },
+          "feedbackDeviceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "RuleDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "zoneId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "sourceDeviceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "channel" : {
+            "type" : "string"
+          },
+          "operator" : {
+            "type" : "string"
+          },
+          "thresholdValue" : {
+            "type" : "number"
+          },
+          "targetDeviceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "actionType" : {
+            "type" : "string"
+          },
+          "debounceSec" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cooldownSec" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "maxRuntimeSec" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "staleAfterSec" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "requireFeedbackCheck" : {
+            "type" : "boolean"
+          },
+          "feedbackDeviceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "createdBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "EvaluateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "sourceReadingTs" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "observedValue" : {
+            "type" : "number"
+          },
+          "dataQuality" : {
+            "pattern" : "measured|missing|stale|simulated",
+            "type" : "string"
+          },
+          "now" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "RuleEvaluationDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "ruleId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "sourceReadingTs" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "observedValue" : {
+            "type" : "number"
+          },
+          "dataQuality" : {
+            "type" : "string"
+          },
+          "decision" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "commandId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "evaluatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "EmergencyStopRequest" : {
+        "type" : "object",
+        "properties" : {
+          "zoneId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "targetDeviceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "reason" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "CommandDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "farmId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "zoneId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "targetDeviceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "ruleId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "actionType" : {
+            "type" : "string"
+          },
+          "triggerSource" : {
+            "type" : "string"
+          },
+          "maxRuntimeSec" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "statusAtIssue" : {
+            "type" : "string"
+          },
+          "blockReason" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "requestedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "ManualCommandRequest" : {
+        "required" : [ "actionType" ],
+        "type" : "object",
+        "properties" : {
+          "zoneId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "targetDeviceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "actionType" : {
+            "pattern" : "sprinkler_on|sprinkler_off|valve_open|valve_close|pump_on|pump_off|fan_on|fan_off",
+            "type" : "string"
+          },
+          "maxRuntimeSec" : {
+            "maximum" : 3600,
+            "minimum" : 1,
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "note" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }
+      },
+      "FeedbackCheckResult" : {
+        "type" : "object",
+        "properties" : {
+          "commandId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "outcome" : {
+            "type" : "string"
+          },
+          "telemetryValue" : {
+            "type" : "number"
+          },
+          "detail" : {
+            "type" : "string"
+          }
+        }
+      },
+      "CommandEventRequest" : {
+        "required" : [ "eventType" ],
+        "type" : "object",
+        "properties" : {
+          "eventType" : {
+            "pattern" : "queued|published|ack_received|completed|cancelled|emergency_stopped|watchdog_timeout|feedback_ok|feedback_no_flow|feedback_stuck_on",
+            "type" : "string"
+          },
+          "telemetryValue" : {
+            "type" : "number"
+          },
+          "detail" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "object"
+            }
+          }
+        }
+      },
+      "CommandEventDto" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "commandId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "eventType" : {
+            "type" : "string"
+          },
+          "telemetryValue" : {
+            "type" : "number"
+          },
+          "detail" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "object"
+            }
+          },
+          "recordedBy" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
       "RefreshRequest" : {
         "type" : "object",
         "properties" : {
@@ -45062,6 +45828,15 @@
           "hatchSetOn" : {
             "type" : "string",
             "format" : "date"
+          }
+        }
+      },
+      "RuleToggleRequest" : {
+        "required" : [ "enabled" ],
+        "type" : "object",
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
           }
         }
       },
@@ -56494,6 +57269,72 @@
           "offset" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "OverviewDto" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "$ref" : "#/components/schemas/StatusDto"
+          },
+          "rules" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RuleDto"
+            }
+          },
+          "commands" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CommandDto"
+            }
+          },
+          "events" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CommandEventDto"
+            }
+          },
+          "evaluations" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RuleEvaluationDto"
+            }
+          }
+        }
+      },
+      "StatusDto" : {
+        "type" : "object",
+        "properties" : {
+          "moduleEnabled" : {
+            "type" : "boolean"
+          },
+          "emergencyStopActive" : {
+            "type" : "boolean"
+          },
+          "activeRuleCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalCommandCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "blockedCommandCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "feedbackAnomalyCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "publisherMode" : {
+            "type" : "string"
+          },
+          "lastEmergencyStopAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },

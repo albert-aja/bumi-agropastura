@@ -2070,4 +2070,19 @@ export const api = {
     post<import('../types/api').BatchActivationResultDto>(`/farms/${farmId}/batches/activate-due`, {}),
   provisionDemoFarm: (organizationId: string) =>
     post<import('../types/api').DemoFarmResultDto>(`/organizations/${organizationId}/demo-farm`, {}),
+  actuationOverview: (farmId: string) =>
+    request<import('../types/actuation').ActuationOverview>(`/farms/${farmId}/actuation/overview`),
+  toggleActuationRule: (farmId: string, ruleId: string, enabled: boolean) =>
+    request<import('../types/actuation').ActuationRule>(`/farms/${farmId}/actuation/rules/${ruleId}/toggle`, {
+      method: 'PATCH',
+      body: JSON.stringify({ enabled }),
+    }),
+  dispatchActuationCommand: (farmId: string, body: unknown, idempotencyKey: string) =>
+    post<import('../types/actuation').ActuationCommand>(`/farms/${farmId}/actuation/commands`, body, {
+      'Idempotency-Key': idempotencyKey,
+    }),
+  actuationEmergencyStop: (farmId: string, body: unknown, idempotencyKey: string) =>
+    post<import('../types/actuation').ActuationCommand>(`/farms/${farmId}/actuation/emergency-stop`, body, {
+      'Idempotency-Key': idempotencyKey,
+    }),
 }

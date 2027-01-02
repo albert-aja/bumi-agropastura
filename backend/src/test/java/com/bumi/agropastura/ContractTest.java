@@ -608,7 +608,12 @@ class ContractTest {
                 // closing a flock records its last day, not an actuator command
                 boolean flockClose = path.equals("/farms/{farmId}/animal-groups/{groupId}/close")
                         && m.getAnnotation(PostMapping.class) != null;
-                assertFalse(!pumpList && !flockClose && !patrolStop && !tripClose && !cropClose && path.matches(".*(pump|valve|actuator|relay|switch|start|stop|open|close).*"), "actuator-like route: " + path);
+                // opt-in iot_actuation module (default false): explicit emergency stop on ActuationController only
+                boolean optInEmergencyStop = cls.getSimpleName().equals("ActuationController")
+                        && path.equals("/farms/{farmId}/actuation/emergency-stop")
+                        && m.getAnnotation(PostMapping.class) != null;
+                assertFalse(!pumpList && !flockClose && !patrolStop && !tripClose && !cropClose && !optInEmergencyStop
+                        && path.matches(".*(pump|valve|actuator|relay|switch|start|stop|open|close).*"), "actuator-like route: " + path);
             }
         }
     }
