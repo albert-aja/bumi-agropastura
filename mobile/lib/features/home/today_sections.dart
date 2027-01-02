@@ -9,6 +9,7 @@ import '../../core/widgets/buttons.dart';
 import '../../core/widgets/headings.dart';
 import '../../core/widgets/status_chip.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/ui/bumi_bottom_sheet.dart';
 import '../../widgets/ui/bumi_card.dart';
 
 String _zoneName(Map<String, Object?> z) => '${z['name'] ?? z['code'] ?? ''}';
@@ -140,21 +141,63 @@ class WaterAdviceSection extends StatelessWidget {
 class StillMissingSection extends StatelessWidget {
   const StillMissingSection({super.key, required this.zones, required this.herds});
 
+  /// Rows of each kind on the dashboard; the rest open in a pop-up.
+  static const preview = 3;
+
   final List<Map<String, Object?>> zones;
   final List<Map<String, Object?>> herds;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    Widget item(String title, String subtitle, IconData icon, String location) => ListTile(
+    Widget item(String title, String subtitle, IconData icon, VoidCallback onTap) => ListTile(
       contentPadding: EdgeInsets.zero,
       minTileHeight: 48,
       leading: Icon(icon, color: context.colors.warningDark),
       title: Text(title),
       subtitle: Text(subtitle),
       trailing: const Icon(Icons.chevron_right),
-      onTap: () => context.push(location),
+      onTap: onTap,
     );
+    Widget zone(Map<String, Object?> z, void Function(String) open) => item(
+      _zoneName(z),
+      l10n.stillMissingReading,
+      Icons.water_drop_outlined,
+      () => open('/ops/reading?zoneId=${z['id']}'),
+    );
+    Widget herd(Map<String, Object?> g, void Function(String) open) => item(
+      '${g['name'] ?? ''}',
+      l10n.stillMissingFeeding,
+      Icons.grass_outlined,
+      () => open('/ops/feed?groupId=${g['id']}'),
+    );
+    void go(String location) => context.push(location);
+
+    List<Widget> group(
+      List<Map<String, Object?>> rows,
+      Widget Function(Map<String, Object?>, void Function(String)) tile,
+      String showAll,
+    ) => [
+      for (final row in rows.take(preview)) tile(row, go),
+      if (rows.length > preview)
+        TextButton(
+          onPressed: () async {
+            final location = await showBumiSheet<String>(
+              context,
+              builder: (sheet) => BumiBottomSheet(
+                title: l10n.stillMissingTitle,
+                child: Column(
+                  children: [
+                    for (final row in rows) tile(row, (to) => Navigator.of(sheet).pop(to)),
+                  ],
+                ),
+              ),
+            );
+            if (location != null && context.mounted) go(location);
+          },
+          child: Text(showAll),
+        ),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -164,20 +207,8 @@ class StillMissingSection extends StatelessWidget {
               ? Text(l10n.stillMissingNone)
               : Column(
                   children: [
-                    for (final z in zones)
-                      item(
-                        _zoneName(z),
-                        l10n.stillMissingReading,
-                        Icons.water_drop_outlined,
-                        '/ops/reading?zoneId=${z['id']}',
-                      ),
-                    for (final g in herds)
-                      item(
-                        '${g['name'] ?? ''}',
-                        l10n.stillMissingFeeding,
-                        Icons.grass_outlined,
-                        '/ops/feed?groupId=${g['id']}',
-                      ),
+                    ...group(zones, zone, l10n.stillMissingAllZones(zones.length)),
+                    ...group(herds, herd, l10n.stillMissingAllHerds(herds.length)),
                   ],
                 ),
         ),

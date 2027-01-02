@@ -66,6 +66,21 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Farm Map switches to the map tab from a pushed screen', (tester) async {
+    phoneScreen(tester);
+    await tester.pumpWidget(wrapRoutes([
+      GoRoute(path: '/field-ops', builder: (_, _) => const Scaffold(body: FieldOpsLauncherScreen())),
+      ShellRoute(builder: (_, _, child) => child, routes: [stub('/home'), stub('/map')]),
+    ], state: session(), initial: '/home'));
+    await tester.pumpAndSettle();
+    GoRouter.of(tester.element(find.text('at /home'))).push('/field-ops');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Farm Map'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('at /map'), findsOneWidget);
+  });
+
   testWidgets('ops Save is in the bottom bar and above the keyboard', (tester) async {
     phoneScreen(tester);
     await tester.pumpWidget(wrapRoutes(_routes, state: session(), initial: '/ops'));

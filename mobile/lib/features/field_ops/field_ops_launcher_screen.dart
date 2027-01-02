@@ -54,7 +54,7 @@ class FieldOpsLauncherScreen extends ConsumerWidget {
       children: [
         PageTitle(l10n.fieldOpsTitle, subtitle: l10n.fieldOpsSubtitle),
         _grid(context, [
-          open(Icons.map_outlined, l10n.actionFarmMap, '/map'),
+          (Icons.map_outlined, l10n.actionFarmMap, () => context.go('/map')), // a shell tab: pushing it breaks
           open(Icons.qr_code_scanner, l10n.actionScan, '/scan'),
           if (canUseGate(farm)) open(Icons.door_front_door_outlined, l10n.gateTitle, '/gate'),
         ]),

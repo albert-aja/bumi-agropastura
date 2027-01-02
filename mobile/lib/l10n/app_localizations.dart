@@ -7239,6 +7239,18 @@ abstract class AppLocalizations {
   /// **'Not recorded'**
   String get waterSourceMissing;
 
+  /// No description provided for @stillMissingAllZones.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count} zones'**
+  String stillMissingAllZones(int count);
+
+  /// No description provided for @stillMissingAllHerds.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count} herds'**
+  String stillMissingAllHerds(int count);
+
   /// No description provided for @stillMissingTitle.
   ///
   /// In en, this message translates to:
@@ -11383,6 +11395,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Submit decision'**
   String get contractorSubmitSignOff;
+
+  /// No description provided for @contractorSignOffSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Decision saved.'**
+  String get contractorSignOffSaved;
+
+  /// No description provided for @contractorSignOffNeedsProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a progress entry before approving.'**
+  String get contractorSignOffNeedsProgress;
 
   /// No description provided for @contractorSignOffInvalid.
   ///

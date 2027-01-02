@@ -277,6 +277,16 @@ void main() {
       expect(ran, ['a']);
       expect(report.stop, SyncStop.serverUnreachable);
       expect((await runSteps([step('x', _dio(401))])).stop, SyncStop.signInNeeded);
+
+      // connected but slow to answer: only that download is lost
+      ran.clear();
+      report = await runSteps([
+        step('slow', DioException(requestOptions: RequestOptions(), type: DioExceptionType.receiveTimeout)),
+        step('next'),
+      ]);
+      expect(ran, ['slow', 'next']);
+      expect(report.failed, {'slow'});
+      expect(report.stop, isNull);
     });
 
     testWidgets('syncs on return to the app and on the timer while work waits', (tester) async {

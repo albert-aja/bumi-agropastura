@@ -43,6 +43,17 @@ void main() {
       expect(partial.first.exact, isFalse);
     });
 
+    test('finds an animal that is cached apart from its herd', () {
+      final found = matchEarTags('cow-01', [
+        {'id': 'g1', 'code': 'DAIRY-A', 'name': 'Dairy Herd A'},
+      ], animals: [
+        {'id': 'a9', 'groupId': 'g1', 'tag': 'COW-01'},
+      ]);
+      expect(found.single.id, 'a9');
+      expect(found.single.isGroup, isFalse);
+      expect(found.single.label, 'COW-01 · Dairy Herd A');
+    });
+
     test('returns empty for blank or short unknown queries', () {
       expect(matchEarTags('   ', groups), isEmpty);
       expect(matchEarTags('99', groups), isEmpty);

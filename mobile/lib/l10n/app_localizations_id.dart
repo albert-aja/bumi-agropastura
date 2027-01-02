@@ -4066,6 +4066,16 @@ class AppLocalizationsId extends AppLocalizations {
   String get waterSourceMissing => 'Belum dicatat';
 
   @override
+  String stillMissingAllZones(int count) {
+    return 'Tampilkan semua $count zona';
+  }
+
+  @override
+  String stillMissingAllHerds(int count) {
+    return 'Tampilkan semua $count kawanan';
+  }
+
+  @override
   String get stillMissingTitle => 'Belum diisi hari ini';
 
   @override
@@ -6379,6 +6389,13 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get contractorSubmitSignOff => 'Kirim keputusan';
+
+  @override
+  String get contractorSignOffSaved => 'Keputusan disimpan.';
+
+  @override
+  String get contractorSignOffNeedsProgress =>
+      'Simpan catatan kemajuan sebelum menyetujui.';
 
   @override
   String get contractorSignOffInvalid =>

@@ -57,6 +57,8 @@ void main() {
       await tester.tap(button);
       await tester.pumpAndSettle();
       expect(find.text('at $path'), findsOneWidget);
+      // the task list is not a tab, so it must keep a way back
+      if (path == '/tasks') expect(GoRouter.of(tester.element(find.text('at $path'))).canPop(), isTrue);
     });
   }
 

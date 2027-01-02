@@ -55,7 +55,8 @@ import 'l10n/bumi_localizations.dart';
 
 final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 
-final _routerProvider = Provider<GoRouter>((ref) {
+@visibleForTesting
+final routerProvider = Provider<GoRouter>((ref) {
   final isAuth = ref.watch(
     sessionControllerProvider.select((s) => s.isAuthenticated),
   );
@@ -108,15 +109,6 @@ final _routerProvider = Provider<GoRouter>((ref) {
         path: '/reports/:id',
         builder: (_, state) => ReportDetailScreen(reportId: state.pathParameters['id']!),
       ),
-      GoRoute(
-        path: '/ops/:action',
-        builder: (_, state) => OpsScreen(
-          action:
-              OpsAction.byName(state.pathParameters['action']!) ??
-              OpsAction.reading,
-          initial: state.uri.queryParameters,
-        ),
-      ),
       GoRoute(path: '/stock', builder: (_, _) => const StockScreen()),
       GoRoute(path: '/stock/use', builder: (_, _) => const StockUseScreen()),
       GoRoute(
@@ -150,6 +142,15 @@ final _routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/ops/internal-transfer',
         builder: (_, _) => const InternalTransferFormScreen(),
+      ),
+      GoRoute(
+        path: '/ops/:action',
+        builder: (_, state) => OpsScreen(
+          action:
+              OpsAction.byName(state.pathParameters['action']!) ??
+              OpsAction.reading,
+          initial: state.uri.queryParameters,
+        ),
       ),
       GoRoute(path: '/equipment', builder: (_, _) => const EquipmentScreen()),
       GoRoute(path: '/backup-power', builder: (_, _) => const BackupPowerScreen()),
@@ -213,12 +214,12 @@ class BumiMobileApp extends ConsumerWidget {
     if (farmId != null && farmId != session.activeFarmId && session.farms.any((f) => f.id == farmId)) {
       ref.read(sessionControllerProvider.notifier).selectFarm(farmId);
     }
-    ref.read(_routerProvider).push('/fire');
+    ref.read(routerProvider).push('/fire');
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final router = ref.watch(_routerProvider);
+    final router = ref.watch(routerProvider);
     final locale = ref.watch(sessionControllerProvider.select((s) => s.locale));
 
     return MaterialApp.router(

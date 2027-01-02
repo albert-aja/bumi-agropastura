@@ -397,7 +397,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
   Future<void> _openEarTagLookup() async {
     final l10n = AppLocalizations.of(context)!;
     final router = GoRouter.of(context);
-    final groups = ref.read(fieldWorkProvider).groups;
+    final work = ref.read(fieldWorkProvider);
     // no controller: one disposed here would still be in use while the sheet slides out
     var query = '';
     var matches = const <EarTagMatch>[];
@@ -418,7 +418,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
                 ),
                 onChanged: (value) => setSheetState(() {
                   query = value;
-                  matches = matchEarTags(value, groups);
+                  matches = matchEarTags(value, work.groups, animals: work.animals);
                 }),
               ),
               const SizedBox(height: 12),

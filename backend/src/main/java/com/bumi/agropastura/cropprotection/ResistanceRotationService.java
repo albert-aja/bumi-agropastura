@@ -5,6 +5,7 @@ import com.bumi.agropastura.cropprotection.CropProtectionDtos.RotationWarningDto
 import com.bumi.agropastura.cropprotection.ResistanceRotationMath.RotationEvaluation;
 import com.bumi.agropastura.service.AlertService;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +26,33 @@ public class ResistanceRotationService {
 
     private final JdbcTemplate jdbc;
     private final AlertService alerts;
+
+    /** Herd treatment events with the mode-of-action group of whatever item each one used. */
+    private static final String HERD_MOA = "select coalesce("
+                + "   ii_direct.mode_of_action_group,"
+                + "   ii_lot.mode_of_action_group,"
+                + "   ii_ledger.mode_of_action_group,"
+                + "   ii_text.mode_of_action_group"
+                + " ) as moa_group, e.group_id, row_number() over (partition by e.group_id"
+                + "     order by e.observed_at desc, e.created_at desc, e.id desc) as recency"
+                + " from livestock_events e"
+                + " join farms f on f.id = e.farm_id"
+                + " left join inv_items ii_direct on ii_direct.id = e.item_id"
+                + " left join inv_lots il on il.id = e.inv_lot_id"
+                + " left join inv_items ii_lot on ii_lot.id = il.item_id"
+                + " left join inv_ledger lg on lg.id = e.inv_ledger_id"
+                + " left join inv_items ii_ledger on ii_ledger.id = lg.item_id"
+                + " left join lateral ("
+                + "   select i.mode_of_action_group"
+                + "     from inv_items i"
+                + "    where i.organization_id = f.organization_id"
+                + "      and i.category = 'veterinary'"
+                + "      and i.mode_of_action_group is not null"
+                + "      and e.item is not null"
+                + "      and btrim(e.item) <> ''"
+                + "      and (lower(i.code) = lower(btrim(e.item)) or lower(i.name) = lower(btrim(e.item)))"
+                + "    limit 1"
+                + " ) ii_text on true";
 
     private record ZoneScope(String scopeType, UUID scopeId, String scopeLabel, UUID blockId) {}
 
@@ -160,35 +188,29 @@ public class ResistanceRotationService {
         return jdbc.query(sql, (rs, i) -> rs.getString("moa_group"), farmId, scopeId);
     }
 
+    /** {@link #previewForHerd} without a candidate, for every treated herd of the farm in one query. */
+    public Map<UUID, RotationCheckDto> previewForHerds(UUID farmId) {
+        Map<UUID, List<String>> history = new LinkedHashMap<>();
+        jdbc.query("select group_id, moa_group from (" + HERD_MOA
+                        + " where e.farm_id = ? and e.group_id is not null and e.event_type = 'treatment') h"
+                        + " where recency <= " + LOOKBACK_LIMIT + " order by group_id, recency",
+                rs -> {
+                    history.computeIfAbsent(rs.getObject("group_id", UUID.class), id -> new ArrayList<>())
+                            .add(rs.getString("moa_group"));
+                }, farmId);
+        Map<UUID, RotationCheckDto> out = new LinkedHashMap<>();
+        history.forEach((groupId, prior) -> {
+            RotationEvaluation eval = ResistanceRotationMath.evaluateConsecutive(prior);
+            out.put(groupId, new RotationCheckDto(eval.modeOfActionGroup(), eval.consecutiveCount(), eval.warned(),
+                    "herd", groupId, null));
+        });
+        return out;
+    }
+
     private List<String> recentHerdMoaGroups(UUID farmId, UUID groupId) {
-        String sql = "select coalesce("
-                + "   ii_direct.mode_of_action_group,"
-                + "   ii_lot.mode_of_action_group,"
-                + "   ii_ledger.mode_of_action_group,"
-                + "   ii_text.mode_of_action_group"
-                + " ) as moa_group"
-                + " from livestock_events e"
-                + " join farms f on f.id = e.farm_id"
-                + " left join inv_items ii_direct on ii_direct.id = e.item_id"
-                + " left join inv_lots il on il.id = e.inv_lot_id"
-                + " left join inv_items ii_lot on ii_lot.id = il.item_id"
-                + " left join inv_ledger lg on lg.id = e.inv_ledger_id"
-                + " left join inv_items ii_ledger on ii_ledger.id = lg.item_id"
-                + " left join lateral ("
-                + "   select i.mode_of_action_group"
-                + "     from inv_items i"
-                + "    where i.organization_id = f.organization_id"
-                + "      and i.category = 'veterinary'"
-                + "      and i.mode_of_action_group is not null"
-                + "      and e.item is not null"
-                + "      and btrim(e.item) <> ''"
-                + "      and (lower(i.code) = lower(btrim(e.item)) or lower(i.name) = lower(btrim(e.item)))"
-                + "    limit 1"
-                + " ) ii_text on true"
-                + " where e.farm_id = ? and e.group_id = ? and e.event_type = 'treatment'"
-                + " order by e.observed_at desc, e.created_at desc, e.id desc"
-                + " limit " + LOOKBACK_LIMIT;
-        return jdbc.query(sql, (rs, i) -> rs.getString("moa_group"), farmId, groupId);
+        return jdbc.query(HERD_MOA + " where e.farm_id = ? and e.group_id = ? and e.event_type = 'treatment'"
+                        + " order by recency limit " + LOOKBACK_LIMIT,
+                (rs, i) -> rs.getString("moa_group"), farmId, groupId);
     }
 
     private static String label(String code, String name, UUID fallback) {
