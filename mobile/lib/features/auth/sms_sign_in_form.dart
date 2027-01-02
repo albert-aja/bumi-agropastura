@@ -30,7 +30,10 @@ String? normalizePhone(String raw) {
 
 /// Phone number, then the 6-digit code from the SMS.
 class SmsSignInForm extends ConsumerStatefulWidget {
-  const SmsSignInForm({super.key});
+  const SmsSignInForm({super.key, this.onBusy});
+
+  /// Told when a request starts and ends.
+  final ValueChanged<bool>? onBusy;
 
   @override
   ConsumerState<SmsSignInForm> createState() => _SmsSignInFormState();
@@ -72,12 +75,16 @@ class _SmsSignInFormState extends ConsumerState<SmsSignInForm> {
       _busy = true;
       _error = null;
     });
+    widget.onBusy?.call(true);
     try {
       await action();
     } catch (e) {
       if (mounted) setState(() => _error = _message(l10n, e));
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() => _busy = false);
+        widget.onBusy?.call(false);
+      }
     }
   }
 
@@ -118,6 +125,7 @@ class _SmsSignInFormState extends ConsumerState<SmsSignInForm> {
       await ref
           .read(sessionControllerProvider.notifier)
           .signInWithSmsCode(phone: sentTo, code: _codeCtrl.text);
+      FocusManager.instance.primaryFocus?.unfocus();
       if (mounted) context.go('/home');
     });
   }
@@ -132,6 +140,7 @@ class _SmsSignInFormState extends ConsumerState<SmsSignInForm> {
         if (sentTo == null)
           TextField(
             controller: _phoneCtrl,
+            enabled: !_busy,
             keyboardType: TextInputType.phone,
             autofillHints: const [AutofillHints.telephoneNumber],
             textInputAction: TextInputAction.done,
@@ -148,6 +157,7 @@ class _SmsSignInFormState extends ConsumerState<SmsSignInForm> {
           const SizedBox(height: AppSpace.gap),
           TextField(
             controller: _codeCtrl,
+            enabled: !_busy,
             keyboardType: TextInputType.number,
             autofillHints: const [AutofillHints.oneTimeCode],
             inputFormatters: [
@@ -166,7 +176,12 @@ class _SmsSignInFormState extends ConsumerState<SmsSignInForm> {
         if (_error != null) ErrorBanner(message: _error!),
         PrimaryButton(
           label: sentTo == null ? l10n.loginSendCode : l10n.loginVerifyCode,
-          onPressed: _busy ? null : _submit,
+          busyLabel: !_busy
+              ? null
+              : sentTo == null
+              ? l10n.loginSendingCode
+              : l10n.loginBusy,
+          onPressed: _submit,
           icon: sentTo == null ? Icons.send : Icons.login,
         ),
         if (sentTo != null) ...[
