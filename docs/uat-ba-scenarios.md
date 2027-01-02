@@ -842,7 +842,7 @@ Each of the 66 parent stories has its own heading. Below it, the story is split 
   5. Scan a damaged label and one from another farm.
   6. Open a photo address without signing in.
 - **The story fails if:** A wrong asset opens, a photo is public or lost, or an operator can write tags.
-- **Story result (10 sub-cases):** [ ] PASS / [ ] FAIL / [ ] BLOCKED
+- **Story result (11 sub-cases):** [ ] PASS / [ ] FAIL / [ ] BLOCKED
 
 | ID & check | Surface | Role & state | Exact steps & edge input | Expected result | Fail criteria | Status, tester, date & evidence |
 |---|---|---|---|---|---|---|
@@ -852,6 +852,7 @@ Each of the 66 parent stories has its own heading. Below it, the story is split 
 | **BA-26-004**<br>Zone QR offline<br>_Positive_ | Mobile (Real Phone) | `field_operator` | Airplane Mode on; scan `bumi://v1/zone/{id}`. | The right **Asset Passport** opens with an offline notice. | Another asset opens, or there is no notice. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-26-005**<br>Write an NFC tag<br>_Positive_ | Mobile (Real Phone) | `supervisor` | Write a blank tag for an asset. | The tag is written. | The write fails. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-26-006**<br>Read an NFC tag<br>_Positive_ | Mobile (Real Phone) | `field_operator` | Tap the written tag. | The right **Asset Passport** opens. | Another asset opens. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
+| **BA-26-011**<br>Device QR/NFC commissioning & foreign-farm refusal<br>_Positive / Refusal_ | Mobile | `field_operator` | Scan `bumi://v1/device/{id}` for a live unreceived device, a `simulated` device, and a foreign-farm device ID. | Unreceived shows **Waiting for first packet** and `—`; `simulated` shows **Simulated packet only** and never counts as hardware-verified; foreign-farm device is refused without leaking data. | Missing shows `0`, simulated counts as verified, or foreign device opens. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-26-007**<br>Operator writes a tag<br>_Refusal_ | Mobile (Real Phone) | `field_operator` | Look for the NFC write action. | It is not offered. | The operator can write a tag. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-26-008**<br>Damaged label<br>_Refusal_ | Mobile (Real Phone) | `field_operator` | Scan a damaged label. | A clear message appears and nothing opens. | The app crashes, or another asset opens. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-26-009**<br>Foreign label<br>_Refusal_ | Mobile (Real Phone) | `field_operator` | Scan a label of another farm. | A clear message appears and nothing opens. | The foreign asset opens. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
@@ -1324,7 +1325,7 @@ Simulated data is enough for a first pass. Live hardware rows stay BLOCKED until
   3. Send an impossible value, then a wrong key.
   4. Move the device to another zone and back.
 - **The story fails if:** Duplicates, a bad value shown as real or as 0, or data accepted with a wrong key.
-- **Story result (13 sub-cases):** [ ] PASS / [ ] FAIL / [ ] BLOCKED
+- **Story result (14 sub-cases):** [ ] PASS / [ ] FAIL / [ ] BLOCKED
 
 | ID & check | Surface | Role & state | Exact steps & edge input | Expected result | Fail criteria | Status, tester, date & evidence |
 |---|---|---|---|---|---|---|
@@ -1341,6 +1342,7 @@ Simulated data is enough for a first pass. Live hardware rows stay BLOCKED until
 | **BA-42-011**<br>Opt-in actuation (`iot_actuation`) gate & interlocks<br>_Refusal / Safety_ | Web, API | `supervisor`, `manager`, `owner` | With `iot_actuation` OFF, call `GET /farms/{farmId}/actuation/overview`. Then enable `iot_actuation` as `owner`, check menu as `supervisor` vs `manager`, and test Emergency Stop + blocked command log. | OFF returns `403`; `supervisor` cannot see **Actuation**; `manager`/`owner` see the **NON-ADVISORY** badge, two-step **Emergency Stop**, and immutable command log while `BA-08-013` advisory approval remains non-actuating. | Route opens when disabled, `supervisor` accesses console, or `BA-08-013` triggers hardware. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-42-012**<br>Collar immobility / dropped-collar cue<br>_Positive / Non-diagnostic_ | Web, API | `field_operator`, `supervisor` | Send stationary `ANIMAL_COLLAR` fixes within 8 m for over 120 min, then check `GET /farms/{farmId}/positions` and **Watch Station**. Send a move > 8 m and re-check. | Stationary collar sets `immobile: true`, shows **Stationary cue** with duration and last GPS pin, preserves `null` accuracy (`—`) and `simulated` label, and resets on movement without veterinary diagnosis. | Jitter triggers false cue, missing accuracy becomes `0`, simulated label disappears, or movement fails to reset. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 | **BA-42-013**<br>Stationary device pinning & route-to-device<br>_Positive / Blank vs zero_ | Web, Mobile, API | `manager`, `field_operator` | Pin a stationary sensor (`PATCH /farms/{farmId}/devices/{id}/pin`) with `installLat`, `installLon`, and `landmarkNote`; move it to another zone; check Attachment History, `DeviceDetailDrawer` **Open in Maps**, and `GeoBearing` offline bearing. | Historical pin stays on the old interval; unpinned devices show `—` (never `0, 0`); single-coord payloads return `400`; offline distance/bearing return `—` when coords missing. | Pin lost on move, unpinned shows `0, 0`, or partial coords accepted. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
+| **BA-42-014**<br>Rain-event duration & intensity rollups<br>_Positive / Blank vs zero_ | API | `field_operator`, `agronomist` | Call `GET /farms/{farmId}/sensors/rain-events?days=7&dryGapMinutes=60&includeSimulated=false`, then repeat with `includeSimulated=true`. | Intervals within dry gap merge with exact `durationMin`, `totalMm`, and `peakIntensityMmHr`; gaps > dry gap split; missing/zero rows never create events; simulated rows excluded by default and labeled `simulated`/`mixed` when included. | Missing becomes `0`, simulated leaks into live summary, or dry-gap merging fails. | [ ] PASS<br>[ ] FAIL<br>[ ] BLOCKED<br>Tester:<br>Date:<br>Evidence / screenshot: |
 
 <a id="ba-43"></a>
 

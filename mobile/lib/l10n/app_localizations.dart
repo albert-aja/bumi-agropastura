@@ -12163,6 +12163,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open Settings'**
   String get permOpenSettings;
+
+  /// No description provided for @commTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Device Commissioning'**
+  String get commTitle;
+
+  /// No description provided for @commSimulatedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulated'**
+  String get commSimulatedBadge;
+
+  /// No description provided for @commPacketVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'First packet verified'**
+  String get commPacketVerified;
+
+  /// No description provided for @commPacketSimulatedOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulated packet only'**
+  String get commPacketSimulatedOnly;
+
+  /// No description provided for @commPacketWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for first packet'**
+  String get commPacketWaiting;
+
+  /// No description provided for @commSimulatedWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulated telemetry is shown for preview only and never counts as hardware-verified commissioning.'**
+  String get commSimulatedWarning;
+
+  /// No description provided for @commTargetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Attached to'**
+  String get commTargetLabel;
+
+  /// No description provided for @commFirstPacketLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Last packet'**
+  String get commFirstPacketLabel;
+
+  /// No description provided for @commBatteryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery'**
+  String get commBatteryLabel;
+
+  /// No description provided for @commRunwayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery runway'**
+  String get commRunwayLabel;
+
+  /// No description provided for @commLandmarkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Landmark'**
+  String get commLandmarkLabel;
+
+  /// No description provided for @commAdvisoryNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Commissioning confirms installation and field logs only — no hardware actuation commands are sent.'**
+  String get commAdvisoryNote;
+
+  /// No description provided for @commPinCurrentGps.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin current GPS'**
+  String get commPinCurrentGps;
+
+  /// No description provided for @commActionLogReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Log Reading'**
+  String get commActionLogReading;
+
+  /// No description provided for @commActionBatterySwap.
+  ///
+  /// In en, this message translates to:
+  /// **'Log Battery Swap'**
+  String get commActionBatterySwap;
+
+  /// No description provided for @commActionCleaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Log Cleaning'**
+  String get commActionCleaning;
 }
 
 class _AppLocalizationsDelegate

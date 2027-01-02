@@ -2432,5 +2432,21 @@
   "permAllowAll": "Allow all",
   "permContinue": "Continue",
   "permSkip": "Maybe later",
-  "permOpenSettings": "Open Settings"
+  "permOpenSettings": "Open Settings",
+  "commTitle": "Device Commissioning",
+  "commSimulatedBadge": "Simulated",
+  "commPacketVerified": "First packet verified",
+  "commPacketSimulatedOnly": "Simulated packet only",
+  "commPacketWaiting": "Waiting for first packet",
+  "commSimulatedWarning": "Simulated telemetry is shown for preview only and never counts as hardware-verified commissioning.",
+  "commTargetLabel": "Attached to",
+  "commFirstPacketLabel": "Last packet",
+  "commBatteryLabel": "Battery",
+  "commRunwayLabel": "Battery runway",
+  "commLandmarkLabel": "Landmark",
+  "commAdvisoryNote": "Commissioning confirms installation and field logs only — no hardware actuation commands are sent.",
+  "commPinCurrentGps": "Pin current GPS",
+  "commActionLogReading": "Log Reading",
+  "commActionBatterySwap": "Log Battery Swap",
+  "commActionCleaning": "Log Cleaning"
 }

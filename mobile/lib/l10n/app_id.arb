@@ -2272,5 +2272,21 @@
   "permAllowAll": "Izinkan semua",
   "permContinue": "Lanjutkan",
   "permSkip": "Nanti saja",
-  "permOpenSettings": "Buka Pengaturan"
+  "permOpenSettings": "Buka Pengaturan",
+  "commTitle": "Komisioning Perangkat",
+  "commSimulatedBadge": "Simulasi",
+  "commPacketVerified": "Paket pertama terverifikasi",
+  "commPacketSimulatedOnly": "Hanya paket simulasi",
+  "commPacketWaiting": "Menunggu paket pertama",
+  "commSimulatedWarning": "Telemetri simulasi hanya untuk pratinjau dan tidak dihitung sebagai komisioning perangkat keras.",
+  "commTargetLabel": "Terpasang pada",
+  "commFirstPacketLabel": "Paket terakhir",
+  "commBatteryLabel": "Baterai",
+  "commRunwayLabel": "Sisa baterai",
+  "commLandmarkLabel": "Patokan",
+  "commAdvisoryNote": "Komisioning hanya mengonfirmasi pemasangan dan catatan lapangan — tidak mengirim perintah aktuasi.",
+  "commPinCurrentGps": "Sematkan GPS saat ini",
+  "commActionLogReading": "Catat Pembacaan",
+  "commActionBatterySwap": "Ganti Baterai",
+  "commActionCleaning": "Catat Pembersihan"
 }
