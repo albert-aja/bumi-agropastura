@@ -71,6 +71,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             email: _emailCtrl.text.trim(),
             password: _passwordCtrl.text,
           );
+      // before leaving: the keyboard must not stay over the next screen
+      FocusManager.instance.primaryFocus?.unfocus();
       if (mounted) context.go('/home');
     } catch (e) {
       setState(() => _error = problemText(l10n, problemOf(e, signingIn: true)));
@@ -83,11 +85,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final locale = ref.watch(sessionControllerProvider.select((s) => s.locale));
+    // The Scaffold already shrinks by the keyboard height; this only adds room under the form.
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
 
     return Scaffold(
       backgroundColor: context.colors.side,
+      resizeToAvoidBottomInset: true,
       body: LayoutBuilder(
         builder: (context, box) => SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           child: PhotoBanner(
             photo: Photos.paddy,
             top: .65,
@@ -157,7 +163,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         top: Radius.circular(28),
                       ),
                     ),
-                    padding: const EdgeInsets.fromLTRB(20, 22, 20, 16),
+                    padding: EdgeInsets.fromLTRB(20, 22, 20, keyboardOpen ? 40 : 16),
                     child: SafeArea(
                       top: false,
                       child: Column(
@@ -195,6 +201,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           else ...[
                             TextField(
                               controller: _emailCtrl,
+                              scrollPadding: const EdgeInsets.only(bottom: 120),
                               keyboardType: TextInputType.emailAddress,
                               textInputAction: TextInputAction.next,
                               decoration: InputDecoration(
@@ -205,6 +212,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             const SizedBox(height: AppSpace.gap),
                             TextField(
                               controller: _passwordCtrl,
+                              scrollPadding: const EdgeInsets.only(bottom: 120),
                               obscureText: _obscurePassword,
                               textInputAction: TextInputAction.done,
                               onSubmitted: (_) {

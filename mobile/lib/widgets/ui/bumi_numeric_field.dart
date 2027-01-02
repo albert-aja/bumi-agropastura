@@ -106,7 +106,11 @@ class _BumiNumericFieldState extends State<BumiNumericField> {
                 ),
               ),
               const SizedBox(width: 8),
-              Flexible(
+              // not flexible: the label takes the rest, so the pill ends at the right edge
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * .45,
+                ),
                 child: BumiStatusBadge(
                   label: missing
                       ? l10n.numericStatusMissing

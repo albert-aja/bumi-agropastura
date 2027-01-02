@@ -112,7 +112,7 @@ class _GoodsReceiptScreenState extends ConsumerState<GoodsReceiptScreen>
     ];
     _photos = [
       for (final p in data['photos'] as List? ?? const [])
-        if (decodePhoto(p) case final photo?) photo,
+        ?decodePhoto(p),
     ];
   }
 
