@@ -522,7 +522,7 @@ $$
 
 ### 1.7 Database Schema, Migrations & Seed Reference
 
-All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`165` SQL files numbered `001`–`054`, `056`–`128`, and `131`–`168`; `055`, `129`, and `130` are unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
+All schema objects, Row-Level Security policies, triggers, views, and global starter profiles live in `supabase/migrations/` (`166` SQL files numbered `001`–`054`, `056`–`128`, and `131`–`169`; `055`, `129`, and `130` are unused). Migrations are strictly immutable once merged—every schema or policy change takes the next free numeric prefix.
 
 | Migration | File | What it adds or changes |
 |---|---|---|
@@ -687,6 +687,7 @@ All schema objects, Row-Level Security policies, triggers, views, and global sta
 | `164` | `164_specialist_farm_reads.sql` | Row security policies, for the API database role only, that let `vet` and `agronomist` memberships read and record what the routes open to them allow. Reads and writes are limited by scope and membership period; rows they only lock (`farms`, `animal_groups`, `inv_lots`) cannot be changed; harvest alerts and harvest write-offs stay hidden. Also grants `current_lvs_care_cases`, which no role could read; runs `call public.apply_api_policies();`. |
 | `167` | `167_scorecard_links_and_subjects.sql` | Adds nullable `aqua_cohort_id` and `animal_group_id` linkage on `crew_attendance` and `crew_piece_entries`, plus nullable `aqua_cohort_id`, `animal_group_id`, and `batch_id` on `equipment_logs`; recreates `current_crew_attendance` and `current_crew_piece_entries` views (`security_invoker = true`); extends `cycle_targets` and `cycle_scorecards` `subject_type` check constraints and RLS policies to support `hort_cycle`, `bioconversion_batch`, and `palm_block`; runs `call public.apply_api_policies();`. |
 | `168` | `168_b2b_document_pack.sql` | Loading sheets, delivery notes, handover receipts, labor cost lines in the export batch, and operator read policies on sales orders; runs `call public.apply_api_policies();`. |
+| `169` | `169_vaccination_animals_read_policy.sql` | Restores direct signed-in read access to `lvs_vaccination_animals`, following the parent vaccination's farm, role and scope rules. |
 
 #### Local Development & Demo Seeds (`supabase/seed/` — Non-Production Only)
 
